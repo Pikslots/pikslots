@@ -35,3 +35,22 @@ export function getBusinessSlugFromHost(host: string): string | null {
 
 	return slug;
 }
+
+/** 'https' when VITE_APP_HTTPS_ENABLED is 'true', otherwise 'http'. */
+export function tenantProtocol(): 'http' | 'https' {
+	return import.meta.env.VITE_APP_HTTPS_ENABLED === 'true' ? 'https' : 'http';
+}
+
+/**
+ * Host suffix after the slug, e.g. '.pikslots.com', or '.localhost:5173' in dev — the current
+ * port is kept because tenant pages are served by this same app.
+ */
+export function tenantHostSuffix(): string {
+	const port = typeof window !== 'undefined' ? window.location.port : '';
+	return `.${rootDomain()}${port ? `:${port}` : ''}`;
+}
+
+/** Public booking page URL for a business slug, e.g. 'http://afaq.localhost:5173'. */
+export function bookingPageUrl(slug: string): string {
+	return `${tenantProtocol()}://${slug}${tenantHostSuffix()}`;
+}

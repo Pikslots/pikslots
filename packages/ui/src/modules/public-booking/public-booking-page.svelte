@@ -22,6 +22,7 @@
 	import CardTitle from '$lib/components/ui/card/card-title.svelte';
 	import CardContent from '$lib/components/ui/card/card-content.svelte';
 	import { ShieldAlert, LoaderCircle } from '@lucide/svelte';
+	import { brandButtonRadius, brandContrastText } from './utils/brand';
 
 	let { slug }: { slug: string } = $props();
 
@@ -184,7 +185,7 @@
 			<Banner {business} />
 		{/if}
 		<div
-			class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 lg:flex-row lg:gap-10 lg:px-6 lg:py-8"
+			class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-8"
 		>
 			{#if view === 'booking'}
 				{#if business && serviceGroups && teamMembers}
@@ -200,17 +201,17 @@
 					</div>
 				{/if}
 			{:else}
-				<div class="flex flex-1 flex-col gap-2">
+				<div class="flex min-w-0 flex-1 flex-col gap-8">
 					{#if policy}
-						<div class="felx-row mb-6 gap-10 rounded-xl" style="background-color: #1a1a1a">
-							<p class="px-4 py-2 text-lg font-bold text-white">Our Booking Policy</p>
-							<p class="px-4 py-2 text-sm text-muted-foreground">
+						<div class="mb-6 flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-sm">
+							<p class="text-lg font-bold">Our Booking Policy</p>
+							<p class="text-sm leading-relaxed text-muted-foreground">
 								{business.bookingPolicies.bookingPolicyText}
 							</p>
 
-							<div class="flex justify-end p-4">
+							<div class="flex justify-end pt-2">
 								<Button
-									class=" w-fit rounded-full border-2 border-amber-50 bg-black px-6 py-2 text-sm lg:px-8 lg:py-4 lg:text-base"
+									class="h-10 w-fit rounded-(--brand-radius) bg-(--brand) px-6 text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
 									onclick={() => (policyDismissed = true)}>Okay</Button
 								>
 							</div>
@@ -262,7 +263,7 @@
 					{/if}
 
 					{#if business}
-						<div class="flex flex-col gap-2 border-t pt-4 pb-4">
+						<div class="flex flex-col gap-2 border-t pt-5">
 							<span class="text-xs font-semibold text-muted-foreground">Good to know</span>
 							<button
 								type="button"
@@ -318,10 +319,7 @@
 				<Dialog.Title class="text-lg font-bold dark:text-white">Our Booking policy</Dialog.Title>
 			</Dialog.Header>
 			<p class="text-sm text-muted-foreground">{business.bookingPolicies.bookingPolicyText}</p>
-			<p
-				class="rounded-xl p-4 text-base shadow-xl"
-				style="background-color: #1a1a1a ; color: white"
-			>
+			<p class="rounded-xl border bg-muted p-4 text-sm leading-relaxed">
 				Cancellation policy You can cancel or reschedule
 				{business.bookingPolicies.cancellationPolicy?.unit
 					? `${business.bookingPolicies.cancellationPolicy?.value == 0 ? '' : business.bookingPolicies.cancellationPolicy?.value} ${business.bookingPolicies.cancellationPolicy?.unit}`
@@ -330,8 +328,13 @@
 			</p>
 
 			<div class="flex justify-end">
+				<!-- Dialog is portalled outside the theme wrapper, so brand vars are set inline -->
 				<Button
-					class=" w-fit rounded-full border-2 border-amber-50 bg-transparent px-8 py-4 text-base"
+					class="h-10 w-fit px-6 text-sm font-semibold hover:opacity-90"
+					style="background-color: {business.brandApperanceDetails
+						.brandColor}; color: {brandContrastText(
+						business.brandApperanceDetails.brandColor
+					)}; border-radius: {brandButtonRadius(business.brandApperanceDetails.brandButtonShape)}"
 					onclick={() => (policyDialogOpen = false)}>Okay</Button
 				>
 			</div>

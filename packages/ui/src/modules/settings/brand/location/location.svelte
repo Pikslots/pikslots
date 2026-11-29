@@ -3,13 +3,12 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
-	import DeviceTablet from '@tabler/icons-svelte/icons/device-tablet';
-	import DeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
 	import type { SupportedCurrencies } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BookingPagePreview from '../preview/booking-page-preview.svelte';
+	import { formatLocationLine } from '../preview/booking-preview.types';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessLocation } from '../../../api/business/update.business.location.mutation';
 	import type {
@@ -50,7 +49,6 @@
 	let country = $state('');
 	let currency = $state<SupportedCurrencies>('USD');
 	let timeZone = $state('');
-	let previewDevice = $state<'tablet' | 'desktop'>('tablet');
 
 	$effect(() => {
 		if (business) {
@@ -251,51 +249,11 @@
 	</div>
 
 	<!-- Right: Preview -->
-	<div class="flex flex-col gap-3">
-		<div class="flex items-center justify-between">
-			<span class="text-xs font-medium">Preview</span>
-			<div class="flex items-center gap-1">
-				<Button
-					variant={previewDevice === 'tablet' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'tablet')}
-				>
-					<DeviceTablet size={16} />
-				</Button>
-				<Button
-					variant={previewDevice === 'desktop' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'desktop')}
-				>
-					<DeviceDesktop size={16} />
-				</Button>
-			</div>
-		</div>
-
-		<Card.Root class="overflow-hidden">
-			<div class="border-b px-4 py-2">
-				<div
-					class="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs text-muted-foreground"
-				>
-					<span>https://</span>
-					{#if business === null}
-						<Skeleton class="h-3 w-24 rounded" />
-					{:else}
-						<span class="font-medium text-foreground">{business.slug || 'your-slug'}</span>
-					{/if}
-					<span>.pikslots.com</span>
-				</div>
-			</div>
-			<Card.Content class="flex min-h-96 items-center justify-center bg-muted/40 p-6">
-				<div class="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-					{#if previewDevice === 'tablet'}
-						<DeviceTablet size={32} />
-					{:else}
-						<DeviceDesktop size={32} />
-					{/if}
-					<span>Preview will appear here</span>
-				</div>
-			</Card.Content>
-		</Card.Root>
-	</div>
+	<BookingPagePreview
+		{business}
+		draft={{
+			locationLine: formatLocationLine({ address, city, state: cityState, zip, country }),
+			timeZone
+		}}
+	/>
 </div>

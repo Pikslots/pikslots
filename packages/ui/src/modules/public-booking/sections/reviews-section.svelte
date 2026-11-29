@@ -3,7 +3,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-xl font-semibold">Reviews</h2>
+	<h2 class="text-lg font-bold">Reviews</h2>
 
 	<div class="flex flex-wrap items-center justify-between gap-4 border-t pt-4">
 		<p class="text-sm text-muted-foreground">
