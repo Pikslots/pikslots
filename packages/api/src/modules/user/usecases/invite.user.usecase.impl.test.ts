@@ -205,4 +205,84 @@ describe('InviteUserUsecaseImpl', () => {
       }
     });
   });
+
+  describe('invite emails', () => {
+    const createUseCaseWithEmailSpy = async () => {
+      const sendEmail = jest.fn().mockResolvedValue({ ok: true });
+      const moduleRef: TestingModule = await Test.createTestingModule({
+        providers: [
+          InviteUserUsecaseImpl,
+          { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+          {
+            provide: SecurityContext,
+            useValue: {
+              role: 'Platform Owner',
+              userId: 'user-platform-owner-1',
+            },
+          },
+          { provide: PikslotEmailService, useValue: { sendEmail } },
+          {
+            provide: JwtInviteService,
+            useValue: { signInviteToken: jest.fn().mockReturnValue('token') },
+          },
+          {
+            provide: ConfigService,
+            useValue: {
+              getOrThrow: jest.fn().mockReturnValue('http://frontend'),
+            },
+          },
+          {
+            provide: getQueueToken(AUDIT_LOG_QUEUE),
+            useValue: { add: jest.fn().mockResolvedValue(undefined) },
+          },
+        ],
+      }).compile();
+
+      return { useCase: moduleRef.get(InviteUserUsecaseImpl), sendEmail };
+    };
+
+    it('sends the welcome email with an accept link to an invited Business Owner', async () => {
+      const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+      const command = buildCommand('Business Owner');
+
+      const result = await useCase.execute(command);
+
+      expect(result.ok).toBe(true);
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(sendEmail).toHaveBeenCalledWith({
+        to: command.email,
+        subject: 'Welcome to Pikslots',
+        template: 'welcome',
+        context: {
+          firstName: 'John',
+          email: command.email,
+          role: 'Business Owner',
+          acceptUrl: 'http://frontend/user-invite?jid=token',
+        },
+      });
+    });
+
+    it.each(['Admin', 'Enhanced', 'Standard'] as UserRole[])(
+      'sends the user-invite email to an invited %s',
+      async (role) => {
+        const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+
+        const result = await useCase.execute(buildCommand(role));
+
+        expect(result.ok).toBe(true);
+        expect(sendEmail).toHaveBeenCalledTimes(1);
+        const [options] = sendEmail.mock.calls[0] as [{ template: string }];
+        expect(options.template).toBe('user-invite');
+      },
+    );
+
+    it('sends no email to an invited No Access user', async () => {
+      const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+
+      const result = await useCase.execute(buildCommand('No Access'));
+
+      expect(result.ok).toBe(true);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+  });
 });

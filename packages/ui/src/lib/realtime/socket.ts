@@ -3,6 +3,7 @@ import { toast } from 'svelte-sonner';
 import { notificationsStore } from '$stores/notifications.svelte';
 import NotificationToast from '../../modules/notifications/notification-toast.svelte';
 import type { NotificationItem } from '../../modules/notifications/data';
+import { playNotificationSound, setNotificationSoundPreferences } from './notification-sound';
 
 let socket: Socket | null = null;
 
@@ -11,13 +12,15 @@ export function connectSocket(): void {
 
 	socket = io(import.meta.env.VITE_API_URL, {
 		withCredentials: true,
-		transports: ['websocket', 'polling']
+		// WebSocket only: long-polling needs sticky sessions once the API runs
+		// as multiple processes (cluster) or instances behind a load balancer.
+		transports: ['websocket']
 	});
 
 	socket.on('notification', (payload: Omit<NotificationItem, 'read'>) => {
 		const added = notificationsStore.addNotification(payload);
 		if (!added) return;
-		console.log('aya');
+		playNotificationSound();
 		toast.custom(NotificationToast, {
 			id: payload.id,
 			componentProps: {
@@ -31,4 +34,5 @@ export function connectSocket(): void {
 export function disconnectSocket(): void {
 	socket?.disconnect();
 	socket = null;
+	setNotificationSoundPreferences(null);
 }

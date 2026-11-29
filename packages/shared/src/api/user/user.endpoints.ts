@@ -17,4 +17,5 @@ export const USER_ENDPOINTS = {
   AVAILABLE_DATES: '/users/available-dates/:userId',
   UPDATE_AVATAR: '/users/:userId/avatar',
   UPDATE_PROFILE: '/users/me',
+  UPDATE_NOTIFICATION_PREFERENCES: '/users/me/notification-preferences',
 } as const;

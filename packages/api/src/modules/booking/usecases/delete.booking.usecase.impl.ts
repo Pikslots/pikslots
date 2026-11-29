@@ -5,6 +5,7 @@ import {
   BookingNotFoundError,
   type AuditLogJobDataShape,
   type BookingRepository,
+  type BookingTeamEvent,
   DeleteBookingCommand,
   DeleteBookingUseCase,
   err,
@@ -18,9 +19,14 @@ import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import {
   AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
   PIKSLOT_EVENTS,
 } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import {
+  toBookingTeamNotificationSnapshot,
+  type AuditLogJobName,
+  type BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -39,6 +45,12 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
       AuditLogJobDataShape,
       void,
       AuditLogJobName
+    >,
+    @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
+    private readonly teamNotificationQueue: Queue<
+      BookingTeamNotificationJobData,
+      void,
+      BookingTeamEvent
     >,
   ) {}
 
@@ -74,7 +86,18 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
 
     await this.logBookingDeletedAudit(softDeleted);
 
+    await this.notifyTeam(softDeleted);
+
     return ok(undefined);
+  }
+
+  private async notifyTeam(booking: Booking): Promise<void> {
+    await this.teamNotificationQueue.add('booking_cancelled', {
+      event: 'booking_cancelled',
+      businessId: booking.businessId,
+      actorUserId: this.securityContext.userId,
+      booking: toBookingTeamNotificationSnapshot(booking),
+    });
   }
 
   private async logBookingDeletedAudit(booking: Booking): Promise<void> {

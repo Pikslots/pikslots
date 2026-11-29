@@ -1,0 +1,247 @@
+<html lang='en'>
+  <head>
+    <meta name='viewport' content='width=device-width' />
+    <meta http-equiv='Content-Type' content='text/html; charset=UTF-8' />
+    <title>{{heading}}</title>
+    <link
+      href='https://fonts.googleapis.com/css2?family=Fira+Code:wght@600&family=Roboto:wght@400;500;700&display=swap'
+      rel='stylesheet'
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background-color: #f5f0f5;
+        font-family:
+          'Roboto',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #1a1523;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrapper {
+        width: 100%;
+        padding: 40px 16px;
+        background-color: #f5f0f5;
+      }
+
+      .container {
+        max-width: 520px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        border: 1px solid #e8e0e8;
+      }
+
+      .header {
+        padding: 32px 40px 28px;
+        border-bottom: 1px solid #e8e0e8;
+      }
+
+      .body {
+        padding: 40px 40px 44px;
+      }
+
+      .greeting {
+        font-size: 22px;
+        font-weight: 600;
+        color: #1a1523;
+        letter-spacing: -0.02em;
+        margin-bottom: 12px;
+      }
+
+      .intro {
+        color: #6b6075;
+        font-size: 14px;
+        margin-bottom: 28px;
+        line-height: 1.7;
+      }
+
+      .booking-ref {
+        display: inline-block;
+        background-color: #eef2ff;
+        border: 1px solid #c7d2fe;
+        padding: 8px 16px;
+        font-family: 'Fira Code', monospace;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: #4f46e5;
+        margin-bottom: 28px;
+      }
+
+      .details {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 12px;
+      }
+
+      .details tr {
+        border-bottom: 1px solid #e8e0e8;
+      }
+
+      .details tr:last-child {
+        border-bottom: none;
+      }
+
+      .details th {
+        text-align: left;
+        font-weight: 500;
+        color: #6b6075;
+        font-size: 13px;
+        padding: 12px 0;
+        width: 40%;
+        vertical-align: top;
+      }
+
+      .details td {
+        text-align: right;
+        color: #1a1523;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 12px 0;
+        vertical-align: top;
+      }
+
+      .note {
+        font-size: 12px;
+        color: #6b6075;
+        margin-top: 20px;
+        line-height: 1.7;
+      }
+
+      .previous {
+        color: #6b6075;
+        text-decoration: line-through;
+        font-weight: 400;
+      }
+
+      .signature {
+        font-size: 13px;
+        color: #1a1523;
+        margin-top: 24px;
+        white-space: pre-line;
+      }
+
+      .footer {
+        padding: 20px 40px 28px;
+        border-top: 1px solid #e8e0e8;
+      }
+
+      .footer-text {
+        font-size: 12px;
+        color: #6b6075;
+        line-height: 1.6;
+      }
+
+      @media only screen and (max-width: 560px) {
+        .header,
+        .body,
+        .previous {
+        color: #6b6075;
+        text-decoration: line-through;
+        font-weight: 400;
+      }
+
+      .signature {
+        font-size: 13px;
+        color: #1a1523;
+        margin-top: 24px;
+        white-space: pre-line;
+      }
+
+      .footer {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+        .greeting {
+          font-size: 18px;
+        }
+        .details th,
+        .details td {
+          display: block;
+          width: 100%;
+          text-align: left;
+        }
+        .details th {
+          padding-bottom: 2px;
+        }
+        .details td {
+          padding-top: 2px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class='wrapper'>
+      <div class='container'>
+
+        <div class='header'>
+          {{> logo}}
+        </div>
+
+        <div class='body'>
+          <p class='greeting'>Hi {{firstName}},</p>
+          <p class='intro'>{{intro}}</p>
+
+          <div class='booking-ref'>{{bookingRef}}</div>
+
+          <table class='details'>
+            <tr>
+              <th>Service</th>
+              <td>{{serviceName}}</td>
+            </tr>
+            <tr>
+              <th>Customer</th>
+              <td>{{customerName}}</td>
+            </tr>
+            <tr>
+              <th>Date</th>
+              <td>{{bookingDate}}</td>
+            </tr>
+            <tr>
+              <th>Time</th>
+              <td>
+                {{#if previousTimeRange}}
+                  <span class='previous'>{{previousTimeRange}}</span><br />
+                {{/if}}
+                {{timeRange}}
+              </td>
+            </tr>
+            <tr>
+              <th>Team member</th>
+              <td>{{teamMemberName}}</td>
+            </tr>
+            <tr>
+              <th>Business</th>
+              <td>{{businessName}}</td>
+            </tr>
+          </table>
+
+          {{#if signature}}
+            <p class='signature'>{{signature}}</p>
+          {{/if}}
+        </div>
+
+        <div class='footer'>
+          <p class='footer-text'>
+            © 2026 Pikslots. All rights reserved.<br />
+            You received this because team notifications are enabled for
+            {{businessName}}. You can change what you receive under
+            Settings &rarr; Notifications.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </body>
+</html>

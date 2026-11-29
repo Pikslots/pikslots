@@ -188,6 +188,30 @@ export class User {
     return false;
   }
 
+  /** Active team members who can log in — the only ones who receive team notifications.
+   * Platform Owners are excluded: their businessId only tracks the last business they switched to. */
+  get isNotifiable(): boolean {
+    return (
+      !this.props.isDeleted &&
+      this.props.status === 'active' &&
+      this.props.role !== 'No Access' &&
+      this.props.role !== 'Platform Owner'
+    );
+  }
+
+  /**
+   * Applies the user's notification mode to a booking event:
+   *   all   → every booking in the business
+   *   focus → only bookings assigned (or previously assigned) to them
+   *   none  → nothing
+   */
+  wantsBookingNotification({ isAssignee }: { isAssignee: boolean }): boolean {
+    const mode = this.props.notificationPreferences.notificationMode;
+    if (mode === 'none') return false;
+    if (mode === 'focus') return isAssignee;
+    return true;
+  }
+
   // ── Identity ───────────────────────────────────────────────────────────────
 
   get id(): string {
@@ -300,6 +324,16 @@ export class User {
     updatedBy: string;
   }): User {
     return new User({ ...this.props, userWorkingHours, updatedAt: new Date(), updatedBy });
+  }
+
+  updateNotificationPreferences({
+    notificationPreferences,
+    updatedBy,
+  }: {
+    notificationPreferences: NotificationPreferences;
+    updatedBy: string;
+  }): User {
+    return new User({ ...this.props, notificationPreferences, updatedAt: new Date(), updatedBy });
   }
 
   updateAvatarUrl(avatarUrl: string): User {

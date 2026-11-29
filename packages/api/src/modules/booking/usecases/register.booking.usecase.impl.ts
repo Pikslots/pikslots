@@ -5,6 +5,7 @@ import {
   BookingConflictError,
   type AuditLogJobDataShape,
   type BookingRepository,
+  type BookingTeamEvent,
   type BusinessRepository,
   type CustomerRepository,
   err,
@@ -29,9 +30,14 @@ import {
 } from 'src/shared/email/pikslot.email.service';
 import {
   AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
   PIKSLOT_EVENTS,
 } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import {
+  toBookingTeamNotificationSnapshot,
+  type AuditLogJobName,
+  type BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -60,6 +66,12 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       AuditLogJobDataShape,
       void,
       AuditLogJobName
+    >,
+    @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
+    private readonly teamNotificationQueue: Queue<
+      BookingTeamNotificationJobData,
+      void,
+      BookingTeamEvent
     >,
   ) {}
 
@@ -99,6 +111,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     }
 
     const id = uuidv7();
+
     const booking = Booking.create({
       id,
       bookingId: Booking.createUniqueBookingId(id),
@@ -122,7 +135,18 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     await this.logBookingCreatedAudit(booking);
 
+    await this.notifyTeam(booking);
+
     return ok(booking);
+  }
+
+  private async notifyTeam(booking: Booking): Promise<void> {
+    await this.teamNotificationQueue.add('booking_created', {
+      event: 'booking_created',
+      businessId: booking.businessId,
+      actorUserId: this.securityContext.userId,
+      booking: toBookingTeamNotificationSnapshot(booking),
+    });
   }
 
   private async logBookingCreatedAudit(booking: Booking): Promise<void> {
@@ -201,16 +225,6 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
         customer.email,
         customer.name.firstName,
         false,
-        shared,
-        booking.bookingId,
-      );
-    }
-
-    if (user.email) {
-      await this.sendBookingConfirmationEmail(
-        user.email,
-        user.name.firstName,
-        true,
         shared,
         booking.bookingId,
       );

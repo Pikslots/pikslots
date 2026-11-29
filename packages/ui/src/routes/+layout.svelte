@@ -9,6 +9,8 @@
 	import { getCurrentSession } from '../modules/api/session/get.current.session.query';
 	import { browser } from '$app/environment';
 	import { connectSocket } from '$lib/realtime/socket';
+	import { setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
+	import { getUserProfile } from '../modules/api/user/get.user.profile.query';
 	import { notificationsStore } from '$stores/notifications.svelte';
 
 	let { children } = $props();
@@ -33,6 +35,9 @@
 			.then((session) => {
 				authStore.setSession(session);
 				connectSocket();
+				getUserProfile()
+					.then((profile) => setNotificationSoundPreferences(profile.notificationPreferences))
+					.catch(() => {});
 				notificationsStore.loadNotifications().catch(() => {});
 			})
 			.catch(() => {})

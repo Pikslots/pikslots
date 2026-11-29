@@ -6,6 +6,7 @@ import {
   BookingNotFoundError,
   type AuditLogJobDataShape,
   type BookingRepository,
+  type BookingTeamEvent,
   EditBookingUseCase,
   EditBookingUseCaseCommand,
   err,
@@ -19,9 +20,14 @@ import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import {
   AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
   PIKSLOT_EVENTS,
 } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import {
+  toBookingTeamNotificationSnapshot,
+  type AuditLogJobName,
+  type BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -40,6 +46,12 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       AuditLogJobDataShape,
       void,
       AuditLogJobName
+    >,
+    @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
+    private readonly teamNotificationQueue: Queue<
+      BookingTeamNotificationJobData,
+      void,
+      BookingTeamEvent
     >,
   ) {}
 
@@ -113,7 +125,19 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     await this.logBookingUpdatedAudit(updated);
 
+    await this.notifyTeam(updated, found.value);
+
     return ok(updated);
+  }
+
+  private async notifyTeam(booking: Booking, previous: Booking): Promise<void> {
+    await this.teamNotificationQueue.add('booking_updated', {
+      event: 'booking_updated',
+      businessId: booking.businessId,
+      actorUserId: this.securityContext.userId,
+      booking: toBookingTeamNotificationSnapshot(booking),
+      previous: toBookingTeamNotificationSnapshot(previous),
+    });
   }
 
   private async logBookingUpdatedAudit(booking: Booking): Promise<void> {

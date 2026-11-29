@@ -44,6 +44,7 @@ import {
   ForgotPasswordDocs,
   VerifyPasswordResetOtpDocs,
   ResetPasswordDocs,
+  UpdateNotificationPreferencesDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -64,11 +65,13 @@ import type {
   ForgotPasswordResponse,
   VerifyPasswordResetOtpResponse,
   ResetPasswordResponse,
+  UpdateNotificationPreferencesResponse,
 } from '@pikslots/shared';
 import { UserResponseMapper } from './mappers/user.response.mapper';
 import { UpdateUserWorkingHoursDto } from './dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from './dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from './dto/update.user.profile.dto';
+import { UpdateNotificationPreferencesDto } from './dto/update.notification.preferences.dto';
 import { RequestInviteOtpDto } from './dto/request.invite.otp.dto';
 import { AcceptInviteDto } from './dto/accept.invite.dto';
 import { ForgotPasswordDto } from './dto/forgot.password.dto';
@@ -248,6 +251,39 @@ export class UserController {
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<UpdateUserProfileResponse>(
       { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @UpdateNotificationPreferencesDocs()
+  @Patch(USER_ENDPOINTS.UPDATE_NOTIFICATION_PREFERENCES)
+  async updateNotificationPreferences(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<UpdateNotificationPreferencesResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.updateNotificationPreferencesUseCase.execute(
+        {
+          notificationPreferences: {
+            notificationMode: dto.notificationMode,
+            soundEnabled: dto.soundEnabled,
+            soundType: dto.soundType,
+          },
+        },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<UpdateNotificationPreferencesResponse>(
+      { ...result.value.notificationPreferences },
       HttpStatus.OK,
     );
   }
