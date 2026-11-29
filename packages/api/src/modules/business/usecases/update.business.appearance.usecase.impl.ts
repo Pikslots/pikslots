@@ -50,9 +50,9 @@ export class UpdateBusinessAppearanceUseCaseImpl implements UpdateBusinessAppear
       brandColor: command.brandColor,
       brandButtonShape: command.brandButtonShape,
       theme: command.theme,
-      gallaryPhotosUrls: command.gallaryPhotosUrls.map((value) =>
-        this.s3Service.extractKeyFromUrl(value),
-      ),
+      gallaryPhotosUrls: command.gallaryPhotosUrls
+        .map((value) => this.s3Service.extractKeyFromUrl(value))
+        .filter((key) => key !== ''),
       updatedBy: business.ownerId,
     });
 
