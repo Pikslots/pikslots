@@ -23,9 +23,9 @@ export class BusinessResponseMapper {
     const brandAppearanceDetails = {
       ...b.brandApperanceDetails,
       gallaryPhotosUrls: await Promise.all(
-        b.brandApperanceDetails.gallaryPhotosUrls.map((key) =>
-          s3Service.getPresignedDownloadUrl(key),
-        ),
+        b.brandApperanceDetails.gallaryPhotosUrls
+          .filter((key) => key !== '')
+          .map((key) => s3Service.getPresignedDownloadUrl(key)),
       ),
     };
 
