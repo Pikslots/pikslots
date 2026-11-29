@@ -262,7 +262,7 @@
 							variant="outline"
 							size="sm"
 							class="gap-1.5"
-							onclick={() => goto(resolve('/home/bookings?create=true'))}
+							onclick={() => goto(resolve(`/home/bookings?create=true&customerId=${customer.id}`))}
 						>
 							<CalendarPlus class="size-4" />
 							Book appointment
