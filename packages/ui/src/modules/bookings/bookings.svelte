@@ -10,6 +10,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { getUsersInsideBusinessQueryOptions } from '../api/user/get.users.inside.business.query';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
+	import { getCustomerByIdQueryOptions } from '../api/customer/get.customer.by.id.query';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
@@ -161,6 +162,26 @@
 	let selectedBooking = $state<BookingEvent | null>(null);
 	let createDialogOpen = $state(false);
 	let initialBookingDate = $state<DateValue | undefined>(undefined);
+	// Set when arriving from a customer's "Book appointment" button
+	let initialCustomerId = $state<string | undefined>(undefined);
+
+	const initialCustomerQuery = createQuery(() => ({
+		...getCustomerByIdQueryOptions(initialCustomerId ?? ''),
+		enabled: !!initialCustomerId
+	}));
+
+	const initialCustomer = $derived(
+		initialCustomerId && initialCustomerQuery.data
+			? {
+					id: initialCustomerQuery.data.id,
+					name: `${initialCustomerQuery.data.firstName} ${initialCustomerQuery.data.lastName}`.trim()
+				}
+			: undefined
+	);
+
+	$effect(() => {
+		if (!createDialogOpen) initialCustomerId = undefined;
+	});
 
 	const allEvents = $derived(bookingEvents);
 
@@ -285,6 +306,7 @@
 	$effect(() => {
 		if ($page.url.searchParams.get('create') === 'true') {
 			initialBookingDate = undefined;
+			initialCustomerId = $page.url.searchParams.get('customerId') ?? undefined;
 			createDialogOpen = true;
 			goto(resolve('/home/bookings'), { replaceState: true, keepFocus: true });
 		}
@@ -300,6 +322,7 @@
 <CreateBookingDialog
 	bind:open={createDialogOpen}
 	{initialBookingDate}
+	{initialCustomer}
 	selectedUserRole={(currentUserRole ?? '') as string}
 	selectedUserId={jwtPayload?.userId ?? ''}
 />

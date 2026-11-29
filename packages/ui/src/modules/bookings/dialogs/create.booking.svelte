@@ -41,11 +41,14 @@
 		open = $bindable(false),
 		selectedUserId,
 		initialBookingDate,
+		initialCustomer,
 		selectedUserRole
 	}: {
 		open: boolean;
 		selectedUserId: string;
 		initialBookingDate?: DateValue;
+		/** Pre-selects this customer when the dialog opens. */
+		initialCustomer?: { id: string; name: string };
 		selectedUserRole: string;
 	} = $props();
 
@@ -264,6 +267,16 @@
 	$effect(() => {
 		if (open && initialBookingDate) {
 			bookingDate = initialBookingDate;
+		}
+	});
+
+	$effect(() => {
+		if (open && initialCustomer) {
+			const customer = initialCustomer;
+			untrack(() => {
+				$form.customerId = customer.id;
+				customerSearch = customer.name;
+			});
 		}
 	});
 
