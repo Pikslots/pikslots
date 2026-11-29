@@ -321,6 +321,35 @@ export async function inviteAndAcceptRealUser(
   };
 }
 
+// ── Forgot password ──────────────────────────────────────────────────────
+
+export async function forgotPassword(
+  ctx: UserTestContext,
+  email: string,
+): Promise<SupertestResponse> {
+  return request(ctx.app.getHttpServer())
+    .post(USER_ENDPOINTS.FORGOT_PASSWORD)
+    .send({ email });
+}
+
+export async function verifyPasswordResetOtp(
+  ctx: UserTestContext,
+  payload: { email: string; otp: string },
+): Promise<SupertestResponse> {
+  return request(ctx.app.getHttpServer())
+    .post(USER_ENDPOINTS.VERIFY_PASSWORD_RESET_OTP)
+    .send(payload);
+}
+
+export async function resetPassword(
+  ctx: UserTestContext,
+  payload: { resetToken: string; newPassword: string },
+): Promise<SupertestResponse> {
+  return request(ctx.app.getHttpServer())
+    .post(USER_ENDPOINTS.RESET_PASSWORD)
+    .send(payload);
+}
+
 // ── Login / logout ────────────────────────────────────────────────────────
 
 export async function login(

@@ -21,6 +21,9 @@ import {
   IGetAvailableDatesForBookingUseCase,
   IUpdateUserProfileUseCase,
   ISwitchBusinessUseCase,
+  IRequestPasswordResetOtpUseCase,
+  IVerifyPasswordResetOtpUseCase,
+  IResetPasswordUseCase,
 } from '@pikslots/domain';
 
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
@@ -34,6 +37,9 @@ import { GetAvailableDatesForBookingUseCaseImpl } from './get.available.dates.fo
 import { UpdateUserAvatarUseCaseImpl } from './update.user.avatar.usecase.impl';
 import { UpdateUserProfileUseCaseImpl } from './update.user.profile.usecase.impl';
 import { SwitchBusinessUseCaseImpl } from './switch.business.usecase.impl';
+import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp.usecase.impl';
+import { VerifyPasswordResetOtpUseCaseImpl } from './verify.password.reset.otp.usecase.impl';
+import { ResetPasswordUseCaseImpl } from './reset.password.usecase.impl';
 
 export const USER_USECASES: Provider[] = [
   { useClass: InviteUserUsecaseImpl, provide: IInviteUserUseCase },
@@ -73,4 +79,13 @@ export const USER_USECASES: Provider[] = [
     provide: IUpdateUserProfileUseCase,
   },
   { useClass: SwitchBusinessUseCaseImpl, provide: ISwitchBusinessUseCase },
+  {
+    useClass: RequestPasswordResetOtpUseCaseImpl,
+    provide: IRequestPasswordResetOtpUseCase,
+  },
+  {
+    useClass: VerifyPasswordResetOtpUseCaseImpl,
+    provide: IVerifyPasswordResetOtpUseCase,
+  },
+  { useClass: ResetPasswordUseCaseImpl, provide: IResetPasswordUseCase },
 ];

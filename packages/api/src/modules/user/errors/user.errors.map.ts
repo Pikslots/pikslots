@@ -16,6 +16,8 @@ import {
   UserInvitedError,
   type BusinessNotFoundError,
   type SessionNotFound,
+  type TooManyOtpAttemptsError,
+  type InvalidResetTokenError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
@@ -32,6 +34,8 @@ type UserError =
   | WorkingHoursUpdateNotAuthorizedError
   | InvalidOtpError
   | InviteAlreadyAcceptedError
+  | TooManyOtpAttemptsError
+  | InvalidResetTokenError
   | InfrastructureError
   | ValidationError
   | BusinessNotFoundError
@@ -68,6 +72,10 @@ const userErrorMap: Record<
       error.message,
       HttpStatus.UNPROCESSABLE_ENTITY,
     ),
+  too_many_otp_attempts: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.TOO_MANY_REQUESTS),
+  invalid_reset_token: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   invite_already_accepted: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   business_not_found: (error) =>

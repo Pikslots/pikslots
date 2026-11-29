@@ -284,6 +284,10 @@ export class User {
     });
   }
 
+  changePassword(hashedPassword: string, updatedBy: string): User {
+    return new User({ ...this.props, password: hashedPassword, updatedAt: new Date(), updatedBy });
+  }
+
   assignBusiness(businessId: string, updatedBy: string): User {
     return new User({ ...this.props, businessId, updatedAt: new Date(), updatedBy });
   }

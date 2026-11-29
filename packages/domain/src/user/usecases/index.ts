@@ -14,3 +14,6 @@ export * from './update.user.avatar.usecase.ts';
 export * from './update.user.profile.usecase.ts';
 export * from './get.available.dates.for.booking.usecase.ts';
 export * from './switch.business.usecase.ts';
+export * from './request.password.reset.otp.usecase.ts';
+export * from './verify.password.reset.otp.usecase.ts';
+export * from './reset.password.usecase.ts';

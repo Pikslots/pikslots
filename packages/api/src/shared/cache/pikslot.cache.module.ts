@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env';
 import { OtpService } from './otp/otp.service';
 import { SessionCacheService } from './session/session.cache.service';
+import { PasswordResetCacheService } from './password-reset/password.reset.cache.service';
 import { CACHE } from './cache.tokens';
 
 @Global()
@@ -23,8 +24,9 @@ import { CACHE } from './cache.tokens';
     },
     OtpService,
     SessionCacheService,
+    PasswordResetCacheService,
   ],
-  exports: [CACHE, OtpService, SessionCacheService],
+  exports: [CACHE, OtpService, SessionCacheService, PasswordResetCacheService],
 })
 export class PikslotCacheModule implements OnModuleDestroy {
   constructor(@Inject(CACHE) private readonly cache: Cacheable) {}

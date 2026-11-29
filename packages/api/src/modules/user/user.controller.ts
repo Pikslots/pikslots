@@ -41,6 +41,9 @@ import {
   UpdateUserAvatarDocs,
   UpdateUserProfileDocs,
   SwitchBusinessDocs,
+  ForgotPasswordDocs,
+  VerifyPasswordResetOtpDocs,
+  ResetPasswordDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -58,6 +61,9 @@ import type {
   UpdateUserWorkingHoursResponse,
   UserSummary,
   GetSessionResponse,
+  ForgotPasswordResponse,
+  VerifyPasswordResetOtpResponse,
+  ResetPasswordResponse,
 } from '@pikslots/shared';
 import { UserResponseMapper } from './mappers/user.response.mapper';
 import { UpdateUserWorkingHoursDto } from './dto/update.user.working.hours.dto';
@@ -65,6 +71,9 @@ import { UpdateUserAvatarDto } from './dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from './dto/update.user.profile.dto';
 import { RequestInviteOtpDto } from './dto/request.invite.otp.dto';
 import { AcceptInviteDto } from './dto/accept.invite.dto';
+import { ForgotPasswordDto } from './dto/forgot.password.dto';
+import { VerifyPasswordResetOtpDto } from './dto/verify.password.reset.otp.dto';
+import { ResetPasswordDto } from './dto/reset.password.dto';
 import { GetFreeSlotsForUserDto } from './dto/get.free.slots.for.user.dto';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -421,6 +430,89 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<AcceptInviteResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @ForgotPasswordDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.FORGOT_PASSWORD)
+  async forgotPassword(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ForgotPasswordDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ForgotPasswordResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.requestPasswordResetOtpUseCase.execute({
+        email: dto.email,
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ForgotPasswordResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @VerifyPasswordResetOtpDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.VERIFY_PASSWORD_RESET_OTP)
+  async verifyPasswordResetOtp(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: VerifyPasswordResetOtpDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<VerifyPasswordResetOtpResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.verifyPasswordResetOtpUseCase.execute({
+        email: dto.email,
+        otp: dto.otp,
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<VerifyPasswordResetOtpResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @ResetPasswordDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.RESET_PASSWORD)
+  async resetPassword(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ResetPasswordDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ResetPasswordResponse>
+  > {
+    const result = await this.userUseCaseFactory.resetPasswordUseCase.execute({
+      resetToken: dto.resetToken,
+      newPassword: dto.newPassword,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ResetPasswordResponse>(
       result.value,
       HttpStatus.OK,
     );

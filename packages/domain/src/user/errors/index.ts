@@ -88,6 +88,12 @@ export type UserNoAccessError = ErrorShape & { kind: 'user_no_access' };
 /** The OTP provided does not match or has expired. */
 export type InvalidOtpError = ErrorShape & { kind: 'invalid_otp' };
 
+/** Too many wrong OTP guesses — the OTP has been invalidated and a new one must be requested. */
+export type TooManyOtpAttemptsError = ErrorShape & { kind: 'too_many_otp_attempts' };
+
+/** The password reset token is missing, expired, or has already been used. */
+export type InvalidResetTokenError = ErrorShape & { kind: 'invalid_reset_token' };
+
 /** The invite has already been accepted — the user is no longer in 'invited' status. */
 export type InviteAlreadyAcceptedError = ErrorShape & {
   kind: 'invite_already_accepted';
