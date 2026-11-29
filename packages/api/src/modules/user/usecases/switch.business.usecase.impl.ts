@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
@@ -12,7 +11,6 @@ import {
   User,
 } from '@pikslots/domain';
 import type {
-  AuditLogJobDataShape,
   BusinessNotFoundError,
   BusinessRepository,
   SessionRepository,
@@ -22,14 +20,8 @@ import type {
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
-import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
 import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
 
 const SWITCH_NOT_ALLOWED = (): UnauthorizedError => ({

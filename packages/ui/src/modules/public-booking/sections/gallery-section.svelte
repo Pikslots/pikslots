@@ -5,33 +5,33 @@
 	let { photos, onShowAllPhotos }: { photos: PublicGalleryPhoto; onShowAllPhotos: () => void } =
 		$props();
 
-	const preview = $derived(photos.slice(0, 2));
+	const preview = $derived(photos.slice(0, 6));
 </script>
 
 {#if photos.length > 0}
-	<div class="flex flex-col gap-4 border-t py-2">
-		<h2 class="text-xl font-semibold">Gallery</h2>
-
-		<div class="relative grid grid-cols-2 gap-1 overflow-hidden">
-			{#each preview as photo, index (index)}
-				<button
-					type="button"
-					onclick={onShowAllPhotos}
-					class="aspect-video w-full cursor-pointer bg-cover bg-center"
-					style={photo
-						? `background-image: url(${photo})`
-						: `background-image: linear-gradient(135deg, #7c3aed 0%, #1e1b4b 60%, #0a0a0a 100%)`}
-					aria-label={photo ?? 'GalleryImage'}
-				></button>
-			{/each}
-
+	<div class="flex flex-col gap-4 py-2">
+		<div class="flex items-center justify-between gap-4">
+			<h2 class="text-lg font-bold">Gallery</h2>
 			<Button
-				variant="secondary"
-				class="border-gray absolute right-3 bottom-3 border-2 bg-background text-foreground hover:bg-background/80"
+				variant="outline"
+				size="sm"
+				class="rounded-full bg-background text-foreground"
 				onclick={onShowAllPhotos}
 			>
 				Show all photos
 			</Button>
+		</div>
+
+		<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+			{#each preview as photo, index (index)}
+				<button
+					type="button"
+					onclick={onShowAllPhotos}
+					class="aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-xl bg-muted bg-cover bg-center transition-opacity hover:opacity-90"
+					style={photo ? `background-image: url(${photo})` : undefined}
+					aria-label={photo ?? 'GalleryImage'}
+				></button>
+			{/each}
 		</div>
 	</div>
 {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { PublicBusiness } from './types';
+	import { brandStyleVars } from './utils/brand';
 
 	let { children, business }: { business: PublicBusiness; children: Snippet } = $props();
 
@@ -69,6 +70,12 @@
 	);
 </script>
 
-<div class="min-h-screen bg-background text-foreground" style={themeStyle}>
+<div
+	class="min-h-screen bg-background text-foreground"
+	style="{themeStyle}; {brandStyleVars(
+		business.brandApperanceDetails.brandColor,
+		business.brandApperanceDetails.brandButtonShape
+	)}"
+>
 	{@render children()}
 </div>

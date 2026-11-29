@@ -20,8 +20,8 @@
 </script>
 
 <div class="flex flex-col gap-1">
-	<h2 class="text-xl font-semibold">{label || 'Services'}</h2>
-	<div class="flex flex-col gap-2 pb-2">
+	<h2 class="text-lg font-bold">{label || 'Services'}</h2>
+	<div class="flex flex-col gap-3 pt-3 pb-2">
 		{#each services as service (service.id)}
 			<ServiceRow
 				{service}
