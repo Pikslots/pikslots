@@ -11,6 +11,8 @@ import type {
 	UpdateUserProfileResponse,
 	UpdateUserWorkingHoursInput,
 	UpdateUserWorkingHoursResponse,
+	UpdateNotificationPreferencesInput as SharedUpdateNotificationPreferencesInput,
+	UpdateNotificationPreferencesResponse,
 	UserSummary
 } from '@pikslots/shared';
 
@@ -31,3 +33,5 @@ export type UpdateAvatarInput = UpdateUserAvatarInput & { userId: string };
 export type UpdateAvatarResult = UpdateUserAvatarResponse;
 export type UpdateProfileInput = UpdateUserProfileInput;
 export type UpdateProfileResult = UpdateUserProfileResponse;
+export type UpdateNotificationPreferencesInput = SharedUpdateNotificationPreferencesInput;
+export type UpdateNotificationPreferencesResult = UpdateNotificationPreferencesResponse;

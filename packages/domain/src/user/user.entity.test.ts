@@ -231,3 +231,75 @@ describe('User.canSwitchBusiness', () => {
     },
   );
 });
+
+// ── Booking notification preferences ──────────────────────────────────────────
+
+function buildUser(overrides: Partial<Parameters<typeof User.create>[0]> = {}) {
+  return User.create({
+    id: 'user_1',
+    username: 'jordan',
+    password: 'hashed',
+    businessId: 'biz_1',
+    name: { firstName: 'Jordan', lastName: 'Lee' },
+    email: 'jordan@example.com',
+    role: 'Standard',
+    status: 'active',
+    bookingUrl: 'jordan',
+    createdBy: 'system',
+    ...overrides,
+  });
+}
+
+function withMode(mode: 'all' | 'focus' | 'none') {
+  return buildUser().updateNotificationPreferences({
+    notificationPreferences: { notificationMode: mode, soundEnabled: true, soundType: 'chime' },
+    updatedBy: 'user_1',
+  });
+}
+
+describe('User.wantsBookingNotification', () => {
+  it('all → notified for every booking', () => {
+    expect(withMode('all').wantsBookingNotification({ isAssignee: false })).toBe(true);
+    expect(withMode('all').wantsBookingNotification({ isAssignee: true })).toBe(true);
+  });
+
+  it('focus → notified only for bookings assigned to them', () => {
+    expect(withMode('focus').wantsBookingNotification({ isAssignee: false })).toBe(false);
+    expect(withMode('focus').wantsBookingNotification({ isAssignee: true })).toBe(true);
+  });
+
+  it('none → never notified', () => {
+    expect(withMode('none').wantsBookingNotification({ isAssignee: false })).toBe(false);
+    expect(withMode('none').wantsBookingNotification({ isAssignee: true })).toBe(false);
+  });
+});
+
+describe('User.isNotifiable', () => {
+  it('is true for an active user who can log in', () => {
+    expect(buildUser().isNotifiable).toBe(true);
+  });
+
+  it('is false for invited users', () => {
+    expect(buildUser({ status: 'invited' }).isNotifiable).toBe(false);
+  });
+
+  it('is false for No Access users', () => {
+    expect(buildUser({ role: 'No Access' }).isNotifiable).toBe(false);
+  });
+
+  it('is false for Platform Owners', () => {
+    expect(buildUser({ role: 'Platform Owner' }).isNotifiable).toBe(false);
+  });
+});
+
+describe('User.updateNotificationPreferences', () => {
+  it('replaces preferences and stamps the audit fields', () => {
+    const updated = withMode('focus');
+    expect(updated.notificationPreferences).toEqual({
+      notificationMode: 'focus',
+      soundEnabled: true,
+      soundType: 'chime',
+    });
+    expect(updated.updatedBy).toBe('user_1');
+  });
+});

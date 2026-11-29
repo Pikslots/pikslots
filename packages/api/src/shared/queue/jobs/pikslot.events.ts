@@ -1,4 +1,6 @@
 export const AUDIT_LOG_QUEUE = 'audit.log' as const;
+export const BOOKING_TEAM_NOTIFICATION_QUEUE =
+  'booking.team.notification' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {
@@ -28,6 +30,8 @@ export const PIKSLOT_EVENTS = {
     USER_PASSWORD_RESET: 'audit.log.user.password.reset',
     USER_PROFILE_UPDATED: 'audit.log.user.profile.updated',
     USER_WORKING_HOURS_UPDATED: 'audit.log.user.working.hours.updated',
+    USER_NOTIFICATION_PREFERENCES_UPDATED:
+      'audit.log.user.notification.preferences.updated',
     BUSINESS_REGISTERED: 'audit.log.business.registered',
     BUSINESS_GENERAL_UPDATED: 'audit.log.business.general.updated',
     BUSINESS_BRAND_DETAILS_UPDATED: 'audit.log.business.brand.details.updated',

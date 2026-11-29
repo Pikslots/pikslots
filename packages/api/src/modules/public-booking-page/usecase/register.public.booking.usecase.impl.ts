@@ -1,8 +1,10 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
   type BookingRepository,
+  type BookingTeamEvent,
   Customer,
   type CustomerAlreadyExistsError,
   type CustomerNotFoundError,
@@ -26,7 +28,13 @@ import {
   type UserRepository,
 } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
+import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import {
+  toBookingTeamNotificationSnapshot,
+  type BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 import {
   PikslotEmailService,
   type EmailTemplateContextMap,
@@ -60,6 +68,12 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly emailService: PikslotEmailService,
+    @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
+    private readonly teamNotificationQueue: Queue<
+      BookingTeamNotificationJobData,
+      void,
+      BookingTeamEvent
+    >,
   ) {}
 
   async execute(
@@ -196,15 +210,12 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       );
     }
 
-    if (user.email) {
-      await this.sendBookingConfirmationEmail(
-        user.email,
-        user.name.firstName,
-        true,
-        shared,
-        booking.bookingId,
-      );
-    }
+    await this.teamNotificationQueue.add('booking_created', {
+      event: 'booking_created',
+      businessId: booking.businessId,
+      actorUserId: null, // booked by a customer on the public page
+      booking: toBookingTeamNotificationSnapshot(booking),
+    });
 
     return ok(booking);
   }

@@ -12,6 +12,7 @@ import { InviteUserDto } from '../dto/invite.user.dto';
 import { UpdateUserWorkingHoursDto } from '../dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from '../dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from '../dto/update.user.profile.dto';
+import { UpdateNotificationPreferencesDto } from '../dto/update.notification.preferences.dto';
 import { SwitchBusinessDto } from '../dto/switch.business.dto';
 import { ForgotPasswordDto } from '../dto/forgot.password.dto';
 import { VerifyPasswordResetOtpDto } from '../dto/verify.password.reset.otp.dto';
@@ -486,6 +487,49 @@ export const UpdateUserProfileDocs = () =>
       schema: {
         example: {
           data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Missing or invalid access token',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UpdateNotificationPreferencesDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Update the authenticated user notification preferences',
+    }),
+    ApiBody({ type: UpdateNotificationPreferencesDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Notification preferences updated successfully',
+      schema: {
+        example: {
+          data: {
+            notificationMode: 'focus',
+            soundEnabled: true,
+            soundType: 'chime',
+          },
           statusCode: 200,
           timestamp: '2026-01-01T00:00:00.000Z',
         },

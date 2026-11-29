@@ -142,6 +142,12 @@ export interface UpdateUserWorkingHoursInput {
 
 export type UpdateUserWorkingHoursResponse = UpdateUserWorkingHoursInput;
 
+// --- Notification preferences ---
+
+export type UpdateNotificationPreferencesInput = UserNotificationPreferences;
+
+export type UpdateNotificationPreferencesResponse = UserNotificationPreferences;
+
 // --- Invite acceptance ---
 
 export interface RequestInviteOtpInput {

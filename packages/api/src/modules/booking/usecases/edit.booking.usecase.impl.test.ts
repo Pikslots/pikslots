@@ -13,7 +13,11 @@ import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { EditBookingUseCaseImpl } from './edit.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
+import {
+  AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -36,6 +40,7 @@ function buildCommand(
 }
 
 describe('EditBookingUseCaseImpl', () => {
+  let teamNotificationAdd: jest.Mock;
   let useCase: EditBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
   let securityContext: SecurityContext;
@@ -52,6 +57,8 @@ describe('EditBookingUseCaseImpl', () => {
       businessId: 'business-1',
     };
 
+    teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         EditBookingUseCaseImpl,
@@ -60,6 +67,10 @@ describe('EditBookingUseCaseImpl', () => {
         {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
+          useValue: { add: teamNotificationAdd },
         },
       ],
     }).compile();
@@ -486,6 +497,41 @@ describe('EditBookingUseCaseImpl', () => {
       expect(after?.serviceSnapshot).toEqual(before?.serviceSnapshot);
       expect(after?.createdAt).toEqual(before?.createdAt);
       expect(after?.createdBy).toBe(before?.createdBy);
+    });
+  });
+
+  describe('team notifications', () => {
+    it('enqueues booking_updated with the current and previous snapshots', async () => {
+      const before = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: '2024-08-14',
+          bookingStartTime: '2024-08-14T13:00:00.000Z',
+          bookingEndTime: '2024-08-14T13:30:00.000Z',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      const [jobName, payload] = teamNotificationAdd.mock.calls[0] as [
+        string,
+        BookingTeamNotificationJobData,
+      ];
+      expect(jobName).toBe('booking_updated');
+      expect(payload.event).toBe('booking_updated');
+      expect(payload.businessId).toBe('business-1');
+      expect(payload.actorUserId).toBe('user-standard-1');
+      expect(payload.booking.id).toBe('booking-1');
+      expect(payload.booking.bookingStartTime).toBe('2024-08-14T13:00:00.000Z');
+      expect(payload.previous?.id).toBe('booking-1');
+      expect(payload.previous?.bookingStartTime).toBe(before?.bookingStartTime);
+    });
+
+    it('does not enqueue when the edit is rejected', async () => {
+      await useCase.execute(buildCommand({ bookingId: 'does-not-exist' }));
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
     });
   });
 });

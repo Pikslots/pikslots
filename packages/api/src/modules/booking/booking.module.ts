@@ -8,6 +8,7 @@ import { BusinessModule } from '../business/business.module';
 import { CustomerModule } from '../customer/customer.module';
 import { UserModule } from '../user/user.module';
 import { BookingReminderScheduler } from './schedulers/booking.reminder.scheduler';
+import { BookingTeamNotificationProcessor } from './events/booking.team.notification.processor';
 
 @Module({
   imports: [BusinessModule, CustomerModule, UserModule],
@@ -17,6 +18,7 @@ import { BookingReminderScheduler } from './schedulers/booking.reminder.schedule
     ...BOOKING_USECASES,
     { useClass: BookingRepositoryImpl, provide: IBookingRepository },
     BookingReminderScheduler,
+    BookingTeamNotificationProcessor,
   ],
   exports: [IBookingRepository],
 })

@@ -17,3 +17,4 @@ export * from './switch.business.usecase.ts';
 export * from './request.password.reset.otp.usecase.ts';
 export * from './verify.password.reset.otp.usecase.ts';
 export * from './reset.password.usecase.ts';
+export * from './update.notification.preferences.usecase.ts';

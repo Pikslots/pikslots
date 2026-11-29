@@ -24,7 +24,11 @@ import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.r
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../../user/repository/user.test.data';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
+import {
+  AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -65,6 +69,7 @@ function buildCommand(
 }
 
 describe('RegisterBookingUseCaseImpl', () => {
+  let teamNotificationAdd: jest.Mock;
   let useCase: RegisterBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
   let customerRepository: CustomerRepositoryTestImpl;
@@ -100,6 +105,8 @@ describe('RegisterBookingUseCaseImpl', () => {
       businessId: 'business-1',
     };
 
+    teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterBookingUseCaseImpl,
@@ -112,6 +119,10 @@ describe('RegisterBookingUseCaseImpl', () => {
         {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
+          useValue: { add: teamNotificationAdd },
         },
       ],
     }).compile();
@@ -504,7 +515,7 @@ describe('RegisterBookingUseCaseImpl', () => {
   });
 
   describe('booking confirmation emails', () => {
-    it('sends confirmation emails to the guest and the assigned team member', async () => {
+    it('sends the confirmation email to the guest only (team is notified via the queue)', async () => {
       const result = await useCase.execute(
         buildCommand({ label: 'confirmed' }),
       );
@@ -513,7 +524,7 @@ describe('RegisterBookingUseCaseImpl', () => {
       if (!result.ok) return;
 
       const bookingRef = result.value.bookingId;
-      expect(emailSend).toHaveBeenCalledTimes(2);
+      expect(emailSend).toHaveBeenCalledTimes(1);
 
       expect(emailSend).toHaveBeenNthCalledWith(1, {
         to: 'alice.walker@example.com',
@@ -534,40 +545,15 @@ describe('RegisterBookingUseCaseImpl', () => {
           currency: 'USD',
         },
       });
-
-      expect(emailSend).toHaveBeenNthCalledWith(2, {
-        to: 'eve@acme.com',
-        subject: `New booking confirmed — ${bookingRef}`,
-        template: 'booking-confirmation',
-        context: {
-          firstName: 'Eve',
-          isTeamMember: true,
-          businessName: "Alice's Salon & Spa",
-          serviceName: 'Haircut',
-          bookingRef,
-          bookingDate: '2024-09-05',
-          startTime: '4:00 AM',
-          endTime: '4:30 AM',
-          teamMemberName: 'Eve Davis',
-          guestFullName: 'Alice Walker',
-          price: 0.25,
-          currency: 'USD',
-        },
-      });
     });
 
-    it('sends only the team member confirmation when the guest has no email', async () => {
+    it('sends no confirmation email when the guest has no email', async () => {
       const result = await useCase.execute(
         buildCommand({ customerId: 'customer-3', label: 'confirmed' }),
       );
 
       expect(result.ok).toBe(true);
-      expect(emailSend).toHaveBeenCalledTimes(1);
-
-      const teamCall = emailSend.mock.calls[0][0];
-      expect(teamCall.to).toBe('eve@acme.com');
-      expect(teamCall.context.isTeamMember).toBe(true);
-      expect(teamCall.context.guestFullName).toBe('Priya Nair');
+      expect(emailSend).not.toHaveBeenCalled();
     });
 
     it('does not send confirmations for non-confirmed bookings', async () => {
@@ -590,7 +576,7 @@ describe('RegisterBookingUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       expect(saveSpy).toHaveBeenCalledTimes(1);
-      expect(emailSend).toHaveBeenCalledTimes(2);
+      expect(emailSend).toHaveBeenCalledTimes(1);
     });
 
     it('still returns the saved booking when email data cannot be loaded', async () => {
@@ -606,6 +592,37 @@ describe('RegisterBookingUseCaseImpl', () => {
       expect(result.ok).toBe(true);
       expect(saveSpy).toHaveBeenCalledTimes(1);
       expect(emailSend).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('team notifications', () => {
+    it('enqueues booking_created regardless of label', async () => {
+      const result = await useCase.execute(buildCommand({ label: 'Pending' }));
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      const [jobName, payload] = teamNotificationAdd.mock.calls[0] as [
+        string,
+        BookingTeamNotificationJobData,
+      ];
+      expect(jobName).toBe('booking_created');
+      expect(payload).toEqual({
+        event: 'booking_created',
+        businessId: result.value.businessId,
+        actorUserId: securityContext.userId,
+        booking: {
+          id: result.value.id,
+          bookingId: result.value.bookingId,
+          bookingDate: result.value.bookingDate,
+          bookingStartTime: result.value.bookingStartTime,
+          bookingEndTime: result.value.bookingEndTime,
+          serviceTitle: 'Haircut',
+          userId: result.value.userId,
+          customerId: result.value.customerId,
+        },
+      });
     });
   });
 });

@@ -105,8 +105,22 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
 
     if (!saved.ok) return err(saved.error);
 
-    // send invite only when not following roles : business owner ,no access
-    if (
+    // No Access users can't log in, so they never get an invite email
+    if (command.businessId && user.role === 'Business Owner') {
+      const result = await this.emailService.sendEmail({
+        to: user.email,
+        subject: 'Welcome to Pikslots',
+        template: 'welcome',
+        context: {
+          firstName: user.name.firstName,
+          email: user.email,
+          role: user.role,
+          acceptUrl: this.buildInviteUrl(user.id, command.businessId),
+        },
+      });
+
+      if (!result.ok) throw new Error(result.error.message);
+    } else if (
       command.businessId &&
       command.businessName &&
       (user.role === 'Enhanced' ||

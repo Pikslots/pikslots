@@ -12,7 +12,11 @@ import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { DeleteBookingUseCaseImpl } from './delete.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
+import {
+  AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -29,6 +33,7 @@ function buildCommand(
 }
 
 describe('DeleteBookingUseCaseImpl', () => {
+  let teamNotificationAdd: jest.Mock;
   let useCase: DeleteBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
   let securityContext: SecurityContext;
@@ -45,6 +50,8 @@ describe('DeleteBookingUseCaseImpl', () => {
       businessId: 'business-1',
     };
 
+    teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         DeleteBookingUseCaseImpl,
@@ -53,6 +60,10 @@ describe('DeleteBookingUseCaseImpl', () => {
         {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
+          useValue: { add: teamNotificationAdd },
         },
       ],
     }).compile();
@@ -283,6 +294,42 @@ describe('DeleteBookingUseCaseImpl', () => {
 
       const stored = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
       expect(stored?.deletedBy).toBe('user-business-owner-1');
+    });
+  });
+
+  describe('team notifications', () => {
+    it('enqueues booking_cancelled with a snapshot of the cancelled booking', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      await useCase.execute(
+        buildCommand({ id: 'booking-1', deletedBy: 'user-business-owner-1' }),
+      );
+
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      const [jobName, payload] = teamNotificationAdd.mock.calls[0] as [
+        string,
+        BookingTeamNotificationJobData,
+      ];
+      expect(jobName).toBe('booking_cancelled');
+      expect(payload.event).toBe('booking_cancelled');
+      expect(payload.businessId).toBe('business-1');
+      expect(payload.actorUserId).toBe('user-business-owner-1');
+      expect(payload.booking.id).toBe('booking-1');
+    });
+
+    it('does not enqueue when the booking does not exist', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      await useCase.execute(buildCommand({ id: 'does-not-exist' }));
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
     });
   });
 });
