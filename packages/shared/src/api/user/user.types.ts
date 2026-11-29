@@ -157,6 +157,26 @@ export interface AcceptInviteInput {
 export type RequestInviteOtpResponse = { message: 'success' };
 export type AcceptInviteResponse = { message: 'success' };
 
+// --- Forgot password ---
+
+export interface ForgotPasswordInput {
+  email: string;
+}
+
+export interface VerifyPasswordResetOtpInput {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordInput {
+  resetToken: string;
+  newPassword: string;
+}
+
+export type ForgotPasswordResponse = { message: 'success' };
+export type VerifyPasswordResetOtpResponse = { resetToken: string };
+export type ResetPasswordResponse = { message: 'success' };
+
 // --- Free Slots ---
 
 export interface SlotResponse {

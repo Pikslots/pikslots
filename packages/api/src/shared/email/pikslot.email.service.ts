@@ -19,6 +19,7 @@ export type EmailTemplateContextMap = {
     firstName: string;
     otp: string;
     otpExpiryInMins: number;
+    intro?: string;
   };
   'booking-confirmation': {
     firstName: string;

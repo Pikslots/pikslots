@@ -187,7 +187,7 @@
 							<div class="flex items-center">
 								<FieldLabel for="password">Password</FieldLabel>
 								<a
-									href="##"
+									href={resolve('/forgot-password')}
 									class="ms-auto text-xs text-primary underline-offset-4 hover:underline dark:text-chart-1"
 								>
 									Forgot your password?

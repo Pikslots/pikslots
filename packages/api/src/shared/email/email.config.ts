@@ -23,6 +23,10 @@ export const EmailConfigModule = MailerModule.forRootAsync({
       adapter: new HandlebarsAdapter(),
       options: { strict: true },
     },
+    // Shared snippets (e.g. {{> logo}}) — the adapter reads partials from the top-level options
+    options: {
+      partials: { dir: join(__dirname, 'templates', 'partials') },
+    },
   }),
   inject: [ConfigService],
 });

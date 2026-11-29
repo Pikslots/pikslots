@@ -16,6 +16,9 @@ import {
   IGetAvailableDatesForBookingUseCase,
   IUpdateUserProfileUseCase,
   ISwitchBusinessUseCase,
+  IRequestPasswordResetOtpUseCase,
+  IVerifyPasswordResetOtpUseCase,
+  IResetPasswordUseCase,
 } from '@pikslots/domain';
 import type {
   AcceptInviteUseCase,
@@ -34,6 +37,9 @@ import type {
   GetAvailableDatesForBookingUseCase,
   UpdateUserProfileUseCase,
   SwitchBusinessUseCase,
+  RequestPasswordResetOtpUseCase,
+  VerifyPasswordResetOtpUseCase,
+  ResetPasswordUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -85,4 +91,13 @@ export class UserUsecasesFactory {
 
   @Inject(ISwitchBusinessUseCase)
   public readonly switchBusinessUseCase: SwitchBusinessUseCase;
+
+  @Inject(IRequestPasswordResetOtpUseCase)
+  public readonly requestPasswordResetOtpUseCase: RequestPasswordResetOtpUseCase;
+
+  @Inject(IVerifyPasswordResetOtpUseCase)
+  public readonly verifyPasswordResetOtpUseCase: VerifyPasswordResetOtpUseCase;
+
+  @Inject(IResetPasswordUseCase)
+  public readonly resetPasswordUseCase: ResetPasswordUseCase;
 }

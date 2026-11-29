@@ -13,6 +13,9 @@ import { UpdateUserWorkingHoursDto } from '../dto/update.user.working.hours.dto'
 import { UpdateUserAvatarDto } from '../dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from '../dto/update.user.profile.dto';
 import { SwitchBusinessDto } from '../dto/switch.business.dto';
+import { ForgotPasswordDto } from '../dto/forgot.password.dto';
+import { VerifyPasswordResetOtpDto } from '../dto/verify.password.reset.otp.dto';
+import { ResetPasswordDto } from '../dto/reset.password.dto';
 
 export const InviteUserDocs = () =>
   applyDecorators(
@@ -506,6 +509,81 @@ export const UpdateUserProfileDocs = () =>
     ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const ForgotPasswordDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Email a password reset OTP to the account with this email',
+      description:
+        'Always returns 200, whether or not the email belongs to an active account, so registered emails cannot be discovered. Repeat requests within 60s do not send another email.',
+    }),
+    ApiBody({ type: ForgotPasswordDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Request accepted',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+  );
+
+export const VerifyPasswordResetOtpDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Verify a password reset OTP and get a single-use reset token',
+    }),
+    ApiBody({ type: VerifyPasswordResetOtpDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'OTP is valid — the reset token expires in 10 minutes',
+      schema: {
+        example: {
+          data: { resetToken: '3f9c…' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description: 'OTP is wrong or expired',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.TOO_MANY_REQUESTS,
+      description: 'Too many wrong attempts — the OTP has been invalidated',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const ResetPasswordDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Set a new password using a reset token',
+      description: "Also removes all of the user's existing sessions.",
+    }),
+    ApiBody({ type: ResetPasswordDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Password changed',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Reset token is invalid, expired or already used',
       type: PikslotsBaseErrorResponse,
     }),
   );
