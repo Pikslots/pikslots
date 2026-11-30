@@ -22,7 +22,7 @@
 				<div
 					class="aspect-video w-full bg-cover bg-center"
 					style={photo
-						? `background-image: url(${photo})`
+						? `background-image: url("${photo}")`
 						: `background-image:  linear-gradient(135deg, #7c3aed 0%, #1e1b4b 60%, #0a0a0a 100%) `}
 					role="img"
 					aria-label="GalleryImages"

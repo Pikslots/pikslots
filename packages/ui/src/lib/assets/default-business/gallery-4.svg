@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" preserveAspectRatio="xMidYMid slice"><title>Pikslots gallery: brand mark</title>
+<defs><radialGradient id="bg" cx="600" cy="420" r="760" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5b45ef"/><stop offset=".6" stop-color="#432dd7"/><stop offset="1" stop-color="#2a1a9e"/></radialGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#1e1b4b" flood-opacity="0.35"/></filter></defs>
+<rect width="1200" height="900" fill="url(#bg)"/>
+<rect x="330" y="180" width="540" height="540" rx="120" fill="#ffffff" opacity=".05" transform="rotate(14 600 450)"/>
+<rect x="370" y="220" width="460" height="460" rx="104" fill="#ffffff" opacity=".08" transform="rotate(-8 600 450)"/>
+<g filter="url(#shadow)"><rect x="410" y="260" width="380" height="380" rx="92" fill="#432dd7"/></g>
+<rect x="410" y="260" width="380" height="380" rx="92" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="3"/>
+<g transform="translate(390.00 240.00) scale(0.8203)"><path fill="#ffffff" d="M301.82 262.28L301.82 264.65Q301.82 304.27 283.84 328.12Q265.85 351.97 235.27 351.97L235.27 351.97Q209.28 351.97 193.27 333.90L193.27 333.90L193.27 414.72L147.48 414.72L147.48 177.34L189.94 177.34L191.53 194.13Q208.17 174.17 234.95 174.17L234.95 174.17Q266.64 174.17 284.23 197.62Q301.82 221.07 301.82 262.28L301.82 262.28ZM256.03 261.32L256.03 261.32Q256.03 237.40 247.55 224.40Q239.07 211.41 222.91 211.41L222.91 211.41Q201.35 211.41 193.27 227.89L193.27 227.89L193.27 298.09Q201.67 315.04 223.22 315.04L223.22 315.04Q256.03 315.04 256.03 261.32Z"/><rect x="317.47" y="97.28" width="47.06" height="47.06" fill="#fbbf24"/></g>
+<rect x="170" y="150" width="60" height="60" rx="16" fill="#fbbf24" transform="rotate(-14 200 180)"/>
+<rect x="960" y="680" width="80" height="80" rx="22" fill="#fbbf24" opacity=".9" transform="rotate(18 1000 720)"/>
+<rect x="990" y="170" width="44" height="44" rx="12" fill="#ffffff" opacity=".35"/>
+<rect x="150" y="690" width="44" height="44" rx="12" fill="#ffffff" opacity=".25"/></svg>
