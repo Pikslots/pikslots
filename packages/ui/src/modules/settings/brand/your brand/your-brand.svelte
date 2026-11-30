@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import BuildingStore from '@tabler/icons-svelte/icons/building-store';
 	import Globe from '@tabler/icons-svelte/icons/globe';
@@ -13,6 +12,7 @@
 	import { businessStore } from '../../../core/store/business.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { DAYS, fromHHmm } from '$utils/working-hours';
+	import { logoOrDefault } from '$lib/brand/default-business-images';
 
 	const business = $derived(businessStore.selectedBusiness);
 
@@ -96,19 +96,11 @@
 					<Skeleton class="h-3 w-2/3" />
 				{:else}
 					<div class="flex items-center gap-4">
-						{#if business.brandDetail.brandLogoUrl}
-							<img
-								src={business.brandDetail.brandLogoUrl}
-								alt="Brand logo"
-								class="size-16 rounded-full border object-cover"
-							/>
-						{:else}
-							<Avatar.Root class="size-16 rounded-full border">
-								<Avatar.Fallback class="rounded-full bg-muted">
-									<BuildingStore size={24} class="text-muted-foreground" />
-								</Avatar.Fallback>
-							</Avatar.Root>
-						{/if}
+						<img
+							src={logoOrDefault(business.brandDetail.brandLogoUrl)}
+							alt="Brand logo"
+							class="size-16 rounded-full border object-cover"
+						/>
 						<div class="flex flex-col gap-0.5">
 							<span class="text-base font-semibold">{business.name}</span>
 							<span class="text-xs text-muted-foreground">

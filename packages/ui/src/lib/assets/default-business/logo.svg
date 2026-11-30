@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" preserveAspectRatio="xMidYMid slice"><title>Pikslots default logo</title>
+<defs>
+<radialGradient id="bg" cx="170" cy="120" r="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5b45ef"/><stop offset=".6" stop-color="#432dd7"/><stop offset="1" stop-color="#2a1a9e"/></radialGradient>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="200" fill="#ffffff" opacity=".06"/>
+<g transform="translate(56.00 62.00) scale(0.7812)"><path fill="#ffffff" d="M301.82 262.28L301.82 264.65Q301.82 304.27 283.84 328.12Q265.85 351.97 235.27 351.97L235.27 351.97Q209.28 351.97 193.27 333.90L193.27 333.90L193.27 414.72L147.48 414.72L147.48 177.34L189.94 177.34L191.53 194.13Q208.17 174.17 234.95 174.17L234.95 174.17Q266.64 174.17 284.23 197.62Q301.82 221.07 301.82 262.28L301.82 262.28ZM256.03 261.32L256.03 261.32Q256.03 237.40 247.55 224.40Q239.07 211.41 222.91 211.41L222.91 211.41Q201.35 211.41 193.27 227.89L193.27 227.89L193.27 298.09Q201.67 315.04 223.22 315.04L223.22 315.04Q256.03 315.04 256.03 261.32Z"/><rect x="317.47" y="97.28" width="47.06" height="47.06" fill="#fbbf24"/></g>
+</svg>

@@ -9,6 +9,11 @@
 	import type { BusinessModel } from '../../../api/business/models/business-model';
 	import BookingPageSvg from './booking-page-svg.svelte';
 	import {
+		bannerOrDefault,
+		galleryOrDefault,
+		logoOrDefault
+	} from '$lib/brand/default-business-images';
+	import {
 		businessToPreview,
 		type BookingPreviewData,
 		type PreviewDevice
@@ -26,7 +31,14 @@
 
 	let previewDevice = $state<PreviewDevice>('tablet');
 
-	const data = $derived<BookingPreviewData>({ ...businessToPreview(business), ...draft });
+	const merged = $derived<BookingPreviewData>({ ...businessToPreview(business), ...draft });
+	// Mirrors the public page, which falls back to the Pikslots default images
+	const data = $derived<BookingPreviewData>({
+		...merged,
+		bannerUrl: bannerOrDefault(merged.bannerUrl),
+		logoUrl: logoOrDefault(merged.logoUrl),
+		galleryUrls: galleryOrDefault(merged.galleryUrls)
+	});
 
 	const protocol = tenantProtocol();
 	// Includes window's port, so resolved after mount to keep SSR and hydration in sync.

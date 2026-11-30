@@ -28,7 +28,7 @@
 					type="button"
 					onclick={onShowAllPhotos}
 					class="aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-xl bg-muted bg-cover bg-center transition-opacity hover:opacity-90"
-					style={photo ? `background-image: url(${photo})` : undefined}
+					style={photo ? `background-image: url("${photo}")` : undefined}
 					aria-label={photo ?? 'GalleryImage'}
 				></button>
 			{/each}

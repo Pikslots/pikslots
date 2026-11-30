@@ -11,6 +11,7 @@
 	import ContactUsDialog from '../dialogs/contact-us-dialog.svelte';
 	import LocationDialog from '../dialogs/location-dialog.svelte';
 	import type { PublicBusiness } from '../types';
+	import { logoOrDefault } from '$lib/brand/default-business-images';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import MapPin from '@tabler/icons-svelte/icons/map-pin';
@@ -44,15 +45,6 @@
 	});
 
 	// ________display only____________________________________
-	const initials = $derived(
-		business.name
-			.split(' ')
-			.map((word) => word[0])
-			.join('')
-			.slice(0, 2)
-			.toUpperCase()
-	);
-
 	const primaryPhoneLabel = $derived(
 		business.contactDetails.primaryPhone.number
 			? `${business.contactDetails.primaryPhone.countryCode} ${business.contactDetails.primaryPhone.number}`.trim()
@@ -83,15 +75,11 @@
 	<div
 		class="flex size-18 items-center justify-center overflow-hidden rounded-full border bg-muted"
 	>
-		{#if business.brandDetail.brandLogoUrl}
-			<img
-				src={business.brandDetail.brandLogoUrl}
-				alt="{business.name} logo"
-				class="size-full object-cover"
-			/>
-		{:else}
-			<span class="text-xl font-semibold text-muted-foreground">{initials}</span>
-		{/if}
+		<img
+			src={logoOrDefault(business.brandDetail.brandLogoUrl)}
+			alt="{business.name} logo"
+			class="size-full object-cover"
+		/>
 	</div>
 
 	<h2 class="mt-5 text-xl font-bold">{business.name}</h2>

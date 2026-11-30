@@ -23,6 +23,7 @@
 	import CardContent from '$lib/components/ui/card/card-content.svelte';
 	import { ShieldAlert, LoaderCircle } from '@lucide/svelte';
 	import { brandButtonRadius, brandContrastText } from './utils/brand';
+	import { galleryOrDefault } from '$lib/brand/default-business-images';
 
 	let { slug }: { slug: string } = $props();
 
@@ -46,7 +47,7 @@
 
 	const business = $derived(bookingPageDetailsQuery.data?.business);
 	const galleryPhotos = $derived(
-		bookingPageDetailsQuery.data?.business.brandApperanceDetails.gallaryPhotosUrls ?? []
+		galleryOrDefault(bookingPageDetailsQuery.data?.business.brandApperanceDetails.gallaryPhotosUrls)
 	);
 	const ungroupedServices = $derived(bookingPageDetailsQuery.data?.services.services ?? []);
 	const serviceGroups = $derived(bookingPageDetailsQuery.data?.services.groups ?? []);
