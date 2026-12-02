@@ -3,7 +3,6 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import BrandTiktok from '@tabler/icons-svelte/icons/brand-tiktok';
 	import BrandX from '@tabler/icons-svelte/icons/brand-x';
@@ -12,6 +11,7 @@
 	import Link from '@tabler/icons-svelte/icons/link';
 	import type { Icon } from '@tabler/icons-svelte';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BrandCompletionBadge from '../brand-completion-badge.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessLinks } from '../../../api/business/update.business.links.mutation';
@@ -148,10 +148,7 @@
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
 			<h1 class="text-sm font-semibold">Your brand</h1>
-			<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<CircleHalf size={14} />
-				<span>35% complete</span>
-			</div>
+			<BrandCompletionBadge {business} />
 		</div>
 		<div class="flex items-center gap-2">
 			<Button
