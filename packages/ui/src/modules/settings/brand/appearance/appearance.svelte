@@ -19,6 +19,8 @@
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
 	import UpdateGalleryPhotosDialog from '../dialogs/update-gallery-photos-dialog.svelte';
+	import CustomBrandColorDialog from '../dialogs/custom-brand-color-dialog.svelte';
+	import Plus from '@tabler/icons-svelte/icons/plus';
 	import { uploadAvatarMutationOptions } from '../../../api/s3/upload.avatar.mutation';
 	import { UpdateGalleryImagesMutationOptions } from '../../../api/business/update.gallery.images.mutation';
 	import type { PikslotErrorResponse } from '../../../api/common/common-models';
@@ -46,6 +48,11 @@
 	let galleryPhotosFile = $state<File[]>([]);
 	let isGalleryDialogOpen = $state<boolean>(false);
 	let galleryTempUrls = $state<string[]>([]);
+	let isCustomColorDialogOpen = $state<boolean>(false);
+
+	const isCustomColor = $derived(
+		!brandColors.some((c) => c.value.toLowerCase() === selectedColor.toLowerCase())
+	);
 
 	$effect(() => {
 		if (business) {
@@ -166,6 +173,9 @@
 	bind:galleryPhotosFile
 />
 
+<!-- Custom Color Dialog -->
+<CustomBrandColorDialog bind:open={isCustomColorDialogOpen} bind:color={selectedColor} />
+
 <!-- Page header -->
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
@@ -198,7 +208,7 @@
 			<h3 class="text-xs font-medium">Brand color</h3>
 			{#if business === null}
 				<div class="flex flex-wrap gap-2">
-					{#each Array(11) as _, i (i)}
+					{#each Array(12) as _, i (i)}
 						<Skeleton class="size-8 rounded-full" />
 					{/each}
 				</div>
@@ -231,6 +241,41 @@
 							{/if}
 						</button>
 					{/each}
+
+					<!-- Custom color -->
+					<button
+						type="button"
+						onclick={() => (isCustomColorDialogOpen = true)}
+						title={isCustomColor ? `Custom (${selectedColor.toUpperCase()})` : 'Custom color'}
+						aria-label="Choose custom color"
+						class="relative flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none
+							{isCustomColor ? '' : 'border border-dashed border-muted-foreground text-muted-foreground'}"
+						style={isCustomColor
+							? `background-color: ${selectedColor};`
+							: 'background: conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);'}
+					>
+						{#if isCustomColor}
+							<span
+								class="absolute inset-0 flex items-center justify-center rounded-full ring-2 ring-foreground ring-offset-2"
+							>
+								<svg
+									class="size-3.5 text-white drop-shadow"
+									viewBox="0 0 12 12"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M2 6l3 3 5-5" />
+								</svg>
+							</span>
+						{:else}
+							<span class="flex size-5 items-center justify-center rounded-full bg-background">
+								<Plus size={12} />
+							</span>
+						{/if}
+					</button>
 				</div>
 			{/if}
 		</section>
