@@ -57,6 +57,7 @@ export type ServicesDetails = {
 
 export interface TeamMemberDetails {
   id: string;
+  username: string;
   name: { firstName: string; lastName: string };
   avatarUrl: string | null;
   role: string;

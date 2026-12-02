@@ -54,3 +54,8 @@ export function tenantHostSuffix(): string {
 export function bookingPageUrl(slug: string): string {
 	return `${tenantProtocol()}://${slug}${tenantHostSuffix()}`;
 }
+
+/** Public booking page URL for a single team member, e.g. 'http://afaq.localhost:5173/amina'. */
+export function teamMemberBookingPageUrl(slug: string, username: string): string {
+	return `${bookingPageUrl(slug)}/${encodeURIComponent(username)}`;
+}

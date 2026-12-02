@@ -45,6 +45,7 @@ function buildTeamMember(
 ): TeamMemberDetails {
   return {
     id: 'user-stylist-1',
+    username: 'amina',
     name: { firstName: 'Amina', lastName: 'Khan' },
     avatarUrl: null,
     role: 'Standard',

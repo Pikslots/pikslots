@@ -51,6 +51,7 @@
 	import Briefcase from '@tabler/icons-svelte/icons/briefcase';
 	import InfoCircle from '@tabler/icons-svelte/icons/info-circle';
 	import { formatCost } from './utils/service-format';
+	import { bookingPageUrl, teamMemberBookingPageUrl } from '$utils/tenant-host';
 
 	// ── State ───────────────────────────────────────────────────────────────────
 
@@ -191,7 +192,26 @@
 		}
 	}));
 
-	const bookingUrl = 'solverse.pikslots.com/afaq';
+	const businessBookingUrl = $derived(
+		businessStore.selectedBusiness?.slug ? bookingPageUrl(businessStore.selectedBusiness.slug) : ''
+	);
+
+	// The staff filter only applies to services; restricted roles always see their own link
+	const bookingUrlMember = $derived.by(() => {
+		const memberId = isRestrictedRole
+			? currentUserId
+			: rightPanelView === 'services'
+				? selectedUserId
+				: null;
+		return memberId ? (users.find((m) => m.id === memberId) ?? null) : null;
+	});
+
+	// "All staff" shows the business page; a picked member gets their own `/{username}` page
+	const bookingUrl = $derived(
+		bookingUrlMember && businessStore.selectedBusiness?.slug
+			? teamMemberBookingPageUrl(businessStore.selectedBusiness.slug, bookingUrlMember.username)
+			: businessBookingUrl
+	);
 
 	// ── Derived ─────────────────────────────────────────────────────────────────
 
@@ -240,12 +260,14 @@
 		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
 	}
 
-	async function copyLink(serviceId: string) {
-		await navigator.clipboard.writeText(`https://${bookingUrl}/service/${serviceId}`);
-	}
-
 	async function copyBookingUrl() {
-		await navigator.clipboard.writeText(`https://${bookingUrl}`);
+		if (!bookingUrl) return;
+		try {
+			await navigator.clipboard.writeText(bookingUrl);
+			toast.success('Booking page link copied');
+		} catch {
+			toast.error('Failed to copy link');
+		}
 	}
 </script>
 
@@ -574,11 +596,20 @@
 					class="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground"
 				>
 					<Avatar.Root class="size-4 text-[9px]">
-						<Avatar.Fallback class="bg-primary text-[9px] text-primary-foreground"
-							>A</Avatar.Fallback
-						>
+						<Avatar.Fallback class="bg-primary text-[9px] text-primary-foreground">
+							{bookingUrlMember
+								? bookingUrlMember.name.firstName[0].toUpperCase()
+								: (business?.name?.[0]?.toUpperCase() ?? 'A')}
+						</Avatar.Fallback>
 					</Avatar.Root>
-					<span class="max-w-40 truncate">{bookingUrl}</span>
+					<a
+						href={bookingUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="max-w-56 truncate hover:text-foreground hover:underline"
+					>
+						{bookingUrl.replace(/^https?:\/\//, '')}
+					</a>
 					<Tooltip.Provider>
 						<Tooltip.Root>
 							<Tooltip.Trigger>
@@ -677,17 +708,6 @@
 									</span>
 								</div>
 
-								<!-- Copy link -->
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-7 gap-1.5 text-xs"
-									onclick={() => copyLink(service.id)}
-								>
-									<Link size={12} />
-									Copy link
-								</Button>
-
 								<!-- More options -->
 								<DropdownMenu.Root>
 									<DropdownMenu.Trigger>
@@ -710,7 +730,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												window.open(`https://${bookingUrl}/service/${service.id}`, '_blank');
+												window.open(`${businessBookingUrl}/service/${service.id}`, '_blank');
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
@@ -725,7 +745,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												navigator.share?.({ url: `https://${bookingUrl}/service/${service.id}` });
+												navigator.share?.({ url: `${businessBookingUrl}/service/${service.id}` });
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />
@@ -828,7 +848,7 @@
 									class="h-7 gap-1.5 text-xs"
 									onclick={(e) => {
 										e.stopPropagation();
-										navigator.clipboard.writeText(`https://${bookingUrl}/class/${cls.id}`);
+										navigator.clipboard.writeText(`${businessBookingUrl}/class/${cls.id}`);
 									}}
 								>
 									<Link size={12} />
@@ -857,7 +877,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												window.open(`https://${bookingUrl}/class/${cls.id}`, '_blank');
+												window.open(`${businessBookingUrl}/class/${cls.id}`, '_blank');
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
@@ -872,7 +892,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												navigator.share?.({ url: `https://${bookingUrl}/class/${cls.id}` });
+												navigator.share?.({ url: `${businessBookingUrl}/class/${cls.id}` });
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />
