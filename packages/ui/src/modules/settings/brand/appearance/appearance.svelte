@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
 	import Photo from '@tabler/icons-svelte/icons/photo';
 	import Sun from '@tabler/icons-svelte/icons/sun';
 	import Moon from '@tabler/icons-svelte/icons/moon';
 	import DeviceDesktop2 from '@tabler/icons-svelte/icons/device-desktop';
 	import type { BrandButtonShape, BrandTheme } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BrandCompletionBadge from '../brand-completion-badge.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessAppearance } from '../../../api/business/update.business.appearance.mutation';
@@ -181,10 +181,7 @@
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
 			<h1 class="text-sm font-semibold">Your brand</h1>
-			<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<CircleHalf size={14} />
-				<span>35% complete</span>
-			</div>
+			<BrandCompletionBadge {business} />
 		</div>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || isSaving || galleryPhotosError}>
 			{updateMutation.isPending ? 'Saving...' : 'Save'}

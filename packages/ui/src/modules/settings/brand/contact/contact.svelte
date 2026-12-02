@@ -4,11 +4,11 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BrandCompletionBadge from '../brand-completion-badge.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { formatPhone } from '../preview/booking-preview.types';
 	import { createMutation } from '@tanstack/svelte-query';
@@ -154,10 +154,7 @@
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
 			<h1 class="text-sm font-semibold">Your brand</h1>
-			<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<CircleHalf size={14} />
-				<span>35% complete</span>
-			</div>
+			<BrandCompletionBadge {business} />
 		</div>
 		<div class="flex items-center gap-2">
 			<Button
