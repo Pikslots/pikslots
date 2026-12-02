@@ -234,11 +234,18 @@
 					const dot = seg('span', 'fc-booking-dot', '');
 					dot.style.backgroundColor = color;
 
-					const nodes = [
-						dot,
-						seg('span', 'fc-booking-time', fmt(start)),
-						seg('span', 'fc-booking-title', info.event.title)
-					];
+					const time = seg('span', 'fc-booking-time', fmt(start));
+					const title = seg('span', 'fc-booking-title', info.event.title);
+
+					// Cancelled bookings stay on the calendar but are struck through and faded
+					if (label === 'Cancelled') {
+						for (const node of [time, title]) {
+							node.style.textDecoration = 'line-through';
+							node.style.opacity = '0.6';
+						}
+					}
+
+					const nodes = [dot, time, title];
 
 					if (info.view.type === 'listWeek' && label) {
 						const badge = seg('span', 'fc-booking-label', label);
