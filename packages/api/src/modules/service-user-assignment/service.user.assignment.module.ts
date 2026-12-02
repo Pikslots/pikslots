@@ -5,8 +5,11 @@ import { SERVICE_USER_ASSIGNMENT_USECASES } from './usecases';
 import { ServiceUserAssignmentRepositoryImpl } from './repository/service.user.assignment.repository.impl';
 import { IServiceUserAssignmentRepository } from '@pikslots/domain';
 import { SERVICE_USER_ASSIGNMENT_EVENTS } from './events';
+import { UserModule } from '../user/user.module';
+import { ServiceModule } from '../service/service.module';
 
 @Module({
+  imports: [UserModule, ServiceModule],
   controllers: [ServiceUserAssignmentController],
   providers: [
     ServiceUserAssignmentUseCasesFactory,

@@ -20,6 +20,9 @@ import {
   IVerifyPasswordResetOtpUseCase,
   IResetPasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
+  IBanUserUseCase,
+  IUnbanUserUseCase,
+  IDeleteUserUseCase,
 } from '@pikslots/domain';
 import type {
   AcceptInviteUseCase,
@@ -42,6 +45,9 @@ import type {
   VerifyPasswordResetOtpUseCase,
   ResetPasswordUseCase,
   UpdateNotificationPreferencesUseCase,
+  BanUserUseCase,
+  UnbanUserUseCase,
+  DeleteUserUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -105,4 +111,13 @@ export class UserUsecasesFactory {
 
   @Inject(IUpdateNotificationPreferencesUseCase)
   public readonly updateNotificationPreferencesUseCase: UpdateNotificationPreferencesUseCase;
+
+  @Inject(IBanUserUseCase)
+  public readonly banUserUseCase: BanUserUseCase;
+
+  @Inject(IUnbanUserUseCase)
+  public readonly unbanUserUseCase: UnbanUserUseCase;
+
+  @Inject(IDeleteUserUseCase)
+  public readonly deleteUserUseCase: DeleteUserUseCase;
 }

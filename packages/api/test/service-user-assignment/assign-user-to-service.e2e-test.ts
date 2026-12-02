@@ -111,19 +111,12 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
     expect(response.status).toBe(403);
   });
 
-  describe('known bug: no tenant isolation on write', () => {
-    // AssignUserToServiceUseCaseImpl never touches SecurityContext and never
-    // checks that `command.businessId` (or the service's/user's real
-    // business) matches the CALLER's own business — the controller only
-    // enforces that the caller holds an allowed ROLE (Platform Owner /
-    // Business Owner / Admin) via RolesGuard, not that they belong to the
-    // business they're operating on. AssignUserToServiceDto.businessId is
-    // also only @IsString()/@MinLength(1) -- not even validated as a real
-    // uuid, let alone cross-checked.
-    //
-    // These tests document the actual (undesirable) current behavior —
-    // real cross-tenant writes succeed — rather than asserting a fix.
-    it('lets an Admin from business A assign a business B user to a business B service', async () => {
+  describe('tenant isolation on write', () => {
+    // AssignUserToServiceUseCaseImpl resolves the target user and checks
+    // ServiceUserAssignment.canAssignService against THEIR real business, then
+    // requires the request's businessId and the service's business to match it.
+    // A caller with no relationship to that business is refused.
+    it('refuses an Admin from business A assigning a business B user to a business B service', async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: serviceIdInB } = await registerService(ctx, businessB);
@@ -139,12 +132,19 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
         await tokenForRole(ctx, 'Admin', businessA), // caller belongs to A, not B
       );
 
-      // Documents the gap: succeeds despite the caller having no
-      // relationship to business B at all.
-      expect(response.status).toBe(201);
+      expect(response.status).toBe(401);
+      expect(errorBody(response).statusCode).toBe(401);
+
+      const rows = await ctx.db
+        .selectFrom('service_user_assignments')
+        .select('id')
+        .where('service_id', '=', serviceIdInB)
+        .where('user_id', '=', userIdInB)
+        .execute();
+      expect(rows).toHaveLength(0);
     });
 
-    it("creates an internally-inconsistent row when businessId does not match the service/user's real business", async () => {
+    it("refuses a businessId that does not match the user's real business", async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: serviceIdInA } = await registerService(ctx, businessA);
@@ -154,10 +154,7 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
         'Standard',
       );
 
-      // businessId in the payload (businessB) matches neither the
-      // service's nor the user's real business_id (both businessA) -- the
-      // FK constraint on service_user_assignments.business_id only checks
-      // that businessB is SOME real business, not that it's the right one.
+      // the service and user both live in businessA; the payload claims businessB
       const response = await assignUserToService(
         ctx,
         {
@@ -168,17 +165,15 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
         await tokenForRole(ctx, 'Admin', businessA),
       );
 
-      expect(response.status).toBe(201);
-      const data = successBody<{ id: string }>(response).data;
+      expect(response.status).toBe(401);
 
-      const row = await ctx.db
+      const rows = await ctx.db
         .selectFrom('service_user_assignments')
-        .selectAll()
-        .where('id', '=', data.id)
-        .executeTakeFirstOrThrow();
-      // Documents the inconsistency: this row's business_id agrees with
-      // neither its own service's nor its own user's actual business.
-      expect(row.business_id).toBe(businessB);
+        .select('id')
+        .where('service_id', '=', serviceIdInA)
+        .where('user_id', '=', userIdInA)
+        .execute();
+      expect(rows).toHaveLength(0);
     });
   });
 });

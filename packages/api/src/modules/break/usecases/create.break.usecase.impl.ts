@@ -7,12 +7,15 @@ import {
   CreateBreakUseCase,
   err,
   IBreakRepository,
+  IUserRepository,
+  type UserRepository,
   InfrastructureError,
   ok,
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 import { v7 as uuidv7 } from 'uuid';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -26,6 +29,8 @@ export class CreateBreakUseCaseImpl implements CreateBreakUseCase {
   constructor(
     @Inject(IBreakRepository)
     private readonly breakRepository: BreakRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
   ) {}
 
@@ -34,13 +39,24 @@ export class CreateBreakUseCaseImpl implements CreateBreakUseCase {
   ): Promise<
     Result<Break, BreakConflictError | UnauthorizedError | InfrastructureError>
   > {
-    const callerRole = this.securityContext.role;
-    const callerBusinessId = this.securityContext.businessId;
-    const callerUserId = this.securityContext.userId;
-    const isSelf = callerUserId === command.userId;
-    const isPartOfSameBusiness = callerBusinessId === command.businessId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      command.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Break.canCreateBreak(callerRole, isSelf, isPartOfSameBusiness)) {
+    // the break must belong to the target user's own business, whatever the request says
+    if (
+      !access.value ||
+      access.value.targetBusinessId !== command.businessId ||
+      !Break.canCreateBreak(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    ) {
       return err(UNAUTHORIZED_ERROR);
     }
 

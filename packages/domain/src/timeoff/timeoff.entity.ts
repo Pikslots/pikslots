@@ -67,19 +67,41 @@ export class Timeoff {
     return new Timeoff(props);
   }
 
+  /** Roles each role may manage timeoffs for, besides their own. */
+  private static readonly MANAGEABLE_ROLES: Record<UserRole, UserRole[]> = {
+    'Platform Owner': ['Business Owner', 'Admin', 'Enhanced', 'Standard', 'No Access'],
+    'Business Owner': ['Admin', 'Enhanced', 'Standard', 'No Access'],
+    Admin: ['Enhanced', 'Standard', 'No Access'],
+    Enhanced: [],
+    Standard: [],
+    'No Access': [],
+  };
+
+  /**
+   * Who may create, update or delete a user's timeoffs.
+   *   Self   → any role except No Access, and only inside their own business
+   *   Others → only roles below the caller's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   * isPartOfSameBusiness must come from the target user, never from request input.
+   */
+  private static canChangeTimeoffs(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return role !== 'No Access' && isPartOfSameBusiness;
+    if (!Timeoff.MANAGEABLE_ROLES[role].includes(targetRole)) return false;
+    return role === 'Platform Owner' || isPartOfSameBusiness;
+  }
+
   static canCreateTimeoff(
     callerRole: UserRole,
-    isPartOfSameBusiness: boolean,
+    targetRole: UserRole,
     isSelf: boolean,
+    isPartOfSameBusiness: boolean,
   ): boolean {
-    if (callerRole === 'Platform Owner') return true;
-    if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if ((callerRole == 'Enhanced' || callerRole == 'Standard') && isPartOfSameBusiness && isSelf)
-      return true;
-
-    // No access
-    return false;
+    return Timeoff.canChangeTimeoffs(callerRole, targetRole, isSelf, isPartOfSameBusiness);
   }
   static canViewTimeoff(
     callerRole: UserRole,
@@ -98,31 +120,19 @@ export class Timeoff {
 
   static canUpdateTimeoff(
     callerRole: UserRole,
-    isPartOfSameBusiness: boolean,
+    targetRole: UserRole,
     isSelf: boolean,
+    isPartOfSameBusiness: boolean,
   ): boolean {
-    if (callerRole === 'Platform Owner') return true;
-    if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if ((callerRole == 'Enhanced' || callerRole == 'Standard') && isPartOfSameBusiness && isSelf)
-      return true;
-
-    // No access
-    return false;
+    return Timeoff.canChangeTimeoffs(callerRole, targetRole, isSelf, isPartOfSameBusiness);
   }
   static canDeleteTimeoff(
     callerRole: UserRole,
-    isPartOfSameBusiness: boolean,
+    targetRole: UserRole,
     isSelf: boolean,
+    isPartOfSameBusiness: boolean,
   ): boolean {
-    if (callerRole === 'Platform Owner') return true;
-    if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if ((callerRole == 'Enhanced' || callerRole == 'Standard') && isPartOfSameBusiness && isSelf)
-      return true;
-
-    // No access
-    return false;
+    return Timeoff.canChangeTimeoffs(callerRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   // ___Mutution methods__________________________________________________

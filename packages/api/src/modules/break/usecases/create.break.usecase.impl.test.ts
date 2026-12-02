@@ -1,3 +1,4 @@
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Break,
@@ -7,6 +8,7 @@ import {
   IBreakRepository,
   InfrastructureError,
   UnauthorizedError,
+  IUserRepository,
 } from '@pikslots/domain';
 import { BREAK_TEST_DATA } from '../repository/break.test.data';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -52,6 +54,7 @@ describe('CreateBreakUseCaseImpl', () => {
       providers: [
         CreateBreakUseCaseImpl,
         { provide: IBreakRepository, useClass: BreakRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
@@ -298,6 +301,88 @@ describe('CreateBreakUseCaseImpl', () => {
         (b) => b.id === 'mock-generated-id',
       );
       expect(persisted).toBeDefined();
+    });
+  });
+
+  describe('target user permissions', () => {
+    it('blocks a Business Owner creating a break for a Platform Owner who switched into their business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-platform-owner-1', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('blocks an Admin creating a break for the Business Owner', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-business-owner-1', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(false);
+    });
+
+    it('ignores a forged businessId: a Business Owner cannot reach a user in another business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-2',
+        role: 'Business Owner',
+        businessId: 'business-2',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      // user-standard-1 lives in business-1; the request claims business-2
+      const result = await useCase.execute(
+        buildCommand({
+          userId: 'user-standard-1',
+          businessId: 'business-2',
+          day: 'friday',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('returns unauthorized when the target user does not exist', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'missing-user', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(false);
+    });
+
+    it('still lets a Business Owner create a break for a Standard member', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-standard-1', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(true);
     });
   });
 });

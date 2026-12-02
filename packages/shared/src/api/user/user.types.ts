@@ -107,6 +107,24 @@ export interface UpdateUserAvatarResponse {
   message: 'success';
 }
 
+// --- Ban / Delete ---
+
+export interface BanUserInput {
+  reason?: string;
+}
+
+export interface BanUserResponse {
+  message: 'success';
+}
+
+export interface UnbanUserResponse {
+  message: 'success';
+}
+
+export interface DeleteUserResponse {
+  message: 'success';
+}
+
 // --- Update Profile ---
 
 export interface UpdateUserProfileInput {

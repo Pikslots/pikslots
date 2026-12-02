@@ -56,7 +56,7 @@ const USER_INACTIVE = (): UserInactiveError => ({
   timestamp: new Date(),
 });
 
-const USER_SUSPENDED = (reason: string): UserSuspendedError => ({
+const USER_SUSPENDED = (reason: string | null): UserSuspendedError => ({
   kind: 'user_suspended',
   reason,
   message: 'User is suspended',
@@ -106,7 +106,7 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
     if (user.value.role === 'No Access') return err(USER_NO_ACCESS());
     if (user.value.status === 'inactive') return err(USER_INACTIVE());
     if (user.value.status === 'invited') return err(USER_INVITED_ERROR());
-    if (user.value.status === 'suspended' && user.value.suspendedReason)
+    if (user.value.status === 'suspended')
       return err(USER_SUSPENDED(user.value.suspendedReason));
 
     const session = await this.createSession(user.value, command);

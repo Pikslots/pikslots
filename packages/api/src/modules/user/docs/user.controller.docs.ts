@@ -13,6 +13,7 @@ import { UpdateUserWorkingHoursDto } from '../dto/update.user.working.hours.dto'
 import { UpdateUserAvatarDto } from '../dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from '../dto/update.user.profile.dto';
 import { UpdateNotificationPreferencesDto } from '../dto/update.notification.preferences.dto';
+import { BanUserDto } from '../dto/ban.user.dto';
 import { SwitchBusinessDto } from '../dto/switch.business.dto';
 import { ForgotPasswordDto } from '../dto/forgot.password.dto';
 import { VerifyPasswordResetOtpDto } from '../dto/verify.password.reset.otp.dto';
@@ -628,6 +629,133 @@ export const ResetPasswordDocs = () =>
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
       description: 'Reset token is invalid, expired or already used',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const BanUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Ban a user — blocks login and revokes all of their sessions',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiBody({ type: BanUserDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User banned successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to ban this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UnbanUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Unban a suspended user — restores them to active (or invited if they never accepted)',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User unbanned successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'User is not banned',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to unban this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const DeleteUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Soft delete a user — hides them everywhere and revokes all of their sessions',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User deleted successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to delete this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,
     }),
   );

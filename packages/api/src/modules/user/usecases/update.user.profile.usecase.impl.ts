@@ -63,10 +63,37 @@ export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {
     const isPartOfSameBusiness =
       this.securityContext.businessId === target.businessId;
 
-    if (!User.canUpdateProfile(callerRole, isSelf, isPartOfSameBusiness)) {
+    if (
+      !User.canUpdateProfile(
+        callerRole,
+        target.role,
+        isSelf,
+        isPartOfSameBusiness,
+      )
+    ) {
       return err<UnauthorizedError>({
         kind: 'unauthorized',
         message: `Cannot perform the operation. Role: ${this.securityContext.role}`,
+        timestamp: new Date(),
+      });
+    }
+
+    const isRoleChange =
+      command.role !== undefined && command.role !== target.role;
+
+    if (
+      isRoleChange &&
+      !User.canChangeRole(
+        callerRole,
+        target.role,
+        command.role!,
+        isSelf,
+        isPartOfSameBusiness,
+      )
+    ) {
+      return err<UnauthorizedError>({
+        kind: 'unauthorized',
+        message: `You are not allowed to change this user's role. Role: ${callerRole}`,
         timestamp: new Date(),
       });
     }

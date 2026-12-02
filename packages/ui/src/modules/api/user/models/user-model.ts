@@ -1,4 +1,8 @@
 import type {
+	BanUserInput,
+	BanUserResponse,
+	DeleteUserResponse,
+	UnbanUserResponse,
 	GetUsersByRoleInput,
 	InviteUserInput,
 	InviteUserResponse,
@@ -35,3 +39,9 @@ export type UpdateProfileInput = UpdateUserProfileInput;
 export type UpdateProfileResult = UpdateUserProfileResponse;
 export type UpdateNotificationPreferencesInput = SharedUpdateNotificationPreferencesInput;
 export type UpdateNotificationPreferencesResult = UpdateNotificationPreferencesResponse;
+export type BanUserModelInput = BanUserInput & { userId: string };
+export type BanUserResult = BanUserResponse;
+export type UnbanUserInput = { userId: string };
+export type UnbanUserResult = UnbanUserResponse;
+export type DeleteUserInput = { userId: string };
+export type DeleteUserResult = DeleteUserResponse;

@@ -82,6 +82,22 @@ export type WorkingHoursUpdateNotAuthorizedError = ErrorShape & {
   targetRole: string;
 };
 
+/**
+ * The caller does not have permission to ban or delete the target user.
+ * See User.canManageUser for the rules.
+ */
+export type UserManagementNotAuthorizedError = ErrorShape & {
+  kind: 'user_management_not_authorized';
+  callerRole: string;
+  targetRole: string;
+};
+
+/** Only a suspended user can be unbanned. */
+export type UserNotSuspendedError = ErrorShape & {
+  kind: 'user_not_suspended';
+  status: UserStatus;
+};
+
 /** User account has role 'No Access' and is not permitted to log in. */
 export type UserNoAccessError = ErrorShape & { kind: 'user_no_access' };
 

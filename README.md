@@ -109,7 +109,7 @@ Every business gets its own workspace and its own booking page at `{slug}.yourdo
 ### 👥 Teams & Roles
 - Invite team members by email
 - Six roles: Platform Owner, Business Owner, Admin, Enhanced, Standard, No Access
-- Role-based guards on every API endpoint
+- Role-based guards on every API endpoint ([see the permission matrix](#-roles--permissions))
 - Per-member notification, reminder, and sound preferences
 
 </td>
@@ -135,6 +135,93 @@ Every business gets its own workspace and its own booking page at `{slug}.yourdo
 </td>
 </tr>
 </table>
+
+---
+
+## 🔐 Roles & Permissions
+
+Every team member has exactly one role. Roles form a strict ladder, and a member can only manage people **below** them on it:
+
+<p align="center">
+  <b>👑 Platform Owner</b> &nbsp;➜&nbsp; <b>🏢 Business Owner</b> &nbsp;➜&nbsp; <b>🛡️ Admin</b> &nbsp;➜&nbsp; <b>⭐ Enhanced</b> &nbsp;➜&nbsp; <b>👤 Standard</b> &nbsp;➜&nbsp; <b>🚫 No Access</b>
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th align="left">Permission</th>
+      <th align="center">👑<br/>Platform<br/>Owner</th>
+      <th align="center">🏢<br/>Business<br/>Owner</th>
+      <th align="center">🛡️<br/>Admin</th>
+      <th align="center">⭐<br/>Enhanced</th>
+      <th align="center">👤<br/>Standard</th>
+      <th align="center">🚫<br/>No Access</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td colspan="7"><b>🌍 Scope</b></td></tr>
+    <tr><td><b>Businesses they can work in</b></td><td align="center"><b>All businesses</b></td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td></tr>
+    <tr><td colspan="7"><b>🧑‍💼 Team &amp; Users</b></td></tr>
+    <tr><td>View the team list</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
+    <tr><td>Invite team members</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>Edit profile, avatar &amp; working hours</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
+    <tr><td>Change a member's role <sup>1</sup></td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>Suspend, unsuspend &amp; delete members</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>View a member's active sessions</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>Switch between businesses</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td colspan="7"><b>🗓️ Schedules</b></td></tr>
+    <tr><td>Create, edit &amp; delete breaks</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
+    <tr><td>Create, edit &amp; delete time off</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
+    <tr><td>Assign services to members</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td colspan="7"><b>💈 Services &amp; Classes</b> <sub>(incl. service groups and class groups)</sub></td></tr>
+    <tr><td>View</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
+    <tr><td>Create, edit &amp; delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td colspan="7"><b>🧑‍🤝‍🧑 Customers</b></td></tr>
+    <tr><td>View, add &amp; edit</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
+    <tr><td>Delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td colspan="7"><b>📅 Bookings</b></td></tr>
+    <tr><td>View, create &amp; edit</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Own only</td><td align="center">No</td></tr>
+    <tr><td>Delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td colspan="7"><b>🏢 Business &amp; Settings</b></td></tr>
+    <tr><td>Register new businesses &amp; list all businesses</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>View business details</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
+    <tr><td>Branding, booking setup, hours, links &amp; notification settings</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>View audit logs</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
+    <tr><td>Own notifications &amp; preferences</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
+  </tbody>
+</table>
+
+<table>
+<tr>
+<td valign="top">
+
+**Legend**
+
+| Term                   | Meaning                                                 |
+| ---------------------- | ------------------------------------------------------- |
+| **Yes**                | Allowed for everyone in their scope                     |
+| **Self + lower roles** | Themselves and any role below them                      |
+| **Lower roles only**   | Roles below them, never themselves                      |
+| **Own only**           | Only their own records                                  |
+| **No**                 | Not allowed                                             |
+| **All businesses**     | Can switch into and manage any business on the platform |
+| **Own business**       | Locked to the business they belong to                   |
+
+</td>
+<td valign="top">
+
+**Ground rules**
+
+- The **Platform Owner** runs the whole platform: they can switch into any business and manage it. Every other role is locked to **their own business** and never sees another one.
+- Nobody can act on someone with the **same or a higher** role. A Business Owner can never edit, suspend or reschedule a Platform Owner, even after the Platform Owner switches into their business.
+- The business a change applies to is always taken from the **affected member's record**, never from the request.
+- **No Access** members cannot sign in. Their calendar is managed by the people above them.
+
+</td>
+</tr>
+</table>
+
+<sub><sup>1</sup> The new role must also be one the editor is allowed to invite. Profile edits currently accept <b>Enhanced</b> or <b>Standard</b> as the new role.</sub>
 
 ---
 

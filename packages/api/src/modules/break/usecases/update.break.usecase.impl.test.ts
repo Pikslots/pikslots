@@ -1,3 +1,4 @@
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Break,
@@ -8,6 +9,7 @@ import {
   InfrastructureError,
   UnauthorizedError,
   UpdateBreakCommand,
+  IUserRepository,
 } from '@pikslots/domain';
 import { BREAK_TEST_DATA } from '../repository/break.test.data';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -48,6 +50,7 @@ describe('UpdateBreakUseCaseImpl', () => {
       providers: [
         UpdateBreakUseCaseImpl,
         { provide: IBreakRepository, useClass: BreakRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
@@ -409,6 +412,39 @@ describe('UpdateBreakUseCaseImpl', () => {
       );
       expect(persisted?.startTime).toBe('20:00');
       expect(persisted?.endTime).toBe('20:30');
+    });
+  });
+
+  describe('target user permissions', () => {
+    it("blocks a Business Owner updating a Platform Owner's break", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'break-platform-owner-1', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it("blocks an Admin updating the Business Owner's break", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'break-business-owner-1', day: 'friday' }),
+      );
+
+      expect(result.ok).toBe(false);
     });
   });
 });

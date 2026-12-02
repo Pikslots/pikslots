@@ -12,7 +12,16 @@
 	import { getTimeoffsByUserQueryOptions } from '../../../api/timeoff/get.timeoffs.by.user.query';
 	import { deleteTimeoffMutationOptions } from '../../../api/timeoff/delete.timeoff.mutation';
 
-	let { userId, businessId }: { userId: string; businessId: string } = $props();
+	let {
+		userId,
+		businessId,
+		readonly = false
+	}: {
+		userId: string;
+		businessId: string;
+		/** View only: the caller is not allowed to change this member's time off */
+		readonly?: boolean;
+	} = $props();
 
 	const queryClient = useQueryClient();
 
@@ -77,16 +86,18 @@
 </script>
 
 <div class="flex w-full max-w-3xl flex-col px-4 sm:px-6">
-	<div class="pt-4 pb-2">
-		<Button
-			variant="link"
-			class="h-auto gap-1.5 p-0 text-xs font-medium"
-			onclick={() => (dialogOpen = true)}
-		>
-			<Plus size={14} />
-			Add time off
-		</Button>
-	</div>
+	{#if !readonly}
+		<div class="pt-4 pb-2">
+			<Button
+				variant="link"
+				class="h-auto gap-1.5 p-0 text-xs font-medium"
+				onclick={() => (dialogOpen = true)}
+			>
+				<Plus size={14} />
+				Add time off
+			</Button>
+		</div>
+	{/if}
 
 	<div class="flex flex-col divide-y divide-border/90">
 		{#if timeoffsQuery.isLoading}
@@ -111,7 +122,7 @@
 					</div>
 
 					<div class="flex items-center gap-2">
-						{#if hoveredId === entry.id}
+						{#if hoveredId === entry.id && !readonly}
 							<Button variant="ghost" size="icon-sm" onclick={() => openEditDialog(entry)}>
 								<Pencil size={14} />
 							</Button>
@@ -142,5 +153,7 @@
 	</div>
 </div>
 
-<AddTimeoff bind:open={dialogOpen} {userId} {businessId} />
-<EditTimeoff bind:open={editDialogOpen} timeoff={editingTimeoff} {userId} {businessId} />
+{#if !readonly}
+	<AddTimeoff bind:open={dialogOpen} {userId} {businessId} />
+	<EditTimeoff bind:open={editDialogOpen} timeoff={editingTimeoff} {userId} {businessId} />
+{/if}

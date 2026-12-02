@@ -25,6 +25,9 @@ import {
   IVerifyPasswordResetOtpUseCase,
   IResetPasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
+  IBanUserUseCase,
+  IUnbanUserUseCase,
+  IDeleteUserUseCase,
 } from '@pikslots/domain';
 
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
@@ -42,6 +45,9 @@ import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp
 import { VerifyPasswordResetOtpUseCaseImpl } from './verify.password.reset.otp.usecase.impl';
 import { ResetPasswordUseCaseImpl } from './reset.password.usecase.impl';
 import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.preferences.usecase.impl';
+import { BanUserUseCaseImpl } from './ban.user.usecase.impl';
+import { UnbanUserUseCaseImpl } from './unban.user.usecase.impl';
+import { DeleteUserUseCaseImpl } from './delete.user.usecase.impl';
 
 export const USER_USECASES: Provider[] = [
   { useClass: InviteUserUsecaseImpl, provide: IInviteUserUseCase },
@@ -94,4 +100,7 @@ export const USER_USECASES: Provider[] = [
     useClass: UpdateNotificationPreferencesUseCaseImpl,
     provide: IUpdateNotificationPreferencesUseCase,
   },
+  { useClass: BanUserUseCaseImpl, provide: IBanUserUseCase },
+  { useClass: UnbanUserUseCaseImpl, provide: IUnbanUserUseCase },
+  { useClass: DeleteUserUseCaseImpl, provide: IDeleteUserUseCase },
 ];
