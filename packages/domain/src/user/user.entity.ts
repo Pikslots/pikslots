@@ -22,6 +22,7 @@ export interface UserProps {
   readonly userWorkingHours: UserWorkingHours;
   readonly lastLoginAt: Date | null;
   readonly suspendedReason: string | null;
+  readonly invitedAt: Date | null; // when the latest invite link was sent
 
   readonly businessId: string; // platform owner -> last business they switched to
   // audit
@@ -65,6 +66,7 @@ export class User {
    */
   static create(input: CreateUserInput): User {
     const now = new Date();
+    const status = input.status ?? 'invited';
     return new User({
       id: input.id,
       username: input.username,
@@ -74,7 +76,7 @@ export class User {
       email: input.email,
       phone: input.phone ?? null,
       role: input.role,
-      status: input.status ?? 'invited',
+      status,
       bookingUrl: input.bookingUrl,
       avatarUrl: null,
       emailVerified: false,
@@ -95,6 +97,7 @@ export class User {
       },
       lastLoginAt: null,
       suspendedReason: null,
+      invitedAt: status === 'invited' ? now : null,
       createdAt: now,
       createdBy: input.createdBy,
       updatedAt: now,
@@ -316,6 +319,9 @@ export class User {
   get suspendedReason(): string | null {
     return this.props.suspendedReason;
   }
+  get invitedAt(): Date | null {
+    return this.props.invitedAt;
+  }
   get userWorkingHours(): UserWorkingHours {
     return this.props.userWorkingHours;
   }
@@ -353,6 +359,12 @@ export class User {
       updatedAt: new Date(),
       updatedBy,
     });
+  }
+
+  /** Records that a fresh invite link was sent, restarting the invite expiry window. */
+  resendInvite(updatedBy: string): User {
+    const now = new Date();
+    return new User({ ...this.props, invitedAt: now, updatedAt: now, updatedBy });
   }
 
   changePassword(hashedPassword: string, updatedBy: string): User {

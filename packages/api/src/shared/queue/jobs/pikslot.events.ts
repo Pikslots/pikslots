@@ -26,6 +26,7 @@ export const PIKSLOT_EVENTS = {
     USER_INVITED: 'audit.log.user.invited',
     USER_INVITE_ACCEPTED: 'audit.log.user.invite.accepted',
     USER_INVITE_OTP_REQUESTED: 'audit.log.user.invite.otp.requested',
+    USER_INVITE_RESENT: 'audit.log.user.invite.resent',
     USER_PASSWORD_RESET_REQUESTED: 'audit.log.user.password.reset.requested',
     USER_PASSWORD_RESET: 'audit.log.user.password.reset',
     USER_PROFILE_UPDATED: 'audit.log.user.profile.updated',

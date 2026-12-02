@@ -12,6 +12,7 @@
 	import Ban from '@tabler/icons-svelte/icons/ban';
 	import UserCheck from '@tabler/icons-svelte/icons/user-check';
 	import Trash from '@tabler/icons-svelte/icons/trash';
+	import MailForward from '@tabler/icons-svelte/icons/mail-forward';
 	import Pencil from '@tabler/icons-svelte/icons/pencil';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import ArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
@@ -23,6 +24,7 @@
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
 	import { deleteUserMutationOptions } from '../../api/user/delete.user.mutation';
 	import { unbanUserMutationOptions } from '../../api/user/unban.user.mutation';
+	import { resendInviteMutationOptions } from '../../api/user/resend.invite.mutation';
 	import { canManageTeamMember } from '$utils/team-permissions';
 	import { toast } from 'svelte-sonner';
 	import { authStore } from '$stores/auth.svelte';
@@ -130,6 +132,20 @@
 		},
 		onError: (error) => {
 			toast.error(error.response?.data?.message ?? 'Failed to unsuspend team member');
+		}
+	}));
+
+	const resendInviteMutation = createMutation(() => ({
+		...resendInviteMutationOptions(),
+		onSuccess: async (_, { userId }) => {
+			const invited = members.find((m) => m.id === userId);
+			await queryClient.invalidateQueries({
+				queryKey: ['users-inside-business', businessStore.selectedBusiness?.id ?? '']
+			});
+			toast.success(invited ? `A new invite has been sent to ${invited.email}` : 'Invite resent');
+		},
+		onError: (error) => {
+			toast.error(error.response?.data?.message ?? 'Failed to resend invite');
 		}
 	}));
 
@@ -243,6 +259,8 @@
 							<Badge variant="secondary" class="shrink-0 text-xs">You</Badge>
 						{:else if member.status === 'suspended'}
 							<Badge variant="destructive" class="shrink-0 text-xs">Suspended</Badge>
+						{:else if member.status === 'invited'}
+							<Badge variant="outline" class="shrink-0 text-xs">Invited</Badge>
 						{/if}
 					</button>
 				{/each}
@@ -295,6 +313,12 @@
 								<span class="text-xs text-muted-foreground">{selected.suspendedReason}</span>
 							{/if}
 						</div>
+					{:else if selected.status === 'invited'}
+						<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+							<Badge variant="outline" class="text-xs">
+								{selected.inviteExpired ? 'Invite expired' : 'Invite pending'}
+							</Badge>
+						</div>
 					{/if}
 				</div>
 				<div class="mt-3 ml-auto flex shrink-0 items-center gap-1.5">
@@ -318,6 +342,17 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end" class="w-44">
+								<!-- only once the latest invite link has expired; No Access users never get one -->
+								{#if selected.inviteExpired && selected.role !== 'No Access'}
+									<DropdownMenu.Item
+										class="cursor-pointer"
+										disabled={resendInviteMutation.isPending}
+										onclick={() => resendInviteMutation.mutate({ userId: selected.id })}
+									>
+										<MailForward size={16} />
+										Resend invite
+									</DropdownMenu.Item>
+								{/if}
 								{#if selected.status === 'suspended'}
 									<DropdownMenu.Item
 										class="cursor-pointer"

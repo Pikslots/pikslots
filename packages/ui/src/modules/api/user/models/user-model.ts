@@ -3,6 +3,7 @@ import type {
 	BanUserResponse,
 	DeleteUserResponse,
 	UnbanUserResponse,
+	ResendInviteResponse,
 	GetUsersByRoleInput,
 	InviteUserInput,
 	InviteUserResponse,
@@ -43,5 +44,7 @@ export type BanUserModelInput = BanUserInput & { userId: string };
 export type BanUserResult = BanUserResponse;
 export type UnbanUserInput = { userId: string };
 export type UnbanUserResult = UnbanUserResponse;
+export type ResendInviteInput = { userId: string };
+export type ResendInviteResult = ResendInviteResponse;
 export type DeleteUserInput = { userId: string };
 export type DeleteUserResult = DeleteUserResponse;

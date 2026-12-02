@@ -61,6 +61,7 @@ import type {
   LoginUserResponse,
   LogoutUserResponse,
   RequestInviteOtpResponse,
+  ResendInviteResponse,
   UpdateUserAvatarResponse,
   UpdateUserProfileResponse,
   UpdateUserWorkingHoursResponse,
@@ -142,7 +143,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -173,7 +178,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -203,7 +212,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -227,7 +240,11 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<UserSummary>(
-      await UserResponseMapper.toUserSummary(result.value, this.s3Service),
+      await UserResponseMapper.toUserSummary(
+        result.value,
+        this.s3Service,
+        this.jwtInviteService,
+      ),
       HttpStatus.OK,
     );
   }
@@ -557,6 +574,33 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<AcceptInviteResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.RESEND_INVITE)
+  async resendInvite(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ResendInviteResponse>
+  > {
+    const result = await this.userUseCaseFactory.resendInviteUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ResendInviteResponse>(
       result.value,
       HttpStatus.OK,
     );

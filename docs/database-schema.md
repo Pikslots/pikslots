@@ -48,6 +48,7 @@ Core user accounts with authentication, profile, and preferences.
 | `user_working_hours` | `JSONB` | NOT NULL | Per-day schedule (see below) |
 | `last_login_at` | `TIMESTAMP` | NULLABLE | |
 | `suspended_reason` | `VARCHAR` | NULLABLE | |
+| `invited_at` | `TIMESTAMPTZ` | NULLABLE | When the latest invite link was sent; drives resend-invite expiry |
 | Audit fields (7) | | | created_at, created_by, updated_at, updated_by, deleted_at, deleted_by, is_deleted |
 
 **`user_working_hours` JSONB structure:**

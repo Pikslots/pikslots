@@ -35,6 +35,18 @@ export class JwtInviteService {
     }
   }
 
+  /** Whether an invite link sent at `invitedAt` has passed its expiry. */
+  isInviteExpired(invitedAt: Date): boolean {
+    return invitedAt.getTime() + this.inviteLifetimeMs() <= Date.now();
+  }
+
+  // INVITE_JWT_EXPIRES_IN is a duration string ('7d', '5m'); let jsonwebtoken parse it
+  // so the lifetime always matches the `exp` it puts in real invite tokens.
+  private inviteLifetimeMs(): number {
+    const { iat, exp } = jwt.decode(this.signInviteToken({})) as jwt.JwtPayload;
+    return ((exp ?? 0) - (iat ?? 0)) * 1000;
+  }
+
   private mapJwtError(error: unknown): UnauthorizedError | ValidationError {
     if (error instanceof jwt.TokenExpiredError) {
       return {

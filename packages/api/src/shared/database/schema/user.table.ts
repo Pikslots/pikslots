@@ -30,6 +30,7 @@ export interface UserTable extends AuditFields {
   user_working_hours: UserWorkingHours;
   last_login_at: Date | null; // timestamp of most recent login
   suspended_reason: string | null; // reason given when account was suspended
+  invited_at: Date | null; // when the latest invite link was sent
 }
 
 export type UserTableSelect = Selectable<UserTable>;

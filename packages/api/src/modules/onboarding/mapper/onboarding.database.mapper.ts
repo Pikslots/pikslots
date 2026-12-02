@@ -27,6 +27,7 @@ export class OnboardingPresistenceMapper {
       reminder_sound_type: user.appointmentReminders.reminderSoundType,
       last_login_at: user.lastLoginAt,
       suspended_reason: user.suspendedReason,
+      invited_at: user.invitedAt,
       user_working_hours: user.userWorkingHours,
       ...domainAuditToPersistence(user),
     };

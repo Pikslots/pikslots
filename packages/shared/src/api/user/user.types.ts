@@ -88,6 +88,7 @@ export interface UserSummary {
   businessId: string | null;
   lastLoginAt: string | null;
   suspendedReason: string | null;
+  inviteExpired: boolean; // invited user whose latest invite link has expired — can be resent
   notificationPreferences: UserNotificationPreferences;
   appointmentReminders: UserAppointmentReminders;
   userWorkingHours: UserWorkingHoursResponse;
@@ -180,6 +181,7 @@ export interface AcceptInviteInput {
 
 export type RequestInviteOtpResponse = { message: 'success' };
 export type AcceptInviteResponse = { message: 'success' };
+export type ResendInviteResponse = { message: 'success' };
 
 // --- Forgot password ---
 

@@ -1,11 +1,13 @@
 import type { User } from '@pikslots/domain';
 import type { UserSummary } from '@pikslots/shared';
 import type { PikslotS3Service } from 'src/shared/s3/s3.service';
+import type { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
 
 export class UserResponseMapper {
   static async toUserSummary(
     u: User,
     s3Service: PikslotS3Service,
+    jwtInviteService: JwtInviteService,
   ): Promise<UserSummary> {
     const avatarUrl =
       u.avatarUrl !== null
@@ -26,6 +28,10 @@ export class UserResponseMapper {
       businessId: u.businessId,
       lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
       suspendedReason: u.suspendedReason,
+      // invitedAt is null for users invited before it was tracked — their link counts as expired
+      inviteExpired:
+        u.status === 'invited' &&
+        (u.invitedAt === null || jwtInviteService.isInviteExpired(u.invitedAt)),
       notificationPreferences: {
         notificationMode: u.notificationPreferences.notificationMode,
         soundEnabled: u.notificationPreferences.soundEnabled,

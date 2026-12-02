@@ -23,6 +23,7 @@ import {
   IBanUserUseCase,
   IUnbanUserUseCase,
   IDeleteUserUseCase,
+  IResendInviteUseCase,
 } from '@pikslots/domain';
 import type {
   AcceptInviteUseCase,
@@ -48,6 +49,7 @@ import type {
   BanUserUseCase,
   UnbanUserUseCase,
   DeleteUserUseCase,
+  ResendInviteUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -81,6 +83,9 @@ export class UserUsecasesFactory {
 
   @Inject(IAcceptInviteUseCase)
   public readonly acceptInviteUseCase: AcceptInviteUseCase;
+
+  @Inject(IResendInviteUseCase)
+  public readonly resendInviteUseCase: ResendInviteUseCase;
 
   @Inject(IFindAllUsersInsideBusinessUseCase)
   public readonly findAllUsersInsideBusinessUseCase: FindAllUsersInsideBusinessUseCase;

@@ -10,6 +10,7 @@ export const USER_ENDPOINTS = {
   BUSINESS_USERS: '/users/business/:businessId',
   REQUEST_INVITE_OTP: '/users/invite/request-otp',
   ACCEPT_INVITE: '/users/invite/accept',
+  RESEND_INVITE: '/users/:userId/invite/resend',
   FORGOT_PASSWORD: '/users/password/forgot',
   VERIFY_PASSWORD_RESET_OTP: '/users/password/verify-otp',
   RESET_PASSWORD: '/users/password/reset',

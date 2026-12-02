@@ -68,6 +68,7 @@
 		['business.registered', { icon: BuildingStore, class: CREATE_TONE }],
 		['invite.otp.requested', { icon: Key, class: ACCESS_TONE }],
 		['invite.accepted', { icon: UserCheck, class: ACCESS_TONE }],
+		['invite.resent', { icon: MailForward, class: ACCESS_TONE }],
 		['password.reset.requested', { icon: Key, class: ACCESS_TONE }],
 		['password.reset', { icon: Key, class: ACCESS_TONE }],
 		['user.invited', { icon: MailForward, class: ACCESS_TONE }],

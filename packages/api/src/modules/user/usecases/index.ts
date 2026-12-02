@@ -28,6 +28,7 @@ import {
   IBanUserUseCase,
   IUnbanUserUseCase,
   IDeleteUserUseCase,
+  IResendInviteUseCase,
 } from '@pikslots/domain';
 
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
@@ -48,6 +49,7 @@ import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.
 import { BanUserUseCaseImpl } from './ban.user.usecase.impl';
 import { UnbanUserUseCaseImpl } from './unban.user.usecase.impl';
 import { DeleteUserUseCaseImpl } from './delete.user.usecase.impl';
+import { ResendInviteUseCaseImpl } from './resend.invite.usecase.impl';
 
 export const USER_USECASES: Provider[] = [
   { useClass: InviteUserUsecaseImpl, provide: IInviteUserUseCase },
@@ -66,6 +68,7 @@ export const USER_USECASES: Provider[] = [
   },
   { useClass: RequestInviteOtpUseCaseImpl, provide: IRequestInviteOtpUseCase },
   { useClass: AcceptInviteUseCaseImpl, provide: IAcceptInviteUseCase },
+  { useClass: ResendInviteUseCaseImpl, provide: IResendInviteUseCase },
   {
     useClass: FindAllUsersInsideBusinessUseCaseImpl,
     provide: IFindAllUsersInsideBusinessUseCase,
