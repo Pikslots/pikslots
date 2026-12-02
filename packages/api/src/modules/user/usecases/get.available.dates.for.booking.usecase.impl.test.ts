@@ -76,6 +76,7 @@ function buildUser(
     userWorkingHours: overrides.userWorkingHours ?? ALL_DAYS_ENABLED_9_TO_5,
     lastLoginAt: user.lastLoginAt,
     suspendedReason: user.suspendedReason,
+    invitedAt: user.invitedAt,
     businessId: user.businessId,
     createdAt: user.createdAt,
     createdBy: user.createdBy,

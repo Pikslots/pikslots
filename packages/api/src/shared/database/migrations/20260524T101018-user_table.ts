@@ -58,6 +58,7 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     // misc
     .addColumn('last_login_at', 'timestamptz', (col) => col.defaultTo(null))
     .addColumn('suspended_reason', 'text', (col) => col.defaultTo(null))
+    .addColumn('invited_at', 'timestamptz', (col) => col.defaultTo(null))
     // audit
     .addColumn('created_at', 'timestamptz', (col) =>
       col.notNull().defaultTo(sql`now()`),

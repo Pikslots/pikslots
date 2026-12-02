@@ -21,3 +21,4 @@ export * from './update.notification.preferences.usecase.ts';
 export * from './ban.user.usecase.ts';
 export * from './delete.user.usecase.ts';
 export * from './unban.user.usecase.ts';
+export * from './resend.invite.usecase.ts';

@@ -202,6 +202,16 @@ Completes the invitation by verifying OTP and setting password.
 
 **Response:** `200 OK`
 
+### Resend Invite
+
+```
+POST /users/:userId/invite/resend
+```
+
+Roles: Platform Owner, Business Owner, Admin (same rules as banning a user). Emails a fresh invite link, only when the user is still `invited` and their latest invite (`invited_at` + `INVITE_JWT_EXPIRES_IN`) has expired. Returns `409` if the current link is still valid or the invite was already accepted.
+
+**Response:** `200 OK`
+
 ## Business Management
 
 ### Register a Business
@@ -527,6 +537,7 @@ GET_PROFILE:        '/users/me'
 INVITE:             '/users/invite'
 REQUEST_INVITE_OTP: '/users/invite/request-otp'
 ACCEPT_INVITE:      '/users/invite/accept'
+RESEND_INVITE:      '/users/:userId/invite/resend'
 GET_BUSINESS_OWNERS:'/users/business-owners'
 GET_BY_ROLE:        '/users/by-role'
 GET_BY_BUSINESS:    '/users/business/:businessId'

@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import {
   type InfrastructureError,
   type InviteAlreadyAcceptedError,
+  type InviteNotExpiredError,
   type InvalidOtpError,
   type InviterNotAuthorizedError,
   type RoleQueryNotAuthorizedError,
@@ -38,6 +39,7 @@ type UserError =
   | WorkingHoursUpdateNotAuthorizedError
   | InvalidOtpError
   | InviteAlreadyAcceptedError
+  | InviteNotExpiredError
   | TooManyOtpAttemptsError
   | InvalidResetTokenError
   | InfrastructureError
@@ -85,6 +87,8 @@ const userErrorMap: Record<
   invalid_reset_token: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   invite_already_accepted: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  invite_not_expired: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   business_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
