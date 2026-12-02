@@ -20,11 +20,17 @@
 	import type { ClassGroupModel } from '../api/class-group/models/class-group-model';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import ChevronUp from '@tabler/icons-svelte/icons/chevron-up';
-	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import {
+		createQueries,
+		createQuery,
+		createMutation,
+		useQueryClient
+	} from '@tanstack/svelte-query';
 	import { getServiceGroupsByBusinessQueryOptions } from '../api/service-group/get.service.groups.by.business.query';
 	import { getServicesByBusinessQueryOptions } from '../api/service/get.services.by.business.query';
 	import { getServicesByGroupQueryOptions } from '../api/service-group-assignment/get.services.by.group.query';
 	import { getServicesByUserQueryOptions } from '../api/service-user-assignment/get.services.by.user.query';
+	import { getUsersByServiceQueryOptions } from '../api/service-user-assignment/get.users.by.service.query';
 	import { getUsersInsideBusinessQueryOptions } from '../api/user/get.users.inside.business.query';
 	import { deleteServiceGroupMutationOptions } from '../api/service-group/delete.service.group.mutation';
 	import { deleteServiceMutationOptions } from '../api/service/delete.service.mutation';
@@ -51,6 +57,7 @@
 	import Briefcase from '@tabler/icons-svelte/icons/briefcase';
 	import InfoCircle from '@tabler/icons-svelte/icons/info-circle';
 	import { formatCost } from './utils/service-format';
+	import { bookingPageUrl, teamMemberBookingPageUrl } from '$utils/tenant-host';
 
 	// ── State ───────────────────────────────────────────────────────────────────
 
@@ -137,6 +144,32 @@
 
 	const users = $derived(usersQuery.data ?? []);
 
+	// One cached query per service — there's no bulk "assignments by business" endpoint
+	const serviceMembersQueries = createQueries(() => ({
+		queries: services.map((s) => getUsersByServiceQueryOptions(s.id))
+	}));
+
+	// Assigned team members per service, enriched with avatar and role from the users list
+	const membersByServiceId = $derived(
+		new Map(
+			services.map((s, i) => [
+				s.id,
+				(serviceMembersQueries[i]?.data ?? []).map((assigned) => {
+					const user = users.find((u) => u.id === assigned.id);
+					return {
+						id: assigned.id,
+						firstName: user?.name.firstName ?? assigned.firstName,
+						lastName: user?.name.lastName ?? assigned.lastName,
+						avatarUrl: user?.avatarUrl ?? null,
+						role: user?.role ?? null
+					};
+				})
+			])
+		)
+	);
+
+	const MAX_VISIBLE_MEMBERS = 4;
+
 	const queryClient = useQueryClient();
 
 	// ── Mutations ────────────────────────────────────────────────────────────────
@@ -191,7 +224,26 @@
 		}
 	}));
 
-	const bookingUrl = 'solverse.pikslots.com/afaq';
+	const businessBookingUrl = $derived(
+		businessStore.selectedBusiness?.slug ? bookingPageUrl(businessStore.selectedBusiness.slug) : ''
+	);
+
+	// The staff filter only applies to services; restricted roles always see their own link
+	const bookingUrlMember = $derived.by(() => {
+		const memberId = isRestrictedRole
+			? currentUserId
+			: rightPanelView === 'services'
+				? selectedUserId
+				: null;
+		return memberId ? (users.find((m) => m.id === memberId) ?? null) : null;
+	});
+
+	// "All staff" shows the business page; a picked member gets their own `/{username}` page
+	const bookingUrl = $derived(
+		bookingUrlMember && businessStore.selectedBusiness?.slug
+			? teamMemberBookingPageUrl(businessStore.selectedBusiness.slug, bookingUrlMember.username)
+			: businessBookingUrl
+	);
 
 	// ── Derived ─────────────────────────────────────────────────────────────────
 
@@ -240,12 +292,18 @@
 		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
 	}
 
-	async function copyLink(serviceId: string) {
-		await navigator.clipboard.writeText(`https://${bookingUrl}/service/${serviceId}`);
+	function openTeamMember(userId: string) {
+		goto(`${resolve('/home/settings/team')}?userId=${encodeURIComponent(userId)}`);
 	}
 
 	async function copyBookingUrl() {
-		await navigator.clipboard.writeText(`https://${bookingUrl}`);
+		if (!bookingUrl) return;
+		try {
+			await navigator.clipboard.writeText(bookingUrl);
+			toast.success('Booking page link copied');
+		} catch {
+			toast.error('Failed to copy link');
+		}
 	}
 </script>
 
@@ -574,11 +632,20 @@
 					class="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground"
 				>
 					<Avatar.Root class="size-4 text-[9px]">
-						<Avatar.Fallback class="bg-primary text-[9px] text-primary-foreground"
-							>A</Avatar.Fallback
-						>
+						<Avatar.Fallback class="bg-primary text-[9px] text-primary-foreground">
+							{bookingUrlMember
+								? bookingUrlMember.name.firstName[0].toUpperCase()
+								: (business?.name?.[0]?.toUpperCase() ?? 'A')}
+						</Avatar.Fallback>
 					</Avatar.Root>
-					<span class="max-w-40 truncate">{bookingUrl}</span>
+					<a
+						href={bookingUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="max-w-56 truncate hover:text-foreground hover:underline"
+					>
+						{bookingUrl.replace(/^https?:\/\//, '')}
+					</a>
 					<Tooltip.Provider>
 						<Tooltip.Root>
 							<Tooltip.Trigger>
@@ -638,6 +705,7 @@
 						</div>
 					{:else}
 						{#each filteredServices as service (service.id)}
+							{@const serviceMembers = membersByServiceId.get(service.id) ?? []}
 							<div
 								role="button"
 								tabindex="0"
@@ -677,16 +745,78 @@
 									</span>
 								</div>
 
-								<!-- Copy link -->
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-7 gap-1.5 text-xs"
-									onclick={() => copyLink(service.id)}
-								>
-									<Link size={12} />
-									Copy link
-								</Button>
+								<!-- Team members providing this service -->
+								{#if serviceMembers.length > 0}
+									<Tooltip.Provider delayDuration={150}>
+										<div class="flex shrink-0 items-center -space-x-2">
+											{#each serviceMembers.slice(0, MAX_VISIBLE_MEMBERS) as member (member.id)}
+												<Tooltip.Root>
+													<Tooltip.Trigger>
+														{#snippet child({ props })}
+															<button
+																type="button"
+																{...props}
+																aria-label="View {member.firstName} {member.lastName}"
+																onclick={(e) => {
+																	e.stopPropagation();
+																	openTeamMember(member.id);
+																}}
+																onkeydown={(e) => e.stopPropagation()}
+																class="relative cursor-pointer rounded-full ring-2 ring-background transition-transform hover:z-10 hover:scale-110"
+															>
+																<Avatar.Root class="size-7 text-[10px]">
+																	{#if member.avatarUrl}
+																		<Avatar.Image
+																			src={member.avatarUrl}
+																			alt="{member.firstName} {member.lastName}"
+																		/>
+																	{/if}
+																	<Avatar.Fallback
+																		class="bg-primary/10 font-semibold text-primary dark:bg-primary/30 dark:text-chart-1"
+																	>
+																		{(member.firstName[0] ?? '').toUpperCase()}{(
+																			member.lastName[0] ?? ''
+																		).toUpperCase()}
+																	</Avatar.Fallback>
+																</Avatar.Root>
+															</button>
+														{/snippet}
+													</Tooltip.Trigger>
+													<Tooltip.Content>
+														<div class="flex flex-col">
+															<span class="font-medium">{member.firstName} {member.lastName}</span>
+															{#if member.role}
+																<span class="opacity-70">{member.role}</span>
+															{/if}
+														</div>
+													</Tooltip.Content>
+												</Tooltip.Root>
+											{/each}
+											{#if serviceMembers.length > MAX_VISIBLE_MEMBERS}
+												{@const hidden = serviceMembers.slice(MAX_VISIBLE_MEMBERS)}
+												<Tooltip.Root>
+													<Tooltip.Trigger>
+														{#snippet child({ props })}
+															<span
+																{...props}
+																class="relative flex size-7 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground ring-2 ring-background"
+															>
+																+{hidden.length}
+															</span>
+														{/snippet}
+													</Tooltip.Trigger>
+													<Tooltip.Content>
+														<div class="flex flex-col">
+															{#each hidden as member (member.id)}
+																<span>{member.firstName} {member.lastName}</span>
+															{/each}
+														</div>
+													</Tooltip.Content>
+												</Tooltip.Root>
+											{/if}
+										</div>
+									</Tooltip.Provider>
+								{/if}
 
 								<!-- More options -->
 								<DropdownMenu.Root>
@@ -710,7 +840,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												window.open(`https://${bookingUrl}/service/${service.id}`, '_blank');
+												window.open(`${businessBookingUrl}/service/${service.id}`, '_blank');
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
@@ -725,7 +855,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												navigator.share?.({ url: `https://${bookingUrl}/service/${service.id}` });
+												navigator.share?.({ url: `${businessBookingUrl}/service/${service.id}` });
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />
@@ -828,7 +958,7 @@
 									class="h-7 gap-1.5 text-xs"
 									onclick={(e) => {
 										e.stopPropagation();
-										navigator.clipboard.writeText(`https://${bookingUrl}/class/${cls.id}`);
+										navigator.clipboard.writeText(`${businessBookingUrl}/class/${cls.id}`);
 									}}
 								>
 									<Link size={12} />
@@ -857,7 +987,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												window.open(`https://${bookingUrl}/class/${cls.id}`, '_blank');
+												window.open(`${businessBookingUrl}/class/${cls.id}`, '_blank');
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
@@ -872,7 +1002,7 @@
 											class="cursor-pointer gap-2"
 											onclick={(e) => {
 												e.stopPropagation();
-												navigator.share?.({ url: `https://${bookingUrl}/class/${cls.id}` });
+												navigator.share?.({ url: `${businessBookingUrl}/class/${cls.id}` });
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />

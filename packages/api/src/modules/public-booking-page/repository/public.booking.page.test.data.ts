@@ -285,6 +285,7 @@ export const PUBLIC_BOOKING_PAGE_TEAM_MEMBERS_TEST_DATA: (TeamMemberDetails & {
 })[] = [
   {
     id: 'user-stylist-1',
+    username: 'amina',
     businessId: 'business-1',
     name: { firstName: 'Amina', lastName: 'Khan' },
     avatarUrl: 'https://example.com/avatar-1.png',
@@ -294,6 +295,7 @@ export const PUBLIC_BOOKING_PAGE_TEAM_MEMBERS_TEST_DATA: (TeamMemberDetails & {
   },
   {
     id: 'user-owner-1',
+    username: 'bilal',
     businessId: 'business-1',
     name: { firstName: 'Bilal', lastName: 'Ahmed' },
     avatarUrl: null,
@@ -303,6 +305,7 @@ export const PUBLIC_BOOKING_PAGE_TEAM_MEMBERS_TEST_DATA: (TeamMemberDetails & {
   },
   {
     id: 'user-masseuse-1',
+    username: 'sara',
     businessId: 'business-2',
     name: { firstName: 'Sara', lastName: 'Yousuf' },
     avatarUrl: 'https://example.com/avatar-3.png',
@@ -312,6 +315,7 @@ export const PUBLIC_BOOKING_PAGE_TEAM_MEMBERS_TEST_DATA: (TeamMemberDetails & {
   },
   {
     id: 'user-former-1',
+    username: 'former',
     businessId: 'business-1',
     name: { firstName: 'Former', lastName: 'Employee' },
     avatarUrl: null,

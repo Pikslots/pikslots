@@ -24,8 +24,10 @@
 	import { ShieldAlert, LoaderCircle } from '@lucide/svelte';
 	import { brandButtonRadius, brandContrastText } from './utils/brand';
 	import { galleryOrDefault } from '$lib/brand/default-business-images';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 
-	let { slug }: { slug: string } = $props();
+	let { slug, username }: { slug: string; username?: string } = $props();
 
 	const flow = createBookingFlowState();
 
@@ -57,6 +59,17 @@
 			: serviceGroups
 	);
 	const teamMembers = $derived(bookingPageDetailsQuery.data?.teamMembers ?? []);
+	/** Team member addressed by the `/{username}` booking link, if any. */
+	const linkedTeamMember = $derived(
+		username
+			? teamMembers.find((member) => member.username.toLowerCase() === username.toLowerCase())
+			: undefined
+	);
+	const linkedTeamMemberNotFound = $derived(
+		!!username && bookingPageDetailsQuery.isSuccess && !linkedTeamMember
+	);
+	/** Username whose flow is currently open — non-reactive so the URL sync effect can't loop. */
+	let activeUsername: string | null = null;
 	const showTeamSection = $derived(
 		business?.bookingSetup.skipTeamSelection
 			? !business.bookingSetup.skipTeamSelection
@@ -90,6 +103,19 @@
 		).filter((tab) => tab.visible)
 	);
 
+	// The `/{username}` URL is the source of truth for the team member flow: landing on it
+	// (or clicking a member, which navigates there) opens the flow, and leaving it — closing
+	// the flow or browser Back — returns to the browse view.
+	$effect(() => {
+		if (!bookingPageDetailsQuery.isSuccess) return;
+		const member = linkedTeamMember;
+		const memberUsername = member?.username ?? null;
+		if (memberUsername === activeUsername) return;
+		activeUsername = memberUsername;
+		if (member) startTeamMemberFlow(member);
+		else if (!username) resetToBrowse();
+	});
+
 	function handleNavSelect(tab: PublicTabId) {
 		activeTab = tab;
 		view = 'browse';
@@ -108,6 +134,10 @@
 	}
 
 	function handleSelectTeamMember(member: PublicTeamMember) {
+		goto(resolve('/[[username]]', { username: member.username }));
+	}
+
+	function startTeamMemberFlow(member: PublicTeamMember) {
 		if (member.serviceIds && member.serviceIds.length > 0) {
 			memberServiceGroups = handleTeamMemberServices(member.serviceIds, allServiceGroups);
 			memberUngroupedServices = ungroupedServices.filter((service) =>
@@ -143,6 +173,12 @@
 	}
 
 	function handleCloseBooking() {
+		resetToBrowse();
+		// Leaving a team member's flow lands on the business page, so drop the username from the URL.
+		if (username) goto(resolve('/'));
+	}
+
+	function resetToBrowse() {
 		flow.reset();
 		memberServiceGroups = null;
 		memberUngroupedServices = null;
@@ -154,7 +190,7 @@
 	<div class="flex min-h-screen items-center justify-center">
 		<LoaderCircle class="h-8 w-8 animate-spin text-muted-foreground" />
 	</div>
-{:else if bookingPageDetailsQuery.isError}
+{:else if bookingPageDetailsQuery.isError || linkedTeamMemberNotFound}
 	<div class="flex min-h-screen items-center justify-center px-4">
 		<Card class="w-full max-w-md rounded-2xl border-slate-200/60 shadow-xl">
 			<CardHeader class="text-center">

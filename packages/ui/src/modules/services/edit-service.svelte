@@ -218,13 +218,29 @@
 			[...selectedMemberIds].some((id) => !assignedUserIds.has(id))
 	);
 
+	const assignedGroupIds = $derived(new Set((groupsByServiceQuery.data ?? []).map((g) => g.id)));
+
+	const hasGroupChanges = $derived(
+		selectedGroupIds.size !== assignedGroupIds.size ||
+			[...selectedGroupIds].some((id) => !assignedGroupIds.has(id))
+	);
+
+	// any form field differing from the saved service makes the form dirty
+	const hasFieldChanges = $derived(
+		!!service &&
+			($form.title !== service.title ||
+				($form.description ?? '') !== (service.description ?? '') ||
+				Number($form.durationInMins) !== service.durationInMins ||
+				Number($form.bufferTimeInMins) !== service.bufferTimeInMins ||
+				Math.round(Number($form.cost) * 100) !== service.cost ||
+				$form.isHiddenFromBookingPage !== service.isHiddenFromBookingPage ||
+				$form.colorCode !== service.colorCode)
+	);
+
 	const canSave = $derived(
-		($form.title.trim().length > 0 &&
-			$form.title !== service?.title &&
+		$form.title.trim().length > 0 &&
 			Number($form.durationInMins) >= 1 &&
-			Number($form.bufferTimeInMins) !== Number(service?.durationInMins)) ||
-			imageFile ||
-			hasTeamChanges
+			(hasFieldChanges || !!imageFile || hasTeamChanges || hasGroupChanges)
 	);
 
 	const showTeamRequired = $derived(selectedMemberIds.size === 0 && (teamError || hasTeamChanges));

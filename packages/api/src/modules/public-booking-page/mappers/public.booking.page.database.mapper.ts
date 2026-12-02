@@ -68,6 +68,7 @@ export class PublicBookingPagePresistenceMapper {
   public userToDomain(row: UserTableSelect): TeamMemberDetails {
     return {
       id: row.id,
+      username: row.username,
       avatarUrl: row.avatar_url,
       name: { firstName: row.first_name, lastName: row.last_name },
       role: row.role,
