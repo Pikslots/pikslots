@@ -1,3 +1,4 @@
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Break,
@@ -7,6 +8,7 @@ import {
   IBreakRepository,
   InfrastructureError,
   UnauthorizedError,
+  IUserRepository,
 } from '@pikslots/domain';
 // import { BreakRepositoryTestImpl } from '../repository/break.repository.test.impl';
 import { BREAK_TEST_DATA } from '../repository/break.test.data';
@@ -47,6 +49,7 @@ describe('DeleteBreakUseCaseImpl', () => {
       providers: [
         DeleteBreakUseCaseImpl,
         { provide: IBreakRepository, useClass: BreakRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
@@ -295,6 +298,39 @@ describe('DeleteBreakUseCaseImpl', () => {
       );
 
       expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('target user permissions', () => {
+    it("blocks a Business Owner deleting a Platform Owner's break", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const deleteSpy = jest.spyOn(repository, 'delete');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'break-platform-owner-1' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(deleteSpy).not.toHaveBeenCalled();
+    });
+
+    it("blocks an Admin deleting the Business Owner's break", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'break-business-owner-1' }),
+      );
+
+      expect(result.ok).toBe(false);
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   err,
   InfrastructureError,
   ITimeoffRepository,
+  IUserRepository,
   ok,
   Result,
   RegisterTimeOffUseCase,
@@ -11,9 +12,14 @@ import {
   UnauthorizedError,
   CreateTimeoffCommand,
 } from '@pikslots/domain';
-import type { AuditLogJobDataShape, TimeOffRepository } from '@pikslots/domain';
+import type {
+  AuditLogJobDataShape,
+  TimeOffRepository,
+  UserRepository,
+} from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
@@ -30,6 +36,8 @@ export class RegisterTimeOffUseCaseImpl implements RegisterTimeOffUseCase {
   constructor(
     @Inject(ITimeoffRepository)
     private readonly timeoffRepository: TimeOffRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
     @InjectQueue(AUDIT_LOG_QUEUE)
     private readonly auditLogQueue: Queue<
@@ -41,12 +49,24 @@ export class RegisterTimeOffUseCaseImpl implements RegisterTimeOffUseCase {
   async execute(
     command: CreateTimeoffCommand,
   ): Promise<Result<Timeoff, UnauthorizedError | InfrastructureError>> {
-    const callerRole = this.securityContext.role;
-    const isSelf = this.securityContext.userId === command.userId;
-    const isPartOfTheSameBusiness =
-      this.securityContext.businessId === command.businessId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      command.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Timeoff.canCreateTimeoff(callerRole, isPartOfTheSameBusiness, isSelf))
+    // the time off must belong to the target user's own business, whatever the request says
+    if (
+      !access.value ||
+      access.value.targetBusinessId !== command.businessId ||
+      !Timeoff.canCreateTimeoff(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    )
       return err(UNAUTHORIZED_ERROR);
 
     const timeoff = Timeoff.create({
@@ -59,8 +79,8 @@ export class RegisterTimeOffUseCaseImpl implements RegisterTimeOffUseCase {
       timeZone: command.timeZone,
       allDay: command.allDay,
       recurrence: command.recurrence,
-      createdBy: command.userId,
-      updatedBy: command.userId,
+      createdBy: this.securityContext.userId,
+      updatedBy: this.securityContext.userId,
     });
 
     const saved = await this.timeoffRepository.save(timeoff);

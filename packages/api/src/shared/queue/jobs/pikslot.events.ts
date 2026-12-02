@@ -29,6 +29,9 @@ export const PIKSLOT_EVENTS = {
     USER_PASSWORD_RESET_REQUESTED: 'audit.log.user.password.reset.requested',
     USER_PASSWORD_RESET: 'audit.log.user.password.reset',
     USER_PROFILE_UPDATED: 'audit.log.user.profile.updated',
+    USER_BANNED: 'audit.log.user.banned',
+    USER_UNBANNED: 'audit.log.user.unbanned',
+    USER_DELETED: 'audit.log.user.deleted',
     USER_WORKING_HOURS_UPDATED: 'audit.log.user.working.hours.updated',
     USER_NOTIFICATION_PREFERENCES_UPDATED:
       'audit.log.user.notification.preferences.updated',

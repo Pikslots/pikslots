@@ -7,12 +7,15 @@ import {
   DeleteBreakUseCase,
   err,
   IBreakRepository,
+  IUserRepository,
+  type UserRepository,
   InfrastructureError,
   ok,
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -25,6 +28,8 @@ export class DeleteBreakUseCaseImpl implements DeleteBreakUseCase {
   constructor(
     @Inject(IBreakRepository)
     private readonly breakRepository: BreakRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
   ) {}
 
@@ -46,12 +51,22 @@ export class DeleteBreakUseCaseImpl implements DeleteBreakUseCase {
       });
     }
 
-    const callerRole = this.securityContext.role;
-    const isSelf = this.securityContext.userId === found.value.userId;
-    const isPartOfSameBusiness =
-      this.securityContext.businessId === found.value.businessId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      found.value.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Break.canDeleteBreak(callerRole, isSelf, isPartOfSameBusiness)) {
+    if (
+      !access.value ||
+      !Break.canDeleteBreak(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    ) {
       return err(UNAUTHORIZED_ERROR);
     }
 

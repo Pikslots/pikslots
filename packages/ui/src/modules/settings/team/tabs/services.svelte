@@ -14,7 +14,16 @@
 	import { businessStore } from '$stores/business.svelte';
 	import { formatCost } from '../../../services/utils/service-format';
 
-	let { userId, businessId }: { userId: string; businessId: string } = $props();
+	let {
+		userId,
+		businessId,
+		readonly = false
+	}: {
+		userId: string;
+		businessId: string;
+		/** View only: the caller is not allowed to change this member's services */
+		readonly?: boolean;
+	} = $props();
 
 	const queryClient = useQueryClient();
 
@@ -104,11 +113,13 @@
 </script>
 
 <div class="flex flex-col px-6 pt-4">
-	<Button variant="outline" size="sm" class="w-fit cursor-pointer" onclick={openDialog}>
-		Manage services
-	</Button>
+	{#if !readonly}
+		<Button variant="outline" size="sm" class="mb-4 w-fit cursor-pointer" onclick={openDialog}>
+			Manage services
+		</Button>
+	{/if}
 
-	<div class="mt-4 flex flex-col">
+	<div class="flex flex-col">
 		{#if userServicesQuery.isPending}
 			<p class="py-3 text-xs text-muted-foreground">Loading...</p>
 		{:else if (userServicesQuery.data ?? []).length === 0}
@@ -134,65 +145,67 @@
 	</div>
 </div>
 
-<Dialog.Root bind:open={dialogOpen}>
-	<Dialog.Content class="max-w-sm">
-		<Dialog.Header>
-			<Dialog.Title>Services</Dialog.Title>
-		</Dialog.Header>
+{#if !readonly}
+	<Dialog.Root bind:open={dialogOpen}>
+		<Dialog.Content class="max-w-sm">
+			<Dialog.Header>
+				<Dialog.Title>Services</Dialog.Title>
+			</Dialog.Header>
 
-		<div class="flex flex-col gap-3">
-			<div class="relative">
-				<Search
-					size={14}
-					class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input bind:value={dialogSearch} placeholder="Search" class="pl-8 text-xs" />
-			</div>
-
-			<div class="flex items-center justify-between">
-				<div class="flex items-center gap-2">
-					<Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} id="select-all" />
-					<label for="select-all" class="cursor-pointer text-sm font-medium">Select all</label>
+			<div class="flex flex-col gap-3">
+				<div class="relative">
+					<Search
+						size={14}
+						class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+					/>
+					<Input bind:value={dialogSearch} placeholder="Search" class="pl-8 text-xs" />
 				</div>
-				<span class="text-xs text-muted-foreground">
-					{selectedIds.size}/{allServicesQuery.data?.length ?? 0}
-				</span>
-			</div>
 
-			<div class="flex max-h-72 flex-col gap-2 overflow-y-auto">
-				{#if allServicesQuery.isPending}
-					<p class="text-xs text-muted-foreground">Loading...</p>
-				{:else}
-					{#each filteredServices as service (service.id)}
-						<div
-							class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5"
-							style="border-left: 3px solid {service.colorCode || '#e5e7eb'}"
-							role="button"
-							tabindex="0"
-							onclick={() => toggleService(service.id)}
-							onkeydown={(e) => e.key === 'Enter' && toggleService(service.id)}
-						>
-							<Checkbox checked={selectedIds.has(service.id)} />
-							<div class="flex flex-col">
-								<span class="text-sm font-medium">{service.title}</span>
-								<span class="text-xs text-muted-foreground">
-									{formatDuration(service.durationInMins)} · {formatCost(
-										service.cost / 100,
-										business?.locationDetails?.currency ?? ''
-									)}
-								</span>
+				<div class="flex items-center justify-between">
+					<div class="flex items-center gap-2">
+						<Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} id="select-all" />
+						<label for="select-all" class="cursor-pointer text-sm font-medium">Select all</label>
+					</div>
+					<span class="text-xs text-muted-foreground">
+						{selectedIds.size}/{allServicesQuery.data?.length ?? 0}
+					</span>
+				</div>
+
+				<div class="flex max-h-72 flex-col gap-2 overflow-y-auto">
+					{#if allServicesQuery.isPending}
+						<p class="text-xs text-muted-foreground">Loading...</p>
+					{:else}
+						{#each filteredServices as service (service.id)}
+							<div
+								class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5"
+								style="border-left: 3px solid {service.colorCode || '#e5e7eb'}"
+								role="button"
+								tabindex="0"
+								onclick={() => toggleService(service.id)}
+								onkeydown={(e) => e.key === 'Enter' && toggleService(service.id)}
+							>
+								<Checkbox checked={selectedIds.has(service.id)} />
+								<div class="flex flex-col">
+									<span class="text-sm font-medium">{service.title}</span>
+									<span class="text-xs text-muted-foreground">
+										{formatDuration(service.durationInMins)} · {formatCost(
+											service.cost / 100,
+											business?.locationDetails?.currency ?? ''
+										)}
+									</span>
+								</div>
 							</div>
-						</div>
-					{/each}
-				{/if}
+						{/each}
+					{/if}
+				</div>
 			</div>
-		</div>
 
-		<Dialog.Footer>
-			<Button variant="ghost" onclick={() => (dialogOpen = false)}>Cancel</Button>
-			<Button onclick={handleUpdate} disabled={isPending}>
-				{isPending ? 'Updating...' : 'Update'}
-			</Button>
-		</Dialog.Footer>
-	</Dialog.Content>
-</Dialog.Root>
+			<Dialog.Footer>
+				<Button variant="ghost" onclick={() => (dialogOpen = false)}>Cancel</Button>
+				<Button onclick={handleUpdate} disabled={isPending}>
+					{isPending ? 'Updating...' : 'Update'}
+				</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+{/if}

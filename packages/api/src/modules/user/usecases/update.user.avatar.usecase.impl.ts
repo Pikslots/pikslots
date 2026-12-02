@@ -55,7 +55,14 @@ export class UpdateUserAvatarUseCaseImpl implements UpdateUserAvatarUseCase {
     const isPartofSameBusiness =
       this.securityContext.businessId === target.businessId;
 
-    if (!User.canUpdateAvatar(callerRole, isSelf, isPartofSameBusiness)) {
+    if (
+      !User.canUpdateAvatar(
+        callerRole,
+        target.role,
+        isSelf,
+        isPartofSameBusiness,
+      )
+    ) {
       return err<UnauthorizedError>({
         kind: 'unauthorized',
         message: `Can not perform the operation Role ${this.securityContext.role}`,

@@ -9,6 +9,7 @@ import {
   ok,
 } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
+import { USER_TEST_DATA } from '../repository/user.test.data';
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
@@ -160,6 +161,60 @@ describe('LoginUserUseCaseImpl', () => {
 
     if (!result.ok) {
       expect(result.error.kind).toBe('user_suspended');
+    }
+  });
+
+  it('returns user_suspended when user has been banned', async () => {
+    (hash.compare as jest.Mock).mockResolvedValue(true);
+    const index = USER_TEST_DATA.findIndex((u) => u.id === 'user-standard-1');
+    const original = USER_TEST_DATA[index];
+    USER_TEST_DATA[index] = original.suspend({
+      reason: 'Spam bookings',
+      suspendedBy: 'user-admin-1',
+    });
+
+    try {
+      const result = await useCase.execute({
+        usernameOrEmail: 'standard_user',
+        password: 'pw',
+        os: 'macOS',
+        browser: 'Chrome',
+        country: 'PK',
+      });
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('user_suspended');
+      }
+    } finally {
+      USER_TEST_DATA[index] = original;
+    }
+  });
+
+  it('returns user_suspended when user is suspended without a reason', async () => {
+    (hash.compare as jest.Mock).mockResolvedValue(true);
+    const index = USER_TEST_DATA.findIndex((u) => u.id === 'user-standard-1');
+    const original = USER_TEST_DATA[index];
+    USER_TEST_DATA[index] = original.suspend({
+      reason: null,
+      suspendedBy: 'user-admin-1',
+    });
+
+    try {
+      const result = await useCase.execute({
+        usernameOrEmail: 'standard_user',
+        password: 'pw',
+        os: 'macOS',
+        browser: 'Chrome',
+        country: 'PK',
+      });
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('user_suspended');
+      }
+    } finally {
+      USER_TEST_DATA[index] = original;
     }
   });
 

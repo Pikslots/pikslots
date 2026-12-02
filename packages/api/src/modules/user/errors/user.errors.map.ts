@@ -10,6 +10,8 @@ import {
   type UserNotFoundError,
   type UserNoAccessError,
   type UserSuspendedError,
+  type UserManagementNotAuthorizedError,
+  type UserNotSuspendedError,
   type UserInactiveError,
   type ValidationError,
   type WorkingHoursUpdateNotAuthorizedError,
@@ -30,6 +32,8 @@ type UserError =
   | UserInactiveError
   | UserNoAccessError
   | UserSuspendedError
+  | UserManagementNotAuthorizedError
+  | UserNotSuspendedError
   | UserInvitedError
   | WorkingHoursUpdateNotAuthorizedError
   | InvalidOtpError
@@ -57,6 +61,10 @@ const userErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   user_suspended: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  user_management_not_authorized: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  user_not_suspended: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   user_invited: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   user_inactive: (error) =>

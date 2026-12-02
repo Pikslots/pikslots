@@ -6,15 +6,21 @@ import {
   err,
   InfrastructureError,
   ITimeoffRepository,
+  IUserRepository,
   ok,
   Result,
   Timeoff,
   TimeOffNotFound,
   UnauthorizedError,
 } from '@pikslots/domain';
-import type { AuditLogJobDataShape, TimeOffRepository } from '@pikslots/domain';
+import type {
+  AuditLogJobDataShape,
+  TimeOffRepository,
+  UserRepository,
+} from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
@@ -32,6 +38,8 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
   constructor(
     @Inject(ITimeoffRepository)
     private readonly timeoffRepositoryImpl: TimeOffRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
     @InjectQueue(AUDIT_LOG_QUEUE)
     private readonly auditLogQueue: Queue<
@@ -59,12 +67,22 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
       });
     }
 
-    const callerRole = this.securityContext.role;
-    const isPartOfTheSameBusiness =
-      this.securityContext.businessId == result.value.businessId;
-    const isSelf = this.securityContext.userId == result.value.userId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      result.value.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Timeoff.canUpdateTimeoff(callerRole, isPartOfTheSameBusiness, isSelf))
+    if (
+      !access.value ||
+      !Timeoff.canUpdateTimeoff(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    )
       return err(UNAUTHORIZED_ERROR);
 
     const updated = result.value.update({

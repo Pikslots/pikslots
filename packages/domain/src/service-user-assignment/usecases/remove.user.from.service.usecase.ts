@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { ServiceUserAssignmentNotFoundError } from '../errors';
 
 export interface RemoveUserFromServiceCommand {
@@ -12,5 +12,7 @@ export const IRemoveUserFromServiceUseCase = Symbol('IRemoveUserFromServiceUseCa
 export interface RemoveUserFromServiceUseCase {
   execute(
     command: RemoveUserFromServiceCommand,
-  ): Promise<Result<void, ServiceUserAssignmentNotFoundError | InfrastructureError>>;
+  ): Promise<
+    Result<void, ServiceUserAssignmentNotFoundError | UnauthorizedError | InfrastructureError>
+  >;
 }

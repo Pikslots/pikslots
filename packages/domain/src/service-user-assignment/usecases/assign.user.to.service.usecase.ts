@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { ServiceUserAssignmentAlreadyExistsError } from '../errors';
 import type { ServiceUserAssignment } from '../service.user.assignment.entity';
 
@@ -15,6 +15,9 @@ export interface AssignUserToServiceUseCase {
   execute(
     command: AssignUserToServiceCommand,
   ): Promise<
-    Result<ServiceUserAssignment, ServiceUserAssignmentAlreadyExistsError | InfrastructureError>
+    Result<
+      ServiceUserAssignment,
+      ServiceUserAssignmentAlreadyExistsError | UnauthorizedError | InfrastructureError
+    >
   >;
 }

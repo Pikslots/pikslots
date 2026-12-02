@@ -152,40 +152,87 @@ export class User {
     return role === 'Platform Owner';
   }
 
-  static canUpdateWorkingHours(
+  /**
+   * Who may edit a user's profile, avatar or working hours.
+   *   Self → always, except No Access (they cannot log in)
+   *   Others → only roles below the editor's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   * A user's businessId is not enough on its own: a Platform Owner's businessId only
+   * tracks the last business they switched to, so it must never grant access to them.
+   */
+  private static canEditUser(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    if (isSelf) return updaterRole !== 'No Access';
+    if (!User.INVITE_PERMISSIONS[updaterRole].includes(targetRole)) return false;
+    return updaterRole === 'Platform Owner' || isPartOfSameBusiness;
+  }
+
+  static canUpdateWorkingHours(
+    updaterRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canUpdateAvatar(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canUpdateProfile(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
+  }
+
+  /**
+   * Whether the updater may move the target to newRole. Nobody can change their own role,
+   * and the new role must also be one the updater is allowed to assign.
+   */
+  static canChangeRole(
+    updaterRole: UserRole,
+    targetRole: UserRole,
+    newRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return false;
+    return (
+      User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness) &&
+      User.INVITE_PERMISSIONS[updaterRole].includes(newRole)
+    );
+  }
+
+  /**
+   * Who may ban or delete another user. Mirrors the invite hierarchy: a caller can only
+   * act on roles below their own, inside their own business, and never on themselves.
+   *   Platform Owner → anyone except another Platform Owner (any business)
+   *   Business Owner → Admin, Enhanced, Standard, No Access (same business only)
+   *   Admin          → Enhanced, Standard, No Access (same business only)
+   *   Enhanced / Standard / No Access → nobody
+   */
+  static canManageUser(
+    callerRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return false;
+    if (!User.INVITE_PERMISSIONS[callerRole].includes(targetRole)) return false;
+    return callerRole === 'Platform Owner' || isPartOfSameBusiness;
   }
 
   /** Active team members who can log in — the only ones who receive team notifications.
@@ -334,6 +381,44 @@ export class User {
     updatedBy: string;
   }): User {
     return new User({ ...this.props, notificationPreferences, updatedAt: new Date(), updatedBy });
+  }
+
+  /** Bans the user: login is refused while suspended (see LoginUserUseCase). */
+  suspend({ reason, suspendedBy }: { reason: string | null; suspendedBy: string }): User {
+    return new User({
+      ...this.props,
+      status: 'suspended',
+      suspendedReason: reason,
+      updatedAt: new Date(),
+      updatedBy: suspendedBy,
+    });
+  }
+
+  /**
+   * Lifts a suspension. Users who never accepted their invite go back to 'invited'
+   * so the invite link still works; everyone else becomes 'active' again.
+   */
+  unsuspend(updatedBy: string): User {
+    return new User({
+      ...this.props,
+      status: this.props.emailVerified ? 'active' : 'invited',
+      suspendedReason: null,
+      updatedAt: new Date(),
+      updatedBy,
+    });
+  }
+
+  /** Hides the user everywhere; the row is kept so historical records still resolve. */
+  softDelete(deletedBy: string): User {
+    const now = new Date();
+    return new User({
+      ...this.props,
+      isDeleted: true,
+      deletedAt: now,
+      deletedBy,
+      updatedAt: now,
+      updatedBy: deletedBy,
+    });
   }
 
   updateAvatarUrl(avatarUrl: string): User {

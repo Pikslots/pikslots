@@ -69,7 +69,14 @@ export class UpdateUserWorkingHoursUseCaseImpl implements UpdateUserWorkingHours
     const isSelf = callerId === command.userId;
     const isPartofSameBusiness = callerBusinessId === target.businessId;
 
-    if (!User.canUpdateWorkingHours(callerRole, isSelf, isPartofSameBusiness)) {
+    if (
+      !User.canUpdateWorkingHours(
+        callerRole,
+        target.role,
+        isSelf,
+        isPartofSameBusiness,
+      )
+    ) {
       return err<WorkingHoursUpdateNotAuthorizedError>({
         kind: 'working_hours_update_not_authorized',
         updaterRole: callerRole,

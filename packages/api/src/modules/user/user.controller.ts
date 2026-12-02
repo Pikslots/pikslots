@@ -2,6 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Inject,
@@ -45,6 +46,9 @@ import {
   VerifyPasswordResetOtpDocs,
   ResetPasswordDocs,
   UpdateNotificationPreferencesDocs,
+  BanUserDocs,
+  UnbanUserDocs,
+  DeleteUserDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -66,12 +70,16 @@ import type {
   VerifyPasswordResetOtpResponse,
   ResetPasswordResponse,
   UpdateNotificationPreferencesResponse,
+  BanUserResponse,
+  UnbanUserResponse,
+  DeleteUserResponse,
 } from '@pikslots/shared';
 import { UserResponseMapper } from './mappers/user.response.mapper';
 import { UpdateUserWorkingHoursDto } from './dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from './dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from './dto/update.user.profile.dto';
 import { UpdateNotificationPreferencesDto } from './dto/update.notification.preferences.dto';
+import { BanUserDto } from './dto/ban.user.dto';
 import { RequestInviteOtpDto } from './dto/request.invite.otp.dto';
 import { AcceptInviteDto } from './dto/accept.invite.dto';
 import { ForgotPasswordDto } from './dto/forgot.password.dto';
@@ -377,6 +385,89 @@ export class UserController {
         saturday: wh.saturday,
         sunday: wh.sunday,
       },
+      HttpStatus.OK,
+    );
+  }
+
+  @BanUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Patch(USER_ENDPOINTS.BAN_USER)
+  async banUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+    @Body() dto: BanUserDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<BanUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.banUserUseCase.execute({
+      userId,
+      reason: dto.reason,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<BanUserResponse>(
+      { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @UnbanUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Patch(USER_ENDPOINTS.UNBAN_USER)
+  async unbanUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<UnbanUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.unbanUserUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<UnbanUserResponse>(
+      { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @DeleteUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Delete(USER_ENDPOINTS.DELETE_USER)
+  async deleteUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.deleteUserUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<DeleteUserResponse>(
+      { message: 'success' },
       HttpStatus.OK,
     );
   }

@@ -6,14 +6,25 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
+	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import DotsVertical from '@tabler/icons-svelte/icons/dots-vertical';
+	import Ban from '@tabler/icons-svelte/icons/ban';
+	import UserCheck from '@tabler/icons-svelte/icons/user-check';
+	import Trash from '@tabler/icons-svelte/icons/trash';
 	import Pencil from '@tabler/icons-svelte/icons/pencil';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import ArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
 	import Search from '@tabler/icons-svelte/icons/search';
 	import InviteTeamMemberDialog from './dialog/invite-team-member-dialog.svelte';
 	import EditTeamMemberDialog from './dialog/edit-team-member-dialog.svelte';
-	import { createQuery } from '@tanstack/svelte-query';
+	import SuspendTeamMemberDialog from './dialog/suspend-team-member-dialog.svelte';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
+	import { deleteUserMutationOptions } from '../../api/user/delete.user.mutation';
+	import { unbanUserMutationOptions } from '../../api/user/unban.user.mutation';
+	import { canManageTeamMember } from '$utils/team-permissions';
+	import { toast } from 'svelte-sonner';
 	import { authStore } from '$stores/auth.svelte';
 	import { businessStore } from '$stores/business.svelte';
 	import AboutTab from './tabs/about.svelte';
@@ -27,9 +38,12 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { untrack } from 'svelte';
 
 	let inviteOpen = $state(false);
 	let editMemberOpen = $state(false);
+	let suspendMemberOpen = $state(false);
+	let deleteMemberOpen = $state(false);
 
 	$effect(() => {
 		if ($page.url.searchParams.get('invite') === 'true') {
@@ -43,8 +57,20 @@
 		enabled: !!businessStore.selectedBusiness?.id
 	}));
 
-	const members = $derived(usersQuery.data ?? []);
-	const currentUserId = $derived(authStore.getPayloadData()?.userId);
+	const currentUser = $derived(authStore.getPayloadData());
+	const currentUserId = $derived(currentUser?.userId);
+
+	const fullName = (m: { name: { firstName: string; lastName: string } }) =>
+		`${m.name.firstName} ${m.name.lastName}`;
+
+	// Re-sorted whenever the query refetches: "You" first, everyone else A–Z
+	const members = $derived(
+		[...(usersQuery.data ?? [])].sort((a, b) => {
+			if (a.id === currentUserId) return -1;
+			if (b.id === currentUserId) return 1;
+			return fullName(a).localeCompare(fullName(b), undefined, { sensitivity: 'base' });
+		})
+	);
 
 	let search = $state('');
 	let selectedId = $state<string | null>(null);
@@ -52,23 +78,74 @@
 	let showDetailOnMobile = $state(false);
 
 	const selected = $derived(members.find((m) => m.id === selectedId) ?? members[0] ?? null);
+	const canManageSelected = $derived(!!selected && canManageTeamMember(currentUser, selected));
+	// mirrors User.canUpdateProfile: yourself, or someone below you in your business
+	const canEditSelected = $derived(
+		!!selected && (selected.id === currentUserId || canManageSelected)
+	);
+	// assigning services is limited to these roles by the API, even for yourself
+	const canManageServicesSelected = $derived(
+		canManageSelected ||
+			(selected?.id === currentUserId &&
+				(['Platform Owner', 'Business Owner', 'Admin'] as const).some(
+					(role) => role === currentUser?.role
+				))
+	);
+
+	const queryClient = useQueryClient();
+
+	const deleteMemberMutation = createMutation(() => ({
+		...deleteUserMutationOptions(),
+		onSuccess: async (_, { userId }) => {
+			const deleted = members.find((m) => m.id === userId);
+			deleteMemberOpen = false;
+			selectedId = members.find((m) => m.id !== userId)?.id ?? null;
+			showDetailOnMobile = false;
+			await queryClient.invalidateQueries({
+				queryKey: ['users-inside-business', businessStore.selectedBusiness?.id ?? '']
+			});
+			toast.success(
+				deleted
+					? `${deleted.name.firstName} ${deleted.name.lastName} has been removed from your team`
+					: 'Team member removed'
+			);
+		},
+		onError: (error) => {
+			toast.error(error.response?.data?.message ?? 'Failed to delete team member');
+		}
+	}));
+
+	const unbanMemberMutation = createMutation(() => ({
+		...unbanUserMutationOptions(),
+		onSuccess: async (_, { userId }) => {
+			const restored = members.find((m) => m.id === userId);
+			await queryClient.invalidateQueries({
+				queryKey: ['users-inside-business', businessStore.selectedBusiness?.id ?? '']
+			});
+			toast.success(
+				restored
+					? `${restored.name.firstName} ${restored.name.lastName} can log in again`
+					: 'Team member unsuspended'
+			);
+		},
+		onError: (error) => {
+			toast.error(error.response?.data?.message ?? 'Failed to unsuspend team member');
+		}
+	}));
 
 	const filtered = $derived(
-		members.filter((m) =>
-			`${m.name.firstName} ${m.name.lastName}`.toLowerCase().includes(search.toLowerCase())
-		)
+		members.filter((m) => fullName(m).toLowerCase().includes(search.toLowerCase()))
 	);
 
 	$effect(() => {
 		void businessStore.selectedBusiness?.id;
 		// ?userId= preselects a member, e.g. when linked from the activity log
 		const requestedId = $page.url.searchParams.get('userId');
-		selectedId = null;
-		if (usersQuery.data && usersQuery.data.length > 0) {
-			const requested = usersQuery.data.find((m) => m.id === requestedId);
-			selectedId = requested?.id ?? usersQuery.data[0].id;
-			if (requested) showDetailOnMobile = true;
-		}
+		const requested = members.find((m) => m.id === requestedId);
+		// keep the current pick across refetches (e.g. after an edit) while it still exists
+		const current = untrack(() => members.find((m) => m.id === selectedId));
+		selectedId = requested?.id ?? current?.id ?? members[0]?.id ?? null;
+		if (requested) showDetailOnMobile = true;
 	});
 </script>
 
@@ -78,6 +155,19 @@
 		bind:open={editMemberOpen}
 		user={selected}
 		businessId={businessStore.selectedBusiness?.id ?? ''}
+	/>
+	<SuspendTeamMemberDialog
+		bind:open={suspendMemberOpen}
+		user={selected}
+		businessId={businessStore.selectedBusiness?.id ?? ''}
+	/>
+	<ConfirmDialog
+		bind:open={deleteMemberOpen}
+		title="Delete {selected.name.firstName} {selected.name.lastName}?"
+		description="They will be removed from your team and signed out of every device. This action cannot be undone."
+		confirmLabel="Delete"
+		loading={deleteMemberMutation.isPending}
+		onConfirm={() => deleteMemberMutation.mutate({ userId: selected.id })}
 	/>
 {/if}
 
@@ -138,7 +228,8 @@
 								</Avatar.Fallback>
 							</Avatar.Root>
 							<span
-								class="absolute right-0 bottom-0 size-2 rounded-full bg-green-500 ring-1 ring-background"
+								class="absolute right-0 bottom-0 size-2 rounded-full ring-1 ring-background
+									{member.status === 'suspended' ? 'bg-muted-foreground' : 'bg-green-500'}"
 							></span>
 						</div>
 						<div class="flex flex-1 flex-col overflow-hidden">
@@ -150,6 +241,8 @@
 						</div>
 						{#if member.id === currentUserId}
 							<Badge variant="secondary" class="shrink-0 text-xs">You</Badge>
+						{:else if member.status === 'suspended'}
+							<Badge variant="destructive" class="shrink-0 text-xs">Suspended</Badge>
 						{/if}
 					</button>
 				{/each}
@@ -195,16 +288,65 @@
 						{selected.name.lastName}
 					</span>
 					<span class="text-xs text-muted-foreground">@{selected.username}</span>
+					{#if selected.status === 'suspended'}
+						<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+							<Badge variant="destructive" class="text-xs">Suspended</Badge>
+							{#if selected.suspendedReason}
+								<span class="text-xs text-muted-foreground">{selected.suspendedReason}</span>
+							{/if}
+						</div>
+					{/if}
 				</div>
-				<Button
-					variant="outline"
-					size="icon-sm"
-					aria-label="Edit profile"
-					class="mt-3 ml-auto shrink-0"
-					onclick={() => (editMemberOpen = true)}
-				>
-					<Pencil size={16} />
-				</Button>
+				<div class="mt-3 ml-auto flex shrink-0 items-center gap-1.5">
+					{#if canEditSelected}
+						<Button
+							variant="outline"
+							size="icon-sm"
+							aria-label="Edit profile"
+							onclick={() => (editMemberOpen = true)}
+						>
+							<Pencil size={16} />
+						</Button>
+					{/if}
+					{#if canManageSelected}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<Button variant="outline" size="icon-sm" aria-label="More actions" {...props}>
+										<DotsVertical size={16} />
+									</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="end" class="w-44">
+								{#if selected.status === 'suspended'}
+									<DropdownMenu.Item
+										class="cursor-pointer"
+										disabled={unbanMemberMutation.isPending}
+										onclick={() => unbanMemberMutation.mutate({ userId: selected.id })}
+									>
+										<UserCheck size={16} />
+										Unsuspend member
+									</DropdownMenu.Item>
+								{:else}
+									<DropdownMenu.Item
+										class="cursor-pointer"
+										onclick={() => (suspendMemberOpen = true)}
+									>
+										<Ban size={16} />
+										Suspend member
+									</DropdownMenu.Item>
+								{/if}
+								<DropdownMenu.Item
+									class="cursor-pointer text-destructive focus:text-destructive"
+									onclick={() => (deleteMemberOpen = true)}
+								>
+									<Trash size={16} />
+									Delete member
+								</DropdownMenu.Item>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					{/if}
+				</div>
 			</div>
 
 			<Tabs.Root value="about" class="flex flex-col">
@@ -271,11 +413,19 @@
 				</Tabs.Content>
 
 				<Tabs.Content value="services" class="mt-0">
-					<ServicesTab userId={selected.id} businessId={businessStore.selectedBusiness?.id ?? ''} />
+					<ServicesTab
+						userId={selected.id}
+						businessId={businessStore.selectedBusiness?.id ?? ''}
+						readonly={!canManageServicesSelected}
+					/>
 				</Tabs.Content>
 
 				<Tabs.Content value="working-hours" class="mt-0">
-					<WorkingHoursTab userWorkingHours={selected.userWorkingHours} userId={selected.id} />
+					<WorkingHoursTab
+						userWorkingHours={selected.userWorkingHours}
+						userId={selected.id}
+						readonly={!canEditSelected}
+					/>
 				</Tabs.Content>
 
 				<Tabs.Content value="breaks" class="mt-0">
@@ -283,11 +433,16 @@
 						userWorkingHours={selected.userWorkingHours}
 						userId={selected.id}
 						businessId={businessStore.selectedBusiness?.id ?? ''}
+						readonly={!canEditSelected}
 					/>
 				</Tabs.Content>
 
 				<Tabs.Content value="time-off" class="mt-0">
-					<TimeOffTab userId={selected.id} businessId={businessStore.selectedBusiness?.id ?? ''} />
+					<TimeOffTab
+						userId={selected.id}
+						businessId={businessStore.selectedBusiness?.id ?? ''}
+						readonly={!canEditSelected}
+					/>
 				</Tabs.Content>
 
 				<Tabs.Content value="updates" class="mt-0">

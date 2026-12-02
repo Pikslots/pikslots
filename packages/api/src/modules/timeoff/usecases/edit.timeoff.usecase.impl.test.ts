@@ -1,3 +1,4 @@
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -7,6 +8,8 @@ import {
   ITimeoffRepository,
   TimeOffNotFound,
   UnauthorizedError,
+  IUserRepository,
+  Timeoff,
 } from '@pikslots/domain';
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
@@ -29,6 +32,30 @@ function buildCommand(
   } as EditTimeoffCommand;
 }
 
+const PLATFORM_OWNER_TIMEOFF_ID = 'timeoff-platform-owner-1';
+
+const addPlatformOwnerTimeoff = () =>
+  TIMEOFF_TEST_DATA.push(
+    Timeoff.reconstitute({
+      id: PLATFORM_OWNER_TIMEOFF_ID,
+      title: 'Platform Owner leave',
+      userId: 'user-platform-owner-1',
+      businessId: 'business-1',
+      startDateTime: '2024-08-01T00:00:00Z',
+      endDateTime: '2024-08-02T23:59:59Z',
+      allDay: true,
+      timeZone: 'UTC',
+      recurrence: null,
+      createdAt: new Date('2024-06-01T00:00:00Z'),
+      createdBy: 'user-platform-owner-1',
+      updatedAt: new Date('2024-06-01T00:00:00Z'),
+      updatedBy: 'user-platform-owner-1',
+      deletedAt: null,
+      deletedBy: null,
+      isDeleted: false,
+    }),
+  );
+
 describe('EditTimeoffByIdUseCaseImpl', () => {
   let useCase: EditTimeoffByIdUseCaseImpl;
   let repository: TimeOffRepositoryTestImpl;
@@ -50,6 +77,7 @@ describe('EditTimeoffByIdUseCaseImpl', () => {
       providers: [
         EditTimeoffByIdUseCaseImpl,
         { provide: ITimeoffRepository, useClass: TimeOffRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
@@ -405,6 +433,26 @@ describe('EditTimeoffByIdUseCaseImpl', () => {
       // does not accidentally coerce an intentional empty-string recurrence.
       // Kept as a placeholder in case recurrence validation rules are added later.
       expect(true).toBe(true);
+    });
+  });
+
+  describe('target user permissions', () => {
+    it("blocks a Business Owner editing a Platform Owner's time off", async () => {
+      addPlatformOwnerTimeoff();
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: PLATFORM_OWNER_TIMEOFF_ID }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(updateSpy).not.toHaveBeenCalled();
     });
   });
 });
