@@ -20,11 +20,17 @@
 	import type { ClassGroupModel } from '../api/class-group/models/class-group-model';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import ChevronUp from '@tabler/icons-svelte/icons/chevron-up';
-	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import {
+		createQueries,
+		createQuery,
+		createMutation,
+		useQueryClient
+	} from '@tanstack/svelte-query';
 	import { getServiceGroupsByBusinessQueryOptions } from '../api/service-group/get.service.groups.by.business.query';
 	import { getServicesByBusinessQueryOptions } from '../api/service/get.services.by.business.query';
 	import { getServicesByGroupQueryOptions } from '../api/service-group-assignment/get.services.by.group.query';
 	import { getServicesByUserQueryOptions } from '../api/service-user-assignment/get.services.by.user.query';
+	import { getUsersByServiceQueryOptions } from '../api/service-user-assignment/get.users.by.service.query';
 	import { getUsersInsideBusinessQueryOptions } from '../api/user/get.users.inside.business.query';
 	import { deleteServiceGroupMutationOptions } from '../api/service-group/delete.service.group.mutation';
 	import { deleteServiceMutationOptions } from '../api/service/delete.service.mutation';
@@ -137,6 +143,32 @@
 	}));
 
 	const users = $derived(usersQuery.data ?? []);
+
+	// One cached query per service — there's no bulk "assignments by business" endpoint
+	const serviceMembersQueries = createQueries(() => ({
+		queries: services.map((s) => getUsersByServiceQueryOptions(s.id))
+	}));
+
+	// Assigned team members per service, enriched with avatar and role from the users list
+	const membersByServiceId = $derived(
+		new Map(
+			services.map((s, i) => [
+				s.id,
+				(serviceMembersQueries[i]?.data ?? []).map((assigned) => {
+					const user = users.find((u) => u.id === assigned.id);
+					return {
+						id: assigned.id,
+						firstName: user?.name.firstName ?? assigned.firstName,
+						lastName: user?.name.lastName ?? assigned.lastName,
+						avatarUrl: user?.avatarUrl ?? null,
+						role: user?.role ?? null
+					};
+				})
+			])
+		)
+	);
+
+	const MAX_VISIBLE_MEMBERS = 4;
 
 	const queryClient = useQueryClient();
 
@@ -258,6 +290,10 @@
 		const h = Math.floor(mins / 60);
 		const m = mins % 60;
 		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
+	}
+
+	function openTeamMember(userId: string) {
+		goto(`${resolve('/home/settings/team')}?userId=${encodeURIComponent(userId)}`);
 	}
 
 	async function copyBookingUrl() {
@@ -669,6 +705,7 @@
 						</div>
 					{:else}
 						{#each filteredServices as service (service.id)}
+							{@const serviceMembers = membersByServiceId.get(service.id) ?? []}
 							<div
 								role="button"
 								tabindex="0"
@@ -707,6 +744,79 @@
 										)}
 									</span>
 								</div>
+
+								<!-- Team members providing this service -->
+								{#if serviceMembers.length > 0}
+									<Tooltip.Provider delayDuration={150}>
+										<div class="flex shrink-0 items-center -space-x-2">
+											{#each serviceMembers.slice(0, MAX_VISIBLE_MEMBERS) as member (member.id)}
+												<Tooltip.Root>
+													<Tooltip.Trigger>
+														{#snippet child({ props })}
+															<button
+																type="button"
+																{...props}
+																aria-label="View {member.firstName} {member.lastName}"
+																onclick={(e) => {
+																	e.stopPropagation();
+																	openTeamMember(member.id);
+																}}
+																onkeydown={(e) => e.stopPropagation()}
+																class="relative cursor-pointer rounded-full ring-2 ring-background transition-transform hover:z-10 hover:scale-110"
+															>
+																<Avatar.Root class="size-7 text-[10px]">
+																	{#if member.avatarUrl}
+																		<Avatar.Image
+																			src={member.avatarUrl}
+																			alt="{member.firstName} {member.lastName}"
+																		/>
+																	{/if}
+																	<Avatar.Fallback
+																		class="bg-primary/10 font-semibold text-primary dark:bg-primary/30 dark:text-chart-1"
+																	>
+																		{(member.firstName[0] ?? '').toUpperCase()}{(
+																			member.lastName[0] ?? ''
+																		).toUpperCase()}
+																	</Avatar.Fallback>
+																</Avatar.Root>
+															</button>
+														{/snippet}
+													</Tooltip.Trigger>
+													<Tooltip.Content>
+														<div class="flex flex-col">
+															<span class="font-medium">{member.firstName} {member.lastName}</span>
+															{#if member.role}
+																<span class="opacity-70">{member.role}</span>
+															{/if}
+														</div>
+													</Tooltip.Content>
+												</Tooltip.Root>
+											{/each}
+											{#if serviceMembers.length > MAX_VISIBLE_MEMBERS}
+												{@const hidden = serviceMembers.slice(MAX_VISIBLE_MEMBERS)}
+												<Tooltip.Root>
+													<Tooltip.Trigger>
+														{#snippet child({ props })}
+															<span
+																{...props}
+																class="relative flex size-7 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-muted-foreground ring-2 ring-background"
+															>
+																+{hidden.length}
+															</span>
+														{/snippet}
+													</Tooltip.Trigger>
+													<Tooltip.Content>
+														<div class="flex flex-col">
+															{#each hidden as member (member.id)}
+																<span>{member.firstName} {member.lastName}</span>
+															{/each}
+														</div>
+													</Tooltip.Content>
+												</Tooltip.Root>
+											{/if}
+										</div>
+									</Tooltip.Provider>
+								{/if}
 
 								<!-- More options -->
 								<DropdownMenu.Root>
