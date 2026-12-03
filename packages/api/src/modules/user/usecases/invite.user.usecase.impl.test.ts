@@ -97,6 +97,7 @@ describe('InviteUserUsecaseImpl', () => {
 
       if (result.ok) {
         expect(result.value.message).toBe('success');
+        expect(typeof result.value.id).toBe('string');
       }
     });
   });

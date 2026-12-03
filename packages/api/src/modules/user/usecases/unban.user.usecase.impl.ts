@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   IUserRepository,
@@ -9,7 +8,6 @@ import {
   ok,
 } from '@pikslots/domain';
 import type {
-  AuditLogJobDataShape,
   UnbanUserCommand,
   UnbanUserUseCase,
   UserManagementNotAuthorizedError,
@@ -17,13 +15,7 @@ import type {
   UserNotSuspendedError,
   UserRepository,
 } from '@pikslots/domain';
-import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
 @Injectable()
 export class UnbanUserUseCaseImpl implements UnbanUserUseCase {
@@ -31,12 +23,6 @@ export class UnbanUserUseCaseImpl implements UnbanUserUseCase {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   async execute(
@@ -96,26 +82,6 @@ export class UnbanUserUseCaseImpl implements UnbanUserUseCase {
     const updateResult = await this.userRepository.update(unbanned);
     if (!updateResult.ok) return err(updateResult.error);
 
-    await this.logUserUnbannedAudit(unbanned);
-
     return ok(unbanned);
-  }
-
-  private async logUserUnbannedAudit(user: User): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: user.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.USER_UNBANNED,
-      description: `${user.name.firstName} ${user.name.lastName} (${user.email}) was unbanned`,
-      entityType: 'user',
-      entityId: user.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.USER_UNBANNED,
-      payload,
-    );
   }
 }

@@ -7,6 +7,7 @@ import { UserUsecasesFactory } from './factory/user.usecases.factory';
 import { USER_EVENTS } from './events';
 import { SessionModule } from '../session/session.module';
 import { BusinessModule } from '../business/business.module';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
 
 @Module({
   imports: [forwardRef(() => SessionModule), BusinessModule],
@@ -16,6 +17,7 @@ import { BusinessModule } from '../business/business.module';
     ...USER_USECASES,
     UserUsecasesFactory,
     ...USER_EVENTS,
+    AuditLogInterceptor,
   ],
   exports: [IUserRepository],
 })

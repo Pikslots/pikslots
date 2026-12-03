@@ -25,10 +25,7 @@ import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../../user/repository/user.test.data';
 import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
-import {
-  AUDIT_LOG_QUEUE,
-  BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -116,10 +113,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         { provide: PikslotEmailService, useValue: { sendEmail: emailSend } },
-        {
-          provide: getQueueToken(AUDIT_LOG_QUEUE),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },

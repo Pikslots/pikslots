@@ -8,6 +8,7 @@ import {
   Post,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
@@ -18,6 +19,9 @@ import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { SERVICE_USER_ASSIGNMENT_ENDPOINTS } from '@pikslots/shared';
 import { mapServiceUserAssignmentError } from './errors/service.user.assignment.errors.map';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
 import {
   AssignUserToServiceDocs,
@@ -35,6 +39,7 @@ import type {
 
 @ApiTags('Service User Assignments')
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class ServiceUserAssignmentController {
   constructor(
     private readonly useCasesFactory: ServiceUserAssignmentUseCasesFactory,
@@ -44,6 +49,14 @@ export class ServiceUserAssignmentController {
   @AssignUserToServiceDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<AssignUserToServiceDto, ServiceUserAssignmentResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_USER_ASSIGNED,
+    description: ({ data }) =>
+      `User '${data.userId}' was assigned to service '${data.serviceId}'`,
+    entityType: 'service_user_assignment',
+    entityId: ({ data }) => data.id,
+    businessId: ({ data }) => data.businessId,
+  })
   @Post(SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER)
   async assignUserToService(
     @Res({ passthrough: true }) res: Response,
@@ -83,6 +96,14 @@ export class ServiceUserAssignmentController {
   @RemoveUserFromServiceDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_USER_UNASSIGNED,
+    description: ({ params }) =>
+      `User '${params.userId}' was removed from service '${params.serviceId}'`,
+    entityType: 'service_user_assignment',
+    entityId: ({ params }) => params.serviceId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(SERVICE_USER_ASSIGNMENT_ENDPOINTS.REMOVE_USER)
   async removeUserFromService(
     @Res({ passthrough: true }) res: Response,

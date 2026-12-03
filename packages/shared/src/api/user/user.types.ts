@@ -38,6 +38,7 @@ export interface SwitchBusinessInput {
 
 export interface InviteUserResponse {
   message: 'success';
+  id: string;
 }
 
 export interface LogoutUserResponse {

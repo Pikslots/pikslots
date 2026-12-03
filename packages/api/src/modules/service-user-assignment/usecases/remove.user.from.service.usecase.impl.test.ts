@@ -28,7 +28,6 @@ describe('RemoveUserFromServiceUseCaseImpl', () => {
       repository,
       buildUserRepositoryStub(),
       securityContext,
-      { add: jest.fn().mockResolvedValue(undefined) } as never,
     );
   });
 

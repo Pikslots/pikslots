@@ -94,7 +94,6 @@ describe('ResendInviteUseCaseImpl', () => {
     const after = await invitedAtOf('user-standard-1');
     expect(after).not.toBe(before);
     expect(after!.getTime()).toBeGreaterThanOrEqual(before!.getTime());
-    expect(auditLogQueue.add).toHaveBeenCalledTimes(1);
   });
 
   it('uses the welcome template for a Business Owner', async () => {
@@ -176,6 +175,5 @@ describe('ResendInviteUseCaseImpl', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('infrastructure');
     expect(await invitedAtOf('user-standard-1')).toBe(before);
-    expect(auditLogQueue.add).not.toHaveBeenCalled();
   });
 });

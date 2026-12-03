@@ -4,10 +4,7 @@ import { IUserRepository } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.preferences.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
+import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 
 const PREFERENCES = {
   notificationMode: 'focus',
@@ -48,9 +45,8 @@ describe('UpdateNotificationPreferencesUseCaseImpl', () => {
     if (!result.ok) expect(result.error.kind).toBe('user_not_found');
   });
 
-  it("updates the caller's own preferences, persists them and logs an audit event", async () => {
-    const { useCase, repository, auditAdd } =
-      await buildUseCase('user-standard-1');
+  it("updates the caller's own preferences, and persists them", async () => {
+    const { useCase, repository } = await buildUseCase('user-standard-1');
 
     const result = await useCase.execute({
       notificationPreferences: PREFERENCES,
@@ -64,14 +60,6 @@ describe('UpdateNotificationPreferencesUseCaseImpl', () => {
     const stored = await repository.findById('user-standard-1');
     expect(stored.ok && stored.value?.notificationPreferences).toEqual(
       PREFERENCES,
-    );
-
-    expect(auditAdd).toHaveBeenCalledWith(
-      PIKSLOT_EVENTS.AUDIT_LOG.USER_NOTIFICATION_PREFERENCES_UPDATED,
-      expect.objectContaining({
-        entityType: 'user',
-        entityId: 'user-standard-1',
-      }),
     );
   });
 });

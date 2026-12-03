@@ -185,6 +185,7 @@ export interface UpdateBusinessGalleryPhotosResponse {
 
 export interface RegisterBusinessResponse {
   message: 'success';
+  id: string;
 }
 
 export interface BusinessResponse {

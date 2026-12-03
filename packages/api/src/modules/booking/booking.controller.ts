@@ -10,6 +10,7 @@ import {
   Query,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
@@ -19,6 +20,9 @@ import { SecurityContext } from 'src/shared/security/context/security.context';
 import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { mapBookingError } from './errors/booking.errors.map';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import { BOOKING_ENDPOINTS } from '@pikslots/shared';
 import type {
   DeleteBookingResponse,
@@ -41,6 +45,7 @@ import { FindAllBookingsByBusinessForUserDto } from './dto/find.all.bookings.by.
 
 @ApiTags('Bookings')
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class BookingController {
   constructor(
     private readonly bookingUseCasesFactory: BookingUseCasesFactory,
@@ -50,6 +55,13 @@ export class BookingController {
   @RegisterBookingDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog<RegisterBookingDto, RegisterBookingResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_CREATED,
+    description: ({ data }) => `Booking ${data.bookingId} was created`,
+    entityType: 'booking',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Post(BOOKING_ENDPOINTS.REGISTER)
   async registerBooking(
     @Res({ passthrough: true }) res: Response,
@@ -80,7 +92,11 @@ export class BookingController {
 
     res.status(HttpStatus.CREATED);
     return new PikslotsBaseResponse<RegisterBookingResponse>(
-      { message: 'success' },
+      {
+        message: 'success',
+        id: result.value.id,
+        bookingId: result.value.bookingId,
+      },
       HttpStatus.CREATED,
     );
   }
@@ -184,6 +200,13 @@ export class BookingController {
   @EditBookingDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_UPDATED,
+    description: 'Booking was updated',
+    entityType: 'booking',
+    entityId: ({ params }) => params.bookingId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(BOOKING_ENDPOINTS.EDIT)
   async editBooking(
     @Res({ passthrough: true }) res: Response,
@@ -223,6 +246,13 @@ export class BookingController {
   @DeleteBookingDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_DELETED,
+    description: 'Booking was cancelled',
+    entityType: 'booking',
+    entityId: ({ params }) => params.bookingId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(BOOKING_ENDPOINTS.DELETE)
   async deleteBooking(
     @Res({ passthrough: true }) res: Response,

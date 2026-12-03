@@ -33,7 +33,6 @@ describe('AssignUserToServiceUseCaseImpl', () => {
       buildUserRepositoryStub(),
       buildServiceRepositoryStub(),
       securityContext,
-      { add: jest.fn().mockResolvedValue(undefined) } as never,
     );
   });
 

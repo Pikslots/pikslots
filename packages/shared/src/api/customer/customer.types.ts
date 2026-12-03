@@ -80,6 +80,7 @@ export interface FullCustomerResponse {
 
 export interface RegisterCustomerResponse {
   message: 'success';
+  id: string;
 }
 
 export type FindAllCustomersByBusinessResponse = PartialCustomerResponse[];

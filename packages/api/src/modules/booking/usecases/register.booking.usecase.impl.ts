@@ -3,7 +3,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
-  type AuditLogJobDataShape,
   type BookingRepository,
   type BookingTeamEvent,
   type BusinessRepository,
@@ -28,14 +27,9 @@ import {
   PikslotEmailService,
   type EmailTemplateContextMap,
 } from 'src/shared/email/pikslot.email.service';
-import {
-  AUDIT_LOG_QUEUE,
-  BOOKING_TEAM_NOTIFICATION_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
   toBookingTeamNotificationSnapshot,
-  type AuditLogJobName,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
@@ -61,12 +55,6 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
     private readonly emailService: PikslotEmailService,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
@@ -133,8 +121,6 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     await this.sendBookingConfirmationEmails(booking);
 
-    await this.logBookingCreatedAudit(booking);
-
     await this.notifyTeam(booking);
 
     return ok(booking);
@@ -147,24 +133,6 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       actorUserId: this.securityContext.userId,
       booking: toBookingTeamNotificationSnapshot(booking),
     });
-  }
-
-  private async logBookingCreatedAudit(booking: Booking): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: booking.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_CREATED,
-      description: `Booking ${booking.bookingId} was created`,
-      entityType: 'booking',
-      entityId: booking.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_CREATED,
-      payload,
-    );
   }
 
   private async sendBookingConfirmationEmails(booking: Booking): Promise<void> {

@@ -104,15 +104,6 @@ describe('BanUserUseCaseImpl', () => {
     expect(SESSION_TEST_DATA.some((s) => s.userId === TARGET_ID)).toBe(false);
   });
 
-  it('queues an audit log entry', async () => {
-    await useCase.execute({ userId: TARGET_ID, reason: 'Spam bookings' });
-
-    expect(auditLogQueue.add).toHaveBeenCalledWith(
-      'audit.log.user.banned',
-      expect.objectContaining({ entityId: TARGET_ID, entityType: 'user' }),
-    );
-  });
-
   it('lets a Platform Owner ban a user in another business', async () => {
     Object.assign(securityContext, {
       userId: 'user-platform-owner-1',

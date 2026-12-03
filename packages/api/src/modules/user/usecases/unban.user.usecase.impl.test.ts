@@ -73,19 +73,6 @@ describe('UnbanUserUseCaseImpl', () => {
     );
   });
 
-  it('queues an audit log entry', async () => {
-    replaceTarget((u) =>
-      u.suspend({ reason: null, suspendedBy: 'user-business-owner-1' }),
-    );
-
-    await useCase.execute({ userId: TARGET_ID });
-
-    expect(auditLogQueue.add).toHaveBeenCalledWith(
-      'audit.log.user.unbanned',
-      expect.objectContaining({ entityId: TARGET_ID, entityType: 'user' }),
-    );
-  });
-
   it('returns user_not_suspended when the user is not banned', async () => {
     const result = await useCase.execute({ userId: TARGET_ID });
 

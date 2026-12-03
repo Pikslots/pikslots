@@ -4,7 +4,6 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
-  type AuditLogJobDataShape,
   type BookingRepository,
   type BookingTeamEvent,
   EditBookingUseCase,
@@ -18,14 +17,9 @@ import {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  BOOKING_TEAM_NOTIFICATION_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
   toBookingTeamNotificationSnapshot,
-  type AuditLogJobName,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 
@@ -41,12 +35,6 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
@@ -123,8 +111,6 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     if (!saved.ok) return err(saved.error);
 
-    await this.logBookingUpdatedAudit(updated);
-
     await this.notifyTeam(updated, found.value);
 
     return ok(updated);
@@ -138,23 +124,5 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       booking: toBookingTeamNotificationSnapshot(booking),
       previous: toBookingTeamNotificationSnapshot(previous),
     });
-  }
-
-  private async logBookingUpdatedAudit(booking: Booking): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: booking.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_UPDATED,
-      description: `Booking ${booking.bookingId} was updated`,
-      entityType: 'booking',
-      entityId: booking.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.BOOKING_UPDATED,
-      payload,
-    );
   }
 }

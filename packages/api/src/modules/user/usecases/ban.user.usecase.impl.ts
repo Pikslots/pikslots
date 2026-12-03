@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ISessionRepository,
@@ -10,7 +9,6 @@ import {
   ok,
 } from '@pikslots/domain';
 import type {
-  AuditLogJobDataShape,
   BanUserCommand,
   BanUserUseCase,
   SessionRepository,
@@ -18,14 +16,8 @@ import type {
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
-import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
 @Injectable()
 export class BanUserUseCaseImpl implements BanUserUseCase {
@@ -36,12 +28,6 @@ export class BanUserUseCaseImpl implements BanUserUseCase {
     private readonly sessionRepository: SessionRepository,
     private readonly sessionCacheService: SessionCacheService,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   async execute(
@@ -107,23 +93,6 @@ export class BanUserUseCaseImpl implements BanUserUseCase {
     );
     if (!deleteResult.ok) return err(deleteResult.error);
 
-    await this.logUserBannedAudit(banned);
-
     return ok(banned);
-  }
-
-  private async logUserBannedAudit(user: User): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: user.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.USER_BANNED,
-      description: `${user.name.firstName} ${user.name.lastName} (${user.email}) was banned${user.suspendedReason ? `: ${user.suspendedReason}` : ''}`,
-      entityType: 'user',
-      entityId: user.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(PIKSLOT_EVENTS.AUDIT_LOG.USER_BANNED, payload);
   }
 }

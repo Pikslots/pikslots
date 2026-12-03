@@ -19,7 +19,7 @@ export interface InviteUserUseCase {
     command: InviteUserCommand,
   ): Promise<
     Result<
-      { message: 'success' },
+      { message: 'success'; id: string },
       UserAlreadyExistsError | InviterNotAuthorizedError | InfrastructureError
     >
   >;

@@ -13,10 +13,7 @@ import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake
 import { DeleteBookingUseCaseImpl } from './delete.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
-import {
-  AUDIT_LOG_QUEUE,
-  BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -57,10 +54,6 @@ describe('DeleteBookingUseCaseImpl', () => {
         DeleteBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
-        {
-          provide: getQueueToken(AUDIT_LOG_QUEUE),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },
