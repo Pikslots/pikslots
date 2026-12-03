@@ -89,15 +89,6 @@ describe('DeleteUserUseCaseImpl', () => {
     expect(SESSION_TEST_DATA.some((s) => s.userId === TARGET_ID)).toBe(false);
   });
 
-  it('queues an audit log entry', async () => {
-    await useCase.execute({ userId: TARGET_ID });
-
-    expect(auditLogQueue.add).toHaveBeenCalledWith(
-      'audit.log.user.deleted',
-      expect.objectContaining({ entityId: TARGET_ID, entityType: 'user' }),
-    );
-  });
-
   it('returns user_not_found when the user does not exist', async () => {
     const result = await useCase.execute({ userId: 'missing' });
 

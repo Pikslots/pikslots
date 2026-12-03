@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import {
   Body,
   Controller,
@@ -14,16 +13,13 @@ import {
   Res,
   HttpCode,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { Queue } from 'bullmq';
-import type { AuditLogJobDataShape } from '@pikslots/domain';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
 import { mapUserError } from './errors/user.errors.map';
 import { SESSION_EXPIRED_MESSAGE, USER_ENDPOINTS } from '@pikslots/shared';
 import { LoginUserDto } from './dto/login.user.dto';
@@ -105,6 +101,7 @@ import { SessionResponseMapper } from '../session/mappers/session.response.mappe
 
 @ApiTags('Users')
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class UserController {
   constructor(
     private readonly userUseCaseFactory: UserUsecasesFactory,
@@ -112,12 +109,6 @@ export class UserController {
     private readonly securityContext: SecurityContext,
     private readonly jwtInviteService: JwtInviteService,
     @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   @GetAllBusinessOwnersDocs()
@@ -250,6 +241,15 @@ export class UserController {
   }
 
   @UpdateUserProfileDocs()
+  @AuditLog<UpdateUserProfileDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_PROFILE_UPDATED,
+    description: ({ body }) =>
+      `${body.firstName} ${body.lastName} (${body.email})'s profile was updated`,
+    entityType: 'user',
+    entityId: ({ body, securityContext }) =>
+      body.userId ?? securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UPDATE_PROFILE)
   async updateUserProfile(
     @Res({ passthrough: true }) res: Response,
@@ -281,6 +281,13 @@ export class UserController {
   }
 
   @UpdateNotificationPreferencesDocs()
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_NOTIFICATION_PREFERENCES_UPDATED,
+    description: 'Notification preferences were updated',
+    entityType: 'user',
+    entityId: ({ securityContext }) => securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UPDATE_NOTIFICATION_PREFERENCES)
   async updateNotificationPreferences(
     @Res({ passthrough: true }) res: Response,
@@ -316,6 +323,14 @@ export class UserController {
   @InviteUserDocs()
   @Post(USER_ENDPOINTS.INVITE)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<InviteUserDto, InviteUserResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITED,
+    description: ({ body }) =>
+      `${body.name.firstName} ${body.name.lastName} (${body.email}) was invited`,
+    entityType: 'user',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   async inviteUser(
     @Res({ passthrough: true }) res: Response,
     @Body() inviteUserDto: InviteUserDto,
@@ -368,6 +383,13 @@ export class UserController {
   }
 
   @UpdateUserWorkingHoursDocs()
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_WORKING_HOURS_UPDATED,
+    description: 'Working hours were updated',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UPDATE_WORKING_HOURS)
   async updateWorkingHours(
     @Res({ passthrough: true }) res: Response,
@@ -409,6 +431,14 @@ export class UserController {
   @BanUserDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<BanUserDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_BANNED,
+    description: ({ body }) =>
+      `User was banned${body.reason ? `: ${body.reason}` : ''}`,
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.BAN_USER)
   async banUser(
     @Res({ passthrough: true }) res: Response,
@@ -438,6 +468,13 @@ export class UserController {
   @UnbanUserDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_UNBANNED,
+    description: 'User was unbanned',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UNBAN_USER)
   async unbanUser(
     @Res({ passthrough: true }) res: Response,
@@ -465,6 +502,13 @@ export class UserController {
   @DeleteUserDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_DELETED,
+    description: 'User was deleted',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(USER_ENDPOINTS.DELETE_USER)
   async deleteUser(
     @Res({ passthrough: true }) res: Response,
@@ -582,6 +626,13 @@ export class UserController {
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
   @HttpCode(HttpStatus.OK)
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITE_RESENT,
+    description: 'Invite was resent',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Post(USER_ENDPOINTS.RESEND_INVITE)
   async resendInvite(
     @Res({ passthrough: true }) res: Response,
@@ -755,6 +806,14 @@ export class UserController {
 
   @LogoutUserDocs()
   @HttpCode(HttpStatus.OK)
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT,
+    description: ({ securityContext }) =>
+      `User ${securityContext.userId} logged out`,
+    entityType: 'user',
+    entityId: ({ securityContext }) => securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Post(USER_ENDPOINTS.LOGOUT)
   async logout(
     @Req() req: Request,
@@ -768,8 +827,6 @@ export class UserController {
     }
 
     res.clearCookie('jid', { path: '/' });
-
-    await this.logUserLogoutAudit();
 
     return new PikslotsBaseResponse<LogoutUserResponse>(
       { message: 'success' },
@@ -822,20 +879,5 @@ export class UserController {
       SessionResponseMapper.toResponse(result.value),
       HttpStatus.OK,
     );
-  }
-
-  private async logUserLogoutAudit(): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: this.securityContext.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT,
-      description: `User ${this.securityContext.userId} logged out`,
-      entityType: 'user',
-      entityId: this.securityContext.userId,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT, payload);
   }
 }

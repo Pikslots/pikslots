@@ -99,6 +99,11 @@ export class BusinessController {
   @RegisterBusinessDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner')
+  @AuditLog<RegisterBusinessDto, RegisterBusinessResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REGISTERED,
+    description: ({ body }) => `Business '${body.name}' was registered`,
+    businessId: ({ data }) => data.id,
+  })
   @Post(BUSINESS_ENDPOINTS.REGISTER)
   async registerBusiness(
     @Res({ passthrough: true }) res: Response,

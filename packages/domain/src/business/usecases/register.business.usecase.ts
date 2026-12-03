@@ -15,5 +15,7 @@ export const IRegisterBusinessUseCase = Symbol('IRegisterBusinessUseCase');
 export interface RegisterBusinessUseCase {
   execute(
     command: CreateBusinessCommand,
-  ): Promise<Result<{ message: 'success' }, BusinessAlreadyExistsError | InfrastructureError>>;
+  ): Promise<
+    Result<{ message: 'success'; id: string }, BusinessAlreadyExistsError | InfrastructureError>
+  >;
 }

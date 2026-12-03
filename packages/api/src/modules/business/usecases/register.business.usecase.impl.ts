@@ -11,17 +11,7 @@ import {
   ok,
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
-import type {
-  AuditLogJobDataShape,
-  BusinessRepository,
-} from '@pikslots/domain';
-import { InjectQueue } from '@nestjs/bullmq';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
-import { Queue } from 'bullmq';
+import type { BusinessRepository } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 
 @Injectable()
@@ -30,19 +20,13 @@ export class RegisterBusinessUseCaseImpl implements RegisterBusinessUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   async execute(
     command: CreateBusinessCommand,
   ): Promise<
     Result<
-      { message: 'success' },
+      { message: 'success'; id: string },
       BusinessAlreadyExistsError | InfrastructureError
     >
   > {
@@ -64,26 +48,6 @@ export class RegisterBusinessUseCaseImpl implements RegisterBusinessUseCase {
       return err(result.error);
     }
 
-    await this.logBusinessRegisteredAudit(business);
-
-    return ok({ message: 'success' });
-  }
-
-  private async logBusinessRegisteredAudit(business: Business): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: business.id,
-      userId: business.ownerId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REGISTERED,
-      description: `Business '${business.name}' was registered`,
-      entityType: 'business',
-      entityId: business.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REGISTERED,
-      payload,
-    );
+    return ok({ message: 'success', id: business.id });
   }
 }

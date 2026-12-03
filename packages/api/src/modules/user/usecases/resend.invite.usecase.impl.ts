@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -11,7 +10,6 @@ import {
   User,
 } from '@pikslots/domain';
 import type {
-  AuditLogJobDataShape,
   BusinessRepository,
   InviteAlreadyAcceptedError,
   InviteNotExpiredError,
@@ -23,16 +21,10 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
-import { Queue } from 'bullmq';
 import { Env } from 'src/shared/config/env';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
 const EMAIL_FAILED_ERROR = (): InfrastructureError => ({
   kind: 'infrastructure',
@@ -52,12 +44,6 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     private readonly emailService: PikslotEmailService,
     private readonly jwtInviteService: JwtInviteService,
     private readonly configService: ConfigService<Env, true>,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   async execute(
@@ -143,8 +129,6 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     const updateResult = await this.userRepository.update(reinvited);
     if (!updateResult.ok) return err(updateResult.error as InfrastructureError);
 
-    await this.logInviteResentAudit(reinvited);
-
     return ok({ message: 'success' });
   }
 
@@ -195,24 +179,6 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     });
 
     return result.ok ? ok(undefined) : err(EMAIL_FAILED_ERROR());
-  }
-
-  private async logInviteResentAudit(user: User): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: user.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITE_RESENT,
-      description: `Invite was resent to ${user.name.firstName} ${user.name.lastName} (${user.email})`,
-      entityType: 'user',
-      entityId: user.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITE_RESENT,
-      payload,
-    );
   }
 
   private buildInviteUrl(userId: string, businessId: string): string {

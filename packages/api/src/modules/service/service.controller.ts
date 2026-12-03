@@ -17,7 +17,9 @@ import { ApiTags } from '@nestjs/swagger';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
 import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { mapServiceError } from './errors/service.errors.map';
@@ -59,6 +61,13 @@ export class ServiceController {
   @RegisterServiceDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<RegisterServiceDto, RegisterServiceResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_CREATED,
+    description: ({ body }) => `Service '${body.title}' was created`,
+    entityType: 'service',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Post(SERVICE_ENDPOINTS.REGISTER)
   async registerService(
     @Res({ passthrough: true }) res: Response,
@@ -90,12 +99,22 @@ export class ServiceController {
 
     res.status(HttpStatus.CREATED);
 
-    return new PikslotsBaseResponse({ message: 'success' }, HttpStatus.CREATED);
+    return new PikslotsBaseResponse<RegisterServiceResponse>(
+      { message: 'success', id: result.value.id },
+      HttpStatus.CREATED,
+    );
   }
 
   @EditServiceDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<EditServiceDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_UPDATED,
+    description: ({ body }) => `Service '${body.title}' was updated`,
+    entityType: 'service',
+    entityId: ({ params }) => params.serviceId,
+    businessId: ({ body }) => body.businessId,
+  })
   @Patch(SERVICE_ENDPOINTS.UPDATE)
   async editService(
     @Res({ passthrough: true }) res: Response,
@@ -138,6 +157,13 @@ export class ServiceController {
   @DeleteServiceDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_DELETED,
+    description: 'Service was deleted',
+    entityType: 'service',
+    entityId: ({ params }) => params.serviceId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(SERVICE_ENDPOINTS.DELETE)
   async deleteService(
     @Res({ passthrough: true }) res: Response,

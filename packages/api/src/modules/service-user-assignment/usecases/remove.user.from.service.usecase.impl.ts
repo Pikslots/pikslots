@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
@@ -13,16 +12,7 @@ import {
   IUserRepository,
   UnauthorizedError,
 } from '@pikslots/domain';
-import type {
-  AuditLogJobDataShape,
-  ServiceUserAssignmentRepository,
-} from '@pikslots/domain';
-import { Queue } from 'bullmq';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import type { ServiceUserAssignmentRepository } from '@pikslots/domain';
 import type { UserRepository } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
@@ -41,12 +31,6 @@ export class RemoveUserFromServiceUseCaseImpl implements RemoveUserFromServiceUs
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   async execute(
@@ -100,28 +84,6 @@ export class RemoveUserFromServiceUseCaseImpl implements RemoveUserFromServiceUs
     const updated = await this.assignmentRepository.update(softDeleted);
     if (!updated.ok) return err(updated.error);
 
-    await this.logServiceUserUnassignedAudit(softDeleted);
-
     return ok(undefined);
-  }
-
-  private async logServiceUserUnassignedAudit(
-    assignment: ServiceUserAssignment,
-  ): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: assignment.businessId,
-      userId: assignment.deletedBy ?? assignment.createdBy,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_USER_UNASSIGNED,
-      description: `User '${assignment.userId}' was removed from service '${assignment.serviceId}'`,
-      entityType: 'service_user_assignment',
-      entityId: assignment.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_USER_UNASSIGNED,
-      payload,
-    );
   }
 }

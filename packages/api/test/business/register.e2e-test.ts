@@ -23,14 +23,17 @@ describe(`POST ${BUSINESS_ENDPOINTS.REGISTER}`, () => {
       .send(payload)
       .expect(201);
 
-    expect(successBody(response).data).toEqual({ message: 'success' });
-
     const row = await ctx.db
       .selectFrom('businesses')
       .selectAll()
       .where('slug', '=', payload.slug)
       .executeTakeFirstOrThrow();
     ctx.createdBusinessIds.push(row.id);
+
+    expect(successBody(response).data).toEqual({
+      message: 'success',
+      id: row.id,
+    });
 
     expect(row.owner_id).toBe(ownerId);
     expect(row.created_by).toBe(ownerId);

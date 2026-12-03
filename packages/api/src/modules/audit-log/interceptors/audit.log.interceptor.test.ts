@@ -19,22 +19,24 @@ const securityContext = {
 
 function createContext({
   params = { id: 'biz-1' },
+  body = {},
   statusCode = 200,
 }: {
   params?: Record<string, string>;
+  body?: Record<string, unknown>;
   statusCode?: number;
 } = {}): ExecutionContext {
   return {
     getHandler: () => handler,
     switchToHttp: () => ({
-      getRequest: () => ({ params, ip: '127.0.0.1' }),
+      getRequest: () => ({ params, body, ip: '127.0.0.1' }),
       getResponse: () => ({ statusCode }),
     }),
   } as unknown as ExecutionContext;
 }
 
-function createNext(): CallHandler {
-  return { handle: () => of({ ok: true }) };
+function createNext(response: unknown = { ok: true }): CallHandler {
+  return { handle: () => of(response) };
 }
 
 describe('AuditLogInterceptor', () => {
@@ -113,6 +115,75 @@ describe('AuditLogInterceptor', () => {
         entityType: 'business-settings',
       }),
     );
+  });
+
+  it('resolves description, entity and business from the request and response', async () => {
+    reflector.get.mockReturnValue({
+      action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_CREATED,
+      description: ({ body }: { body: { title: string } }) =>
+        `Service '${body.title}' was created`,
+      entityType: 'service',
+      entityId: ({ data }: { data: { id: string } }) => data.id,
+      businessId: ({ body }: { body: { businessId: string } }) =>
+        body.businessId,
+    } satisfies AuditLogOptions);
+
+    await firstValueFrom(
+      interceptor.intercept(
+        createContext({
+          params: {},
+          body: { title: 'Haircut', businessId: 'biz-from-body' },
+        }),
+        createNext({ data: { message: 'success', id: 'service-1' } }),
+      ),
+    );
+    await Promise.resolve();
+
+    expect(queue.add).toHaveBeenCalledWith(
+      PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_CREATED,
+      expect.objectContaining({
+        businessId: 'biz-from-body',
+        description: "Service 'Haircut' was created",
+        entityType: 'service',
+        entityId: 'service-1',
+      }),
+    );
+  });
+
+  it('queues with a null business for platform-level actions', async () => {
+    reflector.get.mockReturnValue({
+      action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_DELETED,
+      description: 'Service was deleted',
+      entityType: 'service',
+      entityId: ({ params }: { params: Record<string, string> }) =>
+        params.serviceId,
+      businessId: () => null,
+    } satisfies AuditLogOptions);
+
+    await firstValueFrom(
+      interceptor.intercept(
+        createContext({ params: { serviceId: 'service-1' } }),
+        createNext(),
+      ),
+    );
+    await Promise.resolve();
+
+    expect(queue.add).toHaveBeenCalledWith(
+      PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_DELETED,
+      expect.objectContaining({ businessId: null, entityId: 'service-1' }),
+    );
+  });
+
+  it('does not queue when the entity id cannot be resolved', async () => {
+    reflector.get.mockReturnValue({
+      ...options,
+      entityId: ({ data }: { data?: { id?: string } }) => data?.id,
+    } satisfies AuditLogOptions);
+
+    await firstValueFrom(interceptor.intercept(createContext(), createNext()));
+    await Promise.resolve();
+
+    expect(queue.add).not.toHaveBeenCalled();
   });
 
   it('does not queue when the handler returned an error response', async () => {

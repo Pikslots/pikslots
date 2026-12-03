@@ -16,7 +16,9 @@ import { ApiTags } from '@nestjs/swagger';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
 import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { mapClassError } from './errors/class.errors.map';
@@ -49,6 +51,13 @@ export class ClassController {
   @RegisterClassDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<RegisterClassDto, RegisterClassResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CLASS_CREATED,
+    description: ({ body }) => `Class '${body.title}' was created`,
+    entityType: 'class',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Post(CLASS_ENDPOINTS.REGISTER)
   async registerClass(
     @Res({ passthrough: true }) res: Response,
@@ -79,7 +88,7 @@ export class ClassController {
 
     res.status(HttpStatus.CREATED);
     return new PikslotsBaseResponse<RegisterClassResponse>(
-      { message: 'success' },
+      { message: 'success', id: result.value.id },
       HttpStatus.CREATED,
     );
   }
@@ -87,6 +96,13 @@ export class ClassController {
   @EditClassDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<EditClassDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CLASS_UPDATED,
+    description: ({ body }) => `Class '${body.title}' was updated`,
+    entityType: 'class',
+    entityId: ({ params }) => params.classId,
+    businessId: ({ body }) => body.businessId,
+  })
   @Patch(CLASS_ENDPOINTS.UPDATE)
   async editClass(
     @Res({ passthrough: true }) res: Response,
@@ -125,6 +141,13 @@ export class ClassController {
   @DeleteClassDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CLASS_DELETED,
+    description: 'Class was deleted',
+    entityType: 'class',
+    entityId: ({ params }) => params.classId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(CLASS_ENDPOINTS.DELETE)
   async deleteClass(
     @Res({ passthrough: true }) res: Response,

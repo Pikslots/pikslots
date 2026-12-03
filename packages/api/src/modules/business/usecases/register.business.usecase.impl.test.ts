@@ -1,6 +1,4 @@
-import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Queue } from 'bullmq';
 import {
   Business,
   BusinessAlreadyExistsError,
@@ -12,10 +10,6 @@ import {
 import { RegisterBusinessUseCaseImpl } from './register.business.usecase.impl';
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 
 jest.mock('uuid', () => ({
@@ -37,8 +31,6 @@ function buildCommand(
 describe('RegisterBusinessUseCaseImpl', () => {
   let useCase: RegisterBusinessUseCaseImpl;
   let repository: BusinessRepositoryTestImpl;
-  let auditLogQueue: jest.Mocked<Queue>;
-  let auditLogAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Business[];
 
@@ -61,20 +53,11 @@ describe('RegisterBusinessUseCaseImpl', () => {
           useClass: BusinessRepositoryTestImpl,
         },
         { provide: SecurityContext, useValue: securityContext },
-        {
-          provide: getQueueToken(AUDIT_LOG_QUEUE),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
       ],
     }).compile();
 
     useCase = moduleRef.get(RegisterBusinessUseCaseImpl);
     repository = moduleRef.get(IBusinessRepository);
-    auditLogQueue = moduleRef.get(getQueueToken(AUDIT_LOG_QUEUE));
-    // Captured once here so assertions reference plain variables instead of
-    // bare `queue.add` property access, which trips
-    // @typescript-eslint/unbound-method on jest mocks.
-    auditLogAddSpy = jest.spyOn(auditLogQueue, 'add');
   });
 
   describe('repository failures', () => {
@@ -90,7 +73,6 @@ describe('RegisterBusinessUseCaseImpl', () => {
           'business_already_exists',
         );
       }
-      expect(auditLogAddSpy).not.toHaveBeenCalled();
     });
 
     it('propagates an InfrastructureError from save', async () => {
@@ -108,7 +90,6 @@ describe('RegisterBusinessUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toEqual(infraError);
       }
-      expect(auditLogAddSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -120,7 +101,10 @@ describe('RegisterBusinessUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) {
-        expect(result.value).toEqual({ message: 'success' });
+        expect(result.value).toEqual({
+          message: 'success',
+          id: 'mock-generated-id',
+        });
       }
 
       const persisted = BUSINESS_TEST_DATA.find(
@@ -136,20 +120,6 @@ describe('RegisterBusinessUseCaseImpl', () => {
       expect(persisted?.status).toBe('pending_setup');
       expect(persisted?.subscriptionStatus).toBe('trialing');
       expect(persisted?.isDeleted).toBe(false);
-    });
-
-    it('only enqueues the business registered audit log (no invite event)', async () => {
-      await useCase.execute(buildCommand());
-
-      expect(auditLogAddSpy).toHaveBeenCalledTimes(1);
-      expect(auditLogAddSpy).toHaveBeenCalledWith(
-        PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REGISTERED,
-        expect.objectContaining({
-          businessId: 'mock-generated-id',
-          userId: securityContext.userId,
-          action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REGISTERED,
-        }),
-      );
     });
   });
 });
