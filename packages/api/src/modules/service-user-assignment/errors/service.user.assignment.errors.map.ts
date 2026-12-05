@@ -3,12 +3,14 @@ import {
   type InfrastructureError,
   type ServiceUserAssignmentAlreadyExistsError,
   type ServiceUserAssignmentNotFoundError,
+  type UnauthorizedError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
 type ServiceUserAssignmentError =
   | ServiceUserAssignmentAlreadyExistsError
   | ServiceUserAssignmentNotFoundError
+  | UnauthorizedError
   | InfrastructureError;
 
 const serviceUserAssignmentErrorMap: Record<
@@ -19,6 +21,8 @@ const serviceUserAssignmentErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   service_user_assignment_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  unauthorized: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

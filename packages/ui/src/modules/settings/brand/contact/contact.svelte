@@ -3,15 +3,14 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
-	import DeviceTablet from '@tabler/icons-svelte/icons/device-tablet';
-	import DeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BrandCompletionBadge from '../brand-completion-badge.svelte';
+	import BookingPagePreview from '../preview/booking-page-preview.svelte';
+	import { formatPhone } from '../preview/booking-preview.types';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessContactDetails } from '../../../api/business/update.business.contact.details.mutation';
 	import type {
@@ -42,7 +41,6 @@
 	let primaryCountryCode = $state('+1');
 	let primaryPhone = $state('');
 	let extraFields = $state<ExtraField[]>([]);
-	let previewDevice = $state<'tablet' | 'desktop'>('tablet');
 
 	$effect(() => {
 		if (business) {
@@ -156,10 +154,7 @@
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
 			<h1 class="text-sm font-semibold">Your brand</h1>
-			<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<CircleHalf size={14} />
-				<span>35% complete</span>
-			</div>
+			<BrandCompletionBadge {business} />
 		</div>
 		<div class="flex items-center gap-2">
 			<Button
@@ -268,47 +263,8 @@
 	</div>
 
 	<!-- Right: Preview -->
-	<div class="flex flex-col gap-3">
-		<div class="flex items-center justify-between">
-			<span class="text-xs font-medium">Preview</span>
-			<div class="flex items-center gap-1">
-				<Button
-					variant={previewDevice === 'tablet' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'tablet')}
-				>
-					<DeviceTablet size={16} />
-				</Button>
-				<Button
-					variant={previewDevice === 'desktop' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'desktop')}
-				>
-					<DeviceDesktop size={16} />
-				</Button>
-			</div>
-		</div>
-
-		<Card.Root class="overflow-hidden">
-			<div class="border-b px-4 py-2">
-				<div
-					class="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs text-muted-foreground"
-				>
-					<span>https://</span>
-					<span class="font-medium text-foreground">{business?.slug}</span>
-					<span>.pikslots.com</span>
-				</div>
-			</div>
-			<Card.Content class="flex min-h-96 items-center justify-center bg-muted/40 p-6">
-				<div class="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-					{#if previewDevice === 'tablet'}
-						<DeviceTablet size={32} />
-					{:else}
-						<DeviceDesktop size={32} />
-					{/if}
-					<span>Preview will appear here</span>
-				</div>
-			</Card.Content>
-		</Card.Root>
-	</div>
+	<BookingPagePreview
+		{business}
+		draft={{ primaryEmail, primaryPhone: formatPhone(primaryCountryCode, primaryPhone) }}
+	/>
 </div>

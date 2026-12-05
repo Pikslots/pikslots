@@ -9,6 +9,7 @@ import {
   Post,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   SaveTimeoffDocs,
@@ -34,14 +35,25 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import { TimeoffUsecasesFactory } from './factory/timeoff.usecases.factory';
 import { mapTimeoffError } from './errors/timeoff.error.map';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class TimeOffController {
   constructor(private readonly timeoffUseCaseFactory: TimeoffUsecasesFactory) {}
 
   @SaveTimeoffDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog<RegisterTimeoffDto, RegisterTimeoffResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_CREATED,
+    description: ({ body }) => `Timeoff '${body.title}' was created`,
+    entityType: 'timeoff',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Post(TIMEOFF_ENDPOINTS.REGISTER)
   async register(
     @Res({ passthrough: true }) res: Response,
@@ -68,7 +80,10 @@ export class TimeOffController {
     }
 
     res.status(HttpStatus.CREATED);
-    return new PikslotsBaseResponse({ message: 'success' }, HttpStatus.CREATED);
+    return new PikslotsBaseResponse<RegisterTimeoffResponse>(
+      { message: 'success', id: result.value.id },
+      HttpStatus.CREATED,
+    );
   }
 
   @FindTimeoffByIdDocs()
@@ -166,6 +181,13 @@ export class TimeOffController {
   @EditTimeoffDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog<EditTimeoffDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_UPDATED,
+    description: ({ body }) => `Timeoff '${body.title}' was updated`,
+    entityType: 'timeoff',
+    entityId: ({ params }) => params.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Patch(TIMEOFF_ENDPOINTS.UPDATE)
   async update(
     @Res({ passthrough: true }) res: Response,
@@ -199,6 +221,13 @@ export class TimeOffController {
   @DeleteTimeoffDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_DELETED,
+    description: 'Timeoff was deleted',
+    entityType: 'timeoff',
+    entityId: ({ params }) => params.id,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(TIMEOFF_ENDPOINTS.DELETE)
   async delete(
     @Res({ passthrough: true }) res: Response,

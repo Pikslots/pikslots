@@ -1,5 +1,7 @@
 // ── Props ─────────────────────────────────────────────────────────────────────
 
+import type { UserRole } from '../user/types';
+
 export interface ServiceUserAssignmentProps {
   readonly id: string;
   readonly serviceId: string;
@@ -61,6 +63,64 @@ export class ServiceUserAssignment {
    */
   static reconstitute(props: ServiceUserAssignmentProps): ServiceUserAssignment {
     return new ServiceUserAssignment(props);
+  }
+
+  // ── Business rules ─────────────────────────────────────────────────────────
+
+  /** Roles each role may manage service assignments for, besides their own. */
+  private static readonly MANAGEABLE_ROLES: Record<UserRole, UserRole[]> = {
+    'Platform Owner': ['Business Owner', 'Admin', 'Enhanced', 'Standard', 'No Access'],
+    'Business Owner': ['Admin', 'Enhanced', 'Standard', 'No Access'],
+    Admin: ['Enhanced', 'Standard', 'No Access'],
+    Enhanced: [],
+    Standard: [],
+    'No Access': [],
+  };
+
+  /**
+   * Who may assign services to, or remove services from, a user.
+   *   Self   → any role except No Access, and only inside their own business
+   *   Others → only roles below the caller's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   * isPartOfSameBusiness must come from the target user, never from request input.
+   */
+  private static canChangeAssignments(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return role !== 'No Access' && isPartOfSameBusiness;
+    if (!ServiceUserAssignment.MANAGEABLE_ROLES[role].includes(targetRole)) return false;
+    return role === 'Platform Owner' || isPartOfSameBusiness;
+  }
+
+  static canAssignService(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return ServiceUserAssignment.canChangeAssignments(
+      role,
+      targetRole,
+      isSelf,
+      isPartOfSameBusiness,
+    );
+  }
+
+  static canRemoveService(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return ServiceUserAssignment.canChangeAssignments(
+      role,
+      targetRole,
+      isSelf,
+      isPartOfSameBusiness,
+    );
   }
 
   /**

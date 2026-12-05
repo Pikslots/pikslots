@@ -22,8 +22,9 @@ export interface UserProps {
   readonly userWorkingHours: UserWorkingHours;
   readonly lastLoginAt: Date | null;
   readonly suspendedReason: string | null;
+  readonly invitedAt: Date | null; // when the latest invite link was sent
 
-  readonly businessId: string | null; // platform owner -> businessid is null
+  readonly businessId: string; // platform owner -> last business they switched to
   // audit
   readonly createdAt: Date;
   readonly createdBy: string;
@@ -40,7 +41,7 @@ export interface CreateUserInput {
   id: string;
   username: string;
   password: string;
-  businessId: string | null;
+  businessId: string;
   name: FullName;
   email: string;
   phone?: string;
@@ -65,6 +66,7 @@ export class User {
    */
   static create(input: CreateUserInput): User {
     const now = new Date();
+    const status = input.status ?? 'invited';
     return new User({
       id: input.id,
       username: input.username,
@@ -74,7 +76,7 @@ export class User {
       email: input.email,
       phone: input.phone ?? null,
       role: input.role,
-      status: input.status ?? 'invited',
+      status,
       bookingUrl: input.bookingUrl,
       avatarUrl: null,
       emailVerified: false,
@@ -95,6 +97,7 @@ export class User {
       },
       lastLoginAt: null,
       suspendedReason: null,
+      invitedAt: status === 'invited' ? now : null,
       createdAt: now,
       createdBy: input.createdBy,
       updatedAt: now,
@@ -148,40 +151,115 @@ export class User {
     return User.QUERY_PERMISSIONS[callerRole].includes(targetRole);
   }
 
-  static canUpdateWorkingHours(
+  static canSwitchBusiness(role: UserRole): boolean {
+    return role === 'Platform Owner';
+  }
+
+  /**
+   * Who may edit a user's profile, avatar or working hours.
+   *   Self → always, except No Access (they cannot log in)
+   *   Others → only roles below the editor's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   * A user's businessId is not enough on its own: a Platform Owner's businessId only
+   * tracks the last business they switched to, so it must never grant access to them.
+   */
+  private static canEditUser(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    if (isSelf) return updaterRole !== 'No Access';
+    if (!User.INVITE_PERMISSIONS[updaterRole].includes(targetRole)) return false;
+    return updaterRole === 'Platform Owner' || isPartOfSameBusiness;
+  }
+
+  static canUpdateWorkingHours(
+    updaterRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canUpdateAvatar(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canUpdateProfile(
     updaterRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (updaterRole === 'Platform Owner') return true;
-    if ((updaterRole === 'Business Owner' || updaterRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    if (isSelf && (updaterRole === 'Enhanced' || updaterRole === 'Standard')) return true;
-    return false;
+    return User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness);
+  }
+
+  /**
+   * Whether the updater may move the target to newRole. Nobody can change their own role,
+   * and the new role must also be one the updater is allowed to assign.
+   */
+  static canChangeRole(
+    updaterRole: UserRole,
+    targetRole: UserRole,
+    newRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return false;
+    return (
+      User.canEditUser(updaterRole, targetRole, isSelf, isPartOfSameBusiness) &&
+      User.INVITE_PERMISSIONS[updaterRole].includes(newRole)
+    );
+  }
+
+  /**
+   * Who may ban or delete another user. Mirrors the invite hierarchy: a caller can only
+   * act on roles below their own, inside their own business, and never on themselves.
+   *   Platform Owner → anyone except another Platform Owner (any business)
+   *   Business Owner → Admin, Enhanced, Standard, No Access (same business only)
+   *   Admin          → Enhanced, Standard, No Access (same business only)
+   *   Enhanced / Standard / No Access → nobody
+   */
+  static canManageUser(
+    callerRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return false;
+    if (!User.INVITE_PERMISSIONS[callerRole].includes(targetRole)) return false;
+    return callerRole === 'Platform Owner' || isPartOfSameBusiness;
+  }
+
+  /** Active team members who can log in — the only ones who receive team notifications.
+   * Platform Owners are excluded: their businessId only tracks the last business they switched to. */
+  get isNotifiable(): boolean {
+    return (
+      !this.props.isDeleted &&
+      this.props.status === 'active' &&
+      this.props.role !== 'No Access' &&
+      this.props.role !== 'Platform Owner'
+    );
+  }
+
+  /**
+   * Applies the user's notification mode to a booking event:
+   *   all   → every booking in the business
+   *   focus → only bookings assigned (or previously assigned) to them
+   *   none  → nothing
+   */
+  wantsBookingNotification({ isAssignee }: { isAssignee: boolean }): boolean {
+    const mode = this.props.notificationPreferences.notificationMode;
+    if (mode === 'none') return false;
+    if (mode === 'focus') return isAssignee;
+    return true;
   }
 
   // ── Identity ───────────────────────────────────────────────────────────────
@@ -199,7 +277,7 @@ export class User {
   get username(): string {
     return this.props.username;
   }
-  get businessId(): string | null {
+  get businessId(): string {
     return this.props.businessId;
   }
   get password(): string {
@@ -241,6 +319,9 @@ export class User {
   get suspendedReason(): string | null {
     return this.props.suspendedReason;
   }
+  get invitedAt(): Date | null {
+    return this.props.invitedAt;
+  }
   get userWorkingHours(): UserWorkingHours {
     return this.props.userWorkingHours;
   }
@@ -280,6 +361,16 @@ export class User {
     });
   }
 
+  /** Records that a fresh invite link was sent, restarting the invite expiry window. */
+  resendInvite(updatedBy: string): User {
+    const now = new Date();
+    return new User({ ...this.props, invitedAt: now, updatedAt: now, updatedBy });
+  }
+
+  changePassword(hashedPassword: string, updatedBy: string): User {
+    return new User({ ...this.props, password: hashedPassword, updatedAt: new Date(), updatedBy });
+  }
+
   assignBusiness(businessId: string, updatedBy: string): User {
     return new User({ ...this.props, businessId, updatedAt: new Date(), updatedBy });
   }
@@ -292,6 +383,54 @@ export class User {
     updatedBy: string;
   }): User {
     return new User({ ...this.props, userWorkingHours, updatedAt: new Date(), updatedBy });
+  }
+
+  updateNotificationPreferences({
+    notificationPreferences,
+    updatedBy,
+  }: {
+    notificationPreferences: NotificationPreferences;
+    updatedBy: string;
+  }): User {
+    return new User({ ...this.props, notificationPreferences, updatedAt: new Date(), updatedBy });
+  }
+
+  /** Bans the user: login is refused while suspended (see LoginUserUseCase). */
+  suspend({ reason, suspendedBy }: { reason: string | null; suspendedBy: string }): User {
+    return new User({
+      ...this.props,
+      status: 'suspended',
+      suspendedReason: reason,
+      updatedAt: new Date(),
+      updatedBy: suspendedBy,
+    });
+  }
+
+  /**
+   * Lifts a suspension. Users who never accepted their invite go back to 'invited'
+   * so the invite link still works; everyone else becomes 'active' again.
+   */
+  unsuspend(updatedBy: string): User {
+    return new User({
+      ...this.props,
+      status: this.props.emailVerified ? 'active' : 'invited',
+      suspendedReason: null,
+      updatedAt: new Date(),
+      updatedBy,
+    });
+  }
+
+  /** Hides the user everywhere; the row is kept so historical records still resolve. */
+  softDelete(deletedBy: string): User {
+    const now = new Date();
+    return new User({
+      ...this.props,
+      isDeleted: true,
+      deletedAt: now,
+      deletedBy,
+      updatedAt: now,
+      updatedBy: deletedBy,
+    });
   }
 
   updateAvatarUrl(avatarUrl: string): User {

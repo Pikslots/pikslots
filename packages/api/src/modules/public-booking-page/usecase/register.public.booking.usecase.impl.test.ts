@@ -1,3 +1,6 @@
+import { getQueueToken } from '@nestjs/bullmq';
+import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BookingConflictError,
@@ -65,6 +68,7 @@ function buildCommand(
 }
 
 describe('RegisterPublicBookingUseCaseImpl', () => {
+  let teamNotificationAdd: jest.Mock;
   let useCase: RegisterPublicBookingUseCaseImpl;
   let bookingRepository: BookingRepositoryTestImpl;
   let customerRepository: CustomerRepositoryTestImpl;
@@ -93,6 +97,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       .fn<Promise<SendEmailOutcome>, [CapturedSendEmail]>()
       .mockResolvedValue({ ok: true });
 
+    teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterPublicBookingUseCaseImpl,
@@ -102,6 +108,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: PikslotEmailService, useValue: { sendEmail: emailSend } },
+        {
+          provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
+          useValue: { add: teamNotificationAdd },
+        },
       ],
     }).compile();
 
@@ -254,7 +264,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   it('rejects an assigned user from another business', async () => {
     const saveSpy = jest.spyOn(bookingRepository, 'save');
     const result = await useCase.execute(
-      buildCommand({ userId: 'user-platform-owner-1' }),
+      buildCommand({ userId: 'user-business-owner-2' }),
     );
 
     expect(result.ok).toBe(false);
@@ -357,14 +367,22 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     }
   });
 
-  it('sends booking confirmation emails to the guest and the assigned team member', async () => {
+  it('sends the confirmation email to the guest and enqueues the team notification', async () => {
     const result = await useCase.execute(buildCommand());
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
     const bookingRef = result.value.bookingId;
-    expect(emailSend).toHaveBeenCalledTimes(2);
+    expect(emailSend).toHaveBeenCalledTimes(1);
+    const [jobName, payload] = teamNotificationAdd.mock.calls[0] as [
+      string,
+      BookingTeamNotificationJobData,
+    ];
+    expect(jobName).toBe('booking_created');
+    expect(payload.event).toBe('booking_created');
+    expect(payload.actorUserId).toBeNull();
+    expect(payload.booking.id).toBe(result.value.id);
 
     expect(emailSend).toHaveBeenNthCalledWith(1, {
       to: 'jane.doe@example.com',
@@ -385,29 +403,9 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
         currency: 'USD',
       },
     });
-
-    expect(emailSend).toHaveBeenNthCalledWith(2, {
-      to: 'eve@acme.com',
-      subject: `New booking confirmed — ${bookingRef}`,
-      template: 'booking-confirmation',
-      context: {
-        firstName: 'Eve',
-        isTeamMember: true,
-        businessName: "Alice's Salon & Spa",
-        serviceName: 'Haircut & Style',
-        bookingRef,
-        bookingDate: '2026-06-16',
-        startTime: '10:00 AM',
-        endTime: '10:45 AM',
-        teamMemberName: 'Eve Davis',
-        guestFullName: 'Jane Doe',
-        price: 0.4,
-        currency: 'USD',
-      },
-    });
   });
 
-  it('sends only the team member confirmation when the guest has no email', async () => {
+  it('sends no confirmation email when the guest has no email', async () => {
     const result = await useCase.execute(
       buildCommand({
         contact: {
@@ -421,12 +419,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(emailSend).toHaveBeenCalledTimes(1);
-
-    const teamCall = emailSend.mock.calls[0][0];
-    expect(teamCall.to).toBe('eve@acme.com');
-    expect(teamCall.context.isTeamMember).toBe(true);
-    expect(teamCall.context.guestFullName).toBe('Cher Cher');
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
   });
 
   it('still returns the saved booking when confirmation emails fail', async () => {
@@ -440,6 +434,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     expect(saveSpy).toHaveBeenCalledTimes(1);
-    expect(emailSend).toHaveBeenCalledTimes(2);
+    expect(emailSend).toHaveBeenCalledTimes(1);
   });
 });

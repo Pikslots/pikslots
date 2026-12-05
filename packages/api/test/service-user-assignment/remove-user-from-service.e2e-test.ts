@@ -91,13 +91,11 @@ describe(`DELETE ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.REMOVE_USER}`, () => {
     expect(response.status).toBe(403);
   });
 
-  describe('known bug: no tenant isolation on write', () => {
-    // Mirrors assign-user-to-service.e2e-test.ts's "known bug" block:
-    // RemoveUserFromServiceUseCaseImpl never touches SecurityContext and
-    // never checks the caller's own business against the assignment's
-    // business_id -- it looks the assignment up purely by
-    // (serviceId, userId) and, if found, soft-deletes it.
-    it('lets an Admin from business A remove a business B assignment', async () => {
+  describe('tenant isolation on write', () => {
+    // RemoveUserFromServiceUseCaseImpl resolves the target user and checks
+    // ServiceUserAssignment.canRemoveService against THEIR real business, so a
+    // caller from another business is refused and the assignment is untouched.
+    it('refuses an Admin from business A removing a business B assignment', async () => {
       const { id: businessB } = await createBusiness(ctx);
       const { id: businessA } = await createBusiness(ctx);
       const { id: serviceIdInB } = await registerService(ctx, businessB);
@@ -119,7 +117,16 @@ describe(`DELETE ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.REMOVE_USER}`, () => {
         await tokenForRole(ctx, 'Admin', businessA),
       );
 
-      expect(response.status).toBe(200);
+      expect(response.status).toBe(401);
+      expect(errorBody(response).statusCode).toBe(401);
+
+      const row = await ctx.db
+        .selectFrom('service_user_assignments')
+        .selectAll()
+        .where('service_id', '=', serviceIdInB)
+        .where('user_id', '=', userIdInB)
+        .executeTakeFirstOrThrow();
+      expect(row.is_deleted).toBe(false);
     });
   });
 });

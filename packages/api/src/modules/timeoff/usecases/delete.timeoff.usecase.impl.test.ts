@@ -1,4 +1,4 @@
-import { getQueueToken } from '@nestjs/bullmq';
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   err,
@@ -6,12 +6,37 @@ import {
   ITimeoffRepository,
   TimeOffNotFound,
   UnauthorizedError,
+  IUserRepository,
+  Timeoff,
 } from '@pikslots/domain';
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
 import { DeleteTimeoffUseCaseImpl } from './delete.timeoff.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+
+const PLATFORM_OWNER_TIMEOFF_ID = 'timeoff-platform-owner-1';
+
+const addPlatformOwnerTimeoff = () =>
+  TIMEOFF_TEST_DATA.push(
+    Timeoff.reconstitute({
+      id: PLATFORM_OWNER_TIMEOFF_ID,
+      title: 'Platform Owner leave',
+      userId: 'user-platform-owner-1',
+      businessId: 'business-1',
+      startDateTime: '2024-08-01T00:00:00Z',
+      endDateTime: '2024-08-02T23:59:59Z',
+      allDay: true,
+      timeZone: 'UTC',
+      recurrence: null,
+      createdAt: new Date('2024-06-01T00:00:00Z'),
+      createdBy: 'user-platform-owner-1',
+      updatedAt: new Date('2024-06-01T00:00:00Z'),
+      updatedBy: 'user-platform-owner-1',
+      deletedAt: null,
+      deletedBy: null,
+      isDeleted: false,
+    }),
+  );
 
 describe('DeleteTimeoffUseCaseImpl', () => {
   let useCase: DeleteTimeoffUseCaseImpl;
@@ -34,11 +59,8 @@ describe('DeleteTimeoffUseCaseImpl', () => {
       providers: [
         DeleteTimeoffUseCaseImpl,
         { provide: ITimeoffRepository, useClass: TimeOffRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
-        {
-          provide: getQueueToken(AUDIT_LOG_QUEUE),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
       ],
     }).compile();
 
@@ -328,6 +350,24 @@ describe('DeleteTimeoffUseCaseImpl', () => {
 
       const stillExists = TIMEOFF_TEST_DATA.find((t) => t.id === 'timeoff-1');
       expect(stillExists).toBeUndefined();
+    });
+  });
+
+  describe('target user permissions', () => {
+    it("blocks a Business Owner deleting a Platform Owner's time off", async () => {
+      addPlatformOwnerTimeoff();
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const deleteSpy = jest.spyOn(repository, 'delete');
+
+      const result = await useCase.execute(PLATFORM_OWNER_TIMEOFF_ID);
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(deleteSpy).not.toHaveBeenCalled();
     });
   });
 });

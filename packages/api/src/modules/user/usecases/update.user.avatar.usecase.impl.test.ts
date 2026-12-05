@@ -173,6 +173,41 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       expect(s3Service.deleteFile).not.toHaveBeenCalled();
     });
 
+    it('denies a Business Owner updating a Platform Owner who switched into their business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-platform-owner-1' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('denies an Admin updating a Business Owner in their business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-business-owner-1' }),
+      );
+
+      expect(result.ok).toBe(false);
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
     it('denies an Admin acting outside their business', async () => {
       Object.assign(securityContext, {
         userId: 'user-admin-1',

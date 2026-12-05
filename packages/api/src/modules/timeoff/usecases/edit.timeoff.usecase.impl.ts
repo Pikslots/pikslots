@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   EditTImeOffByIdUseCase,
@@ -6,20 +5,16 @@ import {
   err,
   InfrastructureError,
   ITimeoffRepository,
+  IUserRepository,
   ok,
   Result,
   Timeoff,
   TimeOffNotFound,
   UnauthorizedError,
 } from '@pikslots/domain';
-import type { AuditLogJobDataShape, TimeOffRepository } from '@pikslots/domain';
-import { Queue } from 'bullmq';
+import type { TimeOffRepository, UserRepository } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -32,13 +27,9 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
   constructor(
     @Inject(ITimeoffRepository)
     private readonly timeoffRepositoryImpl: TimeOffRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
   async execute(
     command: EditTimeoffCommand,
@@ -59,12 +50,22 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
       });
     }
 
-    const callerRole = this.securityContext.role;
-    const isPartOfTheSameBusiness =
-      this.securityContext.businessId == result.value.businessId;
-    const isSelf = this.securityContext.userId == result.value.userId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      result.value.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Timeoff.canUpdateTimeoff(callerRole, isPartOfTheSameBusiness, isSelf))
+    if (
+      !access.value ||
+      !Timeoff.canUpdateTimeoff(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    )
       return err(UNAUTHORIZED_ERROR);
 
     const updated = result.value.update({
@@ -82,26 +83,6 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
 
     if (!saved.ok) return err(saved.error);
 
-    await this.logTimeoffUpdatedAudit(updated);
-
     return ok(saved.value);
-  }
-
-  private async logTimeoffUpdatedAudit(timeoff: Timeoff): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: timeoff.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_UPDATED,
-      description: `Timeoff '${timeoff.title}' was updated`,
-      entityType: 'timeoff',
-      entityId: timeoff.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_UPDATED,
-      payload,
-    );
   }
 }

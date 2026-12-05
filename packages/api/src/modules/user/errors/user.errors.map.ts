@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import {
   type InfrastructureError,
   type InviteAlreadyAcceptedError,
+  type InviteNotExpiredError,
   type InvalidOtpError,
   type InviterNotAuthorizedError,
   type RoleQueryNotAuthorizedError,
@@ -10,10 +11,16 @@ import {
   type UserNotFoundError,
   type UserNoAccessError,
   type UserSuspendedError,
+  type UserManagementNotAuthorizedError,
+  type UserNotSuspendedError,
   type UserInactiveError,
   type ValidationError,
   type WorkingHoursUpdateNotAuthorizedError,
   UserInvitedError,
+  type BusinessNotFoundError,
+  type SessionNotFound,
+  type TooManyOtpAttemptsError,
+  type InvalidResetTokenError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
@@ -26,12 +33,19 @@ type UserError =
   | UserInactiveError
   | UserNoAccessError
   | UserSuspendedError
+  | UserManagementNotAuthorizedError
+  | UserNotSuspendedError
   | UserInvitedError
   | WorkingHoursUpdateNotAuthorizedError
   | InvalidOtpError
   | InviteAlreadyAcceptedError
+  | InviteNotExpiredError
+  | TooManyOtpAttemptsError
+  | InvalidResetTokenError
   | InfrastructureError
-  | ValidationError;
+  | ValidationError
+  | BusinessNotFoundError
+  | SessionNotFound;
 
 const userErrorMap: Record<
   UserError['kind'],
@@ -49,6 +63,10 @@ const userErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   user_suspended: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  user_management_not_authorized: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  user_not_suspended: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   user_invited: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   user_inactive: (error) =>
@@ -64,8 +82,18 @@ const userErrorMap: Record<
       error.message,
       HttpStatus.UNPROCESSABLE_ENTITY,
     ),
+  too_many_otp_attempts: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.TOO_MANY_REQUESTS),
+  invalid_reset_token: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   invite_already_accepted: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  invite_not_expired: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  business_not_found: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  session_not_found: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

@@ -26,6 +26,7 @@ export interface EditTimeoffInput {
 
 export interface RegisterTimeoffResponse {
   message: 'success';
+  id: string;
 }
 export interface EditTimeoffResponse {
   message: 'success';

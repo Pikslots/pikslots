@@ -11,7 +11,10 @@
 	import ContactUsDialog from '../dialogs/contact-us-dialog.svelte';
 	import LocationDialog from '../dialogs/location-dialog.svelte';
 	import type { PublicBusiness } from '../types';
-	import Location from '@tabler/icons-svelte/icons/location';
+	import { logoOrDefault } from '$lib/brand/default-business-images';
+	import Mail from '@tabler/icons-svelte/icons/mail';
+	import Phone from '@tabler/icons-svelte/icons/phone';
+	import MapPin from '@tabler/icons-svelte/icons/map-pin';
 
 	let { business, onBook }: { business: PublicBusiness; onBook: () => void } = $props();
 
@@ -41,6 +44,25 @@
 		);
 	});
 
+	// ________display only____________________________________
+	const primaryPhoneLabel = $derived(
+		business.contactDetails.primaryPhone.number
+			? `${business.contactDetails.primaryPhone.countryCode} ${business.contactDetails.primaryPhone.number}`.trim()
+			: ''
+	);
+
+	const locationLine = $derived(
+		[
+			business.locationDetails.address,
+			business.locationDetails.city,
+			business.locationDetails.state,
+			business.locationDetails.zip,
+			business.locationDetails.country
+		]
+			.filter(Boolean)
+			.join(', ')
+	);
+
 	const hasLocationDetails = $derived(
 		business.locationDetails.address ||
 			business.locationDetails.city ||
@@ -48,106 +70,152 @@
 	);
 </script>
 
-<div class="flex flex-col border p-4 sm:p-6">
-	<h2 class="text-center text-xl font-semibold">{business.name}</h2>
+<div class="flex flex-col rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
+	<!-- Identity -->
+	<div
+		class="flex size-18 items-center justify-center overflow-hidden rounded-full border bg-muted"
+	>
+		<img
+			src={logoOrDefault(business.brandDetail.brandLogoUrl)}
+			alt="{business.name} logo"
+			class="size-full object-cover"
+		/>
+	</div>
+
+	<h2 class="mt-5 text-xl font-bold">{business.name}</h2>
+	{#if business.about}
+		<p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+			{business.about}
+		</p>
+	{/if}
+
 	{#if business.bookingSetup.bookAppointmentSectionVisible}
 		<Button
-			class={`mt-4 w-full  ${
-				business.brandApperanceDetails.brandButtonShape.trim() === 'pill'
-					? 'rounded-full'
-					: business.brandApperanceDetails.brandButtonShape.trim() === 'rounded'
-						? 'rounded-xl'
-						: 'rounded-none'
-			}`}
-			style="background-color: {business.brandApperanceDetails.brandColor}"
-			onclick={onBook}>Book</Button
+			class="mt-5 h-11 w-full rounded-(--brand-radius) bg-(--brand) text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
+			onclick={onBook}>Book now</Button
 		>
 	{/if}
 
+	<!-- Contact & location -->
+	{#if hasContactDetails() || hasLocationDetails}
+		<div class="mt-6 flex flex-col gap-3 border-t pt-5 text-sm">
+			{#if hasContactDetails()}
+				{#if business.contactDetails.primaryEmail}
+					<button
+						type="button"
+						class="flex cursor-pointer items-center gap-3 text-left hover:underline"
+						onclick={() => (contactDialogOpen = true)}
+					>
+						<Mail size={16} class="shrink-0 text-muted-foreground" />
+						<span class="truncate">{business.contactDetails.primaryEmail}</span>
+					</button>
+				{/if}
+				{#if primaryPhoneLabel}
+					<button
+						type="button"
+						class="flex cursor-pointer items-center gap-3 text-left hover:underline"
+						onclick={() => (contactDialogOpen = true)}
+					>
+						<Phone size={16} class="shrink-0 text-muted-foreground" />
+						<span>{primaryPhoneLabel}</span>
+					</button>
+				{/if}
+				{#if !business.contactDetails.primaryEmail && !primaryPhoneLabel}
+					<button
+						type="button"
+						class="flex cursor-pointer items-center gap-3 text-left hover:underline"
+						onclick={() => (contactDialogOpen = true)}
+					>
+						<Headset size={16} class="shrink-0 text-muted-foreground" />
+						<span>Contact us</span>
+					</button>
+				{/if}
+			{/if}
+			{#if hasLocationDetails}
+				<button
+					type="button"
+					class="flex cursor-pointer items-start gap-3 text-left hover:underline"
+					onclick={() => (LocationDialogOpen = true)}
+				>
+					<MapPin size={16} class="mt-0.5 shrink-0 text-muted-foreground" />
+					<span class="line-clamp-2">{locationLine}</span>
+				</button>
+			{/if}
+		</div>
+	{/if}
+
+	<!-- Opening hours -->
 	{#if business.bookingCustomization.showBusinessHours}
-		<button
-			type="button"
-			class="mt-6 flex cursor-pointer items-center justify-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-			onclick={() => (hoursExpanded = !hoursExpanded)}
-		>
-			<Clock size={15} />
-			<span>{status.label}</span>
-			<ChevronDown size={15} class="transition-transform {hoursExpanded ? 'rotate-180' : ''}" />
-		</button>
-
-		{#if hoursExpanded}
-			<div class="mt-4">
-				<HoursList
-					businessHours={business.businessHours}
-					timeZone={business.locationDetails.timeZone}
+		<div class="mt-6 border-t pt-5">
+			<button
+				type="button"
+				class="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+				onclick={() => (hoursExpanded = !hoursExpanded)}
+			>
+				<span class="flex flex-col">
+					<span class="text-sm font-semibold">Opening hours</span>
+					<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
+						<Clock size={13} />
+						{status.label}
+					</span>
+				</span>
+				<ChevronDown
+					size={16}
+					class="shrink-0 text-muted-foreground transition-transform {hoursExpanded
+						? 'rotate-180'
+						: ''}"
 				/>
-			</div>
-		{/if}
+			</button>
+
+			{#if hoursExpanded}
+				<div class="mt-3">
+					<HoursList
+						businessHours={business.businessHours}
+						timeZone={business.locationDetails.timeZone}
+					/>
+				</div>
+			{/if}
+		</div>
 	{/if}
-	<div class="flex flex-col gap-2 p-2 text-white">
-		{#if hasContactDetails()}
-			<Button
-				class={`flex w-full items-center gap-2  ${
-					business.brandApperanceDetails.brandButtonShape.trim() === 'pill'
-						? 'rounded-full'
-						: business.brandApperanceDetails.brandButtonShape.trim() === 'rounded'
-							? 'rounded-xl'
-							: 'rounded-none'
-				}`}
-				style="background-color: {business.brandApperanceDetails.brandColor}"
-				onclick={() => (contactDialogOpen = true)}
-			>
-				<Headset size={16} />
-				Contact Us
-			</Button>
-		{/if}
-		{#if hasLocationDetails}
-			<Button
-				class={`flex w-full items-center gap-2  ${
-					business.brandApperanceDetails.brandButtonShape.trim() === 'pill'
-						? 'rounded-full'
-						: business.brandApperanceDetails.brandButtonShape.trim() === 'rounded'
-							? 'rounded-xl'
-							: 'rounded-none'
-				}`}
-				style="background-color: {business.brandApperanceDetails.brandColor}"
-				onclick={() => (LocationDialogOpen = true)}
-			>
-				<Location size={16} />
-				Location
-			</Button>
-		{/if}
-	</div>
-	<div class="flex w-full flex-wrap items-center justify-center">
-		{#if business.businessLinks.Website}
-			<a href={business.businessLinks.Website} target="_blank" rel="noopener noreferrer">
-				<Button class="bg-transparent">
-					<Chrome size={24} />
-				</Button>
-			</a>
-		{/if}
 
-		{#if business.businessLinks.Instagram}
-			<a href={business.businessLinks.Instagram} target="_blank" rel="noopener noreferrer">
-				<Button class="bg-transparent">
-					<Instagram size={24} class="text-white" />
-				</Button>
-			</a>
-		{/if}
-
-		{#if business.businessLinks.Facebook}
-			<a
-				class="bg-transparent"
-				href={business.businessLinks.Facebook}
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				<Button class="bg-transparent">
-					<Facebook size={24} />
-				</Button>
-			</a>
-		{/if}
-	</div>
+	<!-- Links -->
+	{#if business.businessLinks.Website || business.businessLinks.Instagram || business.businessLinks.Facebook}
+		<div class="mt-6 flex flex-wrap items-center gap-2 border-t pt-5">
+			{#if business.businessLinks.Website}
+				<a
+					href={business.businessLinks.Website}
+					target="_blank"
+					rel="noopener noreferrer"
+					title="Website"
+					class="flex size-9 items-center justify-center rounded-full border bg-muted text-foreground hover:bg-accent"
+				>
+					<Chrome size={18} />
+				</a>
+			{/if}
+			{#if business.businessLinks.Instagram}
+				<a
+					href={business.businessLinks.Instagram}
+					target="_blank"
+					rel="noopener noreferrer"
+					title="Instagram"
+					class="flex size-9 items-center justify-center rounded-full border bg-muted text-foreground hover:bg-accent"
+				>
+					<Instagram size={18} />
+				</a>
+			{/if}
+			{#if business.businessLinks.Facebook}
+				<a
+					href={business.businessLinks.Facebook}
+					target="_blank"
+					rel="noopener noreferrer"
+					title="Facebook"
+					class="flex size-9 items-center justify-center rounded-full border bg-muted text-foreground hover:bg-accent"
+				>
+					<Facebook size={18} />
+				</a>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <ContactUsDialog bind:open={contactDialogOpen} {business} />

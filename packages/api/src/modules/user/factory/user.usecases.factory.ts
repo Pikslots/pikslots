@@ -15,6 +15,15 @@ import {
   IUpdateUserAvatarUseCase,
   IGetAvailableDatesForBookingUseCase,
   IUpdateUserProfileUseCase,
+  ISwitchBusinessUseCase,
+  IRequestPasswordResetOtpUseCase,
+  IVerifyPasswordResetOtpUseCase,
+  IResetPasswordUseCase,
+  IUpdateNotificationPreferencesUseCase,
+  IBanUserUseCase,
+  IUnbanUserUseCase,
+  IDeleteUserUseCase,
+  IResendInviteUseCase,
 } from '@pikslots/domain';
 import type {
   AcceptInviteUseCase,
@@ -32,6 +41,15 @@ import type {
   UpdateUserAvatarUseCase,
   GetAvailableDatesForBookingUseCase,
   UpdateUserProfileUseCase,
+  SwitchBusinessUseCase,
+  RequestPasswordResetOtpUseCase,
+  VerifyPasswordResetOtpUseCase,
+  ResetPasswordUseCase,
+  UpdateNotificationPreferencesUseCase,
+  BanUserUseCase,
+  UnbanUserUseCase,
+  DeleteUserUseCase,
+  ResendInviteUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -66,6 +84,9 @@ export class UserUsecasesFactory {
   @Inject(IAcceptInviteUseCase)
   public readonly acceptInviteUseCase: AcceptInviteUseCase;
 
+  @Inject(IResendInviteUseCase)
+  public readonly resendInviteUseCase: ResendInviteUseCase;
+
   @Inject(IFindAllUsersInsideBusinessUseCase)
   public readonly findAllUsersInsideBusinessUseCase: FindAllUsersInsideBusinessUseCase;
 
@@ -80,4 +101,28 @@ export class UserUsecasesFactory {
 
   @Inject(IUpdateUserProfileUseCase)
   public readonly updateUserProfileUseCase: UpdateUserProfileUseCase;
+
+  @Inject(ISwitchBusinessUseCase)
+  public readonly switchBusinessUseCase: SwitchBusinessUseCase;
+
+  @Inject(IRequestPasswordResetOtpUseCase)
+  public readonly requestPasswordResetOtpUseCase: RequestPasswordResetOtpUseCase;
+
+  @Inject(IVerifyPasswordResetOtpUseCase)
+  public readonly verifyPasswordResetOtpUseCase: VerifyPasswordResetOtpUseCase;
+
+  @Inject(IResetPasswordUseCase)
+  public readonly resetPasswordUseCase: ResetPasswordUseCase;
+
+  @Inject(IUpdateNotificationPreferencesUseCase)
+  public readonly updateNotificationPreferencesUseCase: UpdateNotificationPreferencesUseCase;
+
+  @Inject(IBanUserUseCase)
+  public readonly banUserUseCase: BanUserUseCase;
+
+  @Inject(IUnbanUserUseCase)
+  public readonly unbanUserUseCase: UnbanUserUseCase;
+
+  @Inject(IDeleteUserUseCase)
+  public readonly deleteUserUseCase: DeleteUserUseCase;
 }

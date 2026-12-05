@@ -14,6 +14,7 @@
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import Separator from '$lib/components/ui/separator/separator.svelte';
 	import { authStore } from '$stores/auth.svelte';
+	import { canManageTeamMember } from '$utils/team-permissions';
 	import { User } from '@lucide/svelte';
 
 	let { user, onClose }: { user: UserSummary; onClose: () => void } = $props();
@@ -49,26 +50,10 @@
 	};
 
 	const payload = $derived(authStore.getPayloadData());
-	const currentUserId = $derived(payload?.userId ?? '');
 	const callerRole = $derived(payload?.role ?? '');
-	const isSelf = $derived(currentUserId === user.id);
 
-	const canChangeRole = $derived.by(() => {
-		if (callerRole === 'Admin') {
-			if (user.role === 'Business Owner') {
-				return false;
-			}
-		} else if (callerRole === 'Business Owner') {
-			if (user.role === 'Platform Owner') {
-				return false;
-			}
-		}
-
-		return (
-			!isSelf &&
-			(callerRole === 'Platform Owner' || callerRole === 'Business Owner' || callerRole === 'Admin')
-		);
-	});
+	// same rule the API enforces: nobody changes their own role, only roles below theirs
+	const canChangeRole = $derived(canManageTeamMember(payload, user));
 
 	function parsePhone(phone: string | null): { code: string; number: string } {
 		if (!phone) return { code: '+92', number: '' };

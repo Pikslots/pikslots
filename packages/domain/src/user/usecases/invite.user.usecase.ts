@@ -7,7 +7,7 @@ export interface InviteUserCommand {
   username: string;
   name: { firstName: string; lastName: string };
   role: UserRole;
-  businessId?: string;
+  businessId: string;
   businessName?: string;
   phone?: string;
 }
@@ -19,7 +19,7 @@ export interface InviteUserUseCase {
     command: InviteUserCommand,
   ): Promise<
     Result<
-      { message: 'success' },
+      { message: 'success'; id: string },
       UserAlreadyExistsError | InviterNotAuthorizedError | InfrastructureError
     >
   >;

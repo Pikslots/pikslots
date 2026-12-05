@@ -11,7 +11,7 @@ export interface UserTable extends AuditFields {
   id: string; // uuid primary key
   username: string; // unique login handle
   password: string; // bcrypt-hashed password
-  business_id: string | null; // plaform owner -> business id null
+  business_id: string; // platform owner -> last business they switched to
   first_name: string; // given name
   last_name: string; // family name
   email: string; // unique email address
@@ -30,6 +30,7 @@ export interface UserTable extends AuditFields {
   user_working_hours: UserWorkingHours;
   last_login_at: Date | null; // timestamp of most recent login
   suspended_reason: string | null; // reason given when account was suspended
+  invited_at: Date | null; // when the latest invite link was sent
 }
 
 export type UserTableSelect = Selectable<UserTable>;

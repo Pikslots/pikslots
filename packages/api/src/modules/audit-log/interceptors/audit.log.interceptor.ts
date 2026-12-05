@@ -17,6 +17,8 @@ import { enqueueAuditLog } from 'src/shared/utils/audit.log.util';
 import {
   AUDIT_LOG_METADATA_KEY,
   type AuditLogOptions,
+  type AuditLogResolvable,
+  type AuditLogResolverContext,
 } from '../decorators/audit.log.decorator';
 
 /**
@@ -54,13 +56,13 @@ export class AuditLogInterceptor implements NestInterceptor {
       // the response) instead of throwing, so the status must be checked here
       // in addition to relying on the absence of a thrown error.
       tap({
-        next: () => {
+        next: (responseBody) => {
           const response = context
             .switchToHttp()
             .getResponse<{ statusCode: number }>();
           if (response.statusCode >= 400) return;
 
-          void this.enqueue(context, options);
+          void this.enqueue(context, options, responseBody);
         },
       }),
     );
@@ -69,28 +71,44 @@ export class AuditLogInterceptor implements NestInterceptor {
   private async enqueue(
     context: ExecutionContext,
     options: AuditLogOptions,
+    responseBody: unknown,
   ): Promise<void> {
     try {
       const request = context.switchToHttp().getRequest<{
-        params?: Record<string, string | string[]>;
+        params?: Record<string, string>;
+        body?: unknown;
         ip?: string;
       }>();
-      const routeParam = request.params?.[options.businessIdParam ?? 'id'];
-      const routeBusinessId = Array.isArray(routeParam)
-        ? routeParam[0]
-        : routeParam;
-      const businessId = routeBusinessId || this.securityContext.businessId;
+      const params = request.params ?? {};
 
-      if (!businessId || !this.securityContext.userId) return;
+      const resolverContext: AuditLogResolverContext = {
+        params,
+        body: request.body ?? {},
+        data: (responseBody as { data?: unknown } | undefined)?.data,
+        securityContext: this.securityContext,
+      };
+
+      const businessId =
+        options.businessId !== undefined
+          ? (resolve(options.businessId, resolverContext) ?? null)
+          : params[options.businessIdParam ?? 'id'] ||
+            this.securityContext.businessId;
+      const entityId =
+        options.entityId !== undefined
+          ? resolve(options.entityId, resolverContext)
+          : businessId;
+      const userId = this.securityContext.userId;
+
+      if (!userId || !entityId) return;
 
       const payload: AuditLogJobDataShape = {
         businessId,
-        userId: this.securityContext.userId,
+        userId,
         userType: 'user',
         action: options.action,
-        description: options.description,
+        description: resolve(options.description, resolverContext),
         entityType: options.entityType ?? 'business',
-        entityId: businessId,
+        entityId,
         occurredAt: new Date().toISOString(),
         ipAddress: request.ip,
       };
@@ -100,4 +118,13 @@ export class AuditLogInterceptor implements NestInterceptor {
       // Audit failures must never break the request that triggered them.
     }
   }
+}
+
+function resolve<TValue>(
+  value: AuditLogResolvable<unknown, unknown, TValue>,
+  context: AuditLogResolverContext,
+): TValue {
+  return typeof value === 'function'
+    ? (value as (ctx: AuditLogResolverContext) => TValue)(context)
+    : value;
 }

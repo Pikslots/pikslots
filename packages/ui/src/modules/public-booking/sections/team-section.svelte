@@ -19,14 +19,14 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-xl font-semibold">{label || 'Team Member'}</h2>
+	<h2 class="text-lg font-bold">{label || 'Team Member'}</h2>
 
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 		{#each teamMembers as member (member.id)}
 			<button
 				type="button"
 				onclick={() => onSelectTeamMember(member)}
-				class="flex cursor-pointer items-center gap-3 border p-3 text-left hover:bg-muted/50"
+				class="flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40"
 			>
 				<Avatar.Root>
 					{#if member.avatarUrl}

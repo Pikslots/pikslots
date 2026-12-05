@@ -17,16 +17,19 @@
 	let {
 		userWorkingHours,
 		userId,
-		businessId
+		businessId,
+		readonly = false
 	}: {
 		userWorkingHours: UserWorkingHoursResponse | undefined;
 		userId: string;
 		businessId: string;
+		/** View only: the caller is not allowed to change this member's breaks */
+		readonly?: boolean;
 	} = $props();
 
 	const queryClient = useQueryClient();
 
-	const breaksQuery = createQuery(() => getBreaksByUserQueryOptions(userId));
+	const breaksQuery = createQuery(() => getBreaksByUserQueryOptions(userId, businessId));
 	const createMut = createMutation(() => createBreakMutationOptions());
 	const updateMut = createMutation(() => updateBreakMutationOptions());
 	const deleteMut = createMutation(() => deleteBreakMutationOptions());
@@ -157,14 +160,14 @@
 	}
 </script>
 
-<div class="flex w-[70%] flex-col px-6">
+<div class="flex w-full max-w-3xl flex-col px-4 sm:px-6">
 	<div class="flex flex-col divide-y divide-border/90 pt-4 pb-2">
 		{#each breakDays as day, di (day.label)}
 			<div class="flex flex-col py-2">
 				<div class="flex items-center gap-4">
 					<Switch
 						bind:checked={day.enabled}
-						disabled={!day.workday || breaksQuery.isLoading}
+						disabled={!day.workday || breaksQuery.isLoading || readonly}
 						class={!day.workday ? 'opacity-40' : ''}
 					/>
 
@@ -176,9 +179,11 @@
 						<span class="ml-auto text-xs text-muted-foreground">Day off</span>
 					{:else if day.enabled && day.breaks.length === 0}
 						<span class="ml-auto text-xs text-muted-foreground">No breaks</span>
-						<Button variant="ghost" size="icon-sm" onclick={() => addBreak(di)} class="ml-2">
-							<Plus size={14} />
-						</Button>
+						{#if !readonly}
+							<Button variant="ghost" size="icon-sm" onclick={() => addBreak(di)} class="ml-2">
+								<Plus size={14} />
+							</Button>
+						{/if}
 					{:else if !day.enabled}
 						<span class="ml-auto text-xs text-muted-foreground">No breaks</span>
 					{/if}
@@ -189,7 +194,7 @@
 						{#each day.breaks as brk, bi (bi)}
 							{@const isConflict = conflictsByDay[di]?.has(bi)}
 							<div class="flex items-center gap-2">
-								<Select.Root type="single" bind:value={brk.start}>
+								<Select.Root type="single" bind:value={brk.start} disabled={readonly}>
 									<Select.Trigger
 										class="w-28 text-xs {isConflict
 											? 'border-destructive ring-1 ring-destructive focus:ring-destructive'
@@ -206,7 +211,7 @@
 
 								<span class="text-muted-foreground">—</span>
 
-								<Select.Root type="single" bind:value={brk.end}>
+								<Select.Root type="single" bind:value={brk.end} disabled={readonly}>
 									<Select.Trigger
 										class="w-28 text-xs {isConflict
 											? 'border-destructive ring-1 ring-destructive focus:ring-destructive'
@@ -221,7 +226,9 @@
 									</Select.Content>
 								</Select.Root>
 
-								{#if bi === day.breaks.length - 1}
+								{#if readonly}
+									<!-- view only: no add / remove -->
+								{:else if bi === day.breaks.length - 1}
 									<Button variant="ghost" size="icon-sm" onclick={() => addBreak(di)}>
 										<Plus size={14} />
 									</Button>
@@ -249,13 +256,15 @@
 		{/each}
 	</div>
 
-	<div class="flex items-center justify-end gap-2 py-2">
-		{#if hasConflicts}
-			<p class="mr-auto text-xs text-destructive">Fix conflicting break slots to save.</p>
-		{/if}
-		<Button variant="ghost" onclick={reset} disabled={isSaving}>Cancel</Button>
-		<Button onclick={save} disabled={isSaving || breaksQuery.isLoading || hasConflicts}>
-			{isSaving ? 'Saving…' : 'Save'}
-		</Button>
-	</div>
+	{#if !readonly}
+		<div class="flex items-center justify-end gap-2 py-2">
+			{#if hasConflicts}
+				<p class="mr-auto text-xs text-destructive">Fix conflicting break slots to save.</p>
+			{/if}
+			<Button variant="ghost" onclick={reset} disabled={isSaving}>Cancel</Button>
+			<Button onclick={save} disabled={isSaving || breaksQuery.isLoading || hasConflicts}>
+				{isSaving ? 'Saving…' : 'Save'}
+			</Button>
+		</div>
+	{/if}
 </div>

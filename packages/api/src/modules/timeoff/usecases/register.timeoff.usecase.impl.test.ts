@@ -1,4 +1,4 @@
-import { getQueueToken } from '@nestjs/bullmq';
+import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   CreateTimeoffCommand,
@@ -6,12 +6,12 @@ import {
   InfrastructureError,
   ITimeoffRepository,
   UnauthorizedError,
+  IUserRepository,
 } from '@pikslots/domain';
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
 import { RegisterTimeOffUseCaseImpl } from './register.timeoff.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -54,11 +54,8 @@ describe('RegisterTimeOffUseCaseImpl', () => {
       providers: [
         RegisterTimeOffUseCaseImpl,
         { provide: ITimeoffRepository, useClass: TimeOffRepositoryTestImpl },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
-        {
-          provide: getQueueToken(AUDIT_LOG_QUEUE),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
       ],
     }).compile();
 
@@ -338,6 +335,58 @@ describe('RegisterTimeOffUseCaseImpl', () => {
       if (result.ok) {
         expect(result.value.recurrence).toBe('FREQ=WEEKLY;BYDAY=FR');
       }
+    });
+  });
+
+  describe('target user permissions', () => {
+    it('blocks a Business Owner creating time off for a Platform Owner who switched into their business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-platform-owner-1' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('ignores a forged businessId: a Business Owner cannot reach a user in another business', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-2',
+        role: 'Business Owner',
+        businessId: 'business-2',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-standard-1', businessId: 'business-2' }),
+      );
+
+      expect(result.ok).toBe(false);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('records the caller, not the target, as creator', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-standard-1' }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.createdBy).toBe('user-business-owner-1');
+      expect(result.value.updatedBy).toBe('user-business-owner-1');
     });
   });
 });

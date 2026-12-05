@@ -33,6 +33,8 @@ export interface RegisterBookingRequest {
 
 export interface RegisterBookingResponse {
   message: 'success';
+  id: string;
+  bookingId: string;
 }
 
 export interface BookingItemResponse {

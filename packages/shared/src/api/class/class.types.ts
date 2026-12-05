@@ -29,6 +29,7 @@ export interface UpdateClassInput {
 
 export interface RegisterClassResponse {
   message: 'success';
+  id: string;
 }
 
 export interface ClassResponse {

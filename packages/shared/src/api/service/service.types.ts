@@ -18,6 +18,7 @@ export interface RegisterServiceInput {
 
 export interface RegisterServiceResponse {
   message: 'success';
+  id: string;
 }
 
 export interface ServiceResponse {

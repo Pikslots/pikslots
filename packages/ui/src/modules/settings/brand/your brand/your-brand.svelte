@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
-	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import BuildingStore from '@tabler/icons-svelte/icons/building-store';
 	import Globe from '@tabler/icons-svelte/icons/globe';
@@ -11,9 +10,9 @@
 	import ExternalLink from '@tabler/icons-svelte/icons/external-link';
 	import type { BusinessIndustry, SupportedCurrencies } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { DAYS, fromHHmm } from '$utils/working-hours';
-	import DeviceTablet from '@tabler/icons-svelte/icons/device-tablet';
-	import DeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
+	import { logoOrDefault } from '$lib/brand/default-business-images';
 
 	const business = $derived(businessStore.selectedBusiness);
 
@@ -97,19 +96,11 @@
 					<Skeleton class="h-3 w-2/3" />
 				{:else}
 					<div class="flex items-center gap-4">
-						{#if business.brandDetail.brandLogoUrl}
-							<img
-								src={business.brandDetail.brandLogoUrl}
-								alt="Brand logo"
-								class="size-16 rounded-full border object-cover"
-							/>
-						{:else}
-							<Avatar.Root class="size-16 rounded-full border">
-								<Avatar.Fallback class="rounded-full bg-muted">
-									<BuildingStore size={24} class="text-muted-foreground" />
-								</Avatar.Fallback>
-							</Avatar.Root>
-						{/if}
+						<img
+							src={logoOrDefault(business.brandDetail.brandLogoUrl)}
+							alt="Brand logo"
+							class="size-16 rounded-full border object-cover"
+						/>
 						<div class="flex flex-col gap-0.5">
 							<span class="text-base font-semibold">{business.name}</span>
 							<span class="text-xs text-muted-foreground">
@@ -220,39 +211,5 @@
 	</div>
 
 	<!-- Right: Preview -->
-	<div class="flex flex-col gap-3">
-		<div class="flex items-center justify-between">
-			<span class="text-xs font-medium">Preview</span>
-			<div class="flex items-center gap-1">
-				<Button variant="ghost" size="icon-sm">
-					<DeviceTablet size={16} />
-				</Button>
-				<Button variant="ghost" size="icon-sm">
-					<DeviceDesktop size={16} />
-				</Button>
-			</div>
-		</div>
-
-		<Card.Root class="overflow-hidden">
-			<div class="border-b px-4 py-2">
-				<div
-					class="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs text-muted-foreground"
-				>
-					<span>https://</span>
-					{#if business === null}
-						<Skeleton class="h-3 w-24 rounded" />
-					{:else}
-						<span class="font-medium text-foreground">{bookingPageUrl || 'your-slug'}</span>
-					{/if}
-					<span>.pikslots.com</span>
-				</div>
-			</div>
-			<Card.Content class="flex min-h-96 items-center justify-center bg-muted/40 p-6">
-				<div class="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-					<DeviceTablet size={32} />
-					<span>Preview will appear here</span>
-				</div>
-			</Card.Content>
-		</Card.Root>
-	</div>
+	<BookingPagePreview {business} />
 </div>

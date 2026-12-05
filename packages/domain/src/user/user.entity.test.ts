@@ -1,220 +1,285 @@
 import { describe, it, expect } from 'vitest';
 import { User } from './user.entity';
+import type { UserRole } from './types';
 
-// ── canUpdateWorkingHours permission matrix ────────────────────────────────────
+// ── Edit permissions: canUpdateProfile / canUpdateAvatar / canUpdateWorkingHours ──
 //
-// Signature: canUpdateWorkingHours(updaterRole, isSelf, isPartOfSameBusiness)
-//
-// ┌────────────────┬─────────┬──────────────────────┬────────┐
-// │ Role           │ isSelf  │ isPartOfSameBusiness  │ Result │
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ Platform Owner │ false   │ false                 │ true   │ ← unrestricted
-// │ Platform Owner │ true    │ false                 │ true   │ ← unrestricted
-// │ Platform Owner │ false   │ true                  │ true   │ ← unrestricted
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ Business Owner │ false   │ true                  │ true   │ ← same business
-// │ Business Owner │ true    │ true                  │ true   │ ← same business (self)
-// │ Business Owner │ false   │ false                 │ false  │ ← different business
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ Admin          │ false   │ true                  │ true   │ ← same business
-// │ Admin          │ true    │ true                  │ true   │ ← same business (self)
-// │ Admin          │ false   │ false                 │ false  │ ← different business
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ Enhanced       │ true    │ false                 │ true   │ ← self only
-// │ Enhanced       │ false   │ true                  │ false  │ ← cannot manage others
-// │ Enhanced       │ false   │ false                 │ false  │ ← cannot manage others
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ Standard       │ true    │ false                 │ true   │ ← self only
-// │ Standard       │ false   │ true                  │ false  │ ← cannot manage others
-// │ Standard       │ false   │ false                 │ false  │ ← cannot manage others
-// ├────────────────┼─────────┼──────────────────────┼────────┤
-// │ No Access      │ true    │ false                 │ false  │ ← never allowed
-// │ No Access      │ false   │ true                  │ false  │ ← never allowed
-// │ No Access      │ false   │ false                 │ false  │ ← never allowed
-// └────────────────┴─────────┴──────────────────────┴────────┘
+// Signature: (updaterRole, targetRole, isSelf, isPartOfSameBusiness)
+// All three share one rule:
+//   Self   → allowed for every role except No Access
+//   Others → only roles below the updater's own, inside the same business
+//            (Platform Owner: any business, never another Platform Owner)
 
-describe('User.canUpdateWorkingHours', () => {
-  // ── Platform Owner ──────────────────────────────────────────────────────────
+type EditCheck = (
+  updaterRole: UserRole,
+  targetRole: UserRole,
+  isSelf: boolean,
+  isPartOfSameBusiness: boolean,
+) => boolean;
 
-  describe('Platform Owner', () => {
-    it('can update any user (isSelf=false, different business)', () => {
-      expect(User.canUpdateWorkingHours('Platform Owner', false, false)).toBe(true);
-    });
+const EDIT_CHECKS: [string, EditCheck][] = [
+  ['canUpdateProfile', (...args) => User.canUpdateProfile(...args)],
+  ['canUpdateAvatar', (...args) => User.canUpdateAvatar(...args)],
+  ['canUpdateWorkingHours', (...args) => User.canUpdateWorkingHours(...args)],
+];
 
-    it('can update any user (isSelf=true)', () => {
-      expect(User.canUpdateWorkingHours('Platform Owner', true, false)).toBe(true);
-    });
-
-    it('can update any user (same business)', () => {
-      expect(User.canUpdateWorkingHours('Platform Owner', false, true)).toBe(true);
-    });
-  });
-
-  // ── Business Owner ──────────────────────────────────────────────────────────
-
-  describe('Business Owner', () => {
-    it('can update a user in the same business', () => {
-      expect(User.canUpdateWorkingHours('Business Owner', false, true)).toBe(true);
-    });
-
-    it('cannot update a user in a different business', () => {
-      expect(User.canUpdateWorkingHours('Business Owner', false, false)).toBe(false);
-    });
-
-    it('can update self within the same business', () => {
-      expect(User.canUpdateWorkingHours('Business Owner', true, true)).toBe(true);
+describe.each(EDIT_CHECKS)('User.%s', (_, check) => {
+  describe('editing someone else', () => {
+    it.each<[UserRole, UserRole, boolean, boolean]>([
+      // Platform Owner — any business, anyone below them
+      ['Platform Owner', 'Business Owner', false, true],
+      ['Platform Owner', 'Admin', false, true],
+      ['Platform Owner', 'Standard', false, true],
+      ['Platform Owner', 'No Access', false, true],
+      ['Platform Owner', 'Platform Owner', false, false],
+      // Business Owner — same business, below them
+      ['Business Owner', 'Admin', true, true],
+      ['Business Owner', 'Enhanced', true, true],
+      ['Business Owner', 'Standard', true, true],
+      ['Business Owner', 'No Access', true, true],
+      ['Business Owner', 'Admin', false, false],
+      ['Business Owner', 'Business Owner', true, false],
+      ['Business Owner', 'Platform Owner', true, false],
+      // Admin — same business, below them
+      ['Admin', 'Enhanced', true, true],
+      ['Admin', 'Standard', true, true],
+      ['Admin', 'No Access', true, true],
+      ['Admin', 'Enhanced', false, false],
+      ['Admin', 'Admin', true, false],
+      ['Admin', 'Business Owner', true, false],
+      ['Admin', 'Platform Owner', true, false],
+      // Enhanced / Standard / No Access — nobody else
+      ['Enhanced', 'Standard', true, false],
+      ['Standard', 'Standard', true, false],
+      ['No Access', 'No Access', true, false],
+    ])('%s editing %s (same business: %s) → %s', (updater, target, sameBusiness, expected) => {
+      expect(check(updater, target, false, sameBusiness)).toBe(expected);
     });
   });
 
-  // ── Admin ───────────────────────────────────────────────────────────────────
-
-  describe('Admin', () => {
-    it('can update a user in the same business', () => {
-      expect(User.canUpdateWorkingHours('Admin', false, true)).toBe(true);
-    });
-
-    it('cannot update a user in a different business', () => {
-      expect(User.canUpdateWorkingHours('Admin', false, false)).toBe(false);
-    });
-
-    it('can update self within the same business', () => {
-      expect(User.canUpdateWorkingHours('Admin', true, true)).toBe(true);
+  describe('editing themselves', () => {
+    it.each<[UserRole, boolean]>([
+      ['Platform Owner', true],
+      ['Business Owner', true],
+      ['Admin', true],
+      ['Enhanced', true],
+      ['Standard', true],
+      ['No Access', false],
+    ])('%s → %s', (role, expected) => {
+      expect(check(role, role, true, true)).toBe(expected);
     });
   });
 
-  // ── Enhanced ────────────────────────────────────────────────────────────────
-
-  describe('Enhanced', () => {
-    it('can update self', () => {
-      expect(User.canUpdateWorkingHours('Enhanced', true, false)).toBe(true);
-    });
-
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateWorkingHours('Enhanced', false, true)).toBe(false);
-    });
-
-    it('cannot update another user in a different business', () => {
-      expect(User.canUpdateWorkingHours('Enhanced', false, false)).toBe(false);
-    });
-  });
-
-  // ── Standard ────────────────────────────────────────────────────────────────
-
-  describe('Standard', () => {
-    it('can update self', () => {
-      expect(User.canUpdateWorkingHours('Standard', true, false)).toBe(true);
-    });
-
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateWorkingHours('Standard', false, true)).toBe(false);
-    });
-
-    it('cannot update another user in a different business', () => {
-      expect(User.canUpdateWorkingHours('Standard', false, false)).toBe(false);
-    });
-  });
-
-  // ── No Access ───────────────────────────────────────────────────────────────
-
-  describe('No Access', () => {
-    it('cannot update self', () => {
-      expect(User.canUpdateWorkingHours('No Access', true, false)).toBe(false);
-    });
-
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateWorkingHours('No Access', false, true)).toBe(false);
-    });
-
-    it('cannot update any user', () => {
-      expect(User.canUpdateWorkingHours('No Access', false, false)).toBe(false);
-    });
+  it('does not let a Business Owner edit a Platform Owner who switched into their business', () => {
+    // a Platform Owner's businessId is the last business they switched to
+    expect(check('Business Owner', 'Platform Owner', false, true)).toBe(false);
+    expect(check('Admin', 'Platform Owner', false, true)).toBe(false);
   });
 });
 
-// ── canUpdateProfile permission matrix ──────────────────────────────────────
-
-describe('User.canUpdateProfile', () => {
-  describe('Platform Owner', () => {
-    it('can update any user (isSelf=false, different business)', () => {
-      expect(User.canUpdateProfile('Platform Owner', false, false)).toBe(true);
-    });
-
-    it('can update any user (isSelf=true)', () => {
-      expect(User.canUpdateProfile('Platform Owner', true, false)).toBe(true);
-    });
-
-    it('can update any user (same business)', () => {
-      expect(User.canUpdateProfile('Platform Owner', false, true)).toBe(true);
-    });
+describe('User.canChangeRole', () => {
+  it('lets a Business Owner move an Admin to Standard in their business', () => {
+    expect(User.canChangeRole('Business Owner', 'Admin', 'Standard', false, true)).toBe(true);
   });
 
-  describe('Business Owner', () => {
-    it('can update a user in the same business', () => {
-      expect(User.canUpdateProfile('Business Owner', false, true)).toBe(true);
-    });
-
-    it('cannot update a user in a different business', () => {
-      expect(User.canUpdateProfile('Business Owner', false, false)).toBe(false);
-    });
-
-    it('can update self within the same business', () => {
-      expect(User.canUpdateProfile('Business Owner', true, true)).toBe(true);
-    });
+  it('lets an Admin move a Standard user to Enhanced in their business', () => {
+    expect(User.canChangeRole('Admin', 'Standard', 'Enhanced', false, true)).toBe(true);
   });
 
-  describe('Admin', () => {
-    it('can update a user in the same business', () => {
-      expect(User.canUpdateProfile('Admin', false, true)).toBe(true);
-    });
-
-    it('cannot update a user in a different business', () => {
-      expect(User.canUpdateProfile('Admin', false, false)).toBe(false);
-    });
-
-    it('can update self within the same business', () => {
-      expect(User.canUpdateProfile('Admin', true, true)).toBe(true);
-    });
+  it('never lets anyone change their own role', () => {
+    expect(User.canChangeRole('Standard', 'Standard', 'Enhanced', true, true)).toBe(false);
+    expect(User.canChangeRole('Business Owner', 'Business Owner', 'Admin', true, true)).toBe(false);
   });
 
-  describe('Enhanced', () => {
-    it('can update self', () => {
-      expect(User.canUpdateProfile('Enhanced', true, false)).toBe(true);
-    });
-
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateProfile('Enhanced', false, true)).toBe(false);
-    });
-
-    it('cannot update another user in a different business', () => {
-      expect(User.canUpdateProfile('Enhanced', false, false)).toBe(false);
-    });
+  it('blocks a role change on someone the updater cannot edit', () => {
+    expect(User.canChangeRole('Business Owner', 'Platform Owner', 'Standard', false, true)).toBe(
+      false,
+    );
+    expect(User.canChangeRole('Admin', 'Admin', 'Standard', false, true)).toBe(false);
   });
 
-  describe('Standard', () => {
-    it('can update self', () => {
-      expect(User.canUpdateProfile('Standard', true, false)).toBe(true);
-    });
+  it('blocks assigning a role the updater could not invite', () => {
+    expect(User.canChangeRole('Admin', 'Standard', 'Admin', false, true)).toBe(false);
+  });
+});
 
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateProfile('Standard', false, true)).toBe(false);
-    });
-
-    it('cannot update another user in a different business', () => {
-      expect(User.canUpdateProfile('Standard', false, false)).toBe(false);
-    });
+describe('User.canSwitchBusiness', () => {
+  it('allows the Platform Owner', () => {
+    expect(User.canSwitchBusiness('Platform Owner')).toBe(true);
   });
 
-  describe('No Access', () => {
-    it('cannot update self', () => {
-      expect(User.canUpdateProfile('No Access', true, false)).toBe(false);
-    });
+  it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard', 'No Access'] as const)(
+    'rejects %s',
+    (role) => {
+      expect(User.canSwitchBusiness(role)).toBe(false);
+    },
+  );
+});
 
-    it('cannot update another user in the same business', () => {
-      expect(User.canUpdateProfile('No Access', false, true)).toBe(false);
-    });
+// ── Booking notification preferences ──────────────────────────────────────────
 
-    it('cannot update any user', () => {
-      expect(User.canUpdateProfile('No Access', false, false)).toBe(false);
+function buildUser(overrides: Partial<Parameters<typeof User.create>[0]> = {}) {
+  return User.create({
+    id: 'user_1',
+    username: 'jordan',
+    password: 'hashed',
+    businessId: 'biz_1',
+    name: { firstName: 'Jordan', lastName: 'Lee' },
+    email: 'jordan@example.com',
+    role: 'Standard',
+    status: 'active',
+    bookingUrl: 'jordan',
+    createdBy: 'system',
+    ...overrides,
+  });
+}
+
+function withMode(mode: 'all' | 'focus' | 'none') {
+  return buildUser().updateNotificationPreferences({
+    notificationPreferences: { notificationMode: mode, soundEnabled: true, soundType: 'chime' },
+    updatedBy: 'user_1',
+  });
+}
+
+describe('User.wantsBookingNotification', () => {
+  it('all → notified for every booking', () => {
+    expect(withMode('all').wantsBookingNotification({ isAssignee: false })).toBe(true);
+    expect(withMode('all').wantsBookingNotification({ isAssignee: true })).toBe(true);
+  });
+
+  it('focus → notified only for bookings assigned to them', () => {
+    expect(withMode('focus').wantsBookingNotification({ isAssignee: false })).toBe(false);
+    expect(withMode('focus').wantsBookingNotification({ isAssignee: true })).toBe(true);
+  });
+
+  it('none → never notified', () => {
+    expect(withMode('none').wantsBookingNotification({ isAssignee: false })).toBe(false);
+    expect(withMode('none').wantsBookingNotification({ isAssignee: true })).toBe(false);
+  });
+});
+
+describe('User.isNotifiable', () => {
+  it('is true for an active user who can log in', () => {
+    expect(buildUser().isNotifiable).toBe(true);
+  });
+
+  it('is false for invited users', () => {
+    expect(buildUser({ status: 'invited' }).isNotifiable).toBe(false);
+  });
+
+  it('is false for No Access users', () => {
+    expect(buildUser({ role: 'No Access' }).isNotifiable).toBe(false);
+  });
+
+  it('is false for Platform Owners', () => {
+    expect(buildUser({ role: 'Platform Owner' }).isNotifiable).toBe(false);
+  });
+});
+
+describe('User.updateNotificationPreferences', () => {
+  it('replaces preferences and stamps the audit fields', () => {
+    const updated = withMode('focus');
+    expect(updated.notificationPreferences).toEqual({
+      notificationMode: 'focus',
+      soundEnabled: true,
+      soundType: 'chime',
     });
+    expect(updated.updatedBy).toBe('user_1');
+  });
+});
+
+// ── canManageUser (ban / delete) ───────────────────────────────────────────────
+
+describe('User.canManageUser', () => {
+  it('lets a Platform Owner manage any non-Platform-Owner user in any business', () => {
+    expect(User.canManageUser('Platform Owner', 'Business Owner', false, false)).toBe(true);
+    expect(User.canManageUser('Platform Owner', 'Standard', false, false)).toBe(true);
+  });
+
+  it('never lets a Platform Owner manage another Platform Owner', () => {
+    expect(User.canManageUser('Platform Owner', 'Platform Owner', false, false)).toBe(false);
+  });
+
+  it('lets a Business Owner manage lower roles in the same business only', () => {
+    expect(User.canManageUser('Business Owner', 'Admin', false, true)).toBe(true);
+    expect(User.canManageUser('Business Owner', 'Admin', false, false)).toBe(false);
+    expect(User.canManageUser('Business Owner', 'Business Owner', false, true)).toBe(false);
+  });
+
+  it('lets an Admin manage Enhanced, Standard and No Access in the same business only', () => {
+    expect(User.canManageUser('Admin', 'Standard', false, true)).toBe(true);
+    expect(User.canManageUser('Admin', 'Admin', false, true)).toBe(false);
+    expect(User.canManageUser('Admin', 'Business Owner', false, true)).toBe(false);
+  });
+
+  it('never lets Enhanced, Standard or No Access manage anyone', () => {
+    expect(User.canManageUser('Enhanced', 'Standard', false, true)).toBe(false);
+    expect(User.canManageUser('Standard', 'No Access', false, true)).toBe(false);
+    expect(User.canManageUser('No Access', 'No Access', false, true)).toBe(false);
+  });
+
+  it('never lets anyone manage themselves', () => {
+    expect(User.canManageUser('Platform Owner', 'Business Owner', true, true)).toBe(false);
+    expect(User.canManageUser('Business Owner', 'Admin', true, true)).toBe(false);
+  });
+});
+
+// ── suspend / softDelete ───────────────────────────────────────────────────────
+
+describe('User.suspend and User.softDelete', () => {
+  const user = User.create({
+    id: 'u-1',
+    username: 'jane',
+    password: 'hashed',
+    businessId: 'b-1',
+    name: { firstName: 'Jane', lastName: 'Doe' },
+    email: 'jane@example.com',
+    role: 'Standard',
+    status: 'active',
+    bookingUrl: 'jane-doe',
+    createdBy: 'owner-1',
+  });
+
+  it('starts out neither suspended nor deleted', () => {
+    expect(user.status).toBe('active');
+    expect(user.suspendedReason).toBeNull();
+    expect(user.isDeleted).toBe(false);
+  });
+
+  it('suspend sets status, reason and actor without mutating the original', () => {
+    const suspended = user.suspend({ reason: 'Spam', suspendedBy: 'owner-1' });
+
+    expect(suspended.status).toBe('suspended');
+    expect(suspended.suspendedReason).toBe('Spam');
+    expect(suspended.updatedBy).toBe('owner-1');
+    expect(suspended.isNotifiable).toBe(false);
+    expect(user.status).toBe('active');
+  });
+
+  it('unsuspend returns an accepted user to active and clears the reason', () => {
+    const restored = user
+      .acceptInvite('hashed', 'u-1')
+      .suspend({ reason: 'Spam', suspendedBy: 'owner-1' })
+      .unsuspend('owner-1');
+
+    expect(restored.status).toBe('active');
+    expect(restored.suspendedReason).toBeNull();
+    expect(restored.updatedBy).toBe('owner-1');
+  });
+
+  it('unsuspend returns a user who never accepted their invite to invited', () => {
+    const restored = user.suspend({ reason: null, suspendedBy: 'owner-1' }).unsuspend('owner-1');
+
+    expect(restored.status).toBe('invited');
+  });
+
+  it('softDelete flags the user as deleted and records the actor', () => {
+    const deleted = user.softDelete('owner-1');
+
+    expect(deleted.isDeleted).toBe(true);
+    expect(deleted.deletedBy).toBe('owner-1');
+    expect(deleted.deletedAt).toBeInstanceOf(Date);
+    expect(deleted.isNotifiable).toBe(false);
+    expect(user.isDeleted).toBe(false);
   });
 });

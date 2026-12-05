@@ -47,7 +47,8 @@ export interface EditPayloadOverrides {
 export async function createOwnerUser(
   ctx: ServiceTestContext,
 ): Promise<string> {
-  return insertTestUser(ctx, null, 'Business Owner', 'E2E', 'Owner');
+  // Placeholder until the real USER_ASSIGN_TO_BUSINESS job sets the registered business's id
+  return insertTestUser(ctx, randomUUID(), 'Business Owner', 'E2E', 'Owner');
 }
 
 // A real user row inside the business, required so a service can be
@@ -61,7 +62,7 @@ export async function createTeamMember(
 
 async function insertTestUser(
   ctx: ServiceTestContext,
-  businessId: string | null,
+  businessId: string,
   role: 'Business Owner' | 'Standard',
   firstName: string,
   lastName: string,
@@ -112,9 +113,6 @@ export async function createBusiness(ctx: ServiceTestContext): Promise<string> {
   const slug = unique('e2e-biz');
   const userId = await createOwnerUser(ctx);
   const initialPaylaod = {
-    ownerId: userId,
-    ownerName: 'E2E Test Owner',
-    ownerEmail: `${unique('owner')}@example.com`,
     slug,
     name: `E2E Business ${slug}`,
     industry: 'fitness',
@@ -123,6 +121,12 @@ export async function createBusiness(ctx: ServiceTestContext): Promise<string> {
 
   await request(ctx.app.getHttpServer())
     .post(BUSINESS_ENDPOINTS.REGISTER)
+    // The caller becomes the owner, so register as that (real) user with Platform Owner rights
+    .set(
+      authHeader(
+        await tokenFor(ctx.sessionCacheService, 'Platform Owner', null, userId),
+      ),
+    )
     .send(initialPaylaod)
     .expect(201);
 

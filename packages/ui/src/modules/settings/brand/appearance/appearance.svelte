@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
-	import DeviceTablet from '@tabler/icons-svelte/icons/device-tablet';
-	import DeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
 	import Photo from '@tabler/icons-svelte/icons/photo';
 	import Sun from '@tabler/icons-svelte/icons/sun';
 	import Moon from '@tabler/icons-svelte/icons/moon';
 	import DeviceDesktop2 from '@tabler/icons-svelte/icons/device-desktop';
 	import type { BrandButtonShape, BrandTheme } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
+	import BrandCompletionBadge from '../brand-completion-badge.svelte';
+	import BookingPagePreview from '../preview/booking-page-preview.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessAppearance } from '../../../api/business/update.business.appearance.mutation';
 	import type {
@@ -21,6 +19,8 @@
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
 	import UpdateGalleryPhotosDialog from '../dialogs/update-gallery-photos-dialog.svelte';
+	import CustomBrandColorDialog from '../dialogs/custom-brand-color-dialog.svelte';
+	import Plus from '@tabler/icons-svelte/icons/plus';
 	import { uploadAvatarMutationOptions } from '../../../api/s3/upload.avatar.mutation';
 	import { UpdateGalleryImagesMutationOptions } from '../../../api/business/update.gallery.images.mutation';
 	import type { PikslotErrorResponse } from '../../../api/common/common-models';
@@ -46,9 +46,13 @@
 	let selectedTheme = $state<BrandTheme>('system');
 	let gallaryPhotosUrls = $state<string[]>([]);
 	let galleryPhotosFile = $state<File[]>([]);
-	let previewDevice = $state<'tablet' | 'desktop'>('tablet');
 	let isGalleryDialogOpen = $state<boolean>(false);
 	let galleryTempUrls = $state<string[]>([]);
+	let isCustomColorDialogOpen = $state<boolean>(false);
+
+	const isCustomColor = $derived(
+		!brandColors.some((c) => c.value.toLowerCase() === selectedColor.toLowerCase())
+	);
 
 	$effect(() => {
 		if (business) {
@@ -169,15 +173,15 @@
 	bind:galleryPhotosFile
 />
 
+<!-- Custom Color Dialog -->
+<CustomBrandColorDialog bind:open={isCustomColorDialogOpen} bind:color={selectedColor} />
+
 <!-- Page header -->
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
 			<h1 class="text-sm font-semibold">Your brand</h1>
-			<div class="flex items-center gap-1.5 text-xs text-muted-foreground">
-				<CircleHalf size={14} />
-				<span>35% complete</span>
-			</div>
+			<BrandCompletionBadge {business} />
 		</div>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || isSaving || galleryPhotosError}>
 			{updateMutation.isPending ? 'Saving...' : 'Save'}
@@ -201,7 +205,7 @@
 			<h3 class="text-xs font-medium">Brand color</h3>
 			{#if business === null}
 				<div class="flex flex-wrap gap-2">
-					{#each Array(11) as _, i (i)}
+					{#each Array(12) as _, i (i)}
 						<Skeleton class="size-8 rounded-full" />
 					{/each}
 				</div>
@@ -234,6 +238,41 @@
 							{/if}
 						</button>
 					{/each}
+
+					<!-- Custom color -->
+					<button
+						type="button"
+						onclick={() => (isCustomColorDialogOpen = true)}
+						title={isCustomColor ? `Custom (${selectedColor.toUpperCase()})` : 'Custom color'}
+						aria-label="Choose custom color"
+						class="relative flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none
+							{isCustomColor ? '' : 'border border-dashed border-muted-foreground text-muted-foreground'}"
+						style={isCustomColor
+							? `background-color: ${selectedColor};`
+							: 'background: conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);'}
+					>
+						{#if isCustomColor}
+							<span
+								class="absolute inset-0 flex items-center justify-center rounded-full ring-2 ring-foreground ring-offset-2"
+							>
+								<svg
+									class="size-3.5 text-white drop-shadow"
+									viewBox="0 0 12 12"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M2 6l3 3 5-5" />
+								</svg>
+							</span>
+						{:else}
+							<span class="flex size-5 items-center justify-center rounded-full bg-background">
+								<Plus size={12} />
+							</span>
+						{/if}
+					</button>
 				</div>
 			{/if}
 		</section>
@@ -378,51 +417,13 @@
 	</div>
 
 	<!-- Right: Preview -->
-	<div class="flex flex-col gap-3">
-		<div class="flex items-center justify-between">
-			<span class="text-xs font-medium">Preview</span>
-			<div class="flex items-center gap-1">
-				<Button
-					variant={previewDevice === 'tablet' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'tablet')}
-				>
-					<DeviceTablet size={16} />
-				</Button>
-				<Button
-					variant={previewDevice === 'desktop' ? 'secondary' : 'ghost'}
-					size="icon-sm"
-					onclick={() => (previewDevice = 'desktop')}
-				>
-					<DeviceDesktop size={16} />
-				</Button>
-			</div>
-		</div>
-
-		<Card.Root class="overflow-hidden">
-			<div class="border-b px-4 py-2">
-				<div
-					class="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs text-muted-foreground"
-				>
-					<span>https://</span>
-					{#if business === null}
-						<Skeleton class="h-3 w-24 rounded" />
-					{:else}
-						<span class="font-medium text-foreground">{business.slug || 'your-slug'}</span>
-					{/if}
-					<span>.pikslots.com</span>
-				</div>
-			</div>
-			<Card.Content class="flex min-h-96 items-center justify-center bg-muted/40 p-6">
-				<div class="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
-					{#if previewDevice === 'tablet'}
-						<DeviceTablet size={32} />
-					{:else}
-						<DeviceDesktop size={32} />
-					{/if}
-					<span>Preview will appear here</span>
-				</div>
-			</Card.Content>
-		</Card.Root>
-	</div>
+	<BookingPagePreview
+		{business}
+		draft={{
+			brandColor: selectedColor,
+			buttonShape: selectedShape,
+			theme: selectedTheme,
+			galleryUrls
+		}}
+	/>
 </div>

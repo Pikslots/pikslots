@@ -1,0 +1,10 @@
+{{!
+  Pikslots wordmark — email-safe port of ui/src/lib/components/pikslots-logo.svelte:
+  indigo p, a dotless ı carrying the amber square, then "kslots".
+
+  Gmail strips `position`, so instead of absolutely positioning the square it sits as a block
+  stacked above the ı inside an inline-block. With line-height 0.577em the ı line box tops out
+  0.63em above the baseline (Roboto and Arial bold alike), leaving the same 0.1em gap above the
+  stem as the UI. Keep the markup on one line — whitespace between the spans would show as gaps.
+}}
+<span role="img" aria-label="Pikslots" style="display: inline-block; font-family: 'Roboto', Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -0.05em; white-space: nowrap; color: #1a1523; text-decoration: none;"><span style="color: #432dd7;">p</span><span style="display: inline-block; line-height: 0.577em;"><span style="display: block; width: 0.145em; height: 0.145em; margin-left: 0.065em; background-color: #ffb900;"></span>&#305;</span>kslots</span>

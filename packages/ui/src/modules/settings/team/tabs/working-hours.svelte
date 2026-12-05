@@ -11,8 +11,14 @@
 
 	let {
 		userWorkingHours,
-		userId
-	}: { userWorkingHours: UserWorkingHoursResponse | undefined; userId: string } = $props();
+		userId,
+		readonly = false
+	}: {
+		userWorkingHours: UserWorkingHoursResponse | undefined;
+		userId: string;
+		/** View only: the caller is not allowed to change this member's hours */
+		readonly?: boolean;
+	} = $props();
 
 	const queryClient = useQueryClient();
 	const workingHoursMutation = createMutation(() => updateUserWorkingHoursMutationOptions());
@@ -75,18 +81,18 @@
 	}
 </script>
 
-<div class="flex w-[70%] flex-col px-6">
+<div class="flex w-full max-w-3xl flex-col px-4 sm:px-6">
 	<p class="pt-4 pb-2 text-xs text-muted-foreground">
 		What days and hours does this member operate? This determines their availability.
 	</p>
 	<div class="flex flex-col divide-y divide-border/90">
 		{#each days as day, i (day.label)}
 			<div class="flex items-center gap-4 py-2">
-				<Switch bind:checked={day.enabled} />
+				<Switch bind:checked={day.enabled} disabled={readonly} />
 				<span class="w-28 text-xs font-medium">{day.label}</span>
 
 				{#if day.enabled}
-					<Select.Root type="single" bind:value={day.start}>
+					<Select.Root type="single" bind:value={day.start} disabled={readonly}>
 						<Select.Trigger class="w-28 text-xs">
 							{day.start}
 						</Select.Trigger>
@@ -99,7 +105,7 @@
 
 					<span class="text-muted-foreground">—</span>
 
-					<Select.Root type="single" bind:value={day.end}>
+					<Select.Root type="single" bind:value={day.end} disabled={readonly}>
 						<Select.Trigger class="w-28 text-xs">
 							{day.end}
 						</Select.Trigger>
@@ -110,7 +116,7 @@
 						</Select.Content>
 					</Select.Root>
 
-					{#if i === 0}
+					{#if i === 0 && !readonly}
 						<Button
 							variant="ghost"
 							size="icon-sm"
@@ -130,21 +136,23 @@
 		{/each}
 	</div>
 
-	<div class="flex items-center justify-end gap-2 py-4">
-		<Button
-			class="cursor-pointer"
-			variant="ghost"
-			onclick={reset}
-			disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
-		>
-			Cancel
-		</Button>
-		<Button
-			class="cursor-pointer"
-			onclick={save}
-			disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
-		>
-			{workingHoursMutation.isPending ? 'Saving…' : 'Save'}
-		</Button>
-	</div>
+	{#if !readonly}
+		<div class="flex items-center justify-end gap-2 py-4">
+			<Button
+				class="cursor-pointer"
+				variant="ghost"
+				onclick={reset}
+				disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
+			>
+				Cancel
+			</Button>
+			<Button
+				class="cursor-pointer"
+				onclick={save}
+				disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
+			>
+				{workingHoursMutation.isPending ? 'Saving…' : 'Save'}
+			</Button>
+		</div>
+	{/if}
 </div>

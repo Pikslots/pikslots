@@ -25,10 +25,6 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
       .send(payload)
       .expect(201);
 
-    expect(successBody<RegisterServiceResponse>(response).data).toEqual({
-      message: 'success',
-    });
-
     const row = await ctx.db
       .selectFrom('services')
       .selectAll()
@@ -36,6 +32,11 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
       .where('title', '=', payload.title)
       .executeTakeFirstOrThrow();
     ctx.createdServiceIds.push(row.id);
+
+    expect(successBody<RegisterServiceResponse>(response).data).toEqual({
+      message: 'success',
+      id: row.id,
+    });
 
     expect(row.business_id).toBe(businessId);
     expect(row.title).toBe(payload.title);

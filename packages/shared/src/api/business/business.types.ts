@@ -32,9 +32,6 @@ import type {
 // ── Requests ──────────────────────────────────────────────────────────────────
 
 export interface RegisterBusinessInput {
-  ownerId: string;
-  ownerName: string;
-  ownerEmail: string;
   slug: string;
   name: string;
   industry: BusinessIndustry;
@@ -188,6 +185,7 @@ export interface UpdateBusinessGalleryPhotosResponse {
 
 export interface RegisterBusinessResponse {
   message: 'success';
+  id: string;
 }
 
 export interface BusinessResponse {

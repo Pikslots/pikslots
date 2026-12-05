@@ -1,11 +1,33 @@
 <script lang="ts">
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import Mail from '@tabler/icons-svelte/icons/mail';
-	import Qrcode from '@tabler/icons-svelte/icons/qrcode';
+	import CalendarShare from '@tabler/icons-svelte/icons/calendar-share';
+	import Copy from '@tabler/icons-svelte/icons/copy';
 	import Lock from '@tabler/icons-svelte/icons/lock';
 	import type { UserSummary } from '@pikslots/shared';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import { businessStore } from '$stores/business.svelte';
+	import { teamMemberBookingPageUrl } from '$utils/tenant-host';
+	import { toast } from 'svelte-sonner';
 
 	let { user }: { user: UserSummary } = $props();
+
+	// opens the public booking flow with this member preselected
+	const bookingPageUrl = $derived(
+		businessStore.selectedBusiness?.slug
+			? teamMemberBookingPageUrl(businessStore.selectedBusiness.slug, user.username)
+			: null
+	);
+
+	async function copyBookingPageUrl() {
+		if (!bookingPageUrl) return;
+		try {
+			await navigator.clipboard.writeText(bookingPageUrl);
+			toast.success('Booking page link copied');
+		} catch {
+			toast.error('Failed to copy link');
+		}
+	}
 </script>
 
 <div class="flex flex-col px-6">
@@ -21,17 +43,28 @@
 		</div>
 	{/if}
 
-	<div class="flex items-center gap-3 py-2">
-		<Qrcode size={16} class="shrink-0 text-muted-foreground" />
-		<a
-			href={user.bookingUrl}
-			target="_blank"
-			rel="noopener noreferrer external"
-			class="text-xs underline underline-offset-2"
-		>
-			{user.bookingUrl}
-		</a>
-	</div>
+	{#if bookingPageUrl}
+		<div class="flex min-w-0 items-center gap-3 py-2">
+			<CalendarShare size={16} class="shrink-0 text-muted-foreground" />
+			<a
+				href={bookingPageUrl}
+				target="_blank"
+				rel="noopener noreferrer external"
+				class="truncate text-xs underline underline-offset-2"
+			>
+				{bookingPageUrl.replace(/^https?:\/\//, '')}
+			</a>
+			<Button
+				variant="ghost"
+				size="icon-xs"
+				class="-ml-2 shrink-0 cursor-pointer text-muted-foreground"
+				aria-label="Copy booking page link"
+				onclick={copyBookingPageUrl}
+			>
+				<Copy />
+			</Button>
+		</div>
+	{/if}
 
 	<div class="flex items-center gap-3 py-2">
 		<Lock size={16} class="shrink-0 text-muted-foreground" />

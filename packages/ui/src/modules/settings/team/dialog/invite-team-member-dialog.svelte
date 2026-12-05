@@ -5,7 +5,7 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
-	import { createMutation } from '@tanstack/svelte-query';
+	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import type { UserRole } from '@pikslots/shared';
 	import { toast } from 'svelte-sonner';
 	import { superForm } from 'sveltekit-superforms';
@@ -42,6 +42,7 @@
 
 	let { open = $bindable(false) }: { open: boolean } = $props();
 
+	const queryClient = useQueryClient();
 	const inviteMutation = createMutation(inviteUserMutationOptions);
 
 	const { form, errors, enhance } = superForm(
@@ -52,13 +53,18 @@
 			resetForm: false,
 			onUpdate({ form }) {
 				if (form.valid) {
+					const business = businessStore.selectedBusiness;
+					if (!business) {
+						toast.error('Select a business before inviting a team member');
+						return;
+					}
 					inviteMutation.mutate({
 						username: form.data.username,
 						email: form.data.email,
 						name: { firstName: form.data.firstName, lastName: form.data.lastName },
 						role: form.data.role,
-						businessId: businessStore.selectedBusiness?.id,
-						businessName: businessStore.selectedBusiness?.name
+						businessId: business.id,
+						businessName: business.name
 					});
 				}
 			}
@@ -68,6 +74,10 @@
 	$effect(() => {
 		if (inviteMutation.isSuccess) {
 			toast.success('Team member invited successfully');
+			// refresh the team list so the new member shows up straight away
+			queryClient.invalidateQueries({
+				queryKey: ['users-inside-business', inviteMutation.variables?.businessId]
+			});
 			open = false;
 			resetForm();
 		}

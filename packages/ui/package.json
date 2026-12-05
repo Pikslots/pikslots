@@ -71,6 +71,7 @@
 		"@tanstack/svelte-query-devtools": "^6.1.33",
 		"axios": "^1.16.1",
 		"clsx": "^2.1.1",
+		"country-state-city": "^3.2.1",
 		"jwt-decode": "^4.0.0",
 		"socket.io-client": "^4.8.4",
 		"svelte-easy-crop": "^5.0.1",

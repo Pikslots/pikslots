@@ -1,9 +1,8 @@
 export const AUDIT_LOG_QUEUE = 'audit.log' as const;
+export const BOOKING_TEAM_NOTIFICATION_QUEUE =
+  'booking.team.notification' as const;
 
 export const PIKSLOT_EVENTS = {
-  BUSINESS: {
-    BUSINESS_REGISTRATION_INVITE: 'business.registration.invite',
-  },
   USER: {
     USER_ASSIGN_TO_BUSINESS: 'user.assign.to.business',
   },
@@ -23,11 +22,20 @@ export const PIKSLOT_EVENTS = {
   AUDIT_LOG: {
     USER_LOGIN: 'audit.log.user.login',
     USER_LOGOUT: 'audit.log.user.logout',
+    USER_SWITCH_BUSINESS: 'audit.log.user.switch.business',
     USER_INVITED: 'audit.log.user.invited',
     USER_INVITE_ACCEPTED: 'audit.log.user.invite.accepted',
     USER_INVITE_OTP_REQUESTED: 'audit.log.user.invite.otp.requested',
+    USER_INVITE_RESENT: 'audit.log.user.invite.resent',
+    USER_PASSWORD_RESET_REQUESTED: 'audit.log.user.password.reset.requested',
+    USER_PASSWORD_RESET: 'audit.log.user.password.reset',
     USER_PROFILE_UPDATED: 'audit.log.user.profile.updated',
+    USER_BANNED: 'audit.log.user.banned',
+    USER_UNBANNED: 'audit.log.user.unbanned',
+    USER_DELETED: 'audit.log.user.deleted',
     USER_WORKING_HOURS_UPDATED: 'audit.log.user.working.hours.updated',
+    USER_NOTIFICATION_PREFERENCES_UPDATED:
+      'audit.log.user.notification.preferences.updated',
     BUSINESS_REGISTERED: 'audit.log.business.registered',
     BUSINESS_GENERAL_UPDATED: 'audit.log.business.general.updated',
     BUSINESS_BRAND_DETAILS_UPDATED: 'audit.log.business.brand.details.updated',

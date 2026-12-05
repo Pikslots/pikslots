@@ -83,18 +83,50 @@ export class Break {
 
   // ── Business rules ─────────────────────────────────────────────────────────
 
-  static canCreateBreak(role: UserRole, isSelf: boolean, isPartOfSameBusiness: boolean): boolean {
-    if (role === 'Platform Owner') return true;
-    if ((role === 'Business Owner' || role === 'Admin') && isPartOfSameBusiness) return true;
-    if (isSelf && (role === 'Enhanced' || role === 'Standard')) return true;
-    return false;
+  /** Roles each role may manage breaks for, besides their own. */
+  private static readonly MANAGEABLE_ROLES: Record<UserRole, UserRole[]> = {
+    'Platform Owner': ['Business Owner', 'Admin', 'Enhanced', 'Standard', 'No Access'],
+    'Business Owner': ['Admin', 'Enhanced', 'Standard', 'No Access'],
+    Admin: ['Enhanced', 'Standard', 'No Access'],
+    Enhanced: [],
+    Standard: [],
+    'No Access': [],
+  };
+
+  /**
+   * Who may create, update or delete a user's breaks.
+   *   Self   → any role except No Access, and only inside their own business
+   *   Others → only roles below the caller's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   * isPartOfSameBusiness must come from the target user, never from request input.
+   */
+  private static canChangeBreaks(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return role !== 'No Access' && isPartOfSameBusiness;
+    if (!Break.MANAGEABLE_ROLES[role].includes(targetRole)) return false;
+    return role === 'Platform Owner' || isPartOfSameBusiness;
   }
 
-  static canDeleteBreak(role: UserRole, isSelf: boolean, isPartOfSameBusiness: boolean): boolean {
-    if (role === 'Platform Owner') return true;
-    if ((role === 'Business Owner' || role === 'Admin') && isPartOfSameBusiness) return true;
-    if (isSelf && (role === 'Enhanced' || role === 'Standard')) return true;
-    return false;
+  static canCreateBreak(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return Break.canChangeBreaks(role, targetRole, isSelf, isPartOfSameBusiness);
+  }
+
+  static canDeleteBreak(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return Break.canChangeBreaks(role, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canViewBreaks(role: UserRole, isSelf: boolean, isPartOfSameBusiness: boolean): boolean {
@@ -104,11 +136,13 @@ export class Break {
     return false;
   }
 
-  static canUpdateBreak(role: UserRole, isSelf: boolean, isPartOfSameBusiness: boolean): boolean {
-    if (role === 'Platform Owner') return true;
-    if ((role === 'Business Owner' || role === 'Admin') && isPartOfSameBusiness) return true;
-    if (isSelf && (role === 'Enhanced' || role === 'Standard')) return true;
-    return false;
+  static canUpdateBreak(
+    role: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return Break.canChangeBreaks(role, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   // ── Update ─────────────────────────────────────────────────────────────────

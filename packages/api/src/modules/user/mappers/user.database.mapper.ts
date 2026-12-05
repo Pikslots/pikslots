@@ -36,6 +36,7 @@ export class UserPersistenceMapper {
       userWorkingHours: row.user_working_hours,
       lastLoginAt: row.last_login_at,
       suspendedReason: row.suspended_reason,
+      invitedAt: row.invited_at,
       ...persistenceAuditToDomain(row),
     });
   }
@@ -62,6 +63,7 @@ export class UserPersistenceMapper {
       reminder_sound_type: user.appointmentReminders.reminderSoundType,
       last_login_at: user.lastLoginAt,
       suspended_reason: user.suspendedReason,
+      invited_at: user.invitedAt,
       user_working_hours: user.userWorkingHours,
       ...domainAuditToPersistence(user),
     };

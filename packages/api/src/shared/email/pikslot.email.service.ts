@@ -1,6 +1,8 @@
 import { MailerService } from '@nestjs-modules/mailer';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { err, ok, Result } from '@pikslots/domain';
+import type { Env } from '../config/env';
 import type { EmailSendingFailedError } from './errors';
 
 export type EmailTemplateContextMap = {
@@ -19,6 +21,7 @@ export type EmailTemplateContextMap = {
     firstName: string;
     otp: string;
     otpExpiryInMins: number;
+    intro?: string;
   };
   'booking-confirmation': {
     firstName: string;
@@ -34,6 +37,20 @@ export type EmailTemplateContextMap = {
     price: number;
     currency: string;
   };
+  'booking-team-notification': {
+    firstName: string;
+    heading: string;
+    intro: string;
+    bookingRef: string;
+    serviceName: string;
+    bookingDate: string;
+    timeRange: string;
+    previousTimeRange: string; // empty unless the booking was rescheduled
+    teamMemberName: string;
+    customerName: string;
+    businessName: string;
+    signature: string; // business email signature, may be empty
+  };
 };
 
 export type SupportedEmailTemplates = keyof EmailTemplateContextMap;
@@ -43,11 +60,15 @@ export interface SendEmailOptions<T extends SupportedEmailTemplates> {
   subject: string;
   template: T;
   context: EmailTemplateContextMap[T];
+  fromName?: string; // display name override, keeps the configured MAIL_FROM address
 }
 
 @Injectable()
 export class PikslotEmailService {
-  constructor(private readonly mailerService: MailerService) {}
+  constructor(
+    private readonly mailerService: MailerService,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
 
   async sendEmail<T extends SupportedEmailTemplates>(
     options: SendEmailOptions<T>,
@@ -55,6 +76,7 @@ export class PikslotEmailService {
     try {
       await this.mailerService.sendMail({
         to: options.to,
+        ...(options.fromName ? { from: this.buildFrom(options.fromName) } : {}),
         subject: options.subject,
         template: options.template,
         context: options.context,
@@ -70,5 +92,12 @@ export class PikslotEmailService {
         cause,
       });
     }
+  }
+
+  /** MAIL_FROM may be a bare address or `Name <address>` — keep the address, swap the name. */
+  private buildFrom(fromName: string): string {
+    const configured = this.config.get('MAIL_FROM', { infer: true });
+    const address = /<([^>]+)>/.exec(configured)?.[1] ?? configured;
+    return `"${fromName.replace(/"/g, '')}" <${address}>`;
   }
 }

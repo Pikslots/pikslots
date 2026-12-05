@@ -10,12 +10,14 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { getUsersInsideBusinessQueryOptions } from '../api/user/get.users.inside.business.query';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
+	import { getCustomerByIdQueryOptions } from '../api/customer/get.customer.by.id.query';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
 	import ViewBookingDialog from './dialogs/view.booking.svelte';
 	import CreateBookingDialog from './dialogs/create.booking.svelte';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
+	import { LABEL_COLORS } from './components/labels';
 	import type { BookingItemResponse } from '@pikslots/shared';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
@@ -160,6 +162,26 @@
 	let selectedBooking = $state<BookingEvent | null>(null);
 	let createDialogOpen = $state(false);
 	let initialBookingDate = $state<DateValue | undefined>(undefined);
+	// Set when arriving from a customer's "Book appointment" button
+	let initialCustomerId = $state<string | undefined>(undefined);
+
+	const initialCustomerQuery = createQuery(() => ({
+		...getCustomerByIdQueryOptions(initialCustomerId ?? ''),
+		enabled: !!initialCustomerId
+	}));
+
+	const initialCustomer = $derived(
+		initialCustomerId && initialCustomerQuery.data
+			? {
+					id: initialCustomerQuery.data.id,
+					name: `${initialCustomerQuery.data.firstName} ${initialCustomerQuery.data.lastName}`.trim()
+				}
+			: undefined
+	);
+
+	$effect(() => {
+		if (!createDialogOpen) initialCustomerId = undefined;
+	});
 
 	const allEvents = $derived(bookingEvents);
 
@@ -168,10 +190,12 @@
 	$effect(() => {
 		untrack(() => {
 			calendarEl = document.getElementById('calendar');
+			// A month grid is unreadable at phone width, so phones start on the weekly list
+			const isPhone = window.matchMedia('(max-width: 767px)').matches;
 
 			fullCalendar = new Calendar(calendarEl!, {
 				plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
-				initialView: 'dayGridMonth',
+				initialView: isPhone ? 'listWeek' : 'dayGridMonth',
 				headerToolbar: {
 					left: 'prev,next today',
 					center: 'title',
@@ -200,14 +224,6 @@
 						| string
 						| undefined;
 
-					const LABEL_COLORS: Record<string, string> = {
-						Confirmed: '#22c55e',
-						Pending: '#f59e0b',
-						Cancelled: '#ef4444',
-						Completed: '#3b82f6',
-						'No Show': '#a855f7'
-					};
-
 					const seg = (el: string, cls: string, text: string): HTMLElement => {
 						const node = document.createElement(el);
 						node.className = cls;
@@ -218,11 +234,18 @@
 					const dot = seg('span', 'fc-booking-dot', '');
 					dot.style.backgroundColor = color;
 
-					const nodes = [
-						dot,
-						seg('span', 'fc-booking-time', fmt(start)),
-						seg('span', 'fc-booking-title', info.event.title)
-					];
+					const time = seg('span', 'fc-booking-time', fmt(start));
+					const title = seg('span', 'fc-booking-title', info.event.title);
+
+					// Cancelled bookings stay on the calendar but are struck through and faded
+					if (label === 'Cancelled') {
+						for (const node of [time, title]) {
+							node.style.textDecoration = 'line-through';
+							node.style.opacity = '0.6';
+						}
+					}
+
+					const nodes = [dot, time, title];
 
 					if (info.view.type === 'listWeek' && label) {
 						const badge = seg('span', 'fc-booking-label', label);
@@ -290,6 +313,7 @@
 	$effect(() => {
 		if ($page.url.searchParams.get('create') === 'true') {
 			initialBookingDate = undefined;
+			initialCustomerId = $page.url.searchParams.get('customerId') ?? undefined;
 			createDialogOpen = true;
 			goto(resolve('/home/bookings'), { replaceState: true, keepFocus: true });
 		}
@@ -305,13 +329,14 @@
 <CreateBookingDialog
 	bind:open={createDialogOpen}
 	{initialBookingDate}
+	{initialCustomer}
 	selectedUserRole={(currentUserRole ?? '') as string}
 	selectedUserId={jwtPayload?.userId ?? ''}
 />
 
 <div class="flex h-full min-h-0 flex-1">
 	<!-- ── Left: sidebar ──────────────────────────────────────────────────── -->
-	<div class=" flex w-56 shrink-0 flex-col gap-5 px-3 pb-4">
+	<div class="hidden w-56 shrink-0 flex-col gap-5 px-3 pb-4 md:flex">
 		<!-- <div class="-mb-2 flex items-center justify-end">
 			<Button
 				class="rounded-full px-2 py-3"
@@ -331,11 +356,7 @@
 			>
 			{#if currentUser}
 				<div
-					class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left {enabledUserIds.has(
-						currentUser.id
-					)
-						? 'bg-accent'
-						: 'hover:bg-accent'}"
+					class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-accent"
 				>
 					<Checkbox
 						checked={enabledUserIds.has(currentUser.id)}
@@ -381,11 +402,7 @@
 				>
 				{#each teamMembers as user (user.id)}
 					<div
-						class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left {enabledUserIds.has(
-							user.id
-						)
-							? 'bg-accent'
-							: 'hover:bg-accent'}"
+						class="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-accent"
 					>
 						<Checkbox
 							checked={enabledUserIds.has(user.id)}
@@ -420,7 +437,7 @@
 	</div>
 
 	<!-- ── Right: calendar ───────────────────────────────────────────────── -->
-	<div class="flex flex-1 flex-col overflow-hidden">
+	<div class="flex min-w-0 flex-1 flex-col overflow-hidden px-2 md:px-0">
 		<!-- <div class="min-w-0">
 				<h2 class="truncate text-sm font-medium">
 					{#if selectedUser?.id === currentUser?.id}
@@ -455,6 +472,17 @@
 
 	:global(.calendar-wrapper .fc) {
 		font-family: 'Roboto Variable', sans-serif;
+	}
+
+	@media (max-width: 767px) {
+		:global(.calendar-wrapper .fc-header-toolbar) {
+			flex-wrap: wrap;
+			gap: 0.5rem;
+		}
+
+		:global(.calendar-wrapper .fc-toolbar-title) {
+			font-size: 1rem;
+		}
 	}
 
 	:global(.calendar-wrapper .fc-scrollgrid),

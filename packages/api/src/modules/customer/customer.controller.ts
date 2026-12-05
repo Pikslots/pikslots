@@ -10,6 +10,7 @@ import {
   Post,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
@@ -19,6 +20,9 @@ import { SecurityContext } from 'src/shared/security/context/security.context';
 import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { mapCustomerError } from './errors/customer.errors.map';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import { CUSTOMER_ENDPOINTS } from '@pikslots/shared';
 import { RegisterCustomerDto } from './dto/register.customer.dto';
 import { EditCustomerDto } from './dto/edit.customer.dto';
@@ -54,6 +58,7 @@ import { CSV_BOM } from 'src/shared/csv/csv.util';
 
 @ApiTags('Customers')
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class CustomerController {
   constructor(
     private readonly customerUseCasesFactory: CustomerUseCasesFactory,
@@ -64,6 +69,14 @@ export class CustomerController {
   @RegisterCustomerDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog<RegisterCustomerDto, RegisterCustomerResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CUSTOMER_CREATED,
+    description: ({ body }) =>
+      `Customer '${body.firstName} ${body.lastName}' was created`,
+    entityType: 'customer',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   @Post(CUSTOMER_ENDPOINTS.REGISTER)
   async registerCustomer(
     @Res({ passthrough: true }) res: Response,
@@ -100,7 +113,7 @@ export class CustomerController {
 
     res.status(HttpStatus.CREATED);
     return new PikslotsBaseResponse<RegisterCustomerResponse>(
-      { message: 'success' },
+      { message: 'success', id: result.value.id },
       HttpStatus.CREATED,
     );
   }
@@ -108,6 +121,14 @@ export class CustomerController {
   @EditCustomerDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @AuditLog<EditCustomerDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CUSTOMER_UPDATED,
+    description: ({ body }) =>
+      `Customer '${body.firstName} ${body.lastName}' was updated`,
+    entityType: 'customer',
+    entityId: ({ params }) => params.customerId,
+    businessId: ({ body }) => body.businessId,
+  })
   @Patch(CUSTOMER_ENDPOINTS.EDIT)
   async editCustomer(
     @Res({ passthrough: true }) res: Response,
@@ -153,6 +174,13 @@ export class CustomerController {
   @DeleteCustomerDocs()
   @UseGuards(RolesGuard)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CUSTOMER_DELETED,
+    description: 'Customer was deleted',
+    entityType: 'customer',
+    entityId: ({ params }) => params.customerId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Delete(CUSTOMER_ENDPOINTS.DELETE)
   async deleteCustomer(
     @Res({ passthrough: true }) res: Response,

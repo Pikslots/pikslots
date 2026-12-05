@@ -1,7 +1,7 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpStatus,
   Inject,
@@ -13,18 +13,15 @@ import {
   Res,
   HttpCode,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { Queue } from 'bullmq';
-import type { AuditLogJobDataShape } from '@pikslots/domain';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
+import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
 import { mapUserError } from './errors/user.errors.map';
-import { USER_ENDPOINTS } from '@pikslots/shared';
+import { SESSION_EXPIRED_MESSAGE, USER_ENDPOINTS } from '@pikslots/shared';
 import { LoginUserDto } from './dto/login.user.dto';
 import { InviteUserDto } from './dto/invite.user.dto';
 import { UserUsecasesFactory } from './factory/user.usecases.factory';
@@ -40,6 +37,14 @@ import {
   GetFreeSlotsForUserDocs,
   UpdateUserAvatarDocs,
   UpdateUserProfileDocs,
+  SwitchBusinessDocs,
+  ForgotPasswordDocs,
+  VerifyPasswordResetOtpDocs,
+  ResetPasswordDocs,
+  UpdateNotificationPreferencesDocs,
+  BanUserDocs,
+  UnbanUserDocs,
+  DeleteUserDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -52,17 +57,31 @@ import type {
   LoginUserResponse,
   LogoutUserResponse,
   RequestInviteOtpResponse,
+  ResendInviteResponse,
   UpdateUserAvatarResponse,
   UpdateUserProfileResponse,
   UpdateUserWorkingHoursResponse,
   UserSummary,
+  GetSessionResponse,
+  ForgotPasswordResponse,
+  VerifyPasswordResetOtpResponse,
+  ResetPasswordResponse,
+  UpdateNotificationPreferencesResponse,
+  BanUserResponse,
+  UnbanUserResponse,
+  DeleteUserResponse,
 } from '@pikslots/shared';
 import { UserResponseMapper } from './mappers/user.response.mapper';
 import { UpdateUserWorkingHoursDto } from './dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from './dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from './dto/update.user.profile.dto';
+import { UpdateNotificationPreferencesDto } from './dto/update.notification.preferences.dto';
+import { BanUserDto } from './dto/ban.user.dto';
 import { RequestInviteOtpDto } from './dto/request.invite.otp.dto';
 import { AcceptInviteDto } from './dto/accept.invite.dto';
+import { ForgotPasswordDto } from './dto/forgot.password.dto';
+import { VerifyPasswordResetOtpDto } from './dto/verify.password.reset.otp.dto';
+import { ResetPasswordDto } from './dto/reset.password.dto';
 import { GetFreeSlotsForUserDto } from './dto/get.free.slots.for.user.dto';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -76,9 +95,13 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { GetAvailableDatesDto } from './dto/get.available.dates.for.booking.dto';
+import { SwitchBusinessDto } from './dto/switch.business.dto';
+import { jidCookieOptions } from 'src/shared/security/session.constants';
+import { SessionResponseMapper } from '../session/mappers/session.response.mapper';
 
 @ApiTags('Users')
 @Controller('')
+@UseInterceptors(AuditLogInterceptor)
 export class UserController {
   constructor(
     private readonly userUseCaseFactory: UserUsecasesFactory,
@@ -86,12 +109,6 @@ export class UserController {
     private readonly securityContext: SecurityContext,
     private readonly jwtInviteService: JwtInviteService,
     @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
 
   @GetAllBusinessOwnersDocs()
@@ -117,7 +134,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -148,7 +169,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -178,7 +203,11 @@ export class UserController {
     return new PikslotsBaseResponse(
       await Promise.all(
         result.value.map((u) =>
-          UserResponseMapper.toUserSummary(u, this.s3Service),
+          UserResponseMapper.toUserSummary(
+            u,
+            this.s3Service,
+            this.jwtInviteService,
+          ),
         ),
       ),
       HttpStatus.OK,
@@ -202,12 +231,25 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<UserSummary>(
-      await UserResponseMapper.toUserSummary(result.value, this.s3Service),
+      await UserResponseMapper.toUserSummary(
+        result.value,
+        this.s3Service,
+        this.jwtInviteService,
+      ),
       HttpStatus.OK,
     );
   }
 
   @UpdateUserProfileDocs()
+  @AuditLog<UpdateUserProfileDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_PROFILE_UPDATED,
+    description: ({ body }) =>
+      `${body.firstName} ${body.lastName} (${body.email})'s profile was updated`,
+    entityType: 'user',
+    entityId: ({ body, securityContext }) =>
+      body.userId ?? securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UPDATE_PROFILE)
   async updateUserProfile(
     @Res({ passthrough: true }) res: Response,
@@ -238,9 +280,57 @@ export class UserController {
     );
   }
 
+  @UpdateNotificationPreferencesDocs()
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_NOTIFICATION_PREFERENCES_UPDATED,
+    description: 'Notification preferences were updated',
+    entityType: 'user',
+    entityId: ({ securityContext }) => securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Patch(USER_ENDPOINTS.UPDATE_NOTIFICATION_PREFERENCES)
+  async updateNotificationPreferences(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<UpdateNotificationPreferencesResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.updateNotificationPreferencesUseCase.execute(
+        {
+          notificationPreferences: {
+            notificationMode: dto.notificationMode,
+            soundEnabled: dto.soundEnabled,
+            soundType: dto.soundType,
+          },
+        },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<UpdateNotificationPreferencesResponse>(
+      { ...result.value.notificationPreferences },
+      HttpStatus.OK,
+    );
+  }
+
   @InviteUserDocs()
   @Post(USER_ENDPOINTS.INVITE)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<InviteUserDto, InviteUserResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITED,
+    description: ({ body }) =>
+      `${body.name.firstName} ${body.name.lastName} (${body.email}) was invited`,
+    entityType: 'user',
+    entityId: ({ data }) => data.id,
+    businessId: ({ body }) => body.businessId,
+  })
   async inviteUser(
     @Res({ passthrough: true }) res: Response,
     @Body() inviteUserDto: InviteUserDto,
@@ -278,12 +368,11 @@ export class UserController {
       return errorResponse;
     }
 
-    res.cookie('jid', result.value.sessionId, {
-      httpOnly: true,
-      secure: this.configService.get('NODE_ENV') === 'production',
-      sameSite: 'strict',
-      path: '/',
-    });
+    res.cookie(
+      'jid',
+      result.value.sessionId,
+      jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
+    );
 
     res.status(HttpStatus.OK);
 
@@ -294,6 +383,13 @@ export class UserController {
   }
 
   @UpdateUserWorkingHoursDocs()
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_WORKING_HOURS_UPDATED,
+    description: 'Working hours were updated',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Patch(USER_ENDPOINTS.UPDATE_WORKING_HOURS)
   async updateWorkingHours(
     @Res({ passthrough: true }) res: Response,
@@ -328,6 +424,111 @@ export class UserController {
         saturday: wh.saturday,
         sunday: wh.sunday,
       },
+      HttpStatus.OK,
+    );
+  }
+
+  @BanUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog<BanUserDto>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_BANNED,
+    description: ({ body }) =>
+      `User was banned${body.reason ? `: ${body.reason}` : ''}`,
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Patch(USER_ENDPOINTS.BAN_USER)
+  async banUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+    @Body() dto: BanUserDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<BanUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.banUserUseCase.execute({
+      userId,
+      reason: dto.reason,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<BanUserResponse>(
+      { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @UnbanUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_UNBANNED,
+    description: 'User was unbanned',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Patch(USER_ENDPOINTS.UNBAN_USER)
+  async unbanUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<UnbanUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.unbanUserUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<UnbanUserResponse>(
+      { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @DeleteUserDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_DELETED,
+    description: 'User was deleted',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Delete(USER_ENDPOINTS.DELETE_USER)
+  async deleteUser(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteUserResponse>
+  > {
+    const result = await this.userUseCaseFactory.deleteUserUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<DeleteUserResponse>(
+      { message: 'success' },
       HttpStatus.OK,
     );
   }
@@ -422,6 +623,123 @@ export class UserController {
     );
   }
 
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @HttpCode(HttpStatus.OK)
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_INVITE_RESENT,
+    description: 'Invite was resent',
+    entityType: 'user',
+    entityId: ({ params }) => params.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Post(USER_ENDPOINTS.RESEND_INVITE)
+  async resendInvite(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ResendInviteResponse>
+  > {
+    const result = await this.userUseCaseFactory.resendInviteUseCase.execute({
+      userId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ResendInviteResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @ForgotPasswordDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.FORGOT_PASSWORD)
+  async forgotPassword(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ForgotPasswordDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ForgotPasswordResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.requestPasswordResetOtpUseCase.execute({
+        email: dto.email,
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ForgotPasswordResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @VerifyPasswordResetOtpDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.VERIFY_PASSWORD_RESET_OTP)
+  async verifyPasswordResetOtp(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: VerifyPasswordResetOtpDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<VerifyPasswordResetOtpResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.verifyPasswordResetOtpUseCase.execute({
+        email: dto.email,
+        otp: dto.otp,
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<VerifyPasswordResetOtpResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @ResetPasswordDocs()
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.RESET_PASSWORD)
+  async resetPassword(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ResetPasswordDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ResetPasswordResponse>
+  > {
+    const result = await this.userUseCaseFactory.resetPasswordUseCase.execute({
+      resetToken: dto.resetToken,
+      newPassword: dto.newPassword,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ResetPasswordResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
   @GetFreeSlotsForUserDocs()
   @Get(USER_ENDPOINTS.FREE_SLOTS)
   async getFreeSlotsForUser(
@@ -488,6 +806,14 @@ export class UserController {
 
   @LogoutUserDocs()
   @HttpCode(HttpStatus.OK)
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT,
+    description: ({ securityContext }) =>
+      `User ${securityContext.userId} logged out`,
+    entityType: 'user',
+    entityId: ({ securityContext }) => securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
   @Post(USER_ENDPOINTS.LOGOUT)
   async logout(
     @Req() req: Request,
@@ -502,26 +828,56 @@ export class UserController {
 
     res.clearCookie('jid', { path: '/' });
 
-    await this.logUserLogoutAudit();
-
     return new PikslotsBaseResponse<LogoutUserResponse>(
       { message: 'success' },
       HttpStatus.OK,
     );
   }
 
-  private async logUserLogoutAudit(): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: this.securityContext.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT,
-      description: `User ${this.securityContext.userId} logged out`,
-      entityType: 'user',
-      entityId: this.securityContext.userId,
-      occurredAt: new Date().toISOString(),
-    };
+  @SwitchBusinessDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner')
+  @HttpCode(HttpStatus.OK)
+  @Post(USER_ENDPOINTS.SWITCH_BUSINESS)
+  async switchBusiness(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Body() switchBusinessDto: SwitchBusinessDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
+  > {
+    const jidCookie: unknown = req.cookies?.jid;
+    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    await this.auditLogQueue.add(PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGOUT, payload);
+    if (!sessionId) {
+      res.status(HttpStatus.UNAUTHORIZED);
+      return new PikslotsBaseErrorResponse(
+        SESSION_EXPIRED_MESSAGE,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const result = await this.userUseCaseFactory.switchBusinessUseCase.execute({
+      sessionId,
+      businessId: switchBusinessDto.businessId,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.cookie(
+      'jid',
+      result.value.id,
+      jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
+    );
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<GetSessionResponse>(
+      SessionResponseMapper.toResponse(result.value),
+      HttpStatus.OK,
+    );
   }
 }

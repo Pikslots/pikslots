@@ -12,6 +12,12 @@ import { InviteUserDto } from '../dto/invite.user.dto';
 import { UpdateUserWorkingHoursDto } from '../dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from '../dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from '../dto/update.user.profile.dto';
+import { UpdateNotificationPreferencesDto } from '../dto/update.notification.preferences.dto';
+import { BanUserDto } from '../dto/ban.user.dto';
+import { SwitchBusinessDto } from '../dto/switch.business.dto';
+import { ForgotPasswordDto } from '../dto/forgot.password.dto';
+import { VerifyPasswordResetOtpDto } from '../dto/verify.password.reset.otp.dto';
+import { ResetPasswordDto } from '../dto/reset.password.dto';
 
 export const InviteUserDocs = () =>
   applyDecorators(
@@ -217,6 +223,47 @@ export const LogoutUserDocs = () =>
           timestamp: '2026-01-01T00:00:00.000Z',
         },
       },
+    }),
+  );
+
+export const SwitchBusinessDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Switch the platform owner to another business, revoke all their sessions and issue a new session cookie',
+    }),
+    ApiBody({ type: SwitchBusinessDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Business switched, new session returned',
+      schema: {
+        example: {
+          data: {
+            id: 'uuid',
+            userId: 'uuid',
+            role: 'Platform Owner',
+            os: 'macOS',
+            browser: 'Chrome',
+            country: 'PK',
+            businessId: 'uuid',
+            issuedAt: '2026-01-01T00:00:00.000Z',
+            expiresAt: '2026-01-08T00:00:00.000Z',
+            isExpired: false,
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Session expired or caller is not the platform owner',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Business not found',
+      type: PikslotsBaseErrorResponse,
     }),
   );
 
@@ -459,6 +506,251 @@ export const UpdateUserProfileDocs = () =>
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
       description: 'Missing or invalid access token',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UpdateNotificationPreferencesDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Update the authenticated user notification preferences',
+    }),
+    ApiBody({ type: UpdateNotificationPreferencesDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Notification preferences updated successfully',
+      schema: {
+        example: {
+          data: {
+            notificationMode: 'focus',
+            soundEnabled: true,
+            soundType: 'chime',
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Missing or invalid access token',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const ForgotPasswordDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Email a password reset OTP to the account with this email',
+      description:
+        'Always returns 200, whether or not the email belongs to an active account, so registered emails cannot be discovered. Repeat requests within 60s do not send another email.',
+    }),
+    ApiBody({ type: ForgotPasswordDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Request accepted',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+  );
+
+export const VerifyPasswordResetOtpDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Verify a password reset OTP and get a single-use reset token',
+    }),
+    ApiBody({ type: VerifyPasswordResetOtpDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'OTP is valid — the reset token expires in 10 minutes',
+      schema: {
+        example: {
+          data: { resetToken: '3f9c…' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description: 'OTP is wrong or expired',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.TOO_MANY_REQUESTS,
+      description: 'Too many wrong attempts — the OTP has been invalidated',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const ResetPasswordDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Set a new password using a reset token',
+      description: "Also removes all of the user's existing sessions.",
+    }),
+    ApiBody({ type: ResetPasswordDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Password changed',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Reset token is invalid, expired or already used',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const BanUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Ban a user — blocks login and revokes all of their sessions',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiBody({ type: BanUserDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User banned successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to ban this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UnbanUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Unban a suspended user — restores them to active (or invited if they never accepted)',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User unbanned successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'User is not banned',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to unban this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const DeleteUserDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Soft delete a user — hides them everywhere and revokes all of their sessions',
+    }),
+    ApiParam({
+      name: 'userId',
+      description: 'Target user ID',
+      example: 'usr_01j...',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'User deleted successfully',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not allowed to delete this user',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

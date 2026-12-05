@@ -1,24 +1,19 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject } from '@nestjs/common';
 import {
   DeleteTimeoffUseCase,
   err,
   InfrastructureError,
   ITimeoffRepository,
+  IUserRepository,
   ok,
   Result,
   Timeoff,
   TimeOffNotFound,
   UnauthorizedError,
 } from '@pikslots/domain';
-import type { AuditLogJobDataShape, TimeOffRepository } from '@pikslots/domain';
-import { Queue } from 'bullmq';
+import type { TimeOffRepository, UserRepository } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import {
-  AUDIT_LOG_QUEUE,
-  PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -29,13 +24,9 @@ export class DeleteTimeoffUseCaseImpl implements DeleteTimeoffUseCase {
   constructor(
     @Inject(ITimeoffRepository)
     private readonly timeoffRepository: TimeOffRepository,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(AUDIT_LOG_QUEUE)
-    private readonly auditLogQueue: Queue<
-      AuditLogJobDataShape,
-      void,
-      AuditLogJobName
-    >,
   ) {}
   async execute(
     id: string,
@@ -56,38 +47,28 @@ export class DeleteTimeoffUseCaseImpl implements DeleteTimeoffUseCase {
       });
     }
 
-    const callerRole = this.securityContext.role;
-    const isSelf = this.securityContext.userId === found.value.userId;
-    const isPartOfSameBusiness =
-      this.securityContext.businessId === found.value.businessId;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      found.value.userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (!Timeoff.canDeleteTimeoff(callerRole, isPartOfSameBusiness, isSelf))
+    if (
+      !access.value ||
+      !Timeoff.canDeleteTimeoff(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    )
       return err(UNAUTHORIZED_ERROR);
 
     const deleteTimeoff = await this.timeoffRepository.delete(found.value.id);
 
     if (!deleteTimeoff.ok) return err(deleteTimeoff.error);
 
-    await this.logTimeoffDeletedAudit(found.value);
-
     return ok(deleteTimeoff.value);
-  }
-
-  private async logTimeoffDeletedAudit(timeoff: Timeoff): Promise<void> {
-    const payload: AuditLogJobDataShape = {
-      businessId: timeoff.businessId,
-      userId: this.securityContext.userId,
-      userType: 'user',
-      action: PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_DELETED,
-      description: `Timeoff '${timeoff.title}' was deleted`,
-      entityType: 'timeoff',
-      entityId: timeoff.id,
-      occurredAt: new Date().toISOString(),
-    };
-
-    await this.auditLogQueue.add(
-      PIKSLOT_EVENTS.AUDIT_LOG.TIMEOFF_DELETED,
-      payload,
-    );
   }
 }

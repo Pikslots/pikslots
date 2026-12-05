@@ -72,6 +72,7 @@ function buildUser(
     userWorkingHours: user.userWorkingHours,
     lastLoginAt: user.lastLoginAt,
     suspendedReason: user.suspendedReason,
+    invitedAt: user.invitedAt,
     businessId: user.businessId,
     createdAt: user.createdAt,
     createdBy: user.createdBy,

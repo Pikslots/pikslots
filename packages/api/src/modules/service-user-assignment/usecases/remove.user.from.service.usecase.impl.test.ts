@@ -6,19 +6,29 @@ import {
 import { RemoveUserFromServiceUseCaseImpl } from './remove.user.from.service.usecase.impl';
 import { ServiceUserAssignmentRepositoryTestImpl } from '../repository/service.user.assignment.repository.fake.impl';
 import { SERVICE_USER_ASSIGNMENT_TEST_DATA } from '../repository/service.user.assignment.test.data';
+import {
+  buildSecurityContext,
+  buildUserRepositoryStub,
+} from '../repository/service.user.assignment.test.access';
+import type { SecurityContext } from 'src/shared/security/context/security.context';
 
 describe('RemoveUserFromServiceUseCaseImpl', () => {
   let repository: ServiceUserAssignmentRepositoryTestImpl;
   let useCase: RemoveUserFromServiceUseCaseImpl;
+  let securityContext: SecurityContext;
 
   beforeEach(() => {
     repository = new ServiceUserAssignmentRepositoryTestImpl([
       ...SERVICE_USER_ASSIGNMENT_TEST_DATA,
     ]);
 
-    useCase = new RemoveUserFromServiceUseCaseImpl(repository, {
-      add: jest.fn().mockResolvedValue(undefined),
-    } as never);
+    securityContext = buildSecurityContext();
+
+    useCase = new RemoveUserFromServiceUseCaseImpl(
+      repository,
+      buildUserRepositoryStub(),
+      securityContext,
+    );
   });
 
   afterEach(() => {
@@ -75,7 +85,7 @@ describe('RemoveUserFromServiceUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           serviceId: 'unknown-service',
-          userId: 'unknown-user',
+          userId: 'user-new',
         }),
       );
 
@@ -176,6 +186,43 @@ describe('RemoveUserFromServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error.kind).toBe('service_user_assignment_not_found');
       }
+    });
+  });
+
+  describe('permissions', () => {
+    async function expectUnauthorized(
+      command: Partial<RemoveUserFromServiceCommand>,
+    ) {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand(command));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(updateSpy).not.toHaveBeenCalled();
+    }
+
+    it('blocks a Business Owner removing a service from a Platform Owner who switched into their business', async () => {
+      await expectUnauthorized({ userId: 'platform-owner-1' });
+    });
+
+    it('blocks an Admin removing a service from the Business Owner', async () => {
+      Object.assign(securityContext, { userId: 'admin-1', role: 'Admin' });
+
+      await expectUnauthorized({ userId: 'owner-1' });
+    });
+
+    it('blocks a Business Owner of another business', async () => {
+      Object.assign(securityContext, {
+        userId: 'owner-2',
+        businessId: 'business-2',
+      });
+
+      await expectUnauthorized({ userId: 'user-1' });
+    });
+
+    it('blocks an unknown user', async () => {
+      await expectUnauthorized({ userId: 'missing-user' });
     });
   });
 });

@@ -33,7 +33,7 @@
 </script>
 
 <div class="flex flex-col gap-1">
-	<h2 class="text-xl font-semibold">{label || 'Services'}</h2>
+	<h2 class="text-lg font-bold">{label || 'Services'}</h2>
 
 	{#if accordionView}
 		<Accordion.Root type="multiple" bind:value={openGroups}>
@@ -59,7 +59,7 @@
 					</div>
 
 					<Accordion.Content class="p-0">
-						<div class="flex flex-col gap-2 pb-2">
+						<div class="flex flex-col gap-3 pb-2">
 							{#each group.services as service (service.id)}
 								<ServiceRow
 									{service}
@@ -78,12 +78,10 @@
 		<div class="flex flex-col gap-6">
 			{#each serviceGroups as group (group.id)}
 				<div class="flex flex-col gap-2">
-					<span
-						class="p-2 pt-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-					>
+					<span class="pt-4 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
 						{group.name}
 					</span>
-					<div class="flex flex-col gap-2 pb-2">
+					<div class="flex flex-col gap-3 pb-2">
 						{#each group.services as service (service.id)}
 							<ServiceRow
 								{service}

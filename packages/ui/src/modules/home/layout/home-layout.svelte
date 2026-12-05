@@ -1,5 +1,6 @@
 <script lang="ts">
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import * as Sheet from '$lib/components/ui/sheet/index.js';
 	import SettingsSidebar from '$lib/components/settings-sidebar.svelte';
 	import { settingsStore } from '$stores/settings.svelte.js';
 	import { authStore } from '$stores/auth.svelte.js';
@@ -15,19 +16,17 @@
 	import { businessStore } from '$stores/business.svelte';
 
 	let { children } = $props();
-	let callGetBusinessById = $state<boolean>(false);
+	// The session carries the active business for every role; for platform owners it is the
+	// business they last switched to, so it is restored here even where the switcher is hidden
 	const businessFindByIdQuery = createQuery(() =>
-		getBusinessByIdQueryOptions(callGetBusinessById, authStore.getPayloadData()?.businessId ?? '')
+		getBusinessByIdQueryOptions(
+			authStore.isAuthenticated,
+			authStore.getPayloadData()?.businessId ?? ''
+		)
 	);
 
 	$effect(() => {
 		if (!authStore.isInitializing && !authStore.isAuthenticated) goto(resolve('/login'));
-
-		if (
-			authStore.getPayloadData()?.role !== 'Platform Owner' ||
-			authStore.getPayloadData()?.role === 'No Access'
-		)
-			callGetBusinessById = true;
 
 		if (businessFindByIdQuery.data) businessStore.setSelectedBusiness(businessFindByIdQuery.data);
 	});
@@ -42,6 +41,12 @@
 
 		wasInSettings = inSettings;
 	});
+
+	// Close the phone settings sheet once a settings link has navigated
+	$effect(() => {
+		void $page.url.pathname;
+		settingsStore.mobileOpen = false;
+	});
 </script>
 
 {#if !authStore.isInitializing && authStore.isAuthenticated}
@@ -53,11 +58,17 @@
 	>
 		<PikslotsSidebar variant="inset" />
 		{#if settingsStore.open}
-			<div class="shrink-0" transition:slide={{ axis: 'x', duration: 200 }}>
+			<div class="hidden shrink-0 md:block" transition:slide={{ axis: 'x', duration: 200 }}>
 				<SettingsSidebar />
 			</div>
 		{/if}
-		<Sidebar.Inset>
+		<Sheet.Root bind:open={settingsStore.mobileOpen}>
+			<Sheet.Content side="left" class="w-72 p-0 md:hidden">
+				<Sheet.Title class="sr-only">Settings menu</Sheet.Title>
+				<SettingsSidebar inSheet />
+			</Sheet.Content>
+		</Sheet.Root>
+		<Sidebar.Inset class="min-w-0">
 			<PikslotHeader />
 			<div class="flex flex-1 flex-col">
 				<div class="@container/main flex flex-1 flex-col gap-2">

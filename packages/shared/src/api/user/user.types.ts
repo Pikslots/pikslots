@@ -21,7 +21,7 @@ export interface InviteUserInput {
   name: FullNameInput;
   role: UserRole;
   phone?: string;
-  businessId?: string;
+  businessId: string;
   businessName?: string;
 }
 
@@ -30,10 +30,15 @@ export interface LoginUserInput extends SessionDeviceContext {
   password: string;
 }
 
+export interface SwitchBusinessInput {
+  businessId: string;
+}
+
 // --- Responses ---
 
 export interface InviteUserResponse {
   message: 'success';
+  id: string;
 }
 
 export interface LogoutUserResponse {
@@ -84,6 +89,7 @@ export interface UserSummary {
   businessId: string | null;
   lastLoginAt: string | null;
   suspendedReason: string | null;
+  inviteExpired: boolean; // invited user whose latest invite link has expired — can be resent
   notificationPreferences: UserNotificationPreferences;
   appointmentReminders: UserAppointmentReminders;
   userWorkingHours: UserWorkingHoursResponse;
@@ -100,6 +106,24 @@ export interface UpdateUserAvatarInput {
 }
 
 export interface UpdateUserAvatarResponse {
+  message: 'success';
+}
+
+// --- Ban / Delete ---
+
+export interface BanUserInput {
+  reason?: string;
+}
+
+export interface BanUserResponse {
+  message: 'success';
+}
+
+export interface UnbanUserResponse {
+  message: 'success';
+}
+
+export interface DeleteUserResponse {
   message: 'success';
 }
 
@@ -138,6 +162,12 @@ export interface UpdateUserWorkingHoursInput {
 
 export type UpdateUserWorkingHoursResponse = UpdateUserWorkingHoursInput;
 
+// --- Notification preferences ---
+
+export type UpdateNotificationPreferencesInput = UserNotificationPreferences;
+
+export type UpdateNotificationPreferencesResponse = UserNotificationPreferences;
+
 // --- Invite acceptance ---
 
 export interface RequestInviteOtpInput {
@@ -152,6 +182,27 @@ export interface AcceptInviteInput {
 
 export type RequestInviteOtpResponse = { message: 'success' };
 export type AcceptInviteResponse = { message: 'success' };
+export type ResendInviteResponse = { message: 'success' };
+
+// --- Forgot password ---
+
+export interface ForgotPasswordInput {
+  email: string;
+}
+
+export interface VerifyPasswordResetOtpInput {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordInput {
+  resetToken: string;
+  newPassword: string;
+}
+
+export type ForgotPasswordResponse = { message: 'success' };
+export type VerifyPasswordResetOtpResponse = { resetToken: string };
+export type ResetPasswordResponse = { message: 'success' };
 
 // --- Free Slots ---
 

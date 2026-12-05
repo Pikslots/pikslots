@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Cacheable } from 'cacheable';
 import { CACHE } from '../cache.tokens';
@@ -9,7 +10,7 @@ export class OtpService {
   constructor(@Inject(CACHE) private readonly cache: Cacheable) {}
 
   async generate(key: string): Promise<string> {
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const otp = String(randomInt(100000, 1000000));
     await this.cache.set(key, otp, OTP_TTL);
     return otp;
   }

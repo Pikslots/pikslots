@@ -5,7 +5,7 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
   await db.schema
     .createTable('users')
     .addColumn('id', 'uuid', (col) => col.primaryKey().notNull())
-    .addColumn('business_id', 'uuid', (col) => col.defaultTo(null))
+    .addColumn('business_id', 'uuid', (col) => col.notNull())
     .addColumn('username', 'varchar(30)', (col) => col.notNull().unique())
     .addColumn('password', 'varchar(255)', (col) => col.notNull())
     .addColumn('first_name', 'varchar(50)', (col) => col.notNull())
@@ -58,6 +58,7 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     // misc
     .addColumn('last_login_at', 'timestamptz', (col) => col.defaultTo(null))
     .addColumn('suspended_reason', 'text', (col) => col.defaultTo(null))
+    .addColumn('invited_at', 'timestamptz', (col) => col.defaultTo(null))
     // audit
     .addColumn('created_at', 'timestamptz', (col) =>
       col.notNull().defaultTo(sql`now()`),

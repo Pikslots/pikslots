@@ -26,7 +26,7 @@ const DEFAULT_WORKING_HOURS: UserWorkingHours = {
 
 async function insertUser(
   ctx: PublicBookingPageTestContext,
-  businessId: string | null,
+  businessId: string,
   role: UserRole,
 ): Promise<string> {
   const id = randomUUID();
@@ -75,15 +75,24 @@ async function insertUser(
 export async function createBusiness(
   ctx: PublicBookingPageTestContext,
 ): Promise<{ id: string; slug: string; ownerId: string }> {
-  const ownerId = await insertUser(ctx, null, 'Business Owner');
+  // Placeholder until the real USER_ASSIGN_TO_BUSINESS job sets the registered business's id
+  const ownerId = await insertUser(ctx, randomUUID(), 'Business Owner');
   const slug = unique('e2e-pbp-biz');
 
   await request(ctx.app.getHttpServer())
     .post(BUSINESS_ENDPOINTS.REGISTER)
+    // The caller becomes the owner, so register as that (real) user with Platform Owner rights
+    .set(
+      authHeader(
+        await tokenFor(
+          ctx.sessionCacheService,
+          'Platform Owner',
+          null,
+          ownerId,
+        ),
+      ),
+    )
     .send({
-      ownerId,
-      ownerName: 'E2E Test Owner',
-      ownerEmail: `${unique('owner')}@example.com`,
       slug,
       name: `E2E Business ${slug}`,
       industry: 'fitness',

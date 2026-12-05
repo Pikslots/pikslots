@@ -25,6 +25,7 @@ import type {
   BusinessNotificationCustomization,
 } from './value-objects';
 import type { BusinessLinks } from './value-objects';
+import type { BookingTeamEvent } from '../notification';
 import type { BusinessContactDetails } from './value-objects';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -121,7 +122,7 @@ export class Business {
         brandColor: '#111111',
         brandButtonShape: 'rounded',
         theme: 'system',
-        gallaryPhotosUrls: ['', '', '', '', '', '', '', '', '', ''],
+        gallaryPhotosUrls: [],
       },
       locationDetails: {
         address: '',
@@ -341,6 +342,14 @@ export class Business {
   }
   get notificationCustomization(): BusinessNotificationCustomization {
     return this.props.notificationCustomization;
+  }
+
+  /** Business-wide master switch — when off, no team member is notified on any channel. */
+  shouldNotifyTeam(event: BookingTeamEvent): boolean {
+    const { teamNotifications } = this.props;
+    if (event === 'booking_created') return teamNotifications.notifyBookingConfirmation;
+    if (event === 'booking_updated') return teamNotifications.notifyBookingChanges;
+    return teamNotifications.notifyBookingCancellations;
   }
 
   // ── Subscription ───────────────────────────────────────────────────────────

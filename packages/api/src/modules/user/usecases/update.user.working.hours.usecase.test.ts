@@ -89,6 +89,36 @@ describe('UpdateUserWorkingHoursUseCaseImpl', () => {
     }
   });
 
+  it('denies a Business Owner updating a Platform Owner who switched into their business', async () => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        UpdateUserWorkingHoursUseCaseImpl,
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        AUDIT_LOG_QUEUE_PROVIDER,
+        {
+          provide: SecurityContext,
+          useValue: {
+            userId: 'user-business-owner-1',
+            role: 'Business Owner',
+            businessId: 'business-1',
+          },
+        },
+      ],
+    }).compile();
+
+    const useCase = moduleRef.get(UpdateUserWorkingHoursUseCaseImpl);
+
+    const result = await useCase.execute({
+      userId: 'user-platform-owner-1',
+      userWorkingHours: WORKING_HOURS,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe('working_hours_update_not_authorized');
+    }
+  });
+
   it('updates working hours when allowed (self update)', async () => {
     const moduleRef = await Test.createTestingModule({
       providers: [

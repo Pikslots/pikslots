@@ -82,14 +82,39 @@ export type WorkingHoursUpdateNotAuthorizedError = ErrorShape & {
   targetRole: string;
 };
 
+/**
+ * The caller does not have permission to ban or delete the target user.
+ * See User.canManageUser for the rules.
+ */
+export type UserManagementNotAuthorizedError = ErrorShape & {
+  kind: 'user_management_not_authorized';
+  callerRole: string;
+  targetRole: string;
+};
+
+/** Only a suspended user can be unbanned. */
+export type UserNotSuspendedError = ErrorShape & {
+  kind: 'user_not_suspended';
+  status: UserStatus;
+};
+
 /** User account has role 'No Access' and is not permitted to log in. */
 export type UserNoAccessError = ErrorShape & { kind: 'user_no_access' };
 
 /** The OTP provided does not match or has expired. */
 export type InvalidOtpError = ErrorShape & { kind: 'invalid_otp' };
 
+/** Too many wrong OTP guesses — the OTP has been invalidated and a new one must be requested. */
+export type TooManyOtpAttemptsError = ErrorShape & { kind: 'too_many_otp_attempts' };
+
+/** The password reset token is missing, expired, or has already been used. */
+export type InvalidResetTokenError = ErrorShape & { kind: 'invalid_reset_token' };
+
 /** The invite has already been accepted — the user is no longer in 'invited' status. */
 export type InviteAlreadyAcceptedError = ErrorShape & {
   kind: 'invite_already_accepted';
   status: UserStatus;
 };
+
+/** A resend was requested but the latest invite link (see User.invitedAt) is still valid. */
+export type InviteNotExpiredError = ErrorShape & { kind: 'invite_not_expired' };

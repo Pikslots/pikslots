@@ -48,9 +48,9 @@ export class UpdateBusinessGalleryPhotosUseCaseImpl implements UpdateBusinessGal
 
     const oldGalleryPhotos = business.brandApperanceDetails.gallaryPhotosUrls;
 
-    const newGalleryPhotoKeys = command.galleryPhotosKeys.map((value) =>
-      this.s3Service.extractKeyFromUrl(value),
-    );
+    const newGalleryPhotoKeys = command.galleryPhotosKeys
+      .map((value) => this.s3Service.extractKeyFromUrl(value))
+      .filter((key) => key !== '');
 
     const updated = business.updateGalleryPhotos(newGalleryPhotoKeys);
 
@@ -59,7 +59,7 @@ export class UpdateBusinessGalleryPhotosUseCaseImpl implements UpdateBusinessGal
     if (!updateResult.ok) return err(updateResult.error as InfrastructureError);
 
     const keysToDelete = oldGalleryPhotos.filter(
-      (key) => !newGalleryPhotoKeys.includes(key),
+      (key) => key !== '' && !newGalleryPhotoKeys.includes(key),
     );
 
     if (keysToDelete.length > 0) {
