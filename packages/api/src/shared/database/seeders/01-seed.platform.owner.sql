@@ -1,8 +1,13 @@
 -- =============================================================================
 -- Platform owner user
 -- Seeds the single "Platform Owner" account used to access the platform-level
--- admin surfaces. business_id is NULL because this role is not scoped to a
--- specific business.
+-- admin surfaces. users.business_id is NOT NULL (see the user_table migration),
+-- so the account points at the demo business seeded below — same as the real
+-- onboarding flow, where the platform owner is created together with a
+-- business and its business_id tracks the last business it switched to.
+-- The demo business row is inserted afterwards but users.business_id has no
+-- foreign key to businesses, and businesses.owner_id only needs this user to
+-- already exist.
 -- =============================================================================
 WITH seed_id AS (
   SELECT '019f3a2c-8b1e-7d4f-9a3b-c5e7f2814d60'::uuid AS id
@@ -40,7 +45,7 @@ INSERT INTO users (
 )
 SELECT
   seed_id.id,
-  NULL,
+  '019f3a2d-4c7f-7b8e-a2d5-e9f1c3057b84'::uuid, -- demo business seeded below
   'afaqjaved',
   '$2b$12$oKeoI5cSWasiDKsGarVXAeaSKFMA2N7Kc8mqgsV2h8G9zWEmSyeg2', -- admin12345
   'Afaq',
