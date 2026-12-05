@@ -250,6 +250,7 @@
 	$effect(() => {
 		if (registerMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-user'] });
+			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-customer'] });
 			toast.success('Booking created successfully');
 			open = false;
 			resetForm();

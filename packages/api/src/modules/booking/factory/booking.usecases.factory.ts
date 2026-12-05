@@ -4,6 +4,7 @@ import {
   IEditBookingUseCase,
   IFindAllBookingsByBusinessForUserUseCase,
   IFindBookingByIdUseCase,
+  IFindBookingsByCustomerUseCase,
   IRegisterBookingUseCase,
 } from '@pikslots/domain';
 import type {
@@ -11,6 +12,7 @@ import type {
   EditBookingUseCase,
   FindAllBookingsByBusinessForUserUseCase,
   FindBookingByIdUseCase,
+  FindBookingsByCustomerUseCase,
   RegisterBookingUseCase,
 } from '@pikslots/domain';
 
@@ -21,6 +23,9 @@ export class BookingUseCasesFactory {
 
   @Inject(IFindAllBookingsByBusinessForUserUseCase)
   public readonly findAllBookingsByBusinessUseCase: FindAllBookingsByBusinessForUserUseCase;
+
+  @Inject(IFindBookingsByCustomerUseCase)
+  public readonly findBookingsByCustomerUseCase: FindBookingsByCustomerUseCase;
 
   @Inject(IFindBookingByIdUseCase)
   public readonly findBookingByIdUseCase: FindBookingByIdUseCase;

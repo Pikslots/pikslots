@@ -56,6 +56,31 @@ export class BookingRepositoryImpl implements BookingRepository {
     }
   }
 
+  async findAllByBusinessForCustomer(
+    businessId: string,
+    customerId: string,
+  ): Promise<Result<Booking[], InfrastructureError>> {
+    try {
+      const rows = await this.db
+        .selectFrom('bookings')
+        .selectAll()
+        .where('business_id', '=', businessId)
+        .where('customer_id', '=', customerId)
+        .where('is_deleted', '=', false)
+        .orderBy('booking_start_time', 'asc')
+        .execute();
+
+      return ok(rows.map((row) => this.mapper.persistenceToDomain(row)));
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to find bookings by customer',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
   async save(
     booking: Booking,
   ): Promise<Result<void, BookingConflictError | InfrastructureError>> {

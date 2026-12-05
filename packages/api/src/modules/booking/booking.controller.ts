@@ -27,6 +27,7 @@ import { BOOKING_ENDPOINTS } from '@pikslots/shared';
 import type {
   DeleteBookingResponse,
   EditBookingResponse,
+  FindAllBookingsByBusinessForCustomerResponse,
   FindAllBookingsByBusinessForUserResponse,
   FindBookingByIdResponse,
   RegisterBookingResponse,
@@ -34,6 +35,7 @@ import type {
 import {
   DeleteBookingDocs,
   EditBookingDocs,
+  FindAllBookingsByBusinessForCustomerDocs,
   FindAllBookingsByBusinessForUserDocs,
   FindBookingByIdDocs,
   RegisterBookingDocs,
@@ -131,6 +133,49 @@ export class BookingController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<FindAllBookingsByBusinessForUserResponse>(
+      result.value.map((b) => ({
+        id: b.id,
+        bookingId: b.bookingId,
+        bookingDate: b.bookingDate,
+        bookingStartTime: b.bookingStartTime,
+        bookingEndTime: b.bookingEndTime,
+        userId: b.userId,
+        serviceSnapshot: b.serviceSnapshot,
+        serviceId: b.serviceId,
+        customerId: b.customerId,
+        label: b.label,
+        notes: b.notes,
+      })),
+      HttpStatus.OK,
+    );
+  }
+
+  @FindAllBookingsByBusinessForCustomerDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @Get(BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER)
+  async findAllBookingsByBusinessForCustomer(
+    @Res({ passthrough: true }) res: Response,
+    @Param('businessId') businessId: string,
+    @Param('customerId') customerId: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<FindAllBookingsByBusinessForCustomerResponse>
+  > {
+    const result =
+      await this.bookingUseCasesFactory.findBookingsByCustomerUseCase.execute(
+        businessId,
+        customerId,
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapBookingError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<FindAllBookingsByBusinessForCustomerResponse>(
       result.value.map((b) => ({
         id: b.id,
         bookingId: b.bookingId,
