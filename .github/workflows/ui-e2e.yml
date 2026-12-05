@@ -148,8 +148,17 @@ jobs:
 
       - name: Seed platform owner user
         # Applied after the API is up so the migrations it ran on boot have
-        # already created the tables this seed inserts into.
-        run: psql "$DATABASE_URL" -f packages/api/src/shared/database/seeders/01-seed.platform.owner.sql
+        # already created the tables this seed inserts into. ON_ERROR_STOP makes
+        # psql exit non-zero on a failed statement (by default it exits 0 even
+        # when the script errors, so a broken seed would silently pass and the
+        # UI tests would fail later with confusing redirects/timeouts). The
+        # count check catches a seed that runs without inserting the owner.
+        run: |
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" \
+            -f packages/api/src/shared/database/seeders/01-seed.platform.owner.sql
+          owners=$(psql -v ON_ERROR_STOP=1 -tA "$DATABASE_URL" \
+            -c "SELECT count(*) FROM users WHERE role = 'Platform Owner' AND is_deleted = false;")
+          test "$owners" -gt 0
 
       - name: Install Playwright browsers
         working-directory: packages/ui

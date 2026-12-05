@@ -14,8 +14,9 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
 /**
  * In-memory fake for BookingRepository, used for unit testing use cases.
  * Mirrors BookingRepositoryImpl's real query semantics exactly:
- * - findById, findAllByBusiness, findAllByBusinessForUser, and hasConflict
- *   all filter isDeleted (matches `where('is_deleted', '=', false)`).
+ * - findById, findAllByBusiness, findAllByBusinessForUser,
+ *   findAllByBusinessForCustomer, and hasConflict all filter isDeleted
+ *   (matches `where('is_deleted', '=', false)`).
  * - update and delete filter isDeleted and return BookingNotFoundError when
  *   no active row matches (matches `numUpdatedRows`/`numDeletedRows` checks).
  * - hasConflict uses strict overlap semantics: start < otherEnd AND end > otherStart
@@ -74,6 +75,26 @@ export class BookingRepositoryTestImpl implements BookingRepository {
           b.userId === userId &&
           !b.isDeleted &&
           this.isWithinRange(b, startDateTime, endDateTime),
+      ),
+    );
+  }
+
+  async findAllByBusinessForCustomer(
+    businessId: string,
+    customerId: string,
+  ): Promise<Result<Booking[], InfrastructureError>> {
+    await Promise.resolve('');
+
+    return ok(
+      BOOKING_TEST_DATA.filter(
+        (b) =>
+          b.businessId === businessId &&
+          b.customerId === customerId &&
+          !b.isDeleted,
+      ).sort(
+        (a, b) =>
+          new Date(a.bookingStartTime).getTime() -
+          new Date(b.bookingStartTime).getTime(),
       ),
     );
   }

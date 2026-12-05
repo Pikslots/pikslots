@@ -272,6 +272,20 @@ export async function findAllBookingsByBusinessForUser(
     .set(authHeader(actorToken));
 }
 
+export async function findAllBookingsByBusinessForCustomer(
+  ctx: BookingTestContext,
+  businessId: string,
+  customerId: string,
+  actorToken: string,
+): Promise<SupertestResponse> {
+  const path = endpointFor(
+    BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER,
+    { businessId, customerId },
+  );
+
+  return request(ctx.app.getHttpServer()).get(path).set(authHeader(actorToken));
+}
+
 export interface EditBookingPayloadOverrides {
   bookingDate?: string;
   bookingStartTime?: string;

@@ -77,6 +77,7 @@
 	$effect(() => {
 		if (deleteMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-user'] });
+			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-customer'] });
 			toast.success('Booking deleted successfully');
 			open = false;
 			deleteMutation.reset();

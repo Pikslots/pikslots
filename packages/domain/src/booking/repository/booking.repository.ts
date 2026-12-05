@@ -16,6 +16,10 @@ export interface BookingRepository {
     startDateTime?: string,
     endDateTime?: string,
   ): Promise<Result<Booking[], InfrastructureError>>;
+  findAllByBusinessForCustomer(
+    businessId: string,
+    customerId: string,
+  ): Promise<Result<Booking[], InfrastructureError>>;
   /** Cross-business lookup of confirmed, non-deleted bookings whose
    * bookingStartTime falls within [windowStartIso, windowEndIso). Used by the
    * reminder scheduler to scan for bookings starting soon. */

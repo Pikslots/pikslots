@@ -53,6 +53,8 @@ export interface BookingItemResponse {
 
 export type FindAllBookingsByBusinessForUserResponse = BookingItemResponse[];
 
+export type FindAllBookingsByBusinessForCustomerResponse = BookingItemResponse[];
+
 export interface FindBookingByIdResponse {
   id: string;
   bookingId: string;
