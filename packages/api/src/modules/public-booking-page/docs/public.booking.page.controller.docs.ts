@@ -183,6 +183,12 @@ export const RegisterPublicBookingDocs = () =>
       },
     }),
     ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        "The booking starts after the end of the business's scheduling window",
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description: 'The business has turned online booking off',
       type: PikslotsBaseErrorResponse,

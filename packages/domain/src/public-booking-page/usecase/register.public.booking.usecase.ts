@@ -3,7 +3,7 @@ import type { BookingConflictError } from '../../booking/errors';
 import type { Booking } from '../../booking/booking.entity';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
-import type { OnlineBookingDisabledError } from '../errors';
+import type { OnlineBookingDisabledError, OutsideSchedulingWindowError } from '../errors';
 import type { InvalidCustomFieldAnswerError } from '../../business/errors';
 
 /** Contact details collected from the public booking flow. */
@@ -34,6 +34,7 @@ export interface RegisterPublicBookingCommand {
 
 export type RegisterPublicBookingError =
   | OnlineBookingDisabledError
+  | OutsideSchedulingWindowError
   | InvalidCustomFieldAnswerError
   | BookingConflictError
   | ServiceNotFoundError

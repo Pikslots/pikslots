@@ -477,6 +477,42 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(customerNotificationAdd).not.toHaveBeenCalled();
     expect(teamNotificationAdd).not.toHaveBeenCalled();
   });
+
+  describe('scheduling window', () => {
+    // business-1 accepts bookings up to 10 days ahead.
+    const slotDaysFromNow = (days: number) => {
+      const start = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+      const end = new Date(start.getTime() + 45 * 60 * 1000);
+      return {
+        bookingDate: start.toISOString().slice(0, 10),
+        bookingStartTime: start.toISOString(),
+        bookingEndTime: end.toISOString(),
+      };
+    };
+
+    it('rejects with outside_scheduling_window and writes nothing for a date past the window', async () => {
+      const customersBefore = CUSTOMER_TEST_DATA.length;
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+      const result = await useCase.execute(buildCommand(slotDaysFromNow(30)));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('outside_scheduling_window');
+      }
+      expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('registers a booking inside the window', async () => {
+      const result = await useCase.execute(buildCommand(slotDaysFromNow(3)));
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('custom field answers', () => {
     const fields: CustomContactField[] = [
       PREFERRED_STYLIST,

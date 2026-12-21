@@ -16,6 +16,7 @@ import {
   type BusinessRepository,
   type InfrastructureError,
   type OnlineBookingDisabledError,
+  type OutsideSchedulingWindowError,
   type RegisterPublicBookingCommand,
   type RegisterPublicBookingError,
   type RegisterPublicBookingUseCase,
@@ -27,6 +28,7 @@ import {
   type UnauthorizedError,
   type UserRepository,
 } from '@pikslots/domain';
+import { bookingWindowRange } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
 import {
@@ -93,6 +95,25 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         kind: 'online_booking_disabled',
         businessId: business.id,
         message: 'This business is not accepting online bookings',
+        timestamp: new Date(),
+      });
+    }
+
+    // The public page only offers dates inside the scheduling window, so a
+    // later start can only come from a direct API call.
+    const windowEnd = bookingWindowRange(
+      business.locationDetails.timeZone,
+      { unit: 'minutes', value: 0 },
+      business.bookingPolicies.scheduleWindow,
+    ).end;
+    if (
+      new Date(command.bookingStartTime).getTime() >=
+      new Date(windowEnd).getTime()
+    ) {
+      return err<OutsideSchedulingWindowError>({
+        kind: 'outside_scheduling_window',
+        windowEnd,
+        message: "This date is outside the business's scheduling window",
         timestamp: new Date(),
       });
     }
