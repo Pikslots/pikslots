@@ -12,6 +12,7 @@
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
 	import ViewBookingDialog, { type BookingEvent } from '../../bookings/dialogs/view.booking.svelte';
 	import ViewClassSessionDialog from '../../bookings/dialogs/view.class.session.svelte';
+	import BookingPaymentStatusBadge from '../../payments/components/booking-payment-status-badge.svelte';
 	import { getClassSessionsByCustomerQueryOptions } from '../../api/class-session/class.session.queries';
 
 	let { customer }: { customer: FullCustomerModel } = $props();
@@ -132,6 +133,7 @@
 			label: booking.label ?? undefined,
 			notes: booking.notes ?? undefined,
 			customFieldAnswers: booking.customFieldAnswers,
+			paymentStatus: booking.paymentStatus ?? null,
 			serviceId: booking.serviceId,
 			customerId: booking.customerId,
 			userId: booking.userId ?? '',
@@ -225,6 +227,9 @@
 					></span>
 					{labelText(booking.label)}
 				</span>
+			{/if}
+			{#if booking.booking?.paymentStatus}
+				<BookingPaymentStatusBadge status={booking.booking.paymentStatus} class="shrink-0" />
 			{/if}
 		</div>
 

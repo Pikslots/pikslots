@@ -24,6 +24,8 @@ export class BookingPersistenceMapper {
       label: row.label ?? null,
       notes: row.notes ?? null,
       customFieldAnswers: row.custom_field_answers ?? [],
+      // written only by the payments module, so domainToPersistence leaves it out
+      paymentStatus: row.payment_status ?? null,
       ...persistenceAuditToDomain(row),
     });
   }

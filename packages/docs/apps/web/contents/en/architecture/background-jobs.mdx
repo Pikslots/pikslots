@@ -22,6 +22,8 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
 | `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
 | `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds. |
+| `payment.transaction` | A YooKassa webhook arrives, a booking page payment is created, or the reconciliation cron ticks | Applies YooKassa's state to a transaction, or ends an unpaid hold. See [Payments](#payments). |
+| `payment.provider` | The daily token cron ticks | Checks OAuth tokens and warns the business owner. See [Payments](#payments). |
 | `customer.import` | A customer CSV import is started | Adds the file's customers in chunks of 500 and records progress. 3 attempts, exponential backoff from 10 seconds. See [The customer import](#the-customer-import). |
 | `sync.service.to.users` | A service is created or edited | Makes the service's team members match the submitted list |
 | `sync.service.service.groups` | A service is created or edited | Makes the service's groups match the submitted list |
@@ -54,6 +56,20 @@ Each chunk's inserts and the import's `processed_rows` are saved **in one transa
 
 A problem with the file itself (no `First Name` column, an unclosed quote, not UTF-8, too many rows) finishes the import as `failed` without retrying. An infrastructure error is retried; after the last attempt the `failed` worker event marks the import failed. Either way the uploaded file is deleted, the creator gets an in-app notification, and an audit entry is written.
 
+### Payments
+
+The `payment.transaction` queue carries three kinds of job, and the `payment.provider` queue one. Each transaction job re-fetches from YooKassa with the provider's own credentials and applies the result through `PaymentTransaction.applyProviderState`, which only moves status forward, with an optimistic-lock write (`updateIfUnchanged`). Only the write that wins changes the booking and sends notifications, so repeated, late or out-of-order jobs change nothing. Every job has a fixed job id, so the same work queued twice runs once.
+
+- **Webhook processing.** `POST /webhooks/yookassa/:providerId` checks the sender's IP, queues a job carrying only `{ providerId, event, objectId }` and answers `200` straight away (YooKassa retries anything else for 24 hours). The body is never trusted: the job fetches the payment or refund from YooKassa, checks it belongs to that provider, and only then updates the transaction, the booking's `payment_status` and sends notifications. A refund made in YooKassa's dashboard is recorded too.
+- **Hold expiry.** When a booking page payment is created, a delayed job is added for 30 seconds after its `hold_expires_at`. The job re-fetches the payment first. If it still isn't paid, the payment is cancelled on our side (YooKassa can't cancel a payment that was never paid; it expires on its own) and, when payment was required, the booking is soft-deleted or the guest's seat removed so the slot is free again. A payment that was paid meanwhile is left alone. If YooKassa can't be reached, the job fails and BullMQ retries it rather than free a slot that may be paid.
+- **Late payments.** If YooKassa later reports a payment we had already given up on as paid, it is reversed: an authorization is cancelled, a captured payment refunded in full, each with a key derived from the payment so it happens once.
+- **Sync** jobs on the transaction queue, and **token check** jobs on the provider queue, queued by the scheduled tasks below.
+
+Two `@Cron` tasks back these up. They only queue jobs, with fixed ids, so several API instances don't do the work twice:
+
+- **Reconciliation**, every 5 minutes: queues a hold-expiry job for each payment still `pending` past its hold, in batches of 500. This covers missed webhooks, for example on a self-hosted install where the webhook was never added in YooKassa.
+- **OAuth token expiry**, daily at 09:00: queues one token check per day. It notifies the business owner 30 and 7 days before a partner OAuth token runs out (each notice once, recorded in `expiry_notices_sent`) and marks the provider `expired` once it has.
+
 ## The audit log
 
 Mark a handler and the rest is automatic:
@@ -73,11 +89,12 @@ Mark a handler and the rest is automatic:
 
 ## Scheduled tasks
 
-`@nestjs/schedule` is enabled in the root module. There is one task today:
-
+`@nestjs/schedule` is enabled in the root module. 
 | Task | Schedule | Does |
 | --- | --- | --- |
 | `BookingReminderScheduler.scanUpcomingBookings` | Every minute | Sends an in-app reminder for confirmed bookings starting in 10 minutes |
+| Payment reconciliation | Every 5 minutes | Re-checks `pending` payments past their hold with YooKassa ([Payments](#payments)) |
+| OAuth token expiry check | Daily | Warns about and marks expiring YooKassa OAuth providers ([Payments](#payments)) |
 
 <Callout type="warning" title="Cron runs in every instance">
 A `@Cron` method fires in each API process. If you run more than one instance, either make the task idempotent or guard it with a lock in Redis. The reminder task has no such guard yet.

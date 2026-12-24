@@ -23,6 +23,7 @@ export interface FindBookingsByCustomerUseCase {
         | 'label'
         | 'notes'
         | 'customFieldAnswers'
+        | 'paymentStatus'
       >[],
       UnauthorizedError | InfrastructureError
     >

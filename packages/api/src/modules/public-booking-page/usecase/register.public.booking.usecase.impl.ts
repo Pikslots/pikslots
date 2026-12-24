@@ -20,6 +20,7 @@ import {
   type OutsideBookingWindowError,
   type RegisterPublicBookingCommand,
   type RegisterPublicBookingError,
+  type RegisterPublicBookingResult,
   type RegisterPublicBookingUseCase,
   ok,
   type Result,
@@ -42,6 +43,10 @@ import {
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
+import {
+  IBookingPayments,
+  type BookingPayments,
+} from 'src/modules/payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 
 @Injectable()
@@ -69,11 +74,13 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       void,
       BookingCustomerEvent
     >,
+    @Inject(IBookingPayments)
+    private readonly payments: BookingPayments,
   ) {}
 
   async execute(
     command: RegisterPublicBookingCommand,
-  ): Promise<Result<Booking, RegisterPublicBookingError>> {
+  ): Promise<Result<RegisterPublicBookingResult, RegisterPublicBookingError>> {
     // Checked first so a business that is not taking online bookings never
     // gets a customer record or a booking written for it.
     const businessResult = await this.businessRepository.findById(
@@ -118,6 +125,14 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       command.contact.customFields,
     );
     if (!answers.ok) return err(answers.error);
+
+    // decided before anything is written: a missing receipt contact stops here
+    const plan = await this.payments.plan({
+      businessId: business.id,
+      payNow: command.payNow,
+      contact: command.contact,
+    });
+    if (!plan.ok) return err(plan.error);
 
     const serviceResult = await this.serviceRepository.findById(
       command.serviceId,
@@ -204,6 +219,33 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     const saved = await this.bookingRepository.save(booking);
     if (!saved.ok) return err(saved.error);
 
+    const target = { kind: 'booking' as const, bookingId: booking.id };
+    if (plan.value.required) {
+      const marked = await this.payments.markAwaitingPayment(target);
+      if (!marked.ok) return err(marked.error);
+    }
+    const payment = await this.payments.start({
+      plan: plan.value,
+      businessId: booking.businessId,
+      target,
+      bookingRef: booking.bookingId,
+      priceInMinorUnits: service.cost,
+      description: service.title,
+      contact: {
+        firstName: command.contact.firstName,
+        lastName: command.contact.lastName,
+        email: command.contact.email?.trim() || null,
+        phone: command.contact.phone?.trim() || null,
+      },
+      createdBy: customer.id,
+    });
+    if (!payment.ok) return err(payment.error);
+
+    // A booking waiting for a required payment is confirmed once it's paid:
+    // the payment module sends these then.
+    if (payment.value && plan.value.required)
+      return ok({ booking, payment: payment.value });
+
     // Only to the address the guest typed, never one already on file.
     const customerEmail = command.contact.email?.trim();
     if (customerEmail) {
@@ -226,7 +268,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       booking: toBookingTeamNotificationSnapshot(booking),
     });
 
-    return ok(booking);
+    return ok({ booking, payment: payment.value });
   }
 
   /** From now plus the lead time up to the end of the scheduling window. */

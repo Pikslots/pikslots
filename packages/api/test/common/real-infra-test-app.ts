@@ -45,20 +45,32 @@ export interface RealInfraTestApp {
  * This is generic across any module's e2e suite — it knows nothing about
  * Business specifically.
  */
-export async function createRealInfraTestApp(): Promise<RealInfraTestApp> {
+/** A provider swapped for a test double, e.g. the payment provider. */
+export interface TestProviderOverride {
+  provide: string | symbol | (abstract new (...args: never[]) => unknown);
+  useValue: unknown;
+}
+
+export async function createRealInfraTestApp(
+  overrides: TestProviderOverride[] = [],
+): Promise<RealInfraTestApp> {
   const sentEmails: jest.Mock = jest.fn().mockResolvedValue({
     ok: true,
     value: undefined,
   });
 
-  const moduleRef: TestingModule = await Test.createTestingModule({
+  let builder = Test.createTestingModule({
     imports: [PikslotsAppModule],
   })
     .overrideModule(PikslotsConfigModule)
     .useModule(E2eTestConfigModule)
     .overrideProvider(PikslotEmailService)
-    .useValue({ sendEmail: sentEmails })
-    .compile();
+    .useValue({ sendEmail: sentEmails });
+  for (const override of overrides)
+    builder = builder
+      .overrideProvider(override.provide)
+      .useValue(override.useValue);
+  const moduleRef: TestingModule = await builder.compile();
 
   const app: INestApplication<App> = moduleRef.createNestApplication();
   app.useGlobalPipes(

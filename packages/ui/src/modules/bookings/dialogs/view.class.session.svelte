@@ -36,6 +36,8 @@
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
 	import EditClassSessionDialog from './edit.class.session.svelte';
 	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
+	import PaymentPanel from '../../payments/components/payment-panel.svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 
 	let {
 		open = $bindable(false),
@@ -50,6 +52,8 @@
 
 	let editDialogOpen = $state(false);
 	let confirmDeleteOpen = $state(false);
+	// Guests whose payment panel is open; each one is fetched only when opened
+	const paymentOpen = new SvelteSet<string>();
 
 	const businessId = $derived(businessStore.selectedBusiness?.id ?? '');
 	const timezone = $derived(businessStore.selectedBusiness?.locationDetails?.timeZone || 'UTC');
@@ -203,6 +207,30 @@
 												title={m.class_sessions_booking_ref({ ref: guest.bookingRef })}
 												>{guest.bookingRef}</span
 											>
+										{/if}
+										<button
+											type="button"
+											class="mt-1 block cursor-pointer text-xs text-primary hover:underline"
+											aria-expanded={paymentOpen.has(guest.customerId)}
+											onclick={() =>
+												paymentOpen.has(guest.customerId)
+													? paymentOpen.delete(guest.customerId)
+													: paymentOpen.add(guest.customerId)}
+										>
+											{m.payments_panel_title()}
+										</button>
+										{#if paymentOpen.has(guest.customerId)}
+											<div class="mt-1.5">
+												<PaymentPanel
+													{businessId}
+													timeZone={timezone}
+													target={{
+														kind: 'class_seat',
+														classSessionId: session.id,
+														customerId: guest.customerId
+													}}
+												/>
+											</div>
 										{/if}
 										{#if guest.customFieldAnswers?.length}
 											<details class="mt-1">

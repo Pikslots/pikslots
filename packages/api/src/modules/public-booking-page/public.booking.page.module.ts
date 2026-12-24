@@ -10,6 +10,7 @@ import { ClassSessionModule } from '../class-session/class.session.module';
 import { CustomerModule } from '../customer/customer.module';
 import { ServiceModule } from '../service/service.module';
 import { UserModule } from '../user/user.module';
+import { PaymentTransactionsModule } from '../payment-transactions/payment.transactions.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { UserModule } from '../user/user.module';
     CustomerModule,
     ServiceModule,
     UserModule,
+    PaymentTransactionsModule,
   ],
   controllers: [PublicBookingPageController],
   providers: [

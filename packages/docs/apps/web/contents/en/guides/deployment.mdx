@@ -106,6 +106,8 @@ The API takes its configuration from environment variables; [Configuration](/doc
 | `ENABLE_API_DOCS` | `false`, unless you want Swagger UI public |
 | `MAIL_*` | Your SMTP provider |
 | `S3_*` | Your bucket, with `S3_ENABLED=true` |
+| `ENCRYPTION_KEY` | The API's one encryption key; needed to connect YooKassa shops. `openssl rand -hex 32`, kept somewhere safe. See [Online payments](#online-payments). |
+| `TRUSTED_PROXY_IPS` | The IPs or CIDRs your reverse proxy connects to the API from, e.g. the Docker network's range |
 
 ## Domains and cookies
 
@@ -159,6 +161,22 @@ You need a **wildcard DNS record** (`*.example.com`) and a **wildcard TLS certif
 
 The repository does not include a proxy configuration; the above is a sketch to adapt.
 
+## Online payments
+
+Businesses on a self-hosted install connect YooKassa with their **shopId and secret key** ([Accepting payments with YooKassa](/docs/integrations/yookassa)). Partner OAuth needs an OAuth app registered for your own domain and is optional. Three things on your side make payments work:
+
+**The webhook URL must be reachable.** Each connected provider has its own URL, shown in **Settings → Payments**:
+
+```txt
+<BACKEND_PUBLIC_URL>/webhooks/yookassa/<providerId>
+```
+
+YooKassa only sends webhooks over **HTTPS on port 443 or 8443, with TLS 1.2 or later**, so `BACKEND_PUBLIC_URL` must be a public `https://` origin on one of those ports. Webhooks aren't signed, so the API only accepts them from YooKassa's IP ranges (`YOOKASSA_WEBHOOK_IP_ALLOWLIST`), then re-fetches the payment from YooKassa before changing anything. If webhooks never arrive, payments still settle through the 5-minute [reconciliation job](/docs/architecture/background-jobs#payments), only later.
+
+**Behind a proxy, set `TRUSTED_PROXY_IPS`.** The API then reads the client address from `X-Forwarded-For`, which the proxy must set (the nginx example above does). Without it, every webhook seems to come from the proxy and is refused. Only list addresses you control: a trusted peer can claim any client address.
+
+**Set `ENCRYPTION_KEY` and back it up.** Secret keys and OAuth tokens are stored encrypted with it. Lose it and every business has to connect its shop again.
+
 ## Running more than one API instance
 
 The API is built for it, with two things to know:
@@ -184,6 +202,7 @@ curl https://api.example.com/health
 | PostgreSQL | Everything durable | Everything. Back it up. |
 | Object storage | Uploaded images | Broken images; keys in the database point at nothing |
 | Redis | Sessions, queued jobs, one-time codes | Everyone is signed out, and jobs not yet processed are lost |
+| `ENCRYPTION_KEY` | The key to everything encrypted at rest, e.g. stored YooKassa credentials | Every business has to connect its shop again |
 
 ## Deploying an update
 

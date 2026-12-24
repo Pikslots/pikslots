@@ -30,7 +30,9 @@
 	import { LABEL_COLORS, labelText } from '../components/labels';
 	import EditBookingDialog from './edit.booking.svelte';
 	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
-	import type { CustomFieldAnswer } from '@pikslots/shared';
+	import type { BookingPaymentStatus, CustomFieldAnswer } from '@pikslots/shared';
+	import PaymentPanel from '../../payments/components/payment-panel.svelte';
+	import BookingPaymentStatusBadge from '../../payments/components/booking-payment-status-badge.svelte';
 
 	export type BookingEvent = {
 		id: string;
@@ -47,6 +49,8 @@
 		notes?: string;
 		/** The customer's answers to the custom fields, when booked online. */
 		customFieldAnswers?: CustomFieldAnswer[];
+		/** Where the booking's online payment stands; null or missing when it has none. */
+		paymentStatus?: BookingPaymentStatus | null;
 		serviceId: string;
 		customerId: string;
 		userId: string;
@@ -153,6 +157,9 @@
 			<Dialog.Header class="gap-2 border-b px-5 pt-4 pr-12 pb-4">
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="text-xs font-medium text-muted-foreground">{m.bookings_appointment()}</span>
+					{#if booking.paymentStatus}
+						<BookingPaymentStatusBadge status={booking.paymentStatus} />
+					{/if}
 					{#if booking.label}
 						<span
 							class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
@@ -204,6 +211,16 @@
 							</p>
 						</div>
 					</div>
+
+					{#if booking.paymentStatus && businessStore.selectedBusiness}
+						<div class="mt-4">
+							<PaymentPanel
+								businessId={businessStore.selectedBusiness.id}
+								timeZone={businessTimezone}
+								target={{ kind: 'booking', bookingId: booking.id }}
+							/>
+						</div>
+					{/if}
 
 					<dl class="mt-4 divide-y">
 						<div class="flex items-start gap-3 py-3">

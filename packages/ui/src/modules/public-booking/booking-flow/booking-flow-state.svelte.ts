@@ -1,3 +1,4 @@
+import type { CheckoutPaymentResponse } from '@pikslots/shared';
 import type { PublicService, PublicSlot, PublicTeamMember } from '../types';
 
 export type BookingStep =
@@ -6,6 +7,10 @@ export type BookingStep =
 	| 'team-member'
 	| 'datetime'
 	| 'contact'
+	/** The YooKassa checkout widget, when the booking takes an online payment. */
+	| 'payment'
+	/** Checking the payment with the server after the widget is done. */
+	| 'payment-result'
 	| 'confirmation';
 
 export interface ContactDetails {
@@ -33,6 +38,8 @@ export function createBookingFlowState() {
 		customFields: {}
 	});
 	let bookingReference = $state<string | null>(null);
+	let payment = $state<CheckoutPaymentResponse | null>(null);
+	let payNow = $state(true);
 	const history: BookingStep[] = [];
 
 	function reset() {
@@ -50,6 +57,8 @@ export function createBookingFlowState() {
 			customFields: {}
 		};
 		bookingReference = null;
+		payment = null;
+		payNow = true;
 		history.length = 0;
 	}
 
@@ -133,6 +142,18 @@ export function createBookingFlowState() {
 		},
 		set bookingReference(v: string | null) {
 			bookingReference = v;
+		},
+		get payment() {
+			return payment;
+		},
+		set payment(v: CheckoutPaymentResponse | null) {
+			payment = v;
+		},
+		get payNow() {
+			return payNow;
+		},
+		set payNow(v: boolean) {
+			payNow = v;
 		},
 		reset,
 		startWithService,

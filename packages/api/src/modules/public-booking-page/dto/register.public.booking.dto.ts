@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { ApiProperty } from '@nestjs/swagger';
 import type { RegisterPublicBookingRequest } from '@pikslots/shared';
 import {
@@ -101,4 +102,12 @@ export class RegisterPublicBookingDto implements RegisterPublicBookingRequest {
   @IsOptional()
   @IsBoolean()
   termsAccepted?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'When the business makes online payment optional: pay now (true) or later. Ignored when payment is required or off.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  payNow?: boolean;
 }

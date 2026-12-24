@@ -59,6 +59,21 @@ const errorMap: Record<
     ),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
+  online_payments_unavailable: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  // the business's YooKassa account refused us: nothing the customer can fix
+  payment_provider_auth: () =>
+    new PikslotsBaseErrorResponse(
+      'Online payment is unavailable right now. Please try again later or contact the business.',
+      HttpStatus.SERVICE_UNAVAILABLE,
+    ),
+  payment_provider_rejected: () =>
+    new PikslotsBaseErrorResponse(
+      'The payment could not be started. Please try again later or contact the business.',
+      HttpStatus.BAD_GATEWAY,
+    ),
   infrastructure: () => {
     return new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

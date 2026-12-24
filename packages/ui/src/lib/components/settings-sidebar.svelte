@@ -16,6 +16,7 @@
 	import LayoutSidebarLeftCollapse from '@tabler/icons-svelte/icons/layout-sidebar-left-collapse';
 	import Logs from '@tabler/icons-svelte/icons/logs';
 	import Star from '@tabler/icons-svelte/icons/star';
+	import Cash from '@tabler/icons-svelte/icons/cash';
 	import { settingsStore } from '$stores/settings.svelte.js';
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import { authStore } from '$stores/auth.svelte';
@@ -133,26 +134,23 @@
 					]
 				},
 				// { label: 'Your branded app', icon: DeviceMobile, href: '#' },
-				// {
-				// 	label: 'Payments',
-				// 	icon: Cash,
-				// 	activePrefix: '/home/settings/payments',
-				// 	roles: privilegedRoles,
-				// 	children: [
-				// 		{
-				// 			label: 'Payment integrations',
-				// 			href: resolve('/home/settings/payments/payment-integrations')
-				// 		},
-				// 		{
-				// 			label: 'Booking Page payments',
-				// 			href: resolve('/home/settings/payments/booking-page-payments')
-				// 		},
-				// 		{
-				// 			label: 'Payments history',
-				// 			href: resolve('/home/settings/payments/payments-history')
-				// 		}
-				// 	]
-				// },
+				{
+					id: 'payments',
+					label: m.settings_payments(),
+					icon: Cash,
+					activePrefix: '/home/settings/payments',
+					roles: privilegedRoles,
+					children: [
+						{
+							label: m.payments_booking_page_title(),
+							href: resolve('/home/settings/payments/booking-page-payments')
+						},
+						{
+							label: m.payments_history_title(),
+							href: resolve('/home/settings/payments/payments-history')
+						}
+					]
+				},
 				// {
 				// 	label: 'Reports',
 				// 	icon: ChartBar,

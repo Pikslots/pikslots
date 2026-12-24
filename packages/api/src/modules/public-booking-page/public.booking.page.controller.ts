@@ -1,3 +1,4 @@
+import { PaymentTransactionResponseMapper } from 'src/modules/payment-transactions/mappers/payment.transaction.response.mapper';
 import {
   Body,
   Controller,
@@ -104,6 +105,7 @@ export class PublicBookingPageController {
             customFields: dto.contact.customFields,
           },
           termsAccepted: dto.termsAccepted,
+          payNow: dto.payNow,
         },
       );
 
@@ -115,7 +117,16 @@ export class PublicBookingPageController {
 
     res.status(HttpStatus.CREATED);
     return new PikslotsBaseResponse<RegisterPublicBookingResponse>(
-      { message: 'success', bookingId: result.value.bookingId },
+      {
+        message: 'success',
+        bookingId: result.value.booking.bookingId,
+        payment: result.value.payment
+          ? PaymentTransactionResponseMapper.checkout(
+              result.value.payment.transaction,
+              result.value.payment.confirmationToken,
+            )
+          : null,
+      },
       HttpStatus.CREATED,
     );
   }
@@ -188,6 +199,7 @@ export class PublicBookingPageController {
             customFields: dto.contact.customFields,
           },
           termsAccepted: dto.termsAccepted,
+          payNow: dto.payNow,
         },
       );
 
@@ -203,6 +215,12 @@ export class PublicBookingPageController {
         message: 'success',
         bookingRef: result.value.bookingRef,
         sessionRef: result.value.session.sessionRef,
+        payment: result.value.payment
+          ? PaymentTransactionResponseMapper.checkout(
+              result.value.payment.transaction,
+              result.value.payment.confirmationToken,
+            )
+          : null,
       },
       HttpStatus.CREATED,
     );

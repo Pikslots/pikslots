@@ -19,3 +19,6 @@ export * from './audit-logs';
 export * from './session';
 export * from './notification';
 export * from './review';
+export * from './payment-providers';
+export * from './payment-settings';
+export * from './payment-transactions';

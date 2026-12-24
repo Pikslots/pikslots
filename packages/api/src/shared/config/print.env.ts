@@ -19,6 +19,8 @@ export class PrintLoadedEnv {
     'MAIL_USER',
     'S3_ACCESS_KEY',
     'S3_SECRET_KEY',
+    'ENCRYPTION_KEY',
+    'YOOKASSA_OAUTH_CLIENT_SECRET',
   ];
 
   private readonly envKeys: Array<keyof Env> = [
@@ -51,6 +53,12 @@ export class PrintLoadedEnv {
     'S3_REGION',
     'S3_FORCED_PATH_STYLE',
     'S3_BUCKET_NAME',
+    'ENCRYPTION_KEY',
+    'YOOKASSA_OAUTH_CLIENT_ID',
+    'YOOKASSA_OAUTH_CLIENT_SECRET',
+    'YOOKASSA_API_URL',
+    'YOOKASSA_WEBHOOK_IP_ALLOWLIST',
+    'TRUSTED_PROXY_IPS',
   ];
 
   constructor(private readonly configService: ConfigService<Env, true>) {}

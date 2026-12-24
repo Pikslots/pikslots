@@ -5,6 +5,8 @@ export const BOOKING_CUSTOMER_NOTIFICATION_QUEUE =
   'booking.customer.notification' as const;
 export const CUSTOMER_IMPORT_QUEUE = 'customer.import' as const;
 export const REVIEW_REQUEST_QUEUE = 'review.request' as const;
+export const PAYMENT_TRANSACTION_QUEUE = 'payment.transaction' as const;
+export const PAYMENT_PROVIDER_QUEUE = 'payment.provider' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {
@@ -69,6 +71,12 @@ export const PIKSLOT_EVENTS = {
     REVIEW_STATUS_UPDATED: 'audit.log.review.status.updated',
     REVIEW_REPLIED: 'audit.log.review.replied',
     REVIEWS_REQUESTED: 'audit.log.reviews.requested',
+    PAYMENT_SETTINGS_UPDATED: 'audit.log.payment.settings.updated',
+    PAYMENT_PROVIDER_CONNECTED: 'audit.log.payment.provider.connected',
+    PAYMENT_PROVIDER_DISCONNECTED: 'audit.log.payment.provider.disconnected',
+    PAYMENT_TRANSACTION_CAPTURED: 'audit.log.payment.transaction.captured',
+    PAYMENT_TRANSACTION_CANCELED: 'audit.log.payment.transaction.canceled',
+    PAYMENT_TRANSACTION_REFUNDED: 'audit.log.payment.transaction.refunded',
     BOOKING_CREATED: 'audit.log.booking.created',
     BOOKING_UPDATED: 'audit.log.booking.updated',
     BOOKING_DELETED: 'audit.log.booking.deleted',

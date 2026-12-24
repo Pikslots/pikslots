@@ -1,1 +1,4 @@
-[{ "slug": "umami", "title": "Umami analytics" }]
+[
+  { "slug": "umami", "title": "Umami analytics" },
+  { "slug": "yookassa", "title": "Payments with YooKassa" }
+]

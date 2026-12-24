@@ -1,4 +1,10 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
+import type {
+  PaymentProviderAuthError,
+  PaymentProviderRejectedError,
+} from '../../payment-providers/errors';
+import type { OnlinePaymentsUnavailableError } from '../../payment-settings/errors';
+import type { CheckoutPayment } from '../../payment-transactions/usecases';
 import type { BookingConflictError } from '../../booking/errors';
 import type { Booking } from '../../booking/booking.entity';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../../customer';
@@ -30,6 +36,21 @@ export interface RegisterPublicBookingCommand {
   userId: string;
   contact: PublicBookingContactInput;
   termsAccepted?: boolean;
+  /** When payment is optional: whether the customer chose to pay now. */
+  payNow?: boolean;
+}
+
+/** Why a booking that takes an online payment couldn't be made. */
+export type PublicBookingPaymentError =
+  | ValidationError
+  | OnlinePaymentsUnavailableError
+  | PaymentProviderAuthError
+  | PaymentProviderRejectedError;
+
+export interface RegisterPublicBookingResult {
+  booking: Booking;
+  /** Set when the booking takes an online payment: the booking page shows the checkout widget. */
+  payment: CheckoutPayment | null;
 }
 
 export type RegisterPublicBookingError =
@@ -41,6 +62,7 @@ export type RegisterPublicBookingError =
   | CustomerAlreadyExistsError
   | CustomerNotFoundError
   | UnauthorizedError
+  | PublicBookingPaymentError
   | InfrastructureError;
 
 export const IRegisterPublicBookingUseCase = Symbol('IRegisterPublicBookingUseCase');
@@ -48,5 +70,5 @@ export const IRegisterPublicBookingUseCase = Symbol('IRegisterPublicBookingUseCa
 export interface RegisterPublicBookingUseCase {
   execute(
     command: RegisterPublicBookingCommand,
-  ): Promise<Result<Booking, RegisterPublicBookingError>>;
+  ): Promise<Result<RegisterPublicBookingResult, RegisterPublicBookingError>>;
 }

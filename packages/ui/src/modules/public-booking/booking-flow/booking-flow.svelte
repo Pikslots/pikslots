@@ -19,9 +19,13 @@
 	} from '../types';
 	import BookingSummaryCard from './booking-summary-card.svelte';
 	import type { PublicBookingContact } from '@pikslots/shared';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { registerPublicBookingMutationOptions } from '../../api/public-booking-page/register.public.booking.mutation';
+	import { publicPaymentOptionsQueryOptions } from '../../api/payment-settings/public.payment.settings';
 	import { revenueOf, track } from '../utils/analytics';
+	import PaymentStep from '../payment/payment-step.svelte';
+	import PaymentResult from '../payment/payment-result.svelte';
+	import { brandButtonRadius, brandContrastText } from '../utils/brand';
 
 	let {
 		flow,
@@ -41,6 +45,17 @@
 
 	const queryClient = useQueryClient();
 	const registerMutation = createMutation(() => registerPublicBookingMutationOptions());
+
+	const paymentOptionsQuery = createQuery(() => publicPaymentOptionsQueryOptions(business.slug));
+	const paymentOptions = $derived(paymentOptionsQuery.data ?? null);
+	const brandColor = $derived(business.brandApperanceDetails.brandColor);
+	const brandButtonStyle = $derived(
+		`background-color: ${brandColor}; color: ${brandContrastText(brandColor)}; border-radius: ${brandButtonRadius(business.brandApperanceDetails.brandButtonShape)}`
+	);
+	/** Once the booking exists, Back would book it again, so the payment steps only close. */
+	const canGoBack = $derived(
+		flow.step !== 'confirmation' && flow.step !== 'payment' && flow.step !== 'payment-result'
+	);
 
 	const teamStep = $derived(resolveTeamStep(business, teamMembers, flow.selectedService));
 
@@ -144,7 +159,11 @@
 				bookingStartTime: slot.startTime,
 				bookingEndTime: slot.endTime,
 				contact,
-				termsAccepted
+				termsAccepted,
+				payNow:
+					paymentOptions?.enabled && paymentOptions.requirement === 'optional'
+						? flow.payNow
+						: undefined
 			});
 		} catch (error) {
 			track('booking_failed', { service: service.title });
@@ -155,12 +174,18 @@
 			...revenueOf(service.cost, business.locationDetails.currency)
 		});
 		await queryClient.invalidateQueries({ queryKey: ['booking-page-details'] });
+		flow.payment = result.payment ?? null;
 		return result.bookingId;
 	}
 
 	function handleContactSubmit(bookingReference: string) {
 		flow.bookingReference = bookingReference;
-		flow.goTo('confirmation');
+		flow.goTo(flow.payment ? 'payment' : 'confirmation');
+	}
+
+	function handlePaymentFinished(transactionId: string) {
+		if (flow.payment) flow.payment = { ...flow.payment, transactionId };
+		flow.advance('payment-result');
 	}
 
 	function handleBack() {
@@ -174,14 +199,18 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		<button
-			type="button"
-			onclick={handleBack}
-			class="flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-		>
-			<ArrowLeft size={16} />
-			{m.common_back()}
-		</button>
+		{#if canGoBack}
+			<button
+				type="button"
+				onclick={handleBack}
+				class="flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+			>
+				<ArrowLeft size={16} />
+				{m.common_back()}
+			</button>
+		{:else}
+			<span></span>
+		{/if}
 		{#if flow.step !== 'confirmation'}
 			<button
 				type="button"
@@ -258,11 +287,43 @@
 			brandColor={business.brandApperanceDetails.brandColor}
 			buttonShape={business.brandApperanceDetails.brandButtonShape}
 			submit={submitBooking}
+			payment={paymentOptions ? { options: paymentOptions, price: service.cost / 100 } : null}
+			bind:payNow={flow.payNow}
 		>
 			{#snippet summary()}
 				<BookingSummaryCard {business} {service} timeSlot={selectedSlot} {teamMember} />
 			{/snippet}
 		</ContactDetailsStep>
+	{:else if flow.step === 'payment' && flow.payment}
+		<PaymentStep
+			checkout={flow.payment}
+			{brandColor}
+			onCheckoutChange={(next) => (flow.payment = next)}
+			onFinished={handlePaymentFinished}
+		/>
+	{:else if flow.step === 'payment-result' && flow.payment}
+		<PaymentResult
+			transactionId={flow.payment.transactionId}
+			{brandColor}
+			buttonStyle={brandButtonStyle}
+			onDone={handleBookAnother}
+		>
+			{#snippet paid()}
+				{#if flow.selectedService && flow.selectedSlot && flow.bookingReference}
+					<ConfirmationStep
+						service={flow.selectedService}
+						teamMember={flow.selectedTeamMember}
+						slot={flow.selectedSlot}
+						timeZone={business.locationDetails.timeZone}
+						bookingReference={flow.bookingReference}
+						showBookAnotherAppointmentButton={business.bookingCustomization
+							.showBookAnotherAppointmentButton}
+						{business}
+						onBookAnother={handleBookAnother}
+					/>
+				{/if}
+			{/snippet}
+		</PaymentResult>
 	{:else if flow.step === 'confirmation' && flow.selectedService && flow.selectedSlot && flow.bookingReference}
 		<ConfirmationStep
 			service={flow.selectedService}
