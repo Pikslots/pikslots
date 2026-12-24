@@ -8,6 +8,7 @@ import type { SessionCacheService } from '../../../src/shared/cache/session/sess
 import {
   createRealInfraTestApp,
   closeRealInfraTestApp,
+  type TestProviderOverride,
 } from '../../common/real-infra-test-app';
 
 export interface PublicBookingPageTestContext {
@@ -32,7 +33,9 @@ export interface PublicBookingPageTestContext {
  * populated as a side effect of the real SyncServiceServiceGroupsEvent /
  * SyncServiceToUsersEvent queue processors.
  */
-export function setupPublicBookingPageTestContext(): PublicBookingPageTestContext {
+export function setupPublicBookingPageTestContext(
+  overrides: TestProviderOverride[] = [],
+): PublicBookingPageTestContext {
   jest.setTimeout(30000);
 
   const ctx: PublicBookingPageTestContext = {
@@ -41,7 +44,7 @@ export function setupPublicBookingPageTestContext(): PublicBookingPageTestContex
   } as unknown as PublicBookingPageTestContext;
 
   beforeAll(async () => {
-    const infra = await createRealInfraTestApp();
+    const infra = await createRealInfraTestApp(overrides);
     ctx.app = infra.app;
     ctx.db = infra.db;
     ctx.jwtLoginService = infra.jwtLoginService;

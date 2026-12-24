@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { BOOKING_PAYMENT_STATUSES } from '@pikslots/domain';
+import type { BookingPaymentStatus } from '@pikslots/domain';
 import { PikSlotsTimezoneValidation } from 'src/shared/decorators/validations';
 
 export class FindAllBookingsByBusinessForUserDto {
@@ -29,4 +31,14 @@ export class FindAllBookingsByBusinessForUserDto {
   })
   @PikSlotsTimezoneValidation()
   timezone: string;
+
+  @ApiProperty({
+    description:
+      'Only bookings whose online payment is in this state. Leave out for every booking.',
+    required: false,
+    enum: BOOKING_PAYMENT_STATUSES,
+  })
+  @IsOptional()
+  @IsIn(BOOKING_PAYMENT_STATUSES)
+  paymentStatus?: BookingPaymentStatus;
 }

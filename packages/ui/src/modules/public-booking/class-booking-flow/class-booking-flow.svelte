@@ -5,7 +5,11 @@
 	import { LoaderCircle } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
-	import type { PublicBookingContact } from '@pikslots/shared';
+	import type { CheckoutPaymentResponse, PublicBookingContact } from '@pikslots/shared';
+	import { publicPaymentOptionsQueryOptions } from '../../api/payment-settings/public.payment.settings';
+	import PaymentStep from '../payment/payment-step.svelte';
+	import PaymentResult from '../payment/payment-result.svelte';
+	import { brandButtonRadius, brandContrastText } from '../utils/brand';
 	import ContactDetailsStep from '../booking-flow/steps/contact-details-step.svelte';
 	import type { ContactDetails } from '../booking-flow/booking-flow-state.svelte';
 	import SelectSessionStep from './select-session-step.svelte';
@@ -32,11 +36,13 @@
 		onClose: () => void;
 	} = $props();
 
-	type Step = 'session' | 'contact' | 'confirmation';
+	type Step = 'session' | 'contact' | 'payment' | 'payment-result' | 'confirmation';
 
 	let step = $state<Step>('session');
 	let selectedSession = $state<PublicClassSession | null>(null);
 	let bookingReference = $state<string | null>(null);
+	let payment = $state<CheckoutPaymentResponse | null>(null);
+	let payNow = $state(true);
 	let contact = $state<ContactDetails>({
 		firstName: '',
 		lastName: '',
@@ -50,6 +56,12 @@
 	// Works for classes hidden from the booking page too, so a shared `/class/{id}` link books.
 	const sessionsQuery = createQuery(() => getPublicClassSessionsQueryOptions(slug, classId));
 	const registerMutation = createMutation(() => registerPublicClassBookingMutationOptions());
+	const paymentOptionsQuery = createQuery(() => publicPaymentOptionsQueryOptions(business.slug));
+	const paymentOptions = $derived(paymentOptionsQuery.data ?? null);
+	const brandColor = $derived(business.brandApperanceDetails.brandColor);
+	const brandButtonStyle = $derived(
+		`background-color: ${brandColor}; color: ${brandContrastText(brandColor)}; border-radius: ${brandButtonRadius(business.brandApperanceDetails.brandButtonShape)}`
+	);
 
 	const cls = $derived(sessionsQuery.data?.class);
 	const sessions = $derived(sessionsQuery.data?.sessions ?? []);
@@ -73,8 +85,11 @@
 				businessId: business.id,
 				classSessionId: session.id,
 				contact: guest,
-				termsAccepted
+				termsAccepted,
+				payNow:
+					paymentOptions?.enabled && paymentOptions.requirement === 'optional' ? payNow : undefined
 			});
+			payment = result.payment ?? null;
 			track('class_booking_completed', {
 				class: cls?.title ?? '',
 				...revenueOf(session.cost, business.locationDetails.currency)
@@ -98,7 +113,12 @@
 
 	function handleBooked(reference: string) {
 		bookingReference = reference;
-		step = 'confirmation';
+		step = payment ? 'payment' : 'confirmation';
+	}
+
+	function handlePaymentFinished(transactionId: string) {
+		if (payment) payment = { ...payment, transactionId };
+		step = 'payment-result';
 	}
 
 	function handleBack() {
@@ -112,7 +132,17 @@
 
 <div class="flex flex-col gap-6">
 	<div class="flex items-center justify-between">
-		{#if step !== 'confirmation'}
+		{#if step === 'payment' || step === 'payment-result'}
+			<!-- The seat is booked: Back would book it again -->
+			<span></span>
+			<button
+				type="button"
+				onclick={onClose}
+				class="cursor-pointer text-muted-foreground hover:text-foreground"
+			>
+				<X size={18} />
+			</button>
+		{:else if step !== 'confirmation'}
 			<button
 				type="button"
 				onclick={handleBack}
@@ -158,11 +188,39 @@
 			buttonShape={business.brandApperanceDetails.brandButtonShape}
 			submit={submitBooking}
 			onSubmit={handleBooked}
+			payment={paymentOptions ? { options: paymentOptions, price: session.cost / 100 } : null}
+			bind:payNow
 		>
 			{#snippet summary()}
 				<ClassSummaryCard {business} {cls} {session} />
 			{/snippet}
 		</ContactDetailsStep>
+	{:else if step === 'payment' && payment}
+		<PaymentStep
+			checkout={payment}
+			{brandColor}
+			onCheckoutChange={(next) => (payment = next)}
+			onFinished={handlePaymentFinished}
+		/>
+	{:else if step === 'payment-result' && payment}
+		<PaymentResult
+			transactionId={payment.transactionId}
+			{brandColor}
+			buttonStyle={brandButtonStyle}
+			onDone={onClose}
+		>
+			{#snippet paid()}
+				{#if selectedSession && bookingReference}
+					<ClassConfirmationStep
+						{cls}
+						session={selectedSession}
+						{bookingReference}
+						{business}
+						onBookAnother={onClose}
+					/>
+				{/if}
+			{/snippet}
+		</PaymentResult>
 	{:else if step === 'confirmation' && selectedSession && bookingReference}
 		<ClassConfirmationStep
 			{cls}

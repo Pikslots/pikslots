@@ -31,6 +31,25 @@ export interface BookingCustomerNotificationJobData {
   booking: BookingCustomerNotificationSnapshot;
   previous?: BookingCustomerNotificationSnapshot; // only for booking_updated
   recipient?: BookingCustomerNotificationRecipient;
+  /** Set when the booking was paid online: the confirmation gains a "Paid" line. */
+  payment?: BookingCustomerNotificationPayment;
+}
+
+export interface BookingCustomerNotificationPayment {
+  amount: string; // decimal string, e.g. "1500.00"
+  currency: string;
+  kind: 'full' | 'deposit';
+  /** `authorized`: held, taken later by the business (two-step). */
+  status: 'paid' | 'authorized';
+}
+
+/** The "Paid" line of a confirmation email, e.g. "Deposit paid: 450.00 RUB". */
+export function paidLine(payment: BookingCustomerNotificationPayment): string {
+  const amount = `${payment.amount} ${payment.currency}`;
+  const what = payment.kind === 'deposit' ? 'Deposit' : 'Payment';
+  return payment.status === 'authorized'
+    ? `${what} of ${amount} authorized, taken by the business later`
+    : `${what} paid: ${amount}`;
 }
 
 export type BookingCustomerNotificationJob = Job<

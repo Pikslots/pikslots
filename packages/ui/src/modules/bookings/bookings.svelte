@@ -21,7 +21,17 @@
 	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
 	import { LABEL_COLORS, labelText } from './components/labels';
-	import type { BookingItemResponse, CustomFieldAnswer } from '@pikslots/shared';
+	import type {
+		BookingItemResponse,
+		BookingPaymentStatus,
+		CustomFieldAnswer
+	} from '@pikslots/shared';
+	import * as Select from '$lib/components/ui/select/index.js';
+	import {
+		BOOKING_PAYMENT_STATUSES,
+		bookingPaymentStatusColor,
+		bookingPaymentStatusLabel
+	} from '../payments/payment-format';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -87,6 +97,16 @@
 
 	// ── Bookings (single bulk fetch, filtered by enabled users) ─────────────────
 
+	// Narrows the calendar to bookings whose online payment is in one state
+	let paymentFilter = $state<'all' | BookingPaymentStatus>('all');
+	const paymentFilterOptions = $derived<{ value: 'all' | BookingPaymentStatus; label: string }[]>([
+		{ value: 'all', label: m.bookings_payment_filter_all() },
+		...BOOKING_PAYMENT_STATUSES.map((value) => ({
+			value,
+			label: bookingPaymentStatusLabel[value]()
+		}))
+	]);
+
 	let calendarStartDateTime = $state<string>('');
 	let calendarEndDateTime = $state<string>('');
 
@@ -96,7 +116,8 @@
 			jwtPayload?.userId ?? '',
 			calendarStartDateTime,
 			calendarEndDateTime,
-			businessTimezone
+			businessTimezone,
+			paymentFilter === 'all' ? undefined : paymentFilter
 		),
 		enabled:
 			!!businessStore.selectedBusiness?.id &&
@@ -185,6 +206,7 @@
 					label: booking.label ?? undefined,
 					notes: booking.notes ?? undefined,
 					customFieldAnswers: booking.customFieldAnswers,
+					paymentStatus: booking.paymentStatus ?? null,
 					serviceColor: booking.serviceSnapshot.colorCode || '#0d9488',
 					serviceId: booking.serviceId,
 					customerId: booking.customerId,
@@ -236,7 +258,9 @@
 		if (!createDialogOpen) initialCustomerId = undefined;
 	});
 
-	const allEvents = $derived([...bookingEvents, ...classSessionEvents]);
+	const allEvents = $derived(
+		paymentFilter === 'all' ? [...bookingEvents, ...classSessionEvents] : bookingEvents
+	);
 
 	// ── Calendar ─────────────────────────────────────────────────────────────────
 
@@ -306,6 +330,20 @@
 
 					const nodes = [dot, time, title];
 
+					const paymentStatus = (info.event.extendedProps as Record<string, unknown>)
+						.paymentStatus as BookingPaymentStatus | null | undefined;
+					if (paymentStatus) {
+						const statusText = bookingPaymentStatusLabel[paymentStatus]();
+						const mark =
+							info.view.type === 'listWeek'
+								? seg('span', 'fc-booking-payment', statusText)
+								: seg('span', 'fc-booking-payment-dot', '');
+						mark.style.setProperty('--payment-color', bookingPaymentStatusColor[paymentStatus]);
+						mark.title = statusText;
+						mark.setAttribute('aria-label', statusText);
+						nodes.push(mark);
+					}
+
 					if (info.view.type === 'listWeek' && label) {
 						const badge = seg('span', 'fc-booking-label', labelText(label));
 						badge.style.backgroundColor = LABEL_COLORS[label] ?? 'var(--primary)';
@@ -348,6 +386,7 @@
 						label: p.label as string | undefined,
 						notes: p.notes as string | undefined,
 						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
+						paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
 						serviceId: p.serviceId as string,
 						customerId: p.customerId as string,
 						userId: p.userId as string,
@@ -466,6 +505,23 @@
 			</button>
 		</div>
 
+		<!-- Payment filter -->
+		<div class="flex flex-col gap-1">
+			<span
+				class="px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+				id="bookings-payment-filter-label">{m.bookings_payment_filter()}</span
+			>
+			<Select.Root type="single" bind:value={paymentFilter}>
+				<Select.Trigger class="mx-2 w-auto text-xs" aria-labelledby="bookings-payment-filter-label">
+					{paymentFilterOptions.find((o) => o.value === paymentFilter)?.label}
+				</Select.Trigger>
+				<Select.Content>
+					{#each paymentFilterOptions as option (option.value)}
+						<Select.Item value={option.value}>{option.label}</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		</div>
 		<!-- Team -->
 		{#if teamMembers.length > 0}
 			<div class="flex flex-col gap-1">
@@ -767,5 +823,27 @@
 		margin-left: 8px;
 		white-space: nowrap;
 		line-height: 1.4;
+	}
+
+	/* Online payment state: a pill in the list view, a ring dot in the grids */
+	:global(.calendar-wrapper .fc-booking-payment) {
+		display: inline-block;
+		font-size: 0.6rem;
+		font-weight: 600;
+		padding: 0 6px;
+		border: 1px solid var(--payment-color);
+		color: var(--payment-color);
+		margin-left: 8px;
+		white-space: nowrap;
+		line-height: 1.4;
+	}
+
+	:global(.calendar-wrapper .fc-booking-payment-dot) {
+		flex-shrink: 0;
+		width: 7px;
+		height: 7px;
+		border-radius: 9999px;
+		border: 2px solid var(--payment-color);
+		margin-left: 2px;
 	}
 </style>

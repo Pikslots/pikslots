@@ -6,12 +6,15 @@
 		name,
 		description,
 		connected = false,
+		attention = false,
 		logo,
 		onclick
 	}: {
 		name: string;
 		description: string;
 		connected?: boolean;
+		/** Connected, but it stopped working: shown instead of Connected. */
+		attention?: boolean;
 		logo: Snippet;
 		onclick: () => void;
 	} = $props();
@@ -28,7 +31,14 @@
 		>
 			{@render logo()}
 		</div>
-		{#if connected}
+		{#if attention}
+			<span
+				class="inline-flex items-center gap-1 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive"
+			>
+				<span class="size-1.5 rounded-full bg-destructive"></span>
+				{m.integrations_status_attention()}
+			</span>
+		{:else if connected}
 			<span
 				class="inline-flex items-center gap-1 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
 			>

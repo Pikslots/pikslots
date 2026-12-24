@@ -133,20 +133,26 @@ export class BookingController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<FindAllBookingsByBusinessForUserResponse>(
-      result.value.map((b) => ({
-        id: b.id,
-        bookingId: b.bookingId,
-        bookingDate: b.bookingDate,
-        bookingStartTime: b.bookingStartTime,
-        bookingEndTime: b.bookingEndTime,
-        userId: b.userId,
-        serviceSnapshot: b.serviceSnapshot,
-        serviceId: b.serviceId,
-        customerId: b.customerId,
-        label: b.label,
-        notes: b.notes,
-        customFieldAnswers: [...b.customFieldAnswers],
-      })),
+      result.value
+        .filter(
+          (b) =>
+            !query.paymentStatus || b.paymentStatus === query.paymentStatus,
+        )
+        .map((b) => ({
+          id: b.id,
+          bookingId: b.bookingId,
+          bookingDate: b.bookingDate,
+          bookingStartTime: b.bookingStartTime,
+          bookingEndTime: b.bookingEndTime,
+          userId: b.userId,
+          serviceSnapshot: b.serviceSnapshot,
+          serviceId: b.serviceId,
+          customerId: b.customerId,
+          label: b.label,
+          notes: b.notes,
+          customFieldAnswers: [...b.customFieldAnswers],
+          paymentStatus: b.paymentStatus ?? null,
+        })),
       HttpStatus.OK,
     );
   }
@@ -190,6 +196,7 @@ export class BookingController {
         label: b.label,
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
+        paymentStatus: b.paymentStatus ?? null,
       })),
       HttpStatus.OK,
     );
@@ -233,6 +240,7 @@ export class BookingController {
         label: b.label,
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
+        paymentStatus: b.paymentStatus ?? null,
         createdAt: b.createdAt.toISOString(),
         createdBy: b.createdBy,
         updatedAt: b.updatedAt.toISOString(),

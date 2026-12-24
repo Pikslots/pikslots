@@ -1,3 +1,4 @@
+import type { CheckoutPaymentResponse } from '../payment-transactions';
 import type {
   BookingContactFields,
   BusinessAnalytics,
@@ -127,12 +128,16 @@ export interface RegisterPublicClassBookingRequest {
   classSessionId: string;
   contact: PublicBookingContact;
   termsAccepted?: boolean;
+  /** When payment is optional: whether the customer chose to pay now. Ignored otherwise. */
+  payNow?: boolean;
 }
 
 export interface RegisterPublicClassBookingResponse {
   message: 'success';
   bookingRef: string; // the guest's own reference, e.g. "BK3KX9M2P"
   sessionRef: string;
+  /** Set when the booking takes an online payment: show the Pay step. */
+  payment: CheckoutPaymentResponse | null;
 }
 
 // --- Public booking (unauthenticated guest) ---
@@ -155,9 +160,13 @@ export interface RegisterPublicBookingRequest {
   bookingEndTime: string; // ISO 8601 UTC
   contact: PublicBookingContact;
   termsAccepted?: boolean;
+  /** When payment is optional: whether the customer chose to pay now. Ignored otherwise. */
+  payNow?: boolean;
 }
 
 export interface RegisterPublicBookingResponse {
   message: 'success';
   bookingId: string; // human-readable reference e.g. "BK3KX9M2P"
+  /** Set when the booking takes an online payment: show the Pay step. */
+  payment: CheckoutPaymentResponse | null;
 }

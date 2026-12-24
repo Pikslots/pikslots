@@ -7,6 +7,8 @@ import {
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   CUSTOMER_IMPORT_QUEUE,
   REVIEW_REQUEST_QUEUE,
+  PAYMENT_PROVIDER_QUEUE,
+  PAYMENT_TRANSACTION_QUEUE,
   PIKSLOT_EVENTS,
 } from './jobs/pikslot.events';
 
@@ -83,6 +85,29 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  },
+  // payment transactions: webhook processing, hold expiry, reconciliation.
+  // Jobs use fixed ids so a repeated webhook or scheduler tick is skipped
+  // while one is waiting; finished jobs go so the id is free again. YooKassa
+  // retries a notification for 24 hours, and reconciliation catches the rest.
+  {
+    name: PAYMENT_TRANSACTION_QUEUE,
+    defaultJobOptions: {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  },
+  // payment providers: the daily OAuth token check, one job id a day
+  {
+    name: PAYMENT_PROVIDER_QUEUE,
+    defaultJobOptions: {
+      attempts: 5,
+      backoff: { type: 'exponential', delay: 10_000 },
       removeOnComplete: true,
       removeOnFail: true,
     },

@@ -1,0 +1,213 @@
+---
+title: Accepting payments with YooKassa
+description: Connect a business's own YooKassa shop, take payment on the booking page with the checkout widget, and capture, cancel or refund from the dashboard.
+---
+
+A business can take payment from its customers while they book on the public booking page. The customer pays in the **YooKassa checkout widget**, embedded in the booking page: card details go straight into YooKassa's form and never pass through Pikslots. The money goes to the **business's own YooKassa shop**, so Pikslots never holds it.
+
+YooKassa takes roubles only, so online payments can only be turned on for a business whose currency is **RUB**.
+
+## Two ways to connect a shop
+
+| Mode | Who it's for | How it connects | Webhooks |
+| --- | --- | --- | --- |
+| **API key** | Every install. Always available. | The business pastes its **shopId** and **secret key** | Added by hand in the YooKassa account |
+| **Partner OAuth** | pikslots.com, or a large self-hosted install | A **Connect YooKassa** button | Created automatically |
+
+Both modes use the same YooKassa adapter; only the way requests are authorized and webhooks are set up differ.
+
+**Why two modes.** A YooKassa OAuth app has **one fixed callback URL**: the authorize request has no `redirect_uri`. The pikslots.com app can't send a self-hosted install on another domain back to itself, and its client secret can't be shared. A self-hosted install would have to register its own OAuth app, which is only worth it for a large install. API-key mode lets anyone connect by pasting two values.
+
+Only the Business Owner and Admins of a business (and the Platform Owner) can see or change its payment settings and connection. Secrets are never sent back by the API; the dashboard shows the last 4 characters of the key only.
+
+## Connect with an API key
+
+<Steps>
+  <Step title="Get the shopId and secret key">
+
+In the YooKassa account, find the shop's **shopId** and issue a **secret key** in its integration settings. For trying things out, use a [test shop](#testing) and its test key.
+
+  </Step>
+  <Step title="Paste them into Pikslots">
+
+In the dashboard, open **Integrations → YooKassa** (or **Connect a payment provider** on **Payments**), click **Connect** and paste both values. Pikslots checks them with a cheap authenticated call to YooKassa before saving, and refuses them with "YooKassa refused this shopId and secret key" if YooKassa does. The key is stored encrypted with `ENCRYPTION_KEY` (see [Configuration](/docs/get-started/configuration#payments)).
+
+  </Step>
+  <Step title="Add the webhook in YooKassa">
+
+Pikslots shows this business's webhook URL with a copy button:
+
+```txt
+<BACKEND_PUBLIC_URL>/webhooks/yookassa/<providerId>
+```
+
+Open [yookassa.ru/my/http-notifications-settings](https://yookassa.ru/my/http-notifications-settings), paste the URL and tick these events:
+
+- `payment.succeeded`
+- `payment.waiting_for_capture`
+- `payment.canceled`
+- `refund.succeeded`
+
+The connection shows **Waiting for first webhook** until YooKassa has sent one.
+
+  </Step>
+</Steps>
+
+Payments still settle if the webhook is never added: a [reconciliation job](/docs/architecture/background-jobs#payments) re-checks pending payments with YooKassa every 5 minutes. Webhooks make it near-instant.
+
+## Connect with partner OAuth
+
+This mode only appears when the API has `YOOKASSA_OAUTH_CLIENT_ID` and `YOOKASSA_OAUTH_CLIENT_SECRET` set. Without them, the **Connect YooKassa** button is hidden.
+
+### Register the app (once per install)
+
+<Steps>
+  <Step title="Create the OAuth app">
+
+Register an app at [yookassa.ru/oauth/v2/client](https://yookassa.ru/oauth/v2/client). Set its callback URL to:
+
+```txt
+<BACKEND_PUBLIC_URL>/payment-providers/yookassa/oauth/callback
+```
+
+This URL is fixed for the app, so one app serves one install.
+
+  </Step>
+  <Step title="Pick the rights">
+
+From the **API ЮKassa** block, request:
+
+- create payments
+- capture payments
+- view payments
+- cancel payments
+- create refunds
+- view refunds
+- view commissions (to show YooKassa's fee on each transaction)
+
+Don't request saved payment methods (autopayments).
+
+  </Step>
+  <Step title="Set the env vars">
+
+Put the app's client ID and secret in `YOOKASSA_OAUTH_CLIENT_ID` and `YOOKASSA_OAUTH_CLIENT_SECRET` and restart the API.
+
+  </Step>
+</Steps>
+
+### Connecting a business
+
+The business clicks **Connect YooKassa**, is sent to YooKassa to approve access, and comes back to **Integrations**. Only a YooKassa user with the **Owner** or **Manager** role in that shop can approve.
+
+Pikslots then exchanges the code for an access token, stores it encrypted, and creates the four webhooks for the token itself. Nothing needs to be added by hand.
+
+YooKassa issues **no refresh token**. A token lasts for years; Pikslots trusts the `expires_in` YooKassa returns. A daily job notifies the business owner **30 days and 7 days** before the token runs out, and marks the provider `expired` once it has. The owner reconnects to get a new token.
+
+## Disconnecting
+
+**Disconnect** removes the stored key (API key), or deletes the webhooks and revokes the token (OAuth). Online payments are turned off for the business. Existing payments and refunds stay readable.
+
+If YooKassa answers any call with 401, for example because the key was revoked in the YooKassa account, the provider is marked `error` or `expired` and the owner is notified.
+
+## Payment settings
+
+Once a shop is connected, the business sets:
+
+| Setting | Values |
+| --- | --- |
+| Online payments | On or off. On needs RUB and a `connected` provider. |
+| Payment requirement | `optional`: the customer chooses to pay now or later. `required`: the booking is held until it is paid. |
+| Amount | The full price, or a deposit: a fixed amount or a percentage (1 to 100) |
+| Capture | `immediate`: the money is taken when the customer pays. `on_completion`: it is held and the business captures it later. |
+| Payment time limit | How long an unpaid booking holds its slot. See [The slot hold](#the-slot-hold). |
+| Receipts | See [Receipts (54-FZ)](#receipts-54-fz) |
+
+The price comes from the booking's service snapshot, or the class session's cost. The deposit is worked out on the server, never taken from the browser. A deposit that would be more than the price charges the full price.
+
+Bookings made by staff in the dashboard never take online payments.
+
+## On the booking page
+
+<Diagram title="Paying for a booking" scroll>
+  <Sequence>
+    <Actor id="ui" label="Booking page" />
+    <Actor id="api" label="API" />
+    <Actor id="yk" label="YooKassa" />
+    <Message from="ui" to="api" label="Book" detail="POST /public-booking/register { …, payNow }" />
+    <Message from="api" to="yk" label="Create the payment" detail="confirmation: embedded, Idempotence-Key" />
+    <Message from="api" to="ui" kind="reply" label="Booking held + confirmation token" />
+    <Message from="ui" to="yk" label="Customer pays in the widget" detail="card details go to YooKassa only" />
+    <Message from="yk" to="api" label="Webhook" detail="POST /webhooks/yookassa/:providerId" />
+    <Message from="api" to="yk" label="Re-fetch the payment" />
+    <Message from="ui" to="api" label="Poll the status" detail="GET /public-payment-transactions/:transactionId" />
+    <Message from="api" to="ui" kind="reply" label="succeeded → booking paid" />
+  </Sequence>
+</Diagram>
+
+1. The customer books. With payment `required`, or `optional` and the customer chose **Pay now**, the API creates the booking with payment status `pending` and creates a YooKassa payment with `confirmation: { type: "embedded" }`.
+2. The page opens a **Pay** step, loads YooKassa's widget script, and renders the widget inline with the business's brand colour. It shows the time left on the hold.
+3. The customer pays. 3-D Secure may open a popup; the page warns that the browser might block it.
+4. The widget's `success` and `complete` events only drive the UI. The page then polls `GET /public-payment-transactions/:transactionId`, and the booking counts as paid only once the **server** has confirmed the payment with YooKassa, through a webhook or its own re-fetch.
+
+If a card is declined, the widget lets the customer try again with the same token. If the token has expired, the page asks for a new payment on the same booking (`POST /public-payment-transactions/:transactionId/retry`) and renders the widget again.
+
+Each payment is created with an `Idempotence-Key` taken from the payment's own id, so a retried request never charges twice. Class bookings work the same way, for the guest's seat.
+
+### The slot hold
+
+A booking waiting for payment **holds its slot** until the payment succeeds or the hold runs out, and free-slot calculation treats it as taken until then. When the hold runs out unpaid, Pikslots first asks YooKassa once more, then gives up on the payment and, when payment was required, cancels the booking (or the guest's seat) and frees the slot. YooKassa can't cancel a payment that was never paid; it expires on its own. If the customer manages to pay it anyway, Pikslots refunds it in full automatically. With `optional` payment the booking stays; only the payment is marked failed.
+
+The hold is the business's **payment time limit**. It defaults to **60 minutes** and can be set from **5 to 60**. The upper limit is how long a YooKassa widget token stays usable: a longer hold would keep slots blocked after the customer can no longer pay. YooKassa doesn't publish the token lifetime; the value was measured against a test shop and lives in `PAYMENT_HOLD_LIMITS` in `packages/domain/src/payment/payment.settings.entity.ts`.
+
+## Two-step payments
+
+With capture set to `on_completion`, a paid booking shows payment status `authorized`: the money is reserved on the customer's card but not taken. On the booking, **Capture** takes it and **Cancel** releases it. YooKassa only keeps an authorization for a limited time, so the booking shows the capture deadline YooKassa gives; past it, YooKassa cancels the payment.
+
+## Refunds
+
+A succeeded payment can be refunded in full or in part, with a reason, from the booking or the **Transactions** list. Partial refunds can repeat until the paid amount is used up. Each refund is sent with its own `Idempotence-Key`, carries a receipt when receipts are on, and is written to the [audit log](/docs/backend/audit-log).
+
+The booking's payment status follows: `paid`, then `partially_refunded` or `refunded`.
+
+## Transactions
+
+**Payments** (also **Settings → Payments → Payment history**) lists every payment, newest first, with its refunds, status, amount, YooKassa's commission and the linked booking. It pages with a cursor and filters by status and date, so it stays fast for businesses with many thousands of payments. Bookings can also be filtered by payment status.
+
+## Receipts (54-FZ)
+
+When receipts are on, Pikslots sends a `receipt` with every payment and refund. This works with either setup a shop can have in YooKassa: **Receipts from YooKassa**, or a third-party online cash register connected to the shop.
+
+- The receipt goes to the customer's email or phone, so the booking page makes one of them required.
+- One item: the service or class title, quantity 1, the amount, the business's VAT code and `payment_subject: service`.
+- `payment_mode` is `full_payment` for the full price and `full_prepayment` for a deposit.
+- A tax system code is only sent if the business sets one; some cash registers need it.
+
+## Testing
+
+Create a **test shop** in the YooKassa account and connect it with its test secret key. The connection is marked as test mode, and payments made through it are flagged as tests.
+
+Pay with the test card **5555 5555 5555 4477**, any future expiry date and any CVC. YooKassa's docs list more test cards, including ones that trigger 3-D Secure or a decline.
+
+To try an expired token, wait for the hold on a test booking to run out, or set the payment time limit to 5 minutes.
+
+## Troubleshooting
+
+- **"Online payments with YooKassa need the business currency to be RUB".** Change the business's currency in its location settings first.
+- **Waiting for first webhook never clears.** Check the URL in YooKassa is exactly the one Pikslots shows and the four events are ticked. On a self-hosted install, check the API is reachable on HTTPS from the internet and `TRUSTED_PROXY_IPS` is set if it is behind a proxy. See [Deployment](/docs/guides/deployment#online-payments).
+- **The widget says the token expired.** The page creates a new payment automatically. If it keeps happening, the hold may be longer than the token lasts; lower the payment time limit.
+- **No Connect YooKassa button.** The install has no OAuth app configured. Use the API key instead.
+
+## For developers
+
+- Domain: three folders.
+  - `packages/domain/src/payment-providers`: the `PaymentProvider` entity (a business's connected shop and its encrypted credentials), and the provider-neutral types the API exchanges with a provider (`ProviderCredentials`, `ProviderPayment`, `ProviderRefund`).
+  - `packages/domain/src/payment-settings`: the `PaymentSettings` entity, the business's own rules.
+  - `packages/domain/src/payment-transactions`: the `PaymentTransaction` and `PaymentRefund` entities.
+
+  Transaction status only moves forward: `pending → waiting_for_capture → succeeded`, `pending → succeeded`, and `canceled` from either before success.
+- Contracts: `packages/shared/src/api/payment-providers`, `payment-settings` and `payment-transactions`.
+- Calls to YooKassa: `packages/api/src/shared/payment-providers`, a global module. `PaymentProviderService` is the interface every provider implements: payments, refunds, OAuth and webhooks. `YooKassaService` implements it and holds every call to YooKassa. The modules inject `PaymentProviderRegistry` and pick the service by the provider's name (`registry.get(credentials.name)`), so adding a provider means one more class and one more entry in the registry. The e2e suite replaces `YooKassaService` with an in-memory fake.
+- API modules: `packages/api/src/modules/payment-providers`, `payment-settings` and `payment-transactions`. Transactions depend on the other two; nothing depends on transactions except the booking page, which starts a booking's payment.
+- Tables: `payment_providers`, `payment_settings`, `payment_transactions`, `payment_refunds`, and `payment_status` on `bookings` and `class_session_guests` ([Database schema](/docs/reference/database-schema#online-payments)).
+- Jobs: the `payment.transaction` and `payment.provider` queues and their scheduled tasks ([Background jobs](/docs/architecture/background-jobs#payments)).
+- Endpoints: see the [API reference](/reference).

@@ -17,6 +17,12 @@ import { AuditLogTable } from './audit.log.table';
 import { SessionTable } from './session.table';
 import { NotificationTable } from './notification.table';
 import { ReviewTable } from './review.table';
+import { PaymentProviderTable } from './payment.provider.table';
+import { PaymentSettingsTable } from './payment.settings.table';
+import {
+  PaymentRefundTable,
+  PaymentTransactionTable,
+} from './payment.transaction.table';
 import {
   ClassSessionGuestTable,
   ClassSessionTable,
@@ -45,4 +51,8 @@ export interface PikSlotsDatabase {
   class_sessions: ClassSessionTable;
   class_session_guests: ClassSessionGuestTable;
   reviews: ReviewTable;
+  payment_providers: PaymentProviderTable;
+  payment_settings: PaymentSettingsTable;
+  payment_transactions: PaymentTransactionTable;
+  payment_refunds: PaymentRefundTable;
 }

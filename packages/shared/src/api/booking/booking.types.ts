@@ -1,3 +1,4 @@
+import type { BookingPaymentStatus } from '../payment-transactions';
 import type { CustomFieldAnswer } from '../business/value-objects';
 
 // --- Shared value types ---
@@ -53,6 +54,8 @@ export interface BookingItemResponse {
   notes: string | null;
   /** The customer's answers to the custom fields, when booked online. Empty otherwise. */
   customFieldAnswers: CustomFieldAnswer[];
+  /** Where the booking's online payment stands; null when it has none. */
+  paymentStatus: BookingPaymentStatus | null;
 }
 
 export type FindAllBookingsByBusinessForUserResponse = BookingItemResponse[];
@@ -73,6 +76,8 @@ export interface FindBookingByIdResponse {
   label: string | null;
   notes: string | null;
   customFieldAnswers: CustomFieldAnswer[];
+  /** Where the booking's online payment stands; null when it has none. */
+  paymentStatus: BookingPaymentStatus | null;
   createdAt: string;
   createdBy: string;
   updatedAt: string;

@@ -5,6 +5,10 @@ import { parseEnv } from 'node:util';
 /** Redis database the e2e suite runs in, kept apart from dev's database 0. */
 const E2E_REDIS_DB = '1';
 
+/** Never used outside the e2e suite. */
+const E2E_ENCRYPTION_KEY =
+  '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f';
+
 /**
  * Force-loads .test.env over whatever is already in process.env. Runs as a
  * Jest setupFile (see jest-e2e.json) before any test module is imported, and
@@ -30,6 +34,12 @@ export function loadTestEnv(): void {
   }
 
   process.env.REDIS_DB = E2E_REDIS_DB;
+
+  // A test-only encryption key (stored payment credentials), also when the root
+  // .env leaves ENCRYPTION_KEY blank; and the e2e client on localhost counts as
+  // YooKassa when it calls the webhook.
+  process.env.ENCRYPTION_KEY ||= E2E_ENCRYPTION_KEY;
+  process.env.YOOKASSA_WEBHOOK_IP_ALLOWLIST = '127.0.0.1,::1';
 }
 
 loadTestEnv();

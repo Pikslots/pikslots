@@ -150,6 +150,75 @@ export class Env {
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true)
   S3_FORCED_PATH_STYLE: boolean;
+
+  // ── Online payments (YooKassa) ──────────────────────────────────────────────
+
+  /**
+   * The one key for everything the API encrypts at rest (EncryptionService,
+   * AES-256-GCM), today the payment providers' secret keys and OAuth tokens.
+   * 32 bytes as 64 hex characters or base64, e.g. `openssl rand -hex 32`.
+   * Without it no payment provider can be connected. Losing it makes
+   * everything encrypted with it unreadable.
+   */
+  @IsOptional()
+  @IsString()
+  ENCRYPTION_KEY?: string;
+
+  /** Partner OAuth app. Both set turn on "Connect YooKassa"; else API-key mode only. */
+  @IsOptional()
+  @IsString()
+  YOOKASSA_OAUTH_CLIENT_ID?: string;
+
+  @IsOptional()
+  @IsString()
+  YOOKASSA_OAUTH_CLIENT_SECRET?: string;
+
+  @IsOptional()
+  @IsString()
+  YOOKASSA_API_URL: string = 'https://api.yookassa.ru/v3';
+
+  @IsOptional()
+  @IsString()
+  YOOKASSA_OAUTH_URL: string = 'https://yookassa.ru/oauth/v2';
+
+  /** Where YooKassa sends notifications from. Others are refused. */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : (value as string[]),
+  )
+  YOOKASSA_WEBHOOK_IP_ALLOWLIST: string[] = [
+    '185.71.76.0/27',
+    '185.71.77.0/27',
+    '77.75.153.0/25',
+    '77.75.156.11',
+    '77.75.156.35',
+    '77.75.154.128/25',
+    '2a02:5180::/32',
+  ];
+
+  /**
+   * Reverse proxies in front of the API, as IPs or CIDRs. X-Forwarded-For is
+   * read only when the request comes straight from one of these.
+   */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : (value as string[]),
+  )
+  TRUSTED_PROXY_IPS: string[] = [];
 }
 
 export function validateEnv(config: Record<string, unknown>): Env {

@@ -3,12 +3,17 @@ title: Quick start
 description: Run the API, the dashboard and a demo business on your machine.
 ---
 
-You need two things installed:
+You need three things installed:
 
 | Tool | Version | Used for |
 | --- | --- | --- |
 | [Bun](https://bun.sh) | 1.3.x | Package manager, script runner, and the runtime for migrations |
+| [Node.js](https://nodejs.org) | 22.x | Runs the Nest CLI that builds and starts the API |
 | [Docker](https://www.docker.com) | Any recent version, with Compose v2 | PostgreSQL, Redis, Mailpit and RustFS |
+
+<Callout type="warning" title="Install Node.js even though you use Bun">
+The API's `nest` CLI starts with `#!/usr/bin/env node`. When Node.js isn't installed, `bun run` puts a stand-in `node` on the `PATH` that is really Bun, and the Nest CLI then runs inside Bun. Bun reads `baseUrl` from `tsconfig.json` and resolves imports like `src/shared/...` to the `.ts` source. The Nest build then thinks those imports are packages, so it doesn't rewrite them to relative paths. At runtime the API loads some classes twice, once from `src/*.ts` and once from `dist/*.js`. Nest then can't match them, and the API fails to boot with an error like `Nest can't resolve dependencies of the NotificationGateway (?)`. Run `node -v` to check that it prints `v22.x`. [nvm](https://github.com/nvm-sh/nvm) is the easiest way to install it: `nvm install 22`.
+</Callout>
 
 <Steps>
   <Step title="Clone and install">
@@ -114,6 +119,7 @@ The marketing site and these docs are not part of `bun run dev`. Start them when
 | Login succeeds but every request returns 401 | The browser isn't sending the session cookie. The origin you opened must be listed in `CORS_ORIGINS`. |
 | An invite or OTP email never arrives | It did: look in Mailpit at port 8025. Also check `MAIL_HOST=localhost` and `MAIL_PORT=1025`. |
 | Port 3000 or 5173 is in use | Change `PORT` in `.env`, or stop the other process. |
+| `Nest can't resolve dependencies of …` for a provider that is exported, for example `SessionCacheService` | Node.js isn't installed, so the Nest CLI ran under Bun (see the warning under the prerequisites). Install Node.js 22, delete `packages/api/dist` and `packages/api/tsconfig.tsbuildinfo`, then run `bun run dev` again. `grep -rn 'require("src/' packages/api/dist` should print nothing. |
 | `bun install` fails after switching branches | Delete `node_modules` and run `bun install` again. |
 
 ## Next steps
