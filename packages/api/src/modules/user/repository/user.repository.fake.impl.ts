@@ -6,7 +6,7 @@ import {
   Slot,
   User,
   UserAlreadyExistsError,
-  ShedulingWindow,
+  BookingTimePolicies,
   UserBreak,
   UserNotFoundError,
   UserRepository,
@@ -162,11 +162,14 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok([]);
   }
 
-  async findShedulingWindow(
+  async findBookingTimePolicies(
     _businessId: string,
-  ): Promise<Result<ShedulingWindow, InfrastructureError>> {
+  ): Promise<Result<BookingTimePolicies, InfrastructureError>> {
     await Promise.resolve('');
-    return ok({ unit: 'days', value: 30 });
+    return ok({
+      leadTime: { unit: 'minutes', value: 0 },
+      scheduleWindow: { unit: 'days', value: 30 },
+    });
   }
 
   async findUserTimeoffsWithinShedulingWindow(

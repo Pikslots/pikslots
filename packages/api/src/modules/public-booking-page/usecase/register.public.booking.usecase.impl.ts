@@ -13,10 +13,11 @@ import {
   ICustomerRepository,
   IServiceRepository,
   IUserRepository,
+  type Business,
   type BusinessRepository,
   type InfrastructureError,
   type OnlineBookingDisabledError,
-  type OutsideSchedulingWindowError,
+  type OutsideBookingWindowError,
   type RegisterPublicBookingCommand,
   type RegisterPublicBookingError,
   type RegisterPublicBookingUseCase,
@@ -99,21 +100,12 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       });
     }
 
-    // The public page only offers dates inside the scheduling window, so a
-    // later start can only come from a direct API call.
-    const windowEnd = bookingWindowRange(
-      business.locationDetails.timeZone,
-      { unit: 'minutes', value: 0 },
-      business.bookingPolicies.scheduleWindow,
-    ).end;
-    if (
-      new Date(command.bookingStartTime).getTime() >=
-      new Date(windowEnd).getTime()
-    ) {
-      return err<OutsideSchedulingWindowError>({
-        kind: 'outside_scheduling_window',
-        windowEnd,
-        message: "This date is outside the business's scheduling window",
+    // The public page only offers slots inside the booking window, so a start
+    // outside it can only come from a direct API call.
+    if (!this.isInsideBookingWindow(business, command.bookingStartTime)) {
+      return err<OutsideBookingWindowError>({
+        kind: 'outside_booking_window',
+        message: 'This time can no longer be booked',
         timestamp: new Date(),
       });
     }
@@ -235,5 +227,22 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     });
 
     return ok(booking);
+  }
+
+  /** From now plus the lead time up to the end of the scheduling window. */
+  private isInsideBookingWindow(
+    business: Business,
+    bookingStartTime: string,
+  ): boolean {
+    const window = bookingWindowRange(
+      business.locationDetails.timeZone,
+      business.bookingPolicies.leadTime,
+      business.bookingPolicies.scheduleWindow,
+    );
+    const startsAt = new Date(bookingStartTime).getTime();
+    return (
+      startsAt >= new Date(window.start).getTime() &&
+      startsAt < new Date(window.end).getTime()
+    );
   }
 }

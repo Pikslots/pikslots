@@ -34,7 +34,7 @@ const errorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   online_booking_disabled: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
-  outside_scheduling_window: (error) =>
+  outside_booking_window: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   invalid_custom_field_answer: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),

@@ -4,6 +4,7 @@ import {
   InfrastructureError,
   IUserRepository,
   ok,
+  ShedulingWindow,
   Slot,
   User,
   UserNotFoundError,
@@ -92,6 +93,7 @@ function buildCommand(
     durationInMins: number;
     bufferTimeInMins: number;
     businessTimezone: string;
+    ignoreLeadTime: boolean;
   }> = {},
 ) {
   return {
@@ -505,6 +507,80 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) expect(result.value).toEqual([]);
+    });
+  });
+
+  describe('lead time', () => {
+    const withLeadTime = (leadTime: ShedulingWindow) =>
+      jest
+        .spyOn(repository, 'findBookingTimePolicies')
+        .mockResolvedValue(
+          ok({ leadTime, scheduleWindow: { unit: 'days', value: 30 } }),
+        );
+
+    beforeEach(() => {
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(new Date(toUtc('09:00')).getTime());
+    });
+
+    it('starts at now plus a lead time in minutes', async () => {
+      withLeadTime({ unit: 'minutes', value: 30 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('09:30'));
+    });
+
+    it('rounds a lead time end up to the next 5-minute mark', async () => {
+      withLeadTime({ unit: 'minutes', value: 7 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('09:10'));
+    });
+
+    it('starts at now plus a lead time in hours', async () => {
+      withLeadTime({ unit: 'hours', value: 2 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('11:00'));
+    });
+
+    it('offers nothing in the next 24 hours with a lead time of 1 day', async () => {
+      withLeadTime({ unit: 'days', value: 1 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value).toEqual([]);
+    });
+
+    it('offers slots inside the lead time when ignoreLeadTime is set, without reading the policies', async () => {
+      const policiesSpy = withLeadTime({ unit: 'days', value: 1 });
+
+      const result = await useCase.execute(
+        buildCommand({ ignoreLeadTime: true }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('09:00'));
+      expect(policiesSpy).not.toHaveBeenCalled();
+    });
+
+    it('propagates an InfrastructureError from findBookingTimePolicies', async () => {
+      jest
+        .spyOn(repository, 'findBookingTimePolicies')
+        .mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
   });
 });

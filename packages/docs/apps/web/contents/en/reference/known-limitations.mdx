@@ -13,7 +13,6 @@ These settings are saved and returned by the API, and most have a control in the
 
 | Setting | Where it's stored | Status |
 | --- | --- | --- |
-| Lead time | `bookingPolicies.leadTime` | <Badge tone="amber">Not applied</Badge> Slot calculation and booking creation ignore it. |
 | Schedule window | `bookingPolicies.scheduleWindow` | <Badge tone="brand">Partly</Badge> Limits the dates offered, and public bookings past it are rejected. Bookings made from the dashboard aren't limited. |
 | Cancellation policy | `bookingPolicies.cancellationPolicy` | <Badge tone="amber">Not applied</Badge> |
 | Time-off recurrence | `timeoffs.recurrence` (an RRULE string) | <Badge tone="amber">Not applied</Badge> Availability uses only the entry's own start and end. |

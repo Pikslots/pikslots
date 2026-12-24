@@ -20,6 +20,14 @@ export interface ShedulingWindow {
   value: number;
 }
 
+/** The booking policies that limit when a slot can be booked. */
+export interface BookingTimePolicies {
+  /** Minimum notice before an appointment. */
+  leadTime: ShedulingWindow;
+  /** How far ahead the business accepts bookings. */
+  scheduleWindow: ShedulingWindow;
+}
+
 export interface FullName {
   readonly firstName: string;
   readonly lastName: string;

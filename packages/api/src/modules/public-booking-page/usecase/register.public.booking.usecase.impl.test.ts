@@ -80,6 +80,8 @@ function buildCommand(
   };
 }
 
+const TEST_NOW = '2026-06-15T09:00:00.000Z';
+
 describe('RegisterPublicBookingUseCaseImpl', () => {
   let teamNotificationAdd: jest.Mock;
   let useCase: RegisterPublicBookingUseCaseImpl;
@@ -111,6 +113,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     BUSINESS_TEST_DATA.push(...originalBusinesses);
     setCustomFields([PREFERRED_STYLIST]);
 
+    // The default slot (2026-06-16 15:00 UTC) must be after now plus the lead
+    // time and inside the 10-day scheduling window, so fix "now" before it.
+    jest.spyOn(Date, 'now').mockReturnValue(new Date(TEST_NOW).getTime());
+
     customerNotificationAdd = jest.fn().mockResolvedValue(undefined);
 
     teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
@@ -137,6 +143,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     useCase = moduleRef.get(RegisterPublicBookingUseCaseImpl);
     bookingRepository = moduleRef.get(IBookingRepository);
     customerRepository = moduleRef.get(ICustomerRepository);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('registers a booking, creates a customer, and persists the service snapshot', async () => {
@@ -324,6 +334,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   });
 
   it('returns booking_conflict when the slot is already taken', async () => {
+    // The taken slot is a 2024 fixture, so "now" is set just before it.
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(new Date('2024-08-09T09:00:00.000Z').getTime());
     const saveSpy = jest.spyOn(bookingRepository, 'save');
     const result = await useCase.execute(
       buildCommand({
@@ -490,7 +504,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       };
     };
 
-    it('rejects with outside_scheduling_window and writes nothing for a date past the window', async () => {
+    it('rejects with outside_booking_window and writes nothing for a date past the window', async () => {
       const customersBefore = CUSTOMER_TEST_DATA.length;
       const saveSpy = jest.spyOn(bookingRepository, 'save');
 
@@ -498,7 +512,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.error.kind).toBe('outside_scheduling_window');
+        expect(result.error.kind).toBe('outside_booking_window');
       }
       expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
       expect(saveSpy).not.toHaveBeenCalled();
@@ -510,6 +524,73 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       const result = await useCase.execute(buildCommand(slotDaysFromNow(3)));
 
       expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('lead time', () => {
+    const setLeadTime = (leadTime: {
+      unit: 'minutes' | 'hours' | 'days';
+      value: number;
+    }) => {
+      const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+      const business = BUSINESS_TEST_DATA[index];
+      BUSINESS_TEST_DATA[index] = business.updateBookingPolicies({
+        ...business.bookingPolicies,
+        leadTime,
+        updatedBy: 'test',
+      });
+    };
+    const slotMinutesFromNow = (minutes: number) => {
+      const start = new Date(Date.now() + minutes * 60 * 1000);
+      const end = new Date(start.getTime() + 45 * 60 * 1000);
+      return {
+        bookingDate: start.toISOString().slice(0, 10),
+        bookingStartTime: start.toISOString(),
+        bookingEndTime: end.toISOString(),
+      };
+    };
+
+    it.each([
+      ['minutes', { unit: 'minutes' as const, value: 30 }, 29, 30],
+      ['hours', { unit: 'hours' as const, value: 2 }, 119, 120],
+      ['days', { unit: 'days' as const, value: 1 }, 24 * 60 - 1, 24 * 60],
+    ])(
+      'with a lead time in %s, rejects a start inside it and writes nothing, and accepts one at its end',
+      async (_unit, leadTime, insideMins, atEndMins) => {
+        setLeadTime(leadTime);
+        const customersBefore = CUSTOMER_TEST_DATA.length;
+        const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+        const rejected = await useCase.execute(
+          buildCommand(slotMinutesFromNow(insideMins)),
+        );
+
+        expect(rejected.ok).toBe(false);
+        if (!rejected.ok) {
+          expect(rejected.error.kind).toBe('outside_booking_window');
+        }
+        expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+
+        const accepted = await useCase.execute(
+          buildCommand(slotMinutesFromNow(atEndMins)),
+        );
+
+        expect(accepted.ok).toBe(true);
+      },
+    );
+
+    it('rejects a start in the past even with no lead time', async () => {
+      setLeadTime({ unit: 'minutes', value: 0 });
+
+      const result = await useCase.execute(
+        buildCommand(slotMinutesFromNow(-60)),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('outside_booking_window');
     });
   });
 

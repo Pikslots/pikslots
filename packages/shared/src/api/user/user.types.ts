@@ -217,6 +217,8 @@ export interface GetFreeSlotsForUserInput {
   durationInMins: number;
   bufferTimeInMins: number;
   businessTimezone: string; // IANA timezone
+  /** Offer slots inside the lead time too (dashboard only). Defaults to false. */
+  ignoreLeadTime?: boolean;
 }
 
 export type GetFreeSlotsForUserResponse = SlotResponse[];

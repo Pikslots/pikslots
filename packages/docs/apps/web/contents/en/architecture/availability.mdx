@@ -44,6 +44,7 @@ A local time only becomes a moment when you combine it with a date and a zone. T
 | `durationInMins` | integer ≥ 1 | Length of the appointment |
 | `bufferTimeInMins` | integer ≥ 0 | Gap to keep after each appointment |
 | `businessTimezone` | IANA zone | The provider's time zone |
+| `ignoreLeadTime` | boolean, optional | `true` also offers slots inside the business's lead time. The dashboard's booking dialogs send it, because staff can book at short notice. Defaults to `false`. |
 
 The response is a list of `{ startTime, endTime }` in UTC.
 
@@ -55,7 +56,7 @@ The response is a list of `{ startTime, endTime }` in UTC.
     <FlowStep title="Find the working window" tone="brand" meta="userWorkingHours[weekday]">If that weekday is switched off, return no slots. Otherwise convert open and close times to UTC.</FlowStep>
     <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · breaks · time off">That member's bookings for the date, their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
     <FlowStep title="Short-circuit on all-day time off" tone="amber">An all-day entry means no slots at all.</FlowStep>
-    <FlowStep title="Don't offer the past" tone="green" meta="max(windowStart, now ↑ 5 min)">The window starts no earlier than now, rounded up to the next five minutes.</FlowStep>
+    <FlowStep title="Respect the lead time" tone="green" meta="max(windowStart, (now + leadTime) ↑ 5 min)">The window starts no earlier than now plus the business's lead time, rounded up to the next five minutes. With `ignoreLeadTime`, it starts no earlier than now.</FlowStep>
     <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">Emit each candidate that doesn't collide with a blocked interval.</FlowStep>
   </Flow>
 </Diagram>
@@ -83,10 +84,11 @@ A provider in Karachi (UTC+5) works 09:00 to 17:00 and already has a booking fro
 
 The date picker on the booking page calls this first, to know which days to enable. The body is `{ businessId, serviceId, businessTimezone }` and the response is `{ dates: ["2026-06-26", …] }`.
 
-1. Read the business's **schedule window** from its booking policies (10 days by default).
+1. Read the business's **schedule window** and **lead time** from its booking policies (10 days and none by default).
 2. List every date from today, in the business's zone, up to the end of that window (`createDatesWithinShedulingWindow`).
 3. Drop dates whose weekday the team member doesn't work.
 4. Drop dates covered by time off.
+5. Drop dates whose working hours end at or before now plus the lead time.
 
 It answers "could this person work that day", not "is there a free slot". A fully booked day is still listed, and the slot request for that day then returns an empty list.
 
@@ -128,6 +130,7 @@ The booking itself is stored as UTC start and end times plus a date. Both ways o
 | Customer | An existing `customerId` | Found by email and name, or created from the contact form |
 | Label | Whatever the team member chooses | `confirmed` |
 | Conflict check | Yes | Yes |
+| Lead time and schedule window | Not checked | Rejected with `400` if the start is sooner than now plus the lead time, or after the window ends |
 | Afterwards | Confirmation email if the label is `confirmed`; team notification queued | Confirmation email if an email was given; team notification queued |
 
 A booking keeps a **snapshot** of the service (`title`, `durationInMins`, `cost`, `colorCode`) so that later edits to the service don't rewrite history. Its human-readable reference, such as `BK3KX9M2P`, is derived from the id and is unique within a business.
@@ -136,7 +139,6 @@ A booking keeps a **snapshot** of the service (`title`, `durationInMins`, `cost`
 
 The availability code is deliberately simple today. Before relying on a behaviour, check it against this list:
 
-- **Lead time is stored but not applied.** The business's `leadTime` policy isn't read by slot calculation or by booking creation. The schedule window is applied to available dates only.
 - **Recurring time off is stored but not expanded.** The `recurrence` field holds an RRULE string; availability ignores it.
 - **Conflicts are checked per business**, not per team member: two bookings at the same business cannot overlap, even with different staff.
 - **Booking creation trusts the times it is given.** It checks for conflicts, but not that the slot falls inside working hours or outside breaks and time off. The booking page only offers valid slots; direct API callers are not held to them.

@@ -4,6 +4,7 @@ import {
   InfrastructureError,
   IUserRepository,
   ok,
+  BookingTimePolicies,
   ShedulingWindow,
   User,
   UserNotFoundError,
@@ -106,6 +107,14 @@ function buildCommand(
 }
 
 const TEN_DAY_WINDOW: ShedulingWindow = { unit: 'days', value: 10 };
+const NO_LEAD_TIME: ShedulingWindow = { unit: 'minutes', value: 0 };
+
+function policies(
+  scheduleWindow: ShedulingWindow = TEN_DAY_WINDOW,
+  leadTime: ShedulingWindow = NO_LEAD_TIME,
+): BookingTimePolicies {
+  return { leadTime, scheduleWindow };
+}
 
 const INFRA_ERROR: InfrastructureError = {
   kind: 'infrastructure',
@@ -132,8 +141,8 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
     jest.spyOn(Date, 'now').mockReturnValue(new Date(TEST_NOW).getTime());
     jest.spyOn(repository, 'findById').mockResolvedValue(ok(buildUser()));
     jest
-      .spyOn(repository, 'findShedulingWindow')
-      .mockResolvedValue(ok(TEN_DAY_WINDOW));
+      .spyOn(repository, 'findBookingTimePolicies')
+      .mockResolvedValue(ok(policies()));
     jest
       .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
       .mockResolvedValue(ok([]));
@@ -194,9 +203,9 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
   });
 
   describe('downstream repository failures', () => {
-    it('propagates an InfrastructureError from findShedulingWindow', async () => {
+    it('propagates an InfrastructureError from findBookingTimePolicies', async () => {
       jest
-        .spyOn(repository, 'findShedulingWindow')
+        .spyOn(repository, 'findBookingTimePolicies')
         .mockResolvedValueOnce(err(INFRA_ERROR));
 
       const result = await useCase.execute(buildCommand());
@@ -406,8 +415,8 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
 
     it('respects a window expressed in weeks', async () => {
       jest
-        .spyOn(repository, 'findShedulingWindow')
-        .mockResolvedValueOnce(ok({ unit: 'weeks', value: 1 }));
+        .spyOn(repository, 'findBookingTimePolicies')
+        .mockResolvedValueOnce(ok(policies({ unit: 'weeks', value: 1 })));
 
       const result = await useCase.execute(buildCommand());
 
@@ -423,6 +432,58 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
         '2026-08-15',
         '2026-08-16',
       ]);
+    });
+  });
+
+  describe('lead time', () => {
+    // TEST_NOW is Mon 2026-08-10 10:00 UTC; the member works 09:00-17:00 UTC.
+    const withLeadTime = (leadTime: ShedulingWindow) =>
+      jest
+        .spyOn(repository, 'findBookingTimePolicies')
+        .mockResolvedValueOnce(ok(policies(TEN_DAY_WINDOW, leadTime)));
+
+    it('keeps today when a lead time in minutes still leaves time before closing', async () => {
+      withLeadTime({ unit: 'minutes', value: 30 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.dates[0]).toBe('2026-08-10');
+    });
+
+    it('keeps today when a lead time in hours ends before closing', async () => {
+      withLeadTime({ unit: 'hours', value: 6 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.dates[0]).toBe('2026-08-10');
+    });
+
+    it('skips today when a lead time in hours reaches closing time', async () => {
+      withLeadTime({ unit: 'hours', value: 7 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.dates).not.toContain('2026-08-10');
+        expect(result.value.dates[0]).toBe('2026-08-11');
+      }
+    });
+
+    it('skips every day that is fully inside a lead time in days', async () => {
+      withLeadTime({ unit: 'days', value: 2 });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.dates).not.toContain('2026-08-10');
+        expect(result.value.dates).not.toContain('2026-08-11');
+        // 2026-08-12 is bookable from 10:00, before its 17:00 closing.
+        expect(result.value.dates[0]).toBe('2026-08-12');
+      }
     });
   });
 });

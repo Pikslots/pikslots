@@ -13,11 +13,9 @@ export type OnlineBookingDisabledError = ErrorShape & {
 };
 
 /**
- * The booking starts after the business's scheduling window ends, so the
- * public page would not have offered it.
+ * The booking starts sooner than the business's lead time allows, or after
+ * its scheduling window ends, so the public page would not have offered it.
  */
-export type OutsideSchedulingWindowError = ErrorShape & {
-  kind: 'outside_scheduling_window';
-  /** UTC ISO 8601 instant the window ends at (exclusive). */
-  windowEnd: string;
+export type OutsideBookingWindowError = ErrorShape & {
+  kind: 'outside_booking_window';
 };

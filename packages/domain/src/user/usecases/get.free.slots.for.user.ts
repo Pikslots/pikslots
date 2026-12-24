@@ -8,6 +8,12 @@ export interface GetFreeSlotsForUserCommand {
   durationInMins: number;
   bufferTimeInMins: number;
   businessTimezone: string; // IANA timezone, e.g. 'America/New_York' — needed to convert HH:mm working hours to UTC
+  /**
+   * Offer slots inside the business's lead time too. Only the dashboard sets
+   * this, because staff can book at short notice; the public booking API
+   * still rejects such bookings.
+   */
+  ignoreLeadTime?: boolean;
 }
 
 export const IGetFreeSlotsForUser = Symbol('IGetFreeSlotsForUser');
