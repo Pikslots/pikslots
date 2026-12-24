@@ -24,6 +24,10 @@
 	import CalendarCheck from '@tabler/icons-svelte/icons/calendar-check';
 	import ArrowRight from '@tabler/icons-svelte/icons/arrow-right';
 	import Loader from '@tabler/icons-svelte/icons/loader-2';
+	import CreditCard from '@tabler/icons-svelte/icons/credit-card';
+	import type { PublicPaymentOptionsResponse } from '@pikslots/shared';
+	import { formatMoney } from '../../../payments/payment-format';
+	import { amountDue, takesPayment } from '../../payment/amount-due';
 
 	type StandardFieldKey = 'firstName' | 'lastName' | 'email' | 'phone' | 'address';
 
@@ -50,6 +54,8 @@
 		buttonShape,
 		submit,
 		summary,
+		payment = null,
+		payNow = $bindable(true),
 		onSubmit
 	}: {
 		contact: ContactDetails;
@@ -64,8 +70,28 @@
 		submit: (contact: PublicBookingContact, termsAccepted?: boolean) => Promise<string | null>;
 		/** What is being booked, shown beside the form. */
 		summary: Snippet;
+		/** The booking page's online payment options and the price being booked (major units). */
+		payment?: { options: PublicPaymentOptionsResponse; price: number } | null;
+		/** When payment is optional: whether the customer chose to pay now. */
+		payNow?: boolean;
 		onSubmit: (bookingReference: string) => void;
 	} = $props();
+
+	const paymentOptions = $derived(payment?.options ?? null);
+	const paysOnline = $derived(takesPayment(paymentOptions, payment?.price ?? 0, payNow));
+	const offersChoice = $derived(
+		!!paymentOptions?.enabled &&
+			paymentOptions.requirement === 'optional' &&
+			(payment?.price ?? 0) > 0
+	);
+	const due = $derived(paymentOptions && payment ? amountDue(paymentOptions, payment.price) : null);
+	const dueText = $derived(
+		due && paymentOptions ? formatMoney(due.amount, paymentOptions.currency) : ''
+	);
+	/** Receipts are on: the customer must leave an email or a phone to get theirs. */
+	const contactRequired = $derived(paysOnline && !!paymentOptions?.contactRequired);
+	// Without an email or phone field there'd be no way to leave one, so the email field shows
+	const forceEmail = $derived(contactRequired && !fields.email.enabled && !fields.phone.enabled);
 
 	let isChecked = $state<boolean>(false);
 	let isPending = $state(false);
@@ -97,7 +123,8 @@
 			label: m.public_email(),
 			type: 'email',
 			placeholder: m.public_email_placeholder(),
-			...fields.email
+			...fields.email,
+			enabled: fields.email.enabled || forceEmail
 		},
 		{
 			key: 'address' as const,
@@ -224,7 +251,9 @@
 				}
 			}
 		}
-		return { valid: result.success, errors };
+		const contactMissing =
+			contactRequired && !payload.email.trim() && !String(payload.phone).trim();
+		return { valid: result.success && !contactMissing, errors, contactMissing };
 	});
 
 	const isValid = $derived(validation.valid);
@@ -258,7 +287,8 @@
 			);
 			if (reference === null) return;
 
-			toast.success(m.public_booking_confirmed_toast());
+			// When a payment follows, the booking is confirmed once it's paid
+			if (!paysOnline) toast.success(m.public_booking_confirmed_toast());
 			onSubmit(reference);
 		} catch (error) {
 			const message =
@@ -388,6 +418,73 @@
 			</div>
 		{/if}
 
+		{#if paymentOptions?.enabled && due && (payment?.price ?? 0) > 0}
+			<div class="flex max-w-sm flex-col gap-2 border p-3">
+				<span class="flex items-center gap-2 text-sm font-semibold">
+					<CreditCard class="size-4" />
+					{m.public_payment_title()}
+				</span>
+				{#if offersChoice}
+					<div class="flex flex-col gap-2" role="radiogroup" aria-label={m.public_payment_title()}>
+						<label class="flex cursor-pointer items-start gap-2 text-sm">
+							<input
+								type="radio"
+								name="pay-now"
+								checked={payNow}
+								onchange={() => (payNow = true)}
+								class="mt-1"
+								style="accent-color: {brandColor}"
+							/>
+							<span class="flex flex-col">
+								<span class="font-medium">
+									{due.deposit
+										? m.public_payment_pay_deposit_now({ amount: dueText })
+										: m.public_payment_pay_now({ amount: dueText })}
+								</span>
+								<span class="text-xs text-muted-foreground">{m.public_payment_pay_now_hint()}</span>
+							</span>
+						</label>
+						<label class="flex cursor-pointer items-start gap-2 text-sm">
+							<input
+								type="radio"
+								name="pay-now"
+								checked={!payNow}
+								onchange={() => (payNow = false)}
+								class="mt-1"
+								style="accent-color: {brandColor}"
+							/>
+							<span class="flex flex-col">
+								<span class="font-medium">{m.public_payment_pay_later()}</span>
+								<span class="text-xs text-muted-foreground">
+									{m.public_payment_pay_later_hint()}
+								</span>
+							</span>
+						</label>
+					</div>
+				{:else if paysOnline}
+					<p class="text-sm">
+						{due.deposit
+							? m.public_payment_deposit_due({ amount: dueText })
+							: m.public_payment_full_due({ amount: dueText })}
+					</p>
+				{/if}
+				{#if paysOnline}
+					<p class="text-xs text-muted-foreground">
+						{m.public_payment_hold_note({ minutes: paymentOptions.holdMinutes })}
+					</p>
+				{/if}
+				{#if contactRequired}
+					<p
+						class="text-xs {validation.contactMissing
+							? 'text-destructive'
+							: 'text-muted-foreground'}"
+					>
+						{m.public_payment_contact_required()}
+					</p>
+				{/if}
+			</div>
+		{/if}
+
 		<div class="flex max-w-sm flex-col gap-2 pt-2">
 			<Button
 				size="lg"
@@ -400,8 +497,13 @@
 					<Loader class="size-4 animate-spin" />
 					{m.public_confirming()}
 				{:else}
-					<CalendarCheck class="size-4" />
-					{m.public_confirm_booking()}
+					{#if paysOnline}
+						<CreditCard class="size-4" />
+						{m.public_continue_to_payment()}
+					{:else}
+						<CalendarCheck class="size-4" />
+						{m.public_confirm_booking()}
+					{/if}
 					<ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-1" />
 				{/if}
 			</Button>

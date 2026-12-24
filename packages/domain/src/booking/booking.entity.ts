@@ -1,5 +1,6 @@
 import type { UserRole } from '../user';
 import type { CustomFieldAnswer } from '../business/value-objects/booking.vo';
+import type { BookingPaymentStatus } from '../payment-transactions/types';
 
 // --- Types
 export interface ServiceSnapshot {
@@ -23,6 +24,11 @@ export interface BookingProps {
   readonly notes: string | null;
   /** What the customer answered to the business's custom fields when booking online. Empty otherwise. */
   readonly customFieldAnswers: readonly CustomFieldAnswer[];
+  /**
+   * Where the booking's online payment stands; null or left out when it has
+   * none. Only the payments module writes it.
+   */
+  readonly paymentStatus?: BookingPaymentStatus | null;
 
   //relations
   readonly customerId: string;
@@ -358,6 +364,10 @@ export class Booking {
   }
   get notes(): string | null {
     return this.props.notes;
+  }
+
+  get paymentStatus(): BookingPaymentStatus | null {
+    return this.props.paymentStatus ?? null;
   }
 
   get customFieldAnswers(): readonly CustomFieldAnswer[] {

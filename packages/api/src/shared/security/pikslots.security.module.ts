@@ -5,6 +5,7 @@ import { JwtLoginService } from './jwt/jwt.login.service';
 import { JwtInviteService } from './jwt/jwt.invite.service';
 import { JwtVerificationMiddleware } from './middleware/jwt.verficiation.middleware';
 import { RolesGuard } from './guards/roles.guard';
+import { EncryptionService } from './encryption/encryption.service';
 
 @Global()
 @Module({
@@ -15,6 +16,7 @@ import { RolesGuard } from './guards/roles.guard';
     SecurityContext,
     PasswordHashingService,
     RolesGuard,
+    EncryptionService,
   ],
   exports: [
     JwtLoginService,
@@ -23,6 +25,7 @@ import { RolesGuard } from './guards/roles.guard';
     SecurityContext,
     PasswordHashingService,
     RolesGuard,
+    EncryptionService,
   ],
 })
 export class PikslotsSecurityModule {}

@@ -18,6 +18,7 @@ import type {
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationRecipient,
 } from 'src/shared/queue/jobs';
+import { paidLine } from 'src/shared/queue/jobs';
 import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
   buildBookingCustomerUpdateContent,
@@ -113,6 +114,7 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         teamMemberName,
         price: booking.price / 100,
         currency: business.locationDetails.currency,
+        paid: data.payment ? paidLine(data.payment) : '',
         signature: business.notificationCustomization.emailSignature,
       },
     });

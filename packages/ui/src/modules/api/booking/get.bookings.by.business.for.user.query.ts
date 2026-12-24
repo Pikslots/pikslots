@@ -1,7 +1,10 @@
 import { BOOKING_ENDPOINTS } from '@pikslots/shared';
 import { apiClient } from '$lib/http/axios.js';
 import { queryOptions } from '@tanstack/svelte-query';
-import type { FindAllBookingsByBusinessForUserResponse } from '@pikslots/shared';
+import type {
+	BookingPaymentStatus,
+	FindAllBookingsByBusinessForUserResponse
+} from '@pikslots/shared';
 import type { PikslotResponse } from '../common/common-models';
 
 export const getBookingsByBusinessForUser = async (
@@ -9,7 +12,8 @@ export const getBookingsByBusinessForUser = async (
 	userId: string,
 	startDateTime: string,
 	endDateTime: string,
-	timezone: string
+	timezone: string,
+	paymentStatus?: BookingPaymentStatus
 ): Promise<FindAllBookingsByBusinessForUserResponse> => {
 	const url = BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER.replace(
 		':businessId',
@@ -21,6 +25,7 @@ export const getBookingsByBusinessForUser = async (
 		endDateTime,
 		timezone
 	});
+	if (paymentStatus) params.set('paymentStatus', paymentStatus);
 
 	const { data } = await apiClient.get<PikslotResponse<FindAllBookingsByBusinessForUserResponse>>(
 		`${url}?${params.toString()}`
@@ -34,7 +39,9 @@ export const getBookingsByBusinessForUserQueryOptions = (
 	userId: string,
 	startDateTime: string,
 	endDateTime: string,
-	timezone: string
+	timezone: string,
+	/** Only bookings whose online payment is in this state. */
+	paymentStatus?: BookingPaymentStatus
 ) =>
 	queryOptions({
 		queryKey: [
@@ -43,8 +50,16 @@ export const getBookingsByBusinessForUserQueryOptions = (
 			userId,
 			startDateTime,
 			endDateTime,
-			timezone
+			timezone,
+			paymentStatus ?? 'all'
 		],
 		queryFn: () =>
-			getBookingsByBusinessForUser(businessId, userId, startDateTime, endDateTime, timezone)
+			getBookingsByBusinessForUser(
+				businessId,
+				userId,
+				startDateTime,
+				endDateTime,
+				timezone,
+				paymentStatus
+			)
 	});

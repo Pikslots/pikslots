@@ -1,3 +1,4 @@
+import { IBookingPayments } from 'src/modules/payment-transactions/services/booking.payments.port';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -157,6 +158,15 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
         {
           provide: getQueueToken(BOOKING_CUSTOMER_NOTIFICATION_QUEUE),
           useValue: { add: customerNotificationAdd },
+        },
+        {
+          provide: IBookingPayments,
+          // no online payments here; the payment flow has its own tests
+          useValue: {
+            plan: () => Promise.resolve(ok({ pay: false, required: false })),
+            markAwaitingPayment: () => Promise.resolve(ok(undefined)),
+            start: () => Promise.resolve(ok(null)),
+          },
         },
       ],
     }).compile();

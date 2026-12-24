@@ -38,6 +38,10 @@ import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
+import {
+  IBookingPayments,
+  type BookingPayments,
+} from 'src/modules/payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 
 const sessionNotFound = (
@@ -78,6 +82,8 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       void,
       BookingCustomerEvent
     >,
+    @Inject(IBookingPayments)
+    private readonly payments: BookingPayments,
   ) {}
 
   async execute(
@@ -112,6 +118,14 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       command.contact.customFields,
     );
     if (!answers.ok) return err(answers.error);
+
+    // decided before anything is written: a missing receipt contact stops here
+    const plan = await this.payments.plan({
+      businessId: business.id,
+      payNow: command.payNow,
+      contact: command.contact,
+    });
+    if (!plan.ok) return err(plan.error);
 
     const sessionResult = await this.classSessionRepository.findById(
       command.classSessionId,
@@ -157,9 +171,38 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
     if (!added.ok) return err(added.error);
     const { bookingRef } = added.value;
 
-    await this.notify(business, session, customer, bookingRef, command);
+    const target = {
+      kind: 'class_seat' as const,
+      classSessionId: session.id,
+      customerId: customer.id,
+    };
+    if (plan.value.required) {
+      const marked = await this.payments.markAwaitingPayment(target);
+      if (!marked.ok) return err(marked.error);
+    }
+    const payment = await this.payments.start({
+      plan: plan.value,
+      businessId: business.id,
+      target,
+      bookingRef,
+      priceInMinorUnits: session.cost,
+      description: session.title,
+      contact: {
+        firstName: command.contact.firstName,
+        lastName: command.contact.lastName,
+        email: command.contact.email?.trim() || null,
+        phone: command.contact.phone?.trim() || null,
+      },
+      createdBy: customer.id,
+    });
+    if (!payment.ok) return err(payment.error);
 
-    return ok({ bookingRef, session });
+    // A seat waiting for a required payment is confirmed once it's paid: the
+    // payment module sends these then.
+    if (!(payment.value && plan.value.required))
+      await this.notify(business, session, customer, bookingRef, command);
+
+    return ok({ bookingRef, session, payment: payment.value });
   }
 
   private isInsideBookingWindow(

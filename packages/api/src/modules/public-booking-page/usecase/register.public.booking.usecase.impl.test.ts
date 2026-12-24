@@ -1,3 +1,5 @@
+import { ok } from '@pikslots/domain';
+import { IBookingPayments } from 'src/modules/payment-transactions/services/booking.payments.port';
 import { getQueueToken } from '@nestjs/bullmq';
 import type {
   BookingCustomerNotificationJobData,
@@ -131,6 +133,15 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           provide: getQueueToken(BOOKING_CUSTOMER_NOTIFICATION_QUEUE),
           useValue: { add: customerNotificationAdd },
         },
+        {
+          provide: IBookingPayments,
+          // no online payments here; the payment flow has its own tests
+          useValue: {
+            plan: () => Promise.resolve(ok({ pay: false, required: false })),
+            markAwaitingPayment: () => Promise.resolve(ok(undefined)),
+            start: () => Promise.resolve(ok(null)),
+          },
+        },
       ],
     }).compile();
 
@@ -146,7 +157,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    const booking = result.value;
+    const { booking } = result.value;
     expect(booking.bookingId).toMatch(/^BK[A-Z0-9]+$/);
     expect(booking.businessId).toBe('business-1');
     expect(booking.serviceId).toBe('service-haircut-1');
@@ -194,7 +205,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.customerId).toBe('customer-1');
+    expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
   });
 
@@ -216,7 +227,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.customerId).toBe('customer-1');
+    expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
 
     const updated = await customerRepository.findByEmailOrName(
@@ -250,8 +261,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(CUSTOMER_TEST_DATA.length).toBe(before + 1);
-    expect(result.value.customerId).toBe('mock-generated-id');
-    expect(result.value.createdBy).toBe('mock-generated-id');
+    expect(result.value.booking.customerId).toBe('mock-generated-id');
+    expect(result.value.booking.createdBy).toBe('mock-generated-id');
   });
 
   it('rejects when the service does not exist and never saves a booking', async () => {
@@ -320,7 +331,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.userId).toBe('user-enhanced-1');
+    expect(result.value.booking.userId).toBe('user-enhanced-1');
   });
 
   it('returns booking_conflict when the slot is already taken', async () => {
@@ -406,7 +417,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(teamJobName).toBe('booking_created');
     expect(teamPayload.event).toBe('booking_created');
     expect(teamPayload.actorUserId).toBeNull();
-    expect(teamPayload.booking.id).toBe(result.value.id);
+    expect(teamPayload.booking.id).toBe(result.value.booking.id);
 
     expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
     const [jobName, payload] = customerNotificationAdd.mock.calls[0] as [
@@ -418,13 +429,13 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       event: 'booking_created',
       businessId: 'business-1',
       booking: {
-        bookingRef: result.value.bookingId,
+        bookingRef: result.value.booking.bookingId,
         bookingStartTime: '2026-06-16T15:00:00.000Z',
         bookingEndTime: '2026-06-16T15:45:00.000Z',
         serviceTitle: 'Haircut & Style',
-        price: result.value.serviceSnapshot.cost,
+        price: result.value.booking.serviceSnapshot.cost,
         userId: 'user-standard-1',
-        customerId: result.value.customerId,
+        customerId: result.value.booking.customerId,
         isClass: false,
       },
       recipient: {

@@ -83,7 +83,9 @@ See [pikslots.com](https://pikslots.com) for the product tour, [Roles and permis
 
 ## 🚀 Quick Start
 
-**Prerequisites:** [Bun](https://bun.sh) `1.3.x` and [Docker](https://www.docker.com/).
+**Prerequisites:** [Bun](https://bun.sh) `1.3.x`, [Node.js](https://nodejs.org) `22.x` and [Docker](https://www.docker.com/).
+
+> Node.js is required even though Bun is the package manager. The API's Nest CLI runs on `node`. Without Node.js installed, `bun run` runs the CLI inside Bun instead. The build then leaves `src/...` imports unrewritten, and the API fails to boot with `Nest can't resolve dependencies of …`. See [Quick start](https://docs.pikslots.com/docs/get-started/quick-start) for details.
 
 ```bash
 # 1. Clone and install

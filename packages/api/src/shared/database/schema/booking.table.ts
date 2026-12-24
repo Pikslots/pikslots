@@ -1,6 +1,10 @@
 import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
 import type { AuditFields } from './audit.table';
-import type { CustomFieldAnswer, ServiceSnapshot } from '@pikslots/domain';
+import type {
+  BookingPaymentStatus,
+  CustomFieldAnswer,
+  ServiceSnapshot,
+} from '@pikslots/domain';
 
 export interface BookingTable extends AuditFields {
   id: string; // uuid primary key
@@ -24,6 +28,13 @@ export interface BookingTable extends AuditFields {
   // when the customer was emailed a review link; null until then. Only the
   // reviews module reads or writes it, so the booking mapper leaves it out.
   review_requested_at: Date | null;
+  // where the booking's online payment stands; null when it has none. Only the
+  // payments module writes it, so the booking mapper reads it but never writes it.
+  payment_status: ColumnType<
+    BookingPaymentStatus | null,
+    BookingPaymentStatus | null | undefined,
+    BookingPaymentStatus | null
+  >;
 }
 
 export type BookingTableSelect = Selectable<BookingTable>;

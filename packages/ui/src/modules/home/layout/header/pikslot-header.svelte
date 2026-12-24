@@ -47,7 +47,6 @@
 		'customer-notifications': m.settings_customer_notifications,
 		logs: m.page_title_logs,
 		'booking-page-payments': m.page_title_booking_page_payments,
-		'payment-integrations': m.page_title_payment_integrations,
 		'payments-history': m.page_title_payments_history,
 		reports: m.page_title_reports,
 		reviews: m.page_title_reviews,

@@ -38,6 +38,8 @@ export type EmailTemplateContextMap = {
     teamMemberName: string;
     price: number;
     currency: string;
+    /** "Payment paid: 1500.00 RUB" when the booking was paid online; empty hides the row. */
+    paid?: string;
     signature?: string; // business email signature, may be empty
   };
   /** A booking changed or cancelled, sent to the customer. */
@@ -69,6 +71,28 @@ export type EmailTemplateContextMap = {
     customerName: string;
     businessName: string;
     signature: string; // business email signature, may be empty
+  };
+  /** A booking page payment didn't go through, sent to the customer. */
+  'payment-failed': {
+    firstName: string;
+    businessName: string;
+    serviceName: string;
+    bookingRef: string;
+    amount: string;
+    currency: string;
+    /** The booking was cancelled and its time freed, because payment was required. */
+    released: boolean;
+    bookingPageUrl: string;
+    signature: string;
+  };
+  /** A notice about the business's payment connection, sent to the business owner. */
+  'payment-notice': {
+    firstName: string;
+    heading: string;
+    intro: string;
+    actionUrl: string;
+    actionLabel: string;
+    businessName: string;
   };
   /** Asks the customer to review a booking labelled Completed. */
   'review-request': {

@@ -142,6 +142,7 @@ describe('BookingCustomerNotificationProcessor', () => {
         context: {
           firstName: 'Alice',
           isTeamMember: false,
+          paid: '',
           isClass: false,
           guestFullName: 'Alice Walker',
           businessName: 'Acme Salon',

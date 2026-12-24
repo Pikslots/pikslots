@@ -33,6 +33,8 @@
 	import { m } from '$lib/paraglide/messages';
 	import { periodLabel, resetBookingLanguage, useBookingLanguage } from './utils/booking-locale';
 	import { loadUmami, track } from './utils/analytics';
+	import { page } from '$app/state';
+	import PaymentResult from './payment/payment-result.svelte';
 
 	let {
 		slug,
@@ -46,6 +48,13 @@
 	} = $props();
 
 	const flow = createBookingFlowState();
+
+	/** Set when YooKassa sends the customer back (`return_url`): show where the payment stands. */
+	const returnedTransactionId = $derived(page.url.searchParams.get('payment'));
+
+	function closePaymentResult() {
+		goto(resolve('/'), { replaceState: true });
+	}
 
 	let view = $state<'browse' | 'booking'>('browse');
 	let activeTab = $state<PublicTabId>('services');
@@ -283,7 +292,24 @@
 {:else if business && bookingLocale}
 	{#key bookingLocale}
 		<BookingPageWrapper {business}>
-			{#if !onlineBookingEnabled}
+			{#if returnedTransactionId}
+				<Banner {business} />
+				<div class="mx-auto w-full max-w-2xl px-4 py-6 lg:px-6 lg:py-8">
+					{#key returnedTransactionId}
+						<PaymentResult
+							transactionId={returnedTransactionId}
+							brandColor={business.brandApperanceDetails.brandColor}
+							buttonStyle="background-color: {business.brandApperanceDetails
+								.brandColor}; color: {brandContrastText(
+								business.brandApperanceDetails.brandColor
+							)}; border-radius: {brandButtonRadius(
+								business.brandApperanceDetails.brandButtonShape
+							)}"
+							onDone={closePaymentResult}
+						/>
+					{/key}
+				</div>
+			{:else if !onlineBookingEnabled}
 				<Banner {business} />
 				<div
 					class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-8"

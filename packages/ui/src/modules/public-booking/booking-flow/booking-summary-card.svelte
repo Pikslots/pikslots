@@ -91,7 +91,7 @@
 						{/if}
 						{#if showPrices}
 							<Badge variant="outline" class="font-medium">
-								{formatCost(service.cost, business.locationDetails.currency)}
+								{formatCost(service.cost / 100, business.locationDetails.currency)}
 							</Badge>
 						{/if}
 					</div>

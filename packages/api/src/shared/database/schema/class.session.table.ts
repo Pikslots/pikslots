@@ -1,5 +1,5 @@
 import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
-import type { CustomFieldAnswer } from '@pikslots/domain';
+import type { BookingPaymentStatus, CustomFieldAnswer } from '@pikslots/domain';
 import type { AuditFields } from './audit.table';
 
 export interface ClassSessionTable extends AuditFields {
@@ -37,6 +37,12 @@ export interface ClassSessionGuestTable {
   >;
   created_at: Date;
   created_by: string;
+  // where the seat's online payment stands; null when it has none
+  payment_status: ColumnType<
+    BookingPaymentStatus | null,
+    BookingPaymentStatus | null | undefined,
+    BookingPaymentStatus | null
+  >;
 }
 
 export type ClassSessionGuestTableSelect = Selectable<ClassSessionGuestTable>;

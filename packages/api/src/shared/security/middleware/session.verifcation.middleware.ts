@@ -25,6 +25,10 @@ const PUBLIC_ROUTES: string[] = [
   '/public-booking-page/*/reviews', // published reviews of a booking page
   '/public-booking-page/*/reviews/request-link', // "Write a review"
   '/public-reviews/*', // the link in a review request email
+  '/public-booking-page/*/payment-options', // whether the booking page takes payments
+  '/public-payment-transactions/*', // payment status and retry, from the booking page
+  '/payment-providers/yookassa/oauth/callback', // YooKassa sends the browser back here
+  '/webhooks/yookassa/*', // YooKassa notifications (IP allowlisted)
   '/onboarding/complete',
   '/onboarding/status',
   '/health',

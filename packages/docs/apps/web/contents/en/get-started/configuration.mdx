@@ -25,11 +25,12 @@ The API validates the file at startup against a class in `packages/api/src/share
 | `NODE_ENV` | yes | | `development`, `production` or `test`. In production the session cookie is marked `Secure`. |
 | `PORT` | no | `3000` | Port the API listens on. |
 | `DATABASE_URL` | yes | | PostgreSQL connection string. |
-| `BACKEND_PUBLIC_URL` | yes | | Public origin of the API. |
+| `BACKEND_PUBLIC_URL` | yes | | Public origin of the API. YooKassa webhook and OAuth callback URLs are built from it. |
 | `FRONTEND_PUBLIC_URL` | yes | | Public origin of the dashboard. Invite links are built from it. |
 | `CORS_ORIGINS` | yes | | Comma-separated origins allowed to call the API with credentials. `*` is a wildcard: `http://*.localhost:5173` allows every tenant subdomain. |
 | `UMAMI_SCRIPT_HOSTS` | no | `cloud.umami.is` | Comma-separated hosts a business may load its Umami script from on its booking page. Booking pages run on your own domain and can call the API with a visitor's session, so any other script host is refused. Add your own Umami host to let businesses use it. |
 | `ENABLE_API_DOCS` | no | `false` | Serve Swagger UI at `/api` and the OpenAPI document at `/api-json`. |
+| `TRUSTED_PROXY_IPS` | no | | Comma-separated IPs or CIDRs of your reverse proxy. `X-Forwarded-For` is only read when the request comes directly from one of them; otherwise the peer address is used. Set it behind a proxy, or YooKassa webhooks are refused because they seem to come from the proxy. |
 
 ### Tokens
 
@@ -76,6 +77,22 @@ Sign-in used to issue JWT access and refresh tokens. It now uses [server-side se
 | `S3_ACCESS_KEY` | if enabled | | |
 | `S3_SECRET_KEY` | if enabled | | |
 | `S3_FORCED_PATH_STYLE` | no | | `true` for RustFS, MinIO and other stores that don't use virtual-hosted buckets. |
+
+### Payments
+
+Online payments with YooKassa. See [Accepting payments with YooKassa](/docs/integrations/yookassa).
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `ENCRYPTION_KEY` | to connect a shop | | The one key for everything the API encrypts at rest (AES-256-GCM), today the YooKassa secret keys and OAuth tokens. 32 bytes, as 64 hex characters or base64. Generate one with `openssl rand -hex 32`. Without it, no business can connect a shop. |
+| `YOOKASSA_OAUTH_CLIENT_ID` | no | | Client ID of your YooKassa partner OAuth app. Set it and the secret to turn on **Connect YooKassa**. |
+| `YOOKASSA_OAUTH_CLIENT_SECRET` | no | | Client secret of that app. |
+| `YOOKASSA_API_URL` | no | `https://api.yookassa.ru/v3` | YooKassa's API base URL. |
+| `YOOKASSA_WEBHOOK_IP_ALLOWLIST` | no | YooKassa's published ranges | Comma-separated IPs and CIDRs webhooks are accepted from. The default is `185.71.76.0/27, 185.71.77.0/27, 77.75.153.0/25, 77.75.156.11, 77.75.156.35, 77.75.154.128/25, 2a02:5180::/32`. |
+
+<Callout type="danger" title="Back up the encryption key">
+Losing or changing `ENCRYPTION_KEY` makes everything encrypted with it unreadable, including every stored secret key and token. Each business would have to connect its shop again.
+</Callout>
 
 ## Frontend
 
@@ -132,6 +149,9 @@ S3_BUCKET_NAME=pikslots
 S3_ACCESS_KEY=rustfsadmin
 S3_SECRET_KEY=rustfsadmin
 S3_FORCED_PATH_STYLE=true
+
+# local only; generate a real one with: openssl rand -hex 32
+ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000
 
 VITE_API_URL=http://localhost:3000
 VITE_APP_ROOT_DOMAIN=localhost

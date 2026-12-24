@@ -21,6 +21,7 @@ import { CustomerModule } from './modules/customer/customer.module';
 import { TimeoffModule } from './modules/timeoff/timeoff.module';
 import { BookingModule } from './modules/booking/booking.module';
 import { BreakModule } from './modules/break/break.module';
+import { PaymentProvidersSharedModule } from './shared/payment-providers/payment.providers.shared.module';
 import { PikslotS3Module } from './shared/s3/s3.module';
 import { PublicBookingPage } from './modules/public-booking-page/public.booking.page.module';
 import { OnboardingModule } from './modules/onboarding/onboarding.module';
@@ -31,6 +32,9 @@ import { SessionVerifcationMiddleware } from './shared/security/middleware/sessi
 import { PikslotsRealtimeModule } from './shared/realtime/pikslots.realtime.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { ReviewModule } from './modules/review/review.module';
+import { PaymentProvidersModule } from './modules/payment-providers/payment.providers.module';
+import { PaymentSettingsModule } from './modules/payment-settings/payment.settings.module';
+import { PaymentTransactionsModule } from './modules/payment-transactions/payment.transactions.module';
 
 @Module({
   imports: [
@@ -42,6 +46,7 @@ import { ReviewModule } from './modules/review/review.module';
     PikslotEmailModule,
     PikslotCacheModule,
     PikslotS3Module,
+    PaymentProvidersSharedModule,
     PikslotsRealtimeModule,
 
     // domain modules
@@ -65,6 +70,9 @@ import { ReviewModule } from './modules/review/review.module';
     SessionModule,
     NotificationModule,
     ReviewModule,
+    PaymentProvidersModule,
+    PaymentSettingsModule,
+    PaymentTransactionsModule,
   ],
   controllers: [HealtController],
   providers: [],

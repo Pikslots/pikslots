@@ -9,6 +9,8 @@
 		description: string;
 		confirmLabel?: string;
 		cancelLabel?: string;
+		/** Shown on the confirm button while `loading`. */
+		loadingLabel?: string;
 		loading?: boolean;
 		onConfirm: () => void;
 		onCancel?: () => void;
@@ -20,6 +22,7 @@
 		description,
 		confirmLabel = m.common_delete(),
 		cancelLabel = m.common_cancel(),
+		loadingLabel = m.common_deleting(),
 		loading = false,
 		onConfirm,
 		onCancel
@@ -47,7 +50,7 @@
 				{cancelLabel}
 			</Button>
 			<Button variant="destructive" size="sm" onclick={onConfirm} disabled={loading}>
-				{loading ? m.common_deleting() : confirmLabel}
+				{loading ? loadingLabel : confirmLabel}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
