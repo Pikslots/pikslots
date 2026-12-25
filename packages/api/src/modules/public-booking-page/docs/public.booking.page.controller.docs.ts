@@ -333,3 +333,126 @@ export const RegisterPublicClassBookingDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
   );
+
+// ── Customer "Manage booking" link ───────────────────────────────────────────
+
+const TOKEN_PARAM = ApiParam({
+  name: 'token',
+  description: 'Token from the "Manage booking" link in a booking email',
+});
+
+const manageOk = (status: HttpStatus, description: string, example: object) =>
+  ApiResponse({
+    status,
+    description,
+    schema: { example: { data: example, statusCode: status } },
+  });
+
+const manageFails = (status: HttpStatus, description: string) =>
+  ApiResponse({ status, description, type: PikslotsBaseErrorResponse });
+
+const LINK_GONE = manageFails(
+  HttpStatus.GONE,
+  'The link is invalid, or a newer email replaced it (the booking moved or was cancelled)',
+);
+const NOT_ALLOWED = manageFails(
+  HttpStatus.FORBIDDEN,
+  'The business does not offer this action, or it is too late under the cancellation policy',
+);
+const SERVER_ERROR = manageFails(
+  HttpStatus.INTERNAL_SERVER_ERROR,
+  'Something went wrong',
+);
+
+const CHANGED = {
+  bookingRef: 'BK3KX9M2P',
+  bookingStartTime: '2026-12-29T10:00:00.000Z',
+  bookingEndTime: '2026-12-29T10:15:00.000Z',
+  token: null,
+};
+
+export const CustomerFindBookingDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'A booking as its "Manage booking" page shows it',
+      description: 'Public.',
+    }),
+    TOKEN_PARAM,
+    manageOk(HttpStatus.OK, 'Booking details and which actions are offered', {
+      businessSlug: 'joes-barbershop',
+      businessName: "Joe's Barbershop",
+      bookingRef: 'BK3KX9M2P',
+      serviceId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
+      serviceTitle: 'Haircut',
+      durationInMins: 15,
+      userId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c',
+      teamMemberName: 'Amina Khan',
+      bookingStartTime: '2026-12-28T10:00:00.000Z',
+      bookingEndTime: '2026-12-28T10:15:00.000Z',
+      timeZone: 'Europe/London',
+      customerName: 'Jane Doe',
+      maskedEmail: 'ja***@example.com',
+      reschedule: { allowed: true, blockedReason: null },
+      cancel: { allowed: true, blockedReason: null },
+      cancellationPolicy: { unit: 'hours', value: 1 },
+    }),
+    LINK_GONE,
+    SERVER_ERROR,
+  );
+
+export const CustomerRequestBookingCodeDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary:
+        'Email the customer a code to confirm a reschedule or cancellation',
+      description:
+        'Public. One code a minute per booking; each code works for one action.',
+    }),
+    TOKEN_PARAM,
+    manageOk(HttpStatus.ACCEPTED, 'Code sent', {
+      maskedEmail: 'ja***@example.com',
+    }),
+    NOT_ALLOWED,
+    manageFails(
+      HttpStatus.TOO_MANY_REQUESTS,
+      'A code was sent less than a minute ago',
+    ),
+    LINK_GONE,
+    SERVER_ERROR,
+  );
+
+export const CustomerCancelBookingDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'The customer cancels their booking',
+      description: 'Public. Needs the emailed code.',
+    }),
+    TOKEN_PARAM,
+    manageOk(HttpStatus.OK, 'Booking cancelled', CHANGED),
+    manageFails(HttpStatus.BAD_REQUEST, 'Wrong, expired or used code'),
+    NOT_ALLOWED,
+    LINK_GONE,
+    SERVER_ERROR,
+  );
+
+export const CustomerRescheduleBookingDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'The customer moves their booking to another time',
+      description:
+        'Public. Needs the emailed code. Same service and team member; the response carries the new link token.',
+    }),
+    TOKEN_PARAM,
+    manageOk(HttpStatus.OK, 'Booking rescheduled', {
+      ...CHANGED,
+      token: 'eyJhbGciOi...',
+    }),
+    manageFails(HttpStatus.BAD_REQUEST, 'Wrong, expired or used code'),
+    manageFails(
+      HttpStatus.CONFLICT,
+      'The time is taken or outside the times the business takes bookings for',
+    ),
+    NOT_ALLOWED,
+    LINK_GONE,
+    SERVER_ERROR,
+  );

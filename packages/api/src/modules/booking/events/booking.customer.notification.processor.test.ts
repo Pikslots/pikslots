@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Business,
@@ -19,6 +20,8 @@ import type {
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationSnapshot,
 } from 'src/shared/queue/jobs';
+import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { withCustomerManageBookingSettings } from '../../business/repository/business.test.helpers';
 import { BookingCustomerNotificationProcessor } from './booking.customer.notification.processor';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
@@ -118,6 +121,14 @@ describe('BookingCustomerNotificationProcessor', () => {
         { provide: ICustomerRepository, useValue: { findById: findCustomer } },
         { provide: IUserRepository, useValue: { findById: findUser } },
         { provide: PikslotEmailService, useValue: { sendEmail } },
+        CustomerManageBookingTokenService,
+        {
+          provide: ConfigService,
+          useValue: {
+            getOrThrow: () => 'test-manage-booking-secret',
+            get: () => 'https://app.pikslots.com',
+          },
+        },
       ],
     }).compile();
 
@@ -154,6 +165,7 @@ describe('BookingCustomerNotificationProcessor', () => {
           teamMemberName: 'Eve Davis',
           price: 25,
           currency: business.locationDetails.currency,
+          customerManageBookingUrl: '',
           signature: 'See you soon,\nAcme',
         },
       });
@@ -250,6 +262,7 @@ describe('BookingCustomerNotificationProcessor', () => {
           teamMemberName: 'Sam Lee',
           previousTeamMemberName: 'Eve Davis',
           businessName: 'Acme Salon',
+          customerManageBookingUrl: '',
           signature: 'See you soon,\nAcme',
         },
       });
@@ -378,6 +391,67 @@ describe('BookingCustomerNotificationProcessor', () => {
       );
 
       await expect(processor.process(buildJob())).rejects.toThrow('smtp down');
+    });
+  });
+
+  describe('manage booking link', () => {
+    const offering = (allowCancellations = true) =>
+      withCustomerManageBookingSettings(buildBusiness(), {
+        allowRescheduling: false,
+        allowCancellations,
+        cancellationPolicy: null,
+      });
+    const linked = { ...SNAPSHOT, bookingId: 'booking-1' };
+    const contextOf = () =>
+      sentEmail().context as unknown as { customerManageBookingUrl?: string };
+
+    it('adds the link on the business host when customers can cancel', async () => {
+      findBusiness.mockResolvedValue(ok(offering()));
+      await processor.process(buildJob({ booking: linked }));
+
+      expect(contextOf().customerManageBookingUrl).toMatch(
+        /^https:\/\/acme\.pikslots\.com\/manage-booking\?token=.+/,
+      );
+    });
+
+    it('adds it to a change email too', async () => {
+      findBusiness.mockResolvedValue(ok(offering()));
+      await processor.process(
+        buildJob({
+          event: 'booking_updated',
+          booking: linked,
+          previous: SNAPSHOT,
+        }),
+      );
+
+      expect(contextOf().customerManageBookingUrl).toContain(
+        '/manage-booking?token=',
+      );
+    });
+
+    it('leaves it out when the business offers neither action', async () => {
+      findBusiness.mockResolvedValue(ok(offering(false)));
+      await processor.process(buildJob({ booking: linked }));
+
+      expect(contextOf().customerManageBookingUrl).toBe('');
+    });
+
+    it('leaves it out of a cancellation email', async () => {
+      findBusiness.mockResolvedValue(ok(offering()));
+      await processor.process(
+        buildJob({ event: 'booking_cancelled', booking: linked }),
+      );
+
+      expect(contextOf().customerManageBookingUrl).toBe('');
+    });
+
+    it('leaves it out of class bookings', async () => {
+      findBusiness.mockResolvedValue(ok(offering()));
+      await processor.process(
+        buildJob({ booking: { ...linked, isClass: true } }),
+      );
+
+      expect(contextOf().customerManageBookingUrl).toBe('');
     });
   });
 });

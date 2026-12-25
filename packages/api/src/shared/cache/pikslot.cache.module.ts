@@ -7,6 +7,7 @@ import { OtpService } from './otp/otp.service';
 import { SessionCacheService } from './session/session.cache.service';
 import { PasswordResetCacheService } from './password-reset/password.reset.cache.service';
 import { CACHE } from './cache.tokens';
+import { CustomerManageBookingCodeService } from './customer-manage-booking/customer.manage.booking.code.service';
 
 @Global()
 @Module({
@@ -25,8 +26,15 @@ import { CACHE } from './cache.tokens';
     OtpService,
     SessionCacheService,
     PasswordResetCacheService,
+    CustomerManageBookingCodeService,
   ],
-  exports: [CACHE, OtpService, SessionCacheService, PasswordResetCacheService],
+  exports: [
+    CACHE,
+    OtpService,
+    SessionCacheService,
+    PasswordResetCacheService,
+    CustomerManageBookingCodeService,
+  ],
 })
 export class PikslotCacheModule implements OnModuleDestroy {
   constructor(@Inject(CACHE) private readonly cache: Cacheable) {}

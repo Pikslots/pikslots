@@ -33,6 +33,7 @@ jobs:
       INVITE_JWT_EXPIRES_IN: 5m
 
       REVIEW_TOKEN_SECRET: e2e-ci-review-token-secret
+      MANAGE_BOOKING_TOKEN_SECRET: e2e-ci-manage-booking-token-secret
 
       CORS_ORIGINS: http://localhost:5173
       BACKEND_PUBLIC_URL: http://localhost:3000

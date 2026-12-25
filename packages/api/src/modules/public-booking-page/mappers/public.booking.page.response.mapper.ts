@@ -5,6 +5,8 @@ import type {
   Services,
 } from '@pikslots/domain';
 import type { PikslotS3Service } from 'src/shared/s3/s3.service';
+import type { Booking } from '@pikslots/domain';
+import type { CustomerManageBookingChangedResponse } from '@pikslots/shared';
 
 export class PublicBookingPageResponseMapper {
   /**
@@ -121,5 +123,18 @@ export class PublicBookingPageResponseMapper {
         ),
     );
     return { ...cls, images };
+  }
+
+  /** What the customer sees after cancelling or moving a booking from their email link. */
+  static toCustomerManageBookingChanged(
+    booking: Booking,
+    token: string | null, // the new link after a reschedule; null once cancelled
+  ): CustomerManageBookingChangedResponse {
+    return {
+      bookingRef: booking.bookingId,
+      bookingStartTime: booking.bookingStartTime,
+      bookingEndTime: booking.bookingEndTime,
+      token,
+    };
   }
 }
