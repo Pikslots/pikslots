@@ -1,15 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { err, ok } from '@pikslots/domain';
 import type { Result, ReviewLinkInvalidError } from '@pikslots/domain';
 import { REVIEW_LINK_EXPIRED_MESSAGE } from '@pikslots/shared';
 import * as jwt from 'jsonwebtoken';
-import type { Env } from 'src/shared/config/env';
+import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
 
 /** How long a review link works. */
 export const REVIEW_LINK_LIFETIME = '30d';
 
-/** A `purpose` the login and invite tokens never carry, so neither is accepted here. */
+/** A `purpose` no other token carries, so invite and manage-booking tokens are refused here. */
 const REVIEW_PURPOSE = 'review';
 
 export interface ReviewTokenPayload {
@@ -41,12 +40,10 @@ const linkInvalid = (
  */
 @Injectable()
 export class ReviewTokenService {
-  constructor(private readonly configService: ConfigService<Env, true>) {}
+  constructor(private readonly signingKeys: SigningKeyService) {}
 
-  private get secret(): string {
-    return this.configService.getOrThrow('REVIEW_TOKEN_SECRET', {
-      infer: true,
-    });
+  private get secret(): string | Buffer {
+    return this.signingKeys.keyFor('review');
   }
 
   sign(payload: ReviewTokenPayload): string {

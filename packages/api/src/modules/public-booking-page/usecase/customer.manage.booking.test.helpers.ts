@@ -15,6 +15,8 @@ import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-mana
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
+import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
@@ -158,6 +160,7 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
         CustomerManageBookingLoader,
         CustomerManageBookingNotifications,
         CustomerManageBookingTokenService,
+        { provide: SigningKeyService, useValue: testSigningKeys() },
         CustomerManageBookingCodeService,
         OtpService,
         { provide: CACHE, useValue: new Cacheable() },

@@ -126,7 +126,7 @@ Team members don't register. Someone above them invites them, and they set their
   </Sequence>
 </Diagram>
 
-- The link contains an **invite JWT** signed with `INVITE_JWT_SECRET`, carrying `userId` and `businessId`, valid for `INVITE_JWT_EXPIRES_IN`. This is the only JWT in the system.
+- The link contains an **invite JWT** carrying `userId`, `businessId` and `purpose: 'invite'`, valid for `INVITE_JWT_EXPIRES_IN`. It is signed with the key derived for invites from `TOKEN_SIGNING_SECRET` (see [Tokens](/docs/get-started/configuration#tokens)), so review and "Manage booking" tokens are never accepted in its place. Sign-in itself uses no JWT.
 - The query parameter is called `jid`, like the session cookie. They are unrelated.
 - The one-time code is single use and lives in the cache under `invite:otp:<userId>`.
 - **Resending** (`POST /users/:userId/invite/resend`) is only allowed once the previous link has expired, and answers 409 otherwise. The time of the last invitation is stored in `users.invited_at`.

@@ -29,7 +29,7 @@ The scheduler reads each business's wait in SQL, as `(value || ' ' || unit)::int
 
 ## The link
 
-`ReviewTokenService` signs `{ bookingId, businessId, purpose: 'review' }` with `REVIEW_TOKEN_SECRET`, valid for 30 days. Nothing is stored: reusing a link is stopped by the one-review-per-booking rule. The link points at `https://<slug>.<root domain>/review?token=…`, and the email's five stars add `&rating=1` to `&rating=5` to preselect a rating.
+`ReviewTokenService` signs `{ bookingId, businessId, purpose: 'review' }` with the key derived for reviews from `TOKEN_SIGNING_SECRET`, valid for 30 days. Nothing is stored: reusing a link is stopped by the one-review-per-booking rule. The link points at `https://<slug>.<root domain>/review?token=…`, and the email's five stars add `&rating=1` to `&rating=5` to preselect a rating.
 
 | Response | Meaning |
 | --- | --- |

@@ -18,7 +18,6 @@ import { PikslotsAppModule } from '../../src/pikslots.app.module';
 import { PikslotsConfigModule } from '../../src/shared/config/pikslots.config.module';
 import { PIKSLOTS_DB } from '../../src/shared/database/pikslots.database.module';
 import type { PikSlotsDatabase } from '../../src/shared/database/schema';
-import { JwtLoginService } from '../../src/shared/security/jwt/jwt.login.service';
 import { SessionCacheService } from '../../src/shared/cache/session/session.cache.service';
 import { PikslotEmailService } from '../../src/shared/email/pikslot.email.service';
 import { validationExceptionFactory } from '../../src/shared/pipes/validation.exception.factory';
@@ -29,7 +28,6 @@ export interface RealInfraTestApp {
   app: INestApplication<App>;
   db: Kysely<PikSlotsDatabase>;
   configService: ConfigService<Env, true>;
-  jwtLoginService: JwtLoginService;
   sessionCacheService: SessionCacheService;
   /** Mocked PikslotEmailService.sendEmail — the real BullMQ worker still runs, but nothing hits SMTP/Mailpit. */
   sentEmails: jest.Mock;
@@ -92,7 +90,6 @@ export async function createRealInfraTestApp(
     app,
     db: app.get<Kysely<PikSlotsDatabase>>(PIKSLOTS_DB),
     configService: app.get<ConfigService<Env, true>>(ConfigService),
-    jwtLoginService: app.get(JwtLoginService),
     sessionCacheService: app.get(SessionCacheService),
     sentEmails,
   };

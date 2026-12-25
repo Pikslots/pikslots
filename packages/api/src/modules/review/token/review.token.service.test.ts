@@ -1,14 +1,17 @@
-import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
+import { deriveSigningKey } from 'src/shared/security/signing/signing.key';
+import {
+  TEST_SIGNING_SECRET,
+  testSigningKeys,
+} from 'src/shared/security/signing/signing.key.testing';
 import { ReviewTokenService } from './review.token.service';
 
-const SECRET = 'test-review-secret';
+const SECRET = deriveSigningKey(TEST_SIGNING_SECRET, 'review');
 
-function service(secret = SECRET): ReviewTokenService {
-  const config = {
-    getOrThrow: jest.fn(() => secret),
-  } as unknown as ConfigService;
-  return new ReviewTokenService(config as never);
+function service(secret = TEST_SIGNING_SECRET): ReviewTokenService {
+  return new ReviewTokenService(
+    testSigningKeys({ TOKEN_SIGNING_SECRET: secret }),
+  );
 }
 
 describe('ReviewTokenService', () => {
@@ -30,7 +33,9 @@ describe('ReviewTokenService', () => {
   });
 
   it('rejects a link signed with another secret', () => {
-    const result = service().verify(service('other-secret').sign(payload));
+    const result = service().verify(
+      service('another-signing-secret-0123456789abcdef').sign(payload),
+    );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.reason).toBe('invalid');
   });

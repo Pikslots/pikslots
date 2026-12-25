@@ -4,7 +4,6 @@ import type { Kysely } from 'kysely';
 import type { S3Client } from '@aws-sdk/client-s3';
 
 import type { PikSlotsDatabase } from '../../../src/shared/database/schema';
-import type { JwtLoginService } from '../../../src/shared/security/jwt/jwt.login.service';
 import type { SessionCacheService } from '../../../src/shared/cache/session/session.cache.service';
 import {
   createRealInfraTestApp,
@@ -18,7 +17,6 @@ import {
 export interface ClassTestContext {
   app: INestApplication<App>;
   db: Kysely<PikSlotsDatabase>;
-  jwtLoginService: JwtLoginService;
   sessionCacheService: SessionCacheService;
   sentEmails: jest.Mock;
   /**
@@ -68,7 +66,6 @@ export function setupClassTestContext(): ClassTestContext {
     const infra = await createRealInfraTestApp();
     ctx.app = infra.app;
     ctx.db = infra.db;
-    ctx.jwtLoginService = infra.jwtLoginService;
     ctx.sessionCacheService = infra.sessionCacheService;
     ctx.sentEmails = infra.sentEmails;
 

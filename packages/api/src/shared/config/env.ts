@@ -8,9 +8,11 @@ import {
   IsOptional,
   IsString,
   Min,
+  MinLength,
   ValidateIf,
   validateSync,
 } from 'class-validator';
+import { MIN_SIGNING_SECRET_BYTES } from 'src/shared/security/signing/signing.key';
 
 export enum NodeEnv {
   Development = 'development',
@@ -37,30 +39,28 @@ export class Env {
   FRONTEND_PUBLIC_URL: string;
 
   @IsString()
-  JWT_SECRET: string;
+  @MinLength(MIN_SIGNING_SECRET_BYTES, {
+    message: `TOKEN_SIGNING_SECRET must be at least ${MIN_SIGNING_SECRET_BYTES} characters (openssl rand -hex 32)`,
+  })
+  TOKEN_SIGNING_SECRET: string; // each token type signs with a key derived from it (SigningKeyService); changing it ends every link sent
 
-  @IsString()
-  JWT_EXPIRES_IN: string = '15m';
+  // Old per-purpose secrets. Each one, if set, is still used instead of the
+  // derived key, so links sent before the upgrade keep working. To be removed.
 
+  @IsOptional()
   @IsString()
-  JWT_REFRESH_SECRET: string;
+  INVITE_JWT_SECRET?: string;
 
+  @IsOptional()
   @IsString()
-  JWT_REFRESH_EXPIRES_IN: string = '7d';
+  REVIEW_TOKEN_SECRET?: string;
 
+  @IsOptional()
   @IsString()
-  INVITE_JWT_SECRET: string;
+  MANAGE_BOOKING_TOKEN_SECRET?: string;
 
   @IsString()
   INVITE_JWT_EXPIRES_IN: string = '7d';
-
-  /** Signs the link in a review request email. Not accepted anywhere else. */
-  @IsString()
-  REVIEW_TOKEN_SECRET: string;
-
-  /** Signs the "Manage booking" link in customer booking emails. Not accepted anywhere else. */
-  @IsString()
-  MANAGE_BOOKING_TOKEN_SECRET: string;
 
   @IsOptional()
   @IsBoolean()
