@@ -1,0 +1,82 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Every endpoint is documented",
+      "hold": 1400,
+      "click": null,
+      "address": "docs.pikslots.com/en/reference"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Find the endpoint you need",
+      "hold": 0,
+      "click": {
+        "x": 36.11,
+        "y": 27.55,
+        "w": 47.78,
+        "h": 4.89
+      },
+      "address": "docs.pikslots.com/en/reference"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Parameters, responses and examples",
+      "hold": 1800,
+      "click": null,
+      "address": "docs.pikslots.com/en/reference/public-booking-get-booking-page-details"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Try it against your API",
+      "hold": 0,
+      "click": {
+        "x": 1.46,
+        "y": 65.7,
+        "w": 97.08,
+        "h": 4.22
+      },
+      "address": "api.pikslots.com/api"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Try it against your API",
+      "hold": 0,
+      "click": {
+        "x": 89.57,
+        "y": 71.14,
+        "w": 7.58,
+        "h": 3.34
+      },
+      "address": "api.pikslots.com/api"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Fill in the business slug",
+      "hold": 0,
+      "click": {
+        "x": 2.85,
+        "y": 72.81,
+        "w": 94.31,
+        "h": 4.01
+      },
+      "address": "api.pikslots.com/api"
+    },
+    {
+      "frame": "07",
+      "phase": 2,
+      "caption": "The real answer from the API",
+      "hold": 2600,
+      "click": null,
+      "address": "api.pikslots.com/api"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Pick your brand colour",
+      "hold": 400,
+      "click": {
+        "x": 48.89,
+        "y": 30.78,
+        "w": 2.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Choose a button shape",
+      "hold": 0,
+      "click": {
+        "x": 37.78,
+        "y": 45.44,
+        "w": 9.07,
+        "h": 10.89
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "The preview follows along",
+      "hold": 0,
+      "click": {
+        "x": 93.89,
+        "y": 10.22,
+        "w": 3.33,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Add your logo and banner",
+      "hold": 0,
+      "click": {
+        "x": 43.33,
+        "y": 49,
+        "w": 7.23,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Add your logo and banner",
+      "hold": 0,
+      "click": {
+        "x": 62.48,
+        "y": 73.83,
+        "w": 3.63,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Add your logo and banner",
+      "hold": 0,
+      "click": {
+        "x": 46.87,
+        "y": 33.89,
+        "w": 10.7,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "07",
+      "phase": 2,
+      "caption": "Frame your banner",
+      "hold": 0,
+      "click": {
+        "x": 62.48,
+        "y": 73.83,
+        "w": 3.63,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "08",
+      "phase": 2,
+      "caption": "The preview follows along",
+      "hold": 0,
+      "click": {
+        "x": 93.89,
+        "y": 10.22,
+        "w": 3.33,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "09",
+      "phase": 2,
+      "caption": "Your brand is saved",
+      "hold": 700,
+      "click": null,
+      "address": "pikslots.com/home/settings/brand/brand-details"
+    },
+    {
+      "frame": "10",
+      "phase": 3,
+      "caption": "Your booking page in your colours",
+      "hold": 2800,
+      "click": null,
+      "address": "acme-studio.pikslots.com"
+    }
+  ]
+}

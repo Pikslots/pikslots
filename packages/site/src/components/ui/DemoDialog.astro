@@ -1,0 +1,198 @@
+---
+/**
+ * A dialog that shows a recording of a flow in the real app, with a short description, key
+ * points and a link to read more. Used by the cards on /features/ and /integrations/.
+ *
+ *  - A card opens it with `data-demo-dialog-open="<hash>"` and `aria-controls` set to the
+ *    dialog's id, `demoDialogId(hash)` from src/lib/demos.ts.
+ *  - It closes with its button, Escape or a click on the backdrop, and gives focus back to the
+ *    card that opened it.
+ *  - The page address gets `#<hash>` while it is open, and a page opened at `#<hash>` opens it
+ *    straight away, so it can be linked to.
+ *  - The recording restarts each time it opens. Its frames are fetched only once it is on
+ *    screen, for the theme in use. With "reduce motion" on, only the first frame shows.
+ *
+ * Put the item's logo or icon in the `icon` slot.
+ */
+import FlowDemo from '@/components/ui/FlowDemo.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+import { demoDialogId, type DemoManifest } from '@/lib/demos';
+
+interface Point {
+  icon: string;
+  title?: string; // Shown in bold before the text.
+  text: string;
+}
+
+interface Props {
+  hash: string; // Opens the dialog from the address, as /features/#<hash>.
+  title: string;
+  tagline: string;
+  badge?: string; // A small label next to the title, e.g. "Available".
+  description?: string; // Two or three sentences, under the recording.
+  points: Point[];
+  demo: {
+    name: string; // The folder in src/assets, e.g. "branding-demo".
+    manifest: DemoManifest;
+    address: string;
+    phases: string[];
+    caption: (english: string) => string;
+    alt: string;
+  };
+  action?: { href: string; label: string; external?: boolean };
+}
+
+const { hash, title, tagline, badge, description, points, demo, action } = Astro.props;
+const t = useTranslations(localeFromUrl(Astro.url));
+const id = demoDialogId(hash);
+---
+
+<dialog
+  id={id}
+  class="demo-dialog border-line bg-surface text-ink shadow-frame border p-0"
+  aria-labelledby={`${id}-title`}
+  data-demo-dialog={hash}
+>
+  <div
+    class="border-line bg-canvas flex items-start gap-4 border-b px-5 py-5 outline-none sm:px-8"
+    tabindex="-1"
+    autofocus
+  >
+    <slot name="icon" />
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id={`${id}-title`} class="text-ink font-sans text-xl font-bold tracking-normal">
+          {title}
+        </h2>
+        {badge && (
+          <span class="bg-accent text-night px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase">
+            {badge}
+          </span>
+        )}
+      </div>
+      <p class="text-muted mt-1 text-sm leading-6">{tagline}</p>
+    </div>
+    <button
+      type="button"
+      class="text-muted hover:text-ink hover:bg-surface -mt-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center transition-colors"
+      data-demo-dialog-close
+    >
+      <Icon name="x" size={20} />
+      <span class="sr-only">{t('integrations.close')}</span>
+    </button>
+  </div>
+
+  <div class="px-5 py-5 sm:px-8 sm:py-6">
+    <!-- Narrow enough on short screens that the whole dialog, button included, fits. -->
+    <div class="demo-dialog-demo mx-auto">
+      <FlowDemo
+        name={demo.name}
+        manifest={demo.manifest}
+        address={demo.address}
+        phases={demo.phases}
+        caption={demo.caption}
+        alt={demo.alt}
+        restartOnShow
+        loadOnShow
+        sizes="(min-width: 1100px) 960px, 92vw"
+      />
+    </div>
+
+    <div class="border-line mt-6 border-t pt-5">
+      {description && <p class="text-ink-soft max-w-3xl text-sm leading-6">{description}</p>}
+      <div
+        class:list={['grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center', description && 'mt-5']}
+      >
+        <ul class="grid gap-3 sm:grid-cols-3">
+          {points.map((point) => (
+            <li class="text-ink-soft flex gap-2.5 text-sm leading-6">
+              <Icon name={point.icon} size={18} class="text-primary mt-0.5" />
+              <span>
+                {point.title && <strong class="text-ink font-semibold">{point.title}.</strong>}{' '}
+                {point.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+        {action && (
+          <Button href={action.href} size="lg" class="w-full lg:w-auto">
+            {action.label}
+            <Icon name={action.external ? 'arrow-up-right' : 'arrow-right'} size={18} />
+          </Button>
+        )}
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<style is:global>
+  /* Global so the card markup on each page can stay plain; every class is prefixed "demo-dialog". */
+  .demo-dialog {
+    width: min(64rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  /* The frames are 16:10. Header, address bar, steps and footer take about 30rem. */
+  .demo-dialog-demo {
+    max-width: max(20rem, calc((100dvh - 30rem) * 1.6));
+  }
+  .demo-dialog::backdrop {
+    background: oklch(0.145 0.008 326 / 60%);
+    backdrop-filter: blur(3px);
+  }
+  .demo-dialog[open] {
+    animation: demo-dialog-in 0.18s ease-out;
+  }
+  @keyframes demo-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.99);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .demo-dialog[open] {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // Astro bundles this once per page, however many dialogs the page has.
+  const dialogOf = (hash: string) =>
+    document.querySelector<HTMLDialogElement>(`dialog[data-demo-dialog="${CSS.escape(hash)}"]`);
+
+  const open = (hash: string) => {
+    const dialog = dialogOf(hash);
+    if (dialog && !dialog.open) dialog.showModal();
+    return dialog;
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-demo-dialog-open]').forEach((card) =>
+    card.addEventListener('click', () => {
+      const hash = card.dataset.demoDialogOpen!;
+      if (open(hash)) history.replaceState(null, '', `#${hash}`);
+    }),
+  );
+
+  document.querySelectorAll<HTMLDialogElement>('dialog[data-demo-dialog]').forEach((dialog) => {
+    dialog
+      .querySelector('[data-demo-dialog-close]')
+      ?.addEventListener('click', () => dialog.close());
+    // A click on the dialog element itself, not its content, is a click on the backdrop.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      document.querySelector<HTMLElement>(`[aria-controls="${dialog.id}"]`)?.focus(); // Back to the card that opened it.
+    });
+  });
+
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (fromHash) open(fromHash);
+</script>

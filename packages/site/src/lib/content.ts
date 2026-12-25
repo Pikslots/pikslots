@@ -37,6 +37,14 @@ export async function getFeatures(locale: Locale = defaultLocale): Promise<Featu
   return inLocale(await getCollection('features'), locale);
 }
 
+/** The features shown as rows on the home page, or as cards in the /features/ grid. */
+export async function getFeaturesOn(
+  placement: Feature['data']['placement'],
+  locale: Locale = defaultLocale,
+): Promise<Feature[]> {
+  return (await getFeatures(locale)).filter((feature) => feature.data.placement === placement);
+}
+
 export async function getIndustries(locale: Locale = defaultLocale): Promise<Industry[]> {
   return inLocale(await getCollection('industries'), locale);
 }

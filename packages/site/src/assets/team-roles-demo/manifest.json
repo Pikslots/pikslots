@@ -1,0 +1,92 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Invite a team member",
+      "hold": 400,
+      "click": {
+        "x": 50.76,
+        "y": 10.22,
+        "w": 1.94,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Invite a team member",
+      "hold": 0,
+      "click": {
+        "x": 33.89,
+        "y": 21.67,
+        "w": 15.56,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "03",
+      "phase": 2,
+      "caption": "Pick what they can do",
+      "hold": 0,
+      "click": {
+        "x": 33.89,
+        "y": 47.17,
+        "w": 32.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Each role sees a little more",
+      "hold": 0,
+      "click": {
+        "x": 33.89,
+        "y": 58.31,
+        "w": 32.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Pick what they can do",
+      "hold": 0,
+      "click": {
+        "x": 33.89,
+        "y": 54.39,
+        "w": 32.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "06",
+      "phase": 3,
+      "caption": "The invite is on its way",
+      "hold": 600,
+      "click": {
+        "x": 36.11,
+        "y": 37.44,
+        "w": 17.71,
+        "h": 5.78
+      },
+      "address": "pikslots.com/home/settings/team"
+    },
+    {
+      "frame": "07",
+      "phase": 3,
+      "caption": "Their role sets what they can do",
+      "hold": 2400,
+      "click": null,
+      "address": "pikslots.com/home/settings/team"
+    }
+  ]
+}

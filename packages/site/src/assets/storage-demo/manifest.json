@@ -1,0 +1,87 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Add photos to your gallery",
+      "hold": 400,
+      "click": {
+        "x": 48.13,
+        "y": 87.67,
+        "w": 8.18,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Add photos to your gallery",
+      "hold": 0,
+      "click": {
+        "x": 45.91,
+        "y": 48.17,
+        "w": 8.18,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Pick the photos you want",
+      "hold": 0,
+      "click": {
+        "x": 62.48,
+        "y": 56.82,
+        "w": 3.63,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "04",
+      "phase": 1,
+      "caption": "Pick the photos you want",
+      "hold": 0,
+      "click": {
+        "x": 93.89,
+        "y": 10.22,
+        "w": 3.33,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "05",
+      "phase": 1,
+      "caption": "Stored in your own S3 bucket",
+      "hold": 1200,
+      "click": null,
+      "address": "pikslots.com/home/settings/brand/appearance"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Customers see them on your page",
+      "hold": 1400,
+      "click": {
+        "x": 52,
+        "y": 60.11,
+        "w": 7.45,
+        "h": 3.11
+      },
+      "address": "acme-studio.pikslots.com"
+    },
+    {
+      "frame": "07",
+      "phase": 2,
+      "caption": "Customers see them on your page",
+      "hold": 2200,
+      "click": null,
+      "address": "acme-studio.pikslots.com"
+    }
+  ]
+}

@@ -77,6 +77,21 @@ const recipes: Recipe[] = [
     source: 'class-session-new',
     crops: [{ name: 'class-session-new', rect: { left: 552, top: 134, width: 464, height: 469 } }],
   },
+  {
+    // The page a customer opens from "Manage booking" in their email
+    source: 'manage-booking',
+    crops: [{ name: 'manage-booking', rect: { left: 503, top: 212, width: 563, height: 340 } }],
+  },
+  {
+    // Online payments and refunds taken through YooKassa
+    source: 'payments',
+    crops: [{ name: 'payments', rect: { left: 222, top: 72, width: 1330, height: 322 } }],
+  },
+  {
+    // The Umami dialog on Integrations, connected
+    source: 'umami',
+    crops: [{ name: 'umami', rect: { left: 418, top: 120, width: 732, height: 520 } }],
+  },
 ];
 
 for (const recipe of recipes) {

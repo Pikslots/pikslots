@@ -1,12 +1,13 @@
 ---
 import CtaBand from '@/components/sections/CtaBand.astro';
-import FlowDemo from '@/components/ui/FlowDemo.astro';
+import DemoDialog from '@/components/ui/DemoDialog.astro';
 import PageHero from '@/components/sections/PageHero.astro';
 import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { site } from '@/config/site';
 import { getIntegrations } from '@/data/integrations';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { demoDialogId, demoManifest } from '@/lib/demos';
 import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
 import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
 
@@ -23,21 +24,6 @@ const categories = getIntegrations(t);
  * whole card is a button.
  */
 const withDemo = categories.flatMap((category) => category.items).filter((item) => item.demo);
-interface DemoManifest {
-  width: number;
-  height: number;
-  steps: {
-    frame: string;
-    phase: number;
-    caption: string;
-    hold: number;
-    click: { x: number; y: number; w: number; h: number } | null;
-  }[];
-}
-const manifests = import.meta.glob<{ default: DemoManifest }>('/src/assets/*-demo/manifest.json', {
-  eager: true,
-});
-const manifestOf = (demo: string) => manifests[`/src/assets/${demo}/manifest.json`].default;
 /** The phase labels of each recording, in order (keys under integrations.<id>.phases). */
 const demoPhases: Record<string, string[]> = { umami: ['open', 'connect', 'see'] };
 const demoPoints: Record<string, { icon: string; key: string }[]> = {
@@ -94,24 +80,32 @@ const crumbs = [
           data-reveal
         >
           {category.items.map((item) => {
-            const Card = item.demo ? 'button' : 'div';
+            // A recording opens a dialog; otherwise an available integration links to its docs.
+            const Card = item.demo ? 'button' : item.docs ? 'a' : 'div';
             const opener = item.demo
               ? {
                   type: 'button' as const,
-                  'data-integration-open': item.id,
+                  'data-demo-dialog-open': item.id,
                   'aria-haspopup': 'dialog' as const,
-                  'aria-controls': `integration-${item.id}`,
+                  'aria-controls': demoDialogId(item.id),
                   'data-umami-event': 'integration_open',
                   'data-umami-event-integration': item.id,
                 }
-              : {};
+              : item.docs
+                ? {
+                    href: item.docs,
+                    'data-umami-event': 'integration_docs',
+                    'data-umami-event-integration': item.id,
+                  }
+                : {};
+            const interactive = Boolean(item.demo || item.docs);
             return (
               <li class="border-line bg-surface border-r border-b">
                 <Card
                   {...opener}
                   class:list={[
                     'group flex h-full w-full flex-col p-6 text-left',
-                    item.demo &&
+                    interactive &&
                       'hover:bg-canvas focus-visible:outline-primary cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2',
                   ]}
                 >
@@ -142,11 +136,11 @@ const crumbs = [
                     {item.name}
                   </h3>
                   <p class="text-muted mt-1.5 text-sm leading-6">{item.text}</p>
-                  {item.demo && (
+                  {interactive && (
                     <span class="text-primary mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold">
-                      {t('integrations.seeHow')}
+                      {item.demo ? t('integrations.seeHow') : t('integrations.readDocs')}
                       <Icon
-                        name="arrow-right"
+                        name={item.demo ? 'arrow-right' : 'arrow-up-right'}
                         size={16}
                         class="transition-transform duration-150 group-hover:translate-x-0.5"
                       />
@@ -161,85 +155,41 @@ const crumbs = [
     ))}
 
     {withDemo.map((item) => (
-      <dialog
-        id={`integration-${item.id}`}
-        class="integration-dialog border-line bg-surface text-ink shadow-frame border p-0"
-        aria-labelledby={`integration-${item.id}-title`}
-        data-integration-dialog
+      <DemoDialog
+        hash={item.id}
+        title={item.name}
+        tagline={t(`integrations.${item.id}.tagline`)}
+        badge={t('integrations.available')}
+        points={(demoPoints[item.id] ?? []).map((point) => ({
+          icon: point.icon,
+          text: t(`integrations.${item.id}.points.${point.key}`),
+        }))}
+        demo={{
+          name: item.demo!,
+          manifest: demoManifest(item.demo!),
+          address: 'app.pikslots.com/home/integrations',
+          phases: (demoPhases[item.id] ?? []).map((key) =>
+            t(`integrations.${item.id}.phases.${key}`),
+          ),
+          caption: (english) =>
+            t(`integrations.${item.id}.captions.${english}`, { defaultValue: english }),
+          alt: t(`integrations.${item.id}.alt`),
+        }}
+        action={
+          item.docs
+            ? { href: item.docs, label: t('integrations.learnMore'), external: true }
+            : undefined
+        }
       >
-        <div
-          class="border-line bg-canvas flex items-start gap-4 border-b px-5 py-5 outline-none sm:px-8"
-          tabindex="-1"
-          autofocus
+        <span
+          slot="icon"
+          class="border-line inline-flex size-12 shrink-0 items-center justify-center border bg-white text-[1.75rem]"
+          style={item.color ? `color:${item.color}` : undefined}
+          aria-hidden="true"
         >
-          <span
-            class="border-line inline-flex size-12 shrink-0 items-center justify-center border bg-white text-[1.75rem]"
-            style={item.color ? `color:${item.color}` : undefined}
-            aria-hidden="true"
-          >
-            <Fragment set:html={item.svg} />
-          </span>
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2
-                id={`integration-${item.id}-title`}
-                class="text-ink font-sans text-xl font-bold tracking-normal"
-              >
-                {item.name}
-              </h2>
-              <span class="bg-accent text-night px-2 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase">
-                {t('integrations.available')}
-              </span>
-            </div>
-            <p class="text-muted mt-1 text-sm leading-6">{t(`integrations.${item.id}.tagline`)}</p>
-          </div>
-          <button
-            type="button"
-            class="text-muted hover:text-ink hover:bg-surface -mt-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center transition-colors"
-            data-integration-close
-          >
-            <Icon name="x" size={20} />
-            <span class="sr-only">{t('integrations.close')}</span>
-          </button>
-        </div>
-
-        <div class="px-5 py-5 sm:px-8 sm:py-6">
-          <!-- Narrow enough on short screens that the whole dialog, button included, fits. -->
-          <div class="integration-demo mx-auto">
-            <FlowDemo
-              name={item.demo!}
-              manifest={manifestOf(item.demo!)}
-              address="app.pikslots.com/home/integrations"
-              phases={(demoPhases[item.id] ?? []).map((key) =>
-                t(`integrations.${item.id}.phases.${key}`),
-              )}
-              caption={(english) =>
-                t(`integrations.${item.id}.captions.${english}`, { defaultValue: english })
-              }
-              alt={t(`integrations.${item.id}.alt`)}
-              restartOnShow
-              sizes="(min-width: 1100px) 960px, 92vw"
-            />
-          </div>
-
-          <div class="border-line mt-6 grid gap-6 border-t pt-5 lg:grid-cols-[1fr_auto] lg:items-center">
-            <ul class="grid gap-3 sm:grid-cols-3">
-              {(demoPoints[item.id] ?? []).map((point) => (
-                <li class="text-ink-soft flex gap-2.5 text-sm leading-6">
-                  <Icon name={point.icon} size={18} class="text-primary mt-0.5" />
-                  <span>{t(`integrations.${item.id}.points.${point.key}`)}</span>
-                </li>
-              ))}
-            </ul>
-            {item.docs && (
-              <Button href={item.docs} size="lg" class="w-full lg:w-auto">
-                {t('integrations.learnMore')}
-                <Icon name="arrow-up-right" size={18} />
-              </Button>
-            )}
-          </div>
-        </div>
-      </dialog>
+          <Fragment set:html={item.svg} />
+        </span>
+      </DemoDialog>
     ))}
 
     <section
@@ -261,74 +211,3 @@ const crumbs = [
 
   <CtaBand />
 </BaseLayout>
-
-<style>
-  .integration-dialog {
-    width: min(64rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 2rem);
-    margin: auto;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .integration-dialog {
-    scrollbar-width: none;
-  }
-  /* The frames are 16:10. Header, address bar, steps and footer take about 26rem. */
-  .integration-demo {
-    max-width: max(20rem, calc((100dvh - 26rem) * 1.6));
-  }
-  .integration-dialog::backdrop {
-    background: oklch(0.145 0.008 326 / 60%);
-    backdrop-filter: blur(3px);
-  }
-  .integration-dialog[open] {
-    animation: integration-dialog-in 0.18s ease-out;
-  }
-  @keyframes integration-dialog-in {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.99);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .integration-dialog[open] {
-      animation: none;
-    }
-  }
-</style>
-
-<script>
-  // Cards with a recording open their dialog. It closes with its button, Escape or a click on
-  // the backdrop, and /integrations/#<id> opens it straight away, so it can be linked to.
-  const dialogs = document.querySelectorAll<HTMLDialogElement>('[data-integration-dialog]');
-  const open = (id: string) => {
-    const dialog = document.getElementById(`integration-${id}`);
-    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
-  };
-
-  document.querySelectorAll<HTMLElement>('[data-integration-open]').forEach((card) =>
-    card.addEventListener('click', () => {
-      const id = card.dataset.integrationOpen!;
-      open(id);
-      history.replaceState(null, '', `#${id}`);
-    }),
-  );
-
-  dialogs.forEach((dialog) => {
-    dialog
-      .querySelector('[data-integration-close]')
-      ?.addEventListener('click', () => dialog.close());
-    // A click on the dialog element itself, not its content, is a click on the backdrop.
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-    dialog.addEventListener('close', () => {
-      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
-      // Give the focus back to the card that opened it.
-      document.querySelector<HTMLElement>(`[aria-controls="${dialog.id}"]`)?.focus();
-    });
-  });
-
-  const fromHash = location.hash.slice(1);
-  if (fromHash) open(fromHash);
-</script>

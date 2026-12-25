@@ -5,7 +5,8 @@ tagline: Know about every booking the moment it happens.
 description: Real-time in-app notifications over WebSockets and transactional email through background jobs keep your team and your customers informed.
 summary: Pikslots notifies the team in real time when a booking is made or changed, and emails customers their confirmations. In-app notifications arrive over WebSockets, email is sent by background jobs, and each team member controls what they receive.
 icon: bell-ring
-order: 6
+order: 4
+placement: home
 visual:
   layout: cards
   image: ../../../assets/screenshots/notifications.png

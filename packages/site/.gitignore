@@ -6,3 +6,6 @@ dist/
 
 # dependencies
 node_modules/
+
+# Local swaps for the demo recordings (see scripts/lib/demo-recorder.mjs)
+scripts/demo-replacements.local.json

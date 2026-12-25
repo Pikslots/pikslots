@@ -1,10 +1,20 @@
 ---
-import CapabilityGrid from '@/components/sections/CapabilityGrid.astro';
+/**
+ * Every feature. The main ones (`placement: home`, also the rows on the home page) are linked
+ * at the top. Everything else is one grid: the feature pages with `placement: grid`, then the
+ * capability tiles from src/data/product.ts. Each card opens a DemoDialog with its recording,
+ * and /features/#<id> opens it straight away.
+ */
 import CtaBand from '@/components/sections/CtaBand.astro';
 import PageHero from '@/components/sections/PageHero.astro';
+import DemoDialog from '@/components/ui/DemoDialog.astro';
+import Icon from '@/components/ui/Icon.astro';
 import LinkCard from '@/components/ui/LinkCard.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { getCapabilities } from '@/data/product';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { featureHref, getFeatures } from '@/lib/content';
+import { featureHref, getFeaturesOn, slugOf } from '@/lib/content';
+import { demoDialogId, demoTexts } from '@/lib/demos';
 import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
 import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
 
@@ -14,7 +24,51 @@ const l = (path: string) => localizePath(path, locale);
 
 export const getStaticPaths = localeStaticPaths;
 
-const features = await getFeatures(locale);
+const main = await getFeaturesOn('home', locale);
+const gridFeatures = await getFeaturesOn('grid', locale);
+
+interface GridItem {
+  id: string; // The address hash, e.g. "branding" for /features/#branding.
+  icon: string;
+  title: string;
+  tagline: string;
+  description: string;
+  points: { icon: string; title?: string; text: string }[];
+  demo: string;
+  href?: string;
+  external?: boolean;
+}
+
+const items: GridItem[] = [
+  ...gridFeatures.map((feature) => {
+    if (!feature.data.demo) {
+      throw new Error(`Feature "${feature.id}" is in the grid, so it needs a \`demo\` recording.`);
+    }
+    return {
+      id: slugOf(feature),
+      icon: feature.data.icon,
+      title: feature.data.title,
+      tagline: feature.data.tagline,
+      description: feature.data.summary,
+      points: feature.data.highlights
+        .slice(0, 3)
+        .map((point) => ({ ...point, icon: point.icon ?? feature.data.icon })),
+      demo: feature.data.demo,
+      href: featureHref(feature),
+    };
+  }),
+  ...getCapabilities(t).map((capability) => ({
+    id: capability.id,
+    icon: capability.icon,
+    title: capability.title,
+    tagline: capability.text,
+    description: capability.description,
+    points: capability.points,
+    demo: capability.demo,
+    href: capability.href,
+    external: Boolean(capability.href && !capability.href.startsWith('/')),
+  })),
+];
 
 const title = t('nav.features');
 const description = t('featuresPage.description');
@@ -39,22 +93,96 @@ const crumbs = [
     crumbs={crumbs}
   />
 
-  <section class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
-    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {features.map((feature) => (
+  <section aria-labelledby="main-features" class="mx-auto max-w-7xl px-5 pt-20 sm:px-8 sm:pt-24">
+    <h2 id="main-features" class="eyebrow text-primary flex items-center gap-2">
+      <span class="bg-accent size-2" aria-hidden="true"></span>
+      {t('featuresPage.mainTitle')}
+    </h2>
+    <ul class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {main.map((feature) => (
         <li data-reveal>
           <LinkCard
             href={featureHref(feature)}
             icon={feature.data.icon}
             title={feature.data.title}
             text={feature.data.tagline}
-            as="h2"
+            as="h3"
           />
         </li>
       ))}
     </ul>
   </section>
 
-  <CapabilityGrid />
+  <section aria-labelledby="all-features" class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <div id="all-features">
+      <SectionHeading
+        eyebrow={t('capabilities.eyebrow')}
+        title={t('capabilities.title')}
+        lead={t('capabilities.lead')}
+      />
+    </div>
+    <ul
+      class="border-line bg-line mt-14 grid gap-px border sm:grid-cols-2 lg:grid-cols-4"
+      data-reveal
+    >
+      {items.map((item) => (
+        <li class="bg-surface">
+          <button
+            type="button"
+            class="group hover:bg-canvas focus-visible:outline-primary flex h-full w-full cursor-pointer flex-col p-6 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2"
+            data-demo-dialog-open={item.id}
+            aria-haspopup="dialog"
+            aria-controls={demoDialogId(item.id)}
+            data-umami-event="feature_open"
+            data-umami-event-feature={item.id}
+          >
+            <span class="text-primary bg-primary-soft inline-flex size-10 items-center justify-center">
+              <Icon name={item.icon} />
+            </span>
+            <h3 class="text-ink mt-4 font-sans text-base font-semibold tracking-normal">
+              {item.title}
+            </h3>
+            <p class="text-muted mt-1.5 text-sm leading-6">{item.tagline}</p>
+            <span class="text-primary mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold">
+              {t('integrations.seeHow')}
+              <Icon
+                name="arrow-right"
+                size={16}
+                class="transition-transform duration-150 group-hover:translate-x-0.5"
+              />
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+
+    {items.map((item) => {
+      const texts = demoTexts(t, item.demo);
+      return (
+        <DemoDialog
+          hash={item.id}
+          title={item.title}
+          tagline={item.tagline}
+          description={item.description}
+          points={item.points}
+          demo={{ name: item.demo, ...texts }}
+          action={
+            item.href
+              ? { href: item.href, label: t('featuresPage.readMore'), external: item.external }
+              : undefined
+          }
+        >
+          <span
+            slot="icon"
+            class="text-primary bg-primary-soft inline-flex size-12 shrink-0 items-center justify-center"
+            aria-hidden="true"
+          >
+            <Icon name={item.icon} size={24} />
+          </span>
+        </DemoDialog>
+      );
+    })}
+  </section>
+
   <CtaBand />
 </BaseLayout>

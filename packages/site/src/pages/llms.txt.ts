@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { absoluteUrl, site } from '@/config/site';
+import { getCapabilities } from '@/data/product';
 import { useTranslations } from '@/i18n';
 import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/content';
 
@@ -33,6 +34,15 @@ ${features
   )
   .join('\n')}
 
+## More features
+
+${getCapabilities(t)
+  .map(
+    (capability) =>
+      `- [${capability.title}](${absoluteUrl(`/features/#${capability.id}`)}): ${capability.description}`,
+  )
+  .join('\n')}
+
 ## Solutions
 
 ${industries
@@ -44,7 +54,7 @@ ${industries
 
 ## Project
 
-- [Integrations](${absoluteUrl('/integrations/')}): Umami analytics for the booking page is available; integrations with calendars, payment providers, 1C, other analytics tools and messaging are planned.
+- [Integrations](${absoluteUrl('/integrations/')}): Umami analytics for the booking page and online payments through YooKassa are available; integrations with calendars, other payment providers (Stripe, Square and more), 1C, other analytics tools and messaging are planned.
 - [Open source and self-hosting](${absoluteUrl('/open-source/')}): Architecture and tech stack. Setup instructions are in the documentation.
 - [Contributors](${absoluteUrl('/contributors/')}): The founder, Afaq Javed, and the open-source contributors who build Pikslots.
 - [Frequently asked questions](${absoluteUrl('/faq/')}): Short answers about the product, licensing, self-hosting and the code.
@@ -53,7 +63,7 @@ ${industries
 
 ## Optional
 
-- [Full content](${absoluteUrl('/llms-full.txt')}): Every feature page, solution page and FAQ answer in one Markdown file.
+- [Full content](${absoluteUrl('/llms-full.txt')}): Every feature page, the other features, every solution page and FAQ answer in one Markdown file.
 `;
 
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

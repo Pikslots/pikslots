@@ -34,7 +34,7 @@ features:
   - online-booking
   - booking-rules
   - team-calendar
-  - branding
+  - customer-self-service
 ---
 
 ## Меньше согласований, больше занятий

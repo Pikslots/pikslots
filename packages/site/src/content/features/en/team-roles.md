@@ -5,7 +5,9 @@ tagline: Invite your team and give everyone exactly the access they need.
 description: Invite team members by email and assign one of six roles. Role-based permissions are enforced on every API endpoint, not just in the interface.
 summary: Pikslots has built-in team management with six roles, from Platform Owner to No Access. Invite people by email, set their working hours and services, and rely on role-based permissions that are checked on every API request.
 icon: users
-order: 5
+order: 9
+placement: grid
+demo: team-roles-demo
 visual:
   layout: cards
   image: ../../../assets/screenshots/team.png

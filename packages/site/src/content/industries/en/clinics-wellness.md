@@ -34,7 +34,7 @@ features:
   - booking-rules
   - team-roles
   - team-calendar
-  - online-booking
+  - customer-self-service
 ---
 
 ## Scheduling you control

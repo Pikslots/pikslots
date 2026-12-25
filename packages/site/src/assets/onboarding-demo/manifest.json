@@ -1,0 +1,113 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Set up in one page",
+      "hold": 900,
+      "click": {
+        "x": 52.57,
+        "y": 30.72,
+        "w": 17.64,
+        "h": 3.56
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Create your account",
+      "hold": 0,
+      "click": {
+        "x": 52.57,
+        "y": 65.22,
+        "w": 17.64,
+        "h": 3.56
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "03",
+      "phase": 2,
+      "caption": "Name your business",
+      "hold": 0,
+      "click": {
+        "x": 50.83,
+        "y": 73.72,
+        "w": 19.44,
+        "h": 3.56
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Pick your industry",
+      "hold": 0,
+      "click": {
+        "x": 50.83,
+        "y": 37.69,
+        "w": 19.44,
+        "h": 3.56
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Choose your time zone",
+      "hold": 0,
+      "click": {
+        "x": 71.39,
+        "y": 76.91,
+        "w": 19.44,
+        "h": 3.56
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Create your workspace",
+      "hold": 0,
+      "click": {
+        "x": 50.83,
+        "y": 83.11,
+        "w": 40,
+        "h": 4
+      },
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "07",
+      "phase": 3,
+      "caption": "Your workspace is ready",
+      "hold": 900,
+      "click": null,
+      "address": "pikslots.com/onboarding"
+    },
+    {
+      "frame": "08",
+      "phase": 3,
+      "caption": "Sign in",
+      "hold": 0,
+      "click": {
+        "x": 57.5,
+        "y": 62.72,
+        "w": 26.67,
+        "h": 4
+      },
+      "address": "pikslots.com/login"
+    },
+    {
+      "frame": "09",
+      "phase": 3,
+      "caption": "Start taking bookings",
+      "hold": 2200,
+      "click": null,
+      "address": "pikslots.com/home"
+    }
+  ]
+}

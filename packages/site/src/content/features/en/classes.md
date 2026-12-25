@@ -5,7 +5,9 @@ tagline: Schedule group classes, fill the seats and see who is coming.
 description: Set up group classes once, then schedule sessions with their own guest list, seat limit and instructor, all on the same calendar as your appointments.
 summary: Pikslots runs group classes alongside one-to-one appointments. Set up a class once with its duration, seats, price and colour, then schedule as many sessions as you need, each with its own guest list and instructor. Guests can never outnumber the seats.
 icon: users-round
-order: 7
+order: 10
+placement: grid
+demo: classes-demo
 visual:
   layout: cards
   image: ../../../assets/screenshots/class-session-new.png

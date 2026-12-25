@@ -34,7 +34,9 @@ const features = defineCollection({
       /** Answer-first summary: what this feature is, in two or three plain sentences. */
       summary: z.string(),
       icon: z.string(),
-      order: z.number(),
+      order: z.number(), // Position among the features with the same `placement`.
+      placement: z.enum(['home', 'grid']), // "home": a feature row on the home page. "grid": a card in the /features/ grid.
+      demo: z.string().optional(), // Folder in src/assets holding its recording, e.g. "branding-demo". Played in the grid dialog.
       /** Product imagery. See src/components/ui/FeatureVisual.astro for the layouts. */
       visual: z.object({
         layout: z.enum(['cards', 'window']),

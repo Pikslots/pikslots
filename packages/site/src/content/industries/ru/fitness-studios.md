@@ -34,7 +34,7 @@ features:
   - online-booking
   - team-calendar
   - notifications
-  - branding
+  - payments
 ---
 
 ## Одна страница для всего расписания

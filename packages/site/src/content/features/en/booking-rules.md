@@ -5,7 +5,9 @@ tagline: Decide exactly how, when and with what details customers book.
 description: Set lead times, scheduling windows, cancellation policies, required contact fields and customer login rules for your booking page.
 summary: Pikslots lets each business set its own booking rules. Control how much notice you need, how far ahead customers can book, when they can cancel or reschedule, which contact fields are required, and whether customers must sign in first.
 icon: sliders-horizontal
-order: 3
+order: 7
+placement: grid
+demo: booking-rules-demo
 visual:
   layout: cards
   image: ../../../assets/screenshots/booking-setup.png

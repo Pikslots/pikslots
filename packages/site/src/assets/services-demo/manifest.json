@@ -1,0 +1,118 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Add a service",
+      "hold": 300,
+      "click": {
+        "x": 93.09,
+        "y": 10.22,
+        "w": 4.41,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/services"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Add a service",
+      "hold": 0,
+      "click": {
+        "x": 87.5,
+        "y": 13.78,
+        "w": 10,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/services"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Choose who offers it",
+      "hold": 0,
+      "click": {
+        "x": 78.06,
+        "y": 29.44,
+        "w": 1.11,
+        "h": 1.78
+      },
+      "address": "pikslots.com/home/services/new"
+    },
+    {
+      "frame": "04",
+      "phase": 1,
+      "caption": "Name it",
+      "hold": 0,
+      "click": {
+        "x": 20.28,
+        "y": 41,
+        "w": 49.51,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/services/new"
+    },
+    {
+      "frame": "05",
+      "phase": 1,
+      "caption": "Set its length and price",
+      "hold": 0,
+      "click": {
+        "x": 20.28,
+        "y": 72.44,
+        "w": 54.38,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/services/new"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Put it in a group",
+      "hold": 0,
+      "click": {
+        "x": 20.28,
+        "y": 83.67,
+        "w": 17.78,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/services/new"
+    },
+    {
+      "frame": "07",
+      "phase": 2,
+      "caption": "Put it in a group",
+      "hold": 0,
+      "click": {
+        "x": 92.97,
+        "y": 10.67,
+        "w": 3.98,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/services/new"
+    },
+    {
+      "frame": "08",
+      "phase": 3,
+      "caption": "Service created",
+      "hold": 600,
+      "click": {
+        "x": 18.33,
+        "y": 21.44,
+        "w": 17.71,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/services"
+    },
+    {
+      "frame": "09",
+      "phase": 3,
+      "caption": "It sits in its group",
+      "hold": 2400,
+      "click": null,
+      "address": "pikslots.com/home/services"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
  * each list here is a function of `t`, the translate function for the page's language.
  */
 
+import { site } from '@/config/site';
 import type { T } from '@/i18n';
 
 export interface Capability {
@@ -12,69 +13,147 @@ export interface Capability {
   text: string;
 }
 
-/** The "and everything else" grid on the home page. */
-export const getCapabilities = (t: T): Capability[] => [
+/**
+ * A capability tile in the /features/ grid. Its card opens a dialog with its recording.
+ * Texts are under "capabilities.items.<id>": `title`, `text` (the card's one line),
+ * `description` (two or three sentences for the dialog) and `points.<key>` (three key points).
+ * The recording's own texts are under "demos.<demo>" (see src/lib/demos.ts).
+ */
+export interface GridCapability extends Capability {
+  id: string;
+  description: string;
+  points: { icon: string; text: string }[];
+  demo: string; // Folder in src/assets holding its recording, e.g. "services-demo".
+  href?: string; // Where "Read more" goes, when there is a page about it.
+}
+
+interface CapabilityEntry {
+  id: string;
+  demo: string;
+  icon: string;
+  points: [icon: string, key: string][];
+  href?: string;
+}
+
+const capabilities: CapabilityEntry[] = [
   {
+    id: 'services',
+    demo: 'services-demo',
     icon: 'layers',
-    title: t('capabilities.items.services.title'),
-    text: t('capabilities.items.services.text'),
+    points: [
+      ['folder-tree', 'groups'],
+      ['clock', 'duration'],
+      ['user-check', 'staff'],
+    ],
   },
   {
-    icon: 'list-checks',
-    title: t('capabilities.items.multi.title'),
-    text: t('capabilities.items.multi.text'),
-  },
-  {
+    id: 'customers',
+    demo: 'customer-list-demo',
     icon: 'contact',
-    title: t('capabilities.items.customers.title'),
-    text: t('capabilities.items.customers.text'),
+    points: [
+      ['search', 'find'],
+      ['history', 'history'],
+      ['notebook-pen', 'notes'],
+    ],
   },
   {
+    id: 'dashboard',
+    demo: 'dashboard-demo',
     icon: 'layout-dashboard',
-    title: t('capabilities.items.dashboard.title'),
-    text: t('capabilities.items.dashboard.text'),
+    points: [
+      ['calendar-days', 'today'],
+      ['calendar-range', 'week'],
+      ['mouse-pointer-click', 'open'],
+    ],
   },
   {
+    id: 'onboarding',
+    demo: 'onboarding-demo',
     icon: 'rocket',
-    title: t('capabilities.items.onboarding.title'),
-    text: t('capabilities.items.onboarding.text'),
+    points: [
+      ['list-ordered', 'steps'],
+      ['settings-2', 'defaults'],
+      ['globe', 'live'],
+    ],
   },
   {
+    id: 'localisation',
+    demo: 'localisation-demo',
     icon: 'languages',
-    title: t('capabilities.items.localisation.title'),
-    text: t('capabilities.items.localisation.text'),
+    points: [
+      ['languages', 'language'],
+      ['clock', 'clock'],
+      ['calendar', 'weekStart'],
+    ],
   },
   {
+    id: 'search',
+    demo: 'quick-search-demo',
     icon: 'search',
-    title: t('capabilities.items.search.title'),
-    text: t('capabilities.items.search.text'),
+    points: [
+      ['keyboard', 'shortcut'],
+      ['users', 'everything'],
+      ['corner-down-left', 'jump'],
+    ],
   },
   {
+    id: 'audit',
+    demo: 'audit-logs-demo',
     icon: 'scroll-text',
-    title: t('capabilities.items.audit.title'),
-    text: t('capabilities.items.audit.text'),
+    points: [
+      ['user-round-pen', 'who'],
+      ['git-compare', 'what'],
+      ['archive-restore', 'softDelete'],
+    ],
   },
   {
+    id: 'signIn',
+    demo: 'sign-in-demo',
     icon: 'key-round',
-    title: t('capabilities.items.signIn.title'),
-    text: t('capabilities.items.signIn.text'),
+    points: [
+      ['key-round', 'tokens'],
+      ['mail', 'reset'],
+      ['monitor-smartphone', 'sessions'],
+    ],
   },
   {
-    icon: 'badge-check',
-    title: t('capabilities.items.tiers.title'),
-    text: t('capabilities.items.tiers.text'),
-  },
-  {
+    id: 'storage',
+    demo: 'storage-demo',
     icon: 'hard-drive',
-    title: t('capabilities.items.storage.title'),
-    text: t('capabilities.items.storage.text'),
+    points: [
+      ['image', 'images'],
+      ['server', 'anyS3'],
+      ['globe', 'served'],
+    ],
   },
   {
+    id: 'api',
+    demo: 'api-demo',
     icon: 'book-open',
-    title: t('capabilities.items.api.title'),
-    text: t('capabilities.items.api.text'),
+    points: [
+      ['file-code', 'openapi'],
+      ['play', 'tryIt'],
+      ['shield-check', 'auth'],
+    ],
+    href: site.links.apiReference,
   },
 ];
+
+/** The capability tiles in the /features/ grid, after the feature pages. */
+export const getCapabilities = (t: T): GridCapability[] =>
+  capabilities.map((entry) => {
+    const key = (rest: string) => t(`capabilities.items.${entry.id}.${rest}`);
+    return {
+      id: entry.id,
+      icon: entry.icon,
+      title: key('title'),
+      text: key('text'),
+      description: key('description'),
+      points: entry.points.map(([icon, point]) => ({ icon, text: key(`points.${point}`) })),
+      demo: entry.demo,
+      href: entry.href,
+    };
+  });
 
 export interface Step {
   title: string;

@@ -39,57 +39,110 @@
     "whoFor": "Who this is for"
   },
   "capabilities": {
-    "eyebrow": "And the rest",
-    "title": "The details are covered too",
-    "lead": "The things you only notice when they are missing are already built in.",
+    "eyebrow": "Every feature",
+    "title": "Everything else Pikslots does",
+    "lead": "Pick any card to watch it work in the real app.",
     "items": {
       "services": {
         "title": "Services and classes",
-        "text": "One-to-one services and group classes, organised into groups."
-      },
-      "multi": {
-        "title": "Multi-service bookings",
-        "text": "Several services booked together in a single visit."
+        "text": "One-to-one services and group classes, organised into groups.",
+        "description": "Set up what you sell as one-to-one services or group classes, each with its own length, price, colour and team. Group them so customers find what they need on your booking page.",
+        "points": {
+          "groups": "Service groups and class groups, shown as sections on your booking page.",
+          "duration": "A length, a price, a colour and a buffer between appointments for every service.",
+          "staff": "Choose who offers each service, or hide it from the booking page."
+        }
       },
       "customers": {
         "title": "Customer list",
-        "text": "Every customer with their details, notes and appointment history."
+        "text": "Every customer with their details, notes and appointment history.",
+        "description": "Every customer who books is kept in one list, with their contact details, notes and the history of their visits. Search it in a second, or import customers you already have.",
+        "points": {
+          "find": "Search by name, email or phone across thousands of customers.",
+          "history": "Every past and upcoming booking of a customer in one place.",
+          "notes": "Notes the whole team can see, such as allergies or preferences."
+        }
       },
       "dashboard": {
         "title": "Dashboard",
-        "text": "Today's appointments, the week ahead and what is up next."
+        "text": "Today's appointments, the week ahead and what is up next.",
+        "description": "The home screen shows the day at a glance: who is coming in today, what the week ahead looks like and which appointment is next. Open any booking straight from it.",
+        "points": {
+          "today": "Today's appointments, with time, service and team member.",
+          "week": "The week ahead, so busy and quiet days stand out.",
+          "open": "Open the next appointment in one click to see or change it."
+        }
       },
       "onboarding": {
         "title": "Guided onboarding",
-        "text": "New businesses are walked through setup step by step."
+        "text": "The owner and the first business, set up from one short page.",
+        "description": "A new install is set up from one short page: first the owner’s account, then the business, with its booking page address, industry, time zone and language. When it is done, the owner signs in to a ready workspace.",
+        "points": {
+          "steps": "Two short sections: your account, then your business.",
+          "resume": "Leave and come back: progress is kept between steps.",
+          "live": "A workspace and a booking page, ready as soon as you sign in.",
+          "defaults": "The booking page address, time zone and language are set from the start."
+        }
       },
       "localisation": {
         "title": "Localisation",
-        "text": "Language, 12 or 24 hour clock, week start and label overrides."
+        "text": "Booking page language, 12 or 24 hour clock, week start and labels.",
+        "description": "Your booking page speaks your customers’ language and follows your habits: English or Russian, a 12 or 24 hour clock, the day the week starts on and your own words for its labels. The page follows as soon as you save.",
+        "points": {
+          "language": "English and Russian today, with more languages easy to add.",
+          "clock": "A 12 or 24 hour clock for every time on the booking page.",
+          "weekStart": "Calendars that start on Monday, Sunday or any day you choose."
+        }
       },
       "search": {
         "title": "Quick search",
-        "text": "Jump anywhere in the dashboard with a keyboard shortcut."
+        "text": "Jump anywhere in the dashboard with a keyboard shortcut.",
+        "description": "Press ⌘K, or Ctrl+K, anywhere in the dashboard and type a few letters to find any page or setting, then jump straight to it. Only the pages your role can open are listed.",
+        "points": {
+          "shortcut": "One keyboard shortcut from any screen.",
+          "everything": "Every page and setting in one list, filtered as you type.",
+          "jump": "Pick a result to go straight to it, without leaving the keyboard."
+        }
       },
       "audit": {
         "title": "Audit logs",
-        "text": "A record of who changed what, with soft deletes throughout."
+        "text": "A record of who changed what, with soft deletes throughout.",
+        "description": "Every change is written to the activity log: who did it, when, and what changed. Deleted records are kept as soft deletes, so nothing disappears without a trace.",
+        "points": {
+          "who": "Who made each change, and when.",
+          "what": "What changed, in plain words, such as a booking that moved.",
+          "softDelete": "Deleted records are kept, so mistakes can be traced and undone."
+        }
       },
       "signIn": {
         "title": "Secure sign-in",
-        "text": "JWT access and refresh tokens, password reset and session review."
-      },
-      "tiers": {
-        "title": "Subscription tiers",
-        "text": "Free, starter, pro and enterprise tiers with a 14-day trial."
+        "text": "JWT access and refresh tokens, password reset and session review.",
+        "description": "Signing in uses short-lived access tokens and refresh tokens, with password reset by email code. Everyone can see where they are signed in and sign out of a session they don’t recognise.",
+        "points": {
+          "tokens": "JWT access and refresh tokens, with passwords hashed using bcrypt.",
+          "reset": "Password reset with a one-time code sent by email.",
+          "sessions": "A list of signed-in devices, with sign-out for each."
+        }
       },
       "storage": {
         "title": "S3-compatible storage",
-        "text": "Logos, banners and galleries stored on any S3-compatible service."
+        "text": "Logos, banners and galleries stored on any S3-compatible service.",
+        "description": "Logos, banners and gallery photos are uploaded straight to S3-compatible storage, on AWS, a self-hosted server or any other provider, and shown on the booking page.",
+        "points": {
+          "images": "Logos, banners and gallery photos, uploaded from the dashboard.",
+          "anyS3": "Any S3-compatible storage: AWS S3, RustFS, MinIO and others.",
+          "served": "Uploaded photos show on the booking page straight away."
+        }
       },
       "api": {
         "title": "Documented API",
-        "text": "OpenAPI documentation served with a Scalar UI."
+        "text": "OpenAPI documentation with an interactive Swagger UI.",
+        "description": "Every endpoint of the API is described with OpenAPI. The API can serve it as an interactive Swagger reference, where you read the request and response of each endpoint and try it from the browser, and the documentation site publishes the same reference.",
+        "points": {
+          "openapi": "An OpenAPI description of every endpoint, generated from the code.",
+          "tryIt": "Send a request from the docs and see the real response.",
+          "auth": "The same sign-in and permissions as the dashboard."
+        }
       }
     }
   },
@@ -332,7 +385,7 @@
       },
       "api": {
         "question": "Does Pikslots have an API?",
-        "answer": "Yes. Pikslots is API-first. The dashboard and booking pages use the same REST API, which is documented with OpenAPI and served with a Scalar UI. Authentication uses JWT access and refresh tokens."
+        "answer": "Yes. Pikslots is API-first. The dashboard and booking pages use the same REST API, which is documented with OpenAPI and can be served with an interactive Swagger UI. Authentication uses JWT access and refresh tokens."
       },
       "contribute": {
         "question": "Can I contribute to Pikslots?",
@@ -396,6 +449,10 @@
       "stripe": {
         "name": "Stripe",
         "text": "Card payments, Apple Pay and Google Pay on your booking page."
+      },
+      "square": {
+        "name": "Square",
+        "text": "Card and contactless payments, with payouts to your Square account."
       },
       "paypal": {
         "name": "PayPal",
@@ -487,7 +544,8 @@
         "A customer books on your page": "A customer books on your page",
         "Every visit and booking step lands in Umami": "Every visit and booking step lands in Umami"
       }
-    }
+    },
+    "readDocs": "Read the docs"
   },
   "feature": {
     "eyebrow": "Feature",
@@ -496,9 +554,11 @@
     "more": "More features"
   },
   "featuresPage": {
-    "description": "Explore Pikslots features: online booking pages, team calendar, booking rules, branding, team roles and real-time notifications.",
+    "description": "Explore every Pikslots feature: booking pages, team calendar, customer self-service, notifications, online payments, analytics and the details around them.",
     "title": "Everything you need to take bookings and run the day",
-    "lead": "Pikslots covers the whole appointment journey: a branded booking page for customers, a shared calendar for the team, and the rules, roles and notifications that hold it together."
+    "lead": "Pikslots covers the whole appointment journey: a branded booking page for customers, a shared calendar for the team, self-service changes, payments, and the rules, roles and notifications that hold it together.",
+    "mainTitle": "The main features",
+    "readMore": "Read more"
   },
   "solution": {
     "problems": "The problems worth solving",
@@ -567,5 +627,231 @@
   },
   "language": {
     "switchTo": "Switch language to {{language}}"
+  },
+  "demos": {
+    "audit-logs-demo": {
+      "alt": "The Pikslots dashboard: a booking is opened from the calendar, a note is added and saved, and the change then appears at the top of the activity log with who made it and when.",
+      "phases": {
+        "1": "Edit a booking",
+        "2": "See it in the log"
+      },
+      "captions": {
+        "Edit a booking": "Edit a booking",
+        "Add a note": "Add a note",
+        "Booking updated": "Booking updated",
+        "Open the activity log": "Open the activity log",
+        "Who changed what, and when": "Who changed what, and when"
+      }
+    },
+    "booking-rules-demo": {
+      "alt": "The Pikslots dashboard setting a one-day lead time, a 24-hour cancellation window and a booking policy, then the booking page showing that policy to customers.",
+      "phases": {
+        "1": "Set your rules",
+        "2": "Customers see them"
+      },
+      "captions": {
+        "Set your booking rules": "Set your booking rules",
+        "Ask for a day of notice": "Ask for a day of notice",
+        "Set a cancellation window": "Set a cancellation window",
+        "Write your booking policy": "Write your booking policy",
+        "Rules saved": "Rules saved",
+        "Customers see your policy before they book": "Customers see your policy before they book"
+      }
+    },
+    "branding-demo": {
+      "alt": "The Pikslots dashboard styling a booking page: a purple brand colour and pill buttons are picked, a logo and banner are uploaded, and the booking page shows the new look.",
+      "phases": {
+        "1": "Pick your look",
+        "2": "Add your images",
+        "3": "See your page"
+      },
+      "captions": {
+        "Pick your brand colour": "Pick your brand colour",
+        "Choose a button shape": "Choose a button shape",
+        "The preview follows along": "The preview follows along",
+        "Add your logo and banner": "Add your logo and banner",
+        "Frame your banner": "Frame your banner",
+        "Your brand is saved": "Your brand is saved",
+        "Your booking page in your colours": "Your booking page in your colours"
+      }
+    },
+    "quick-search-demo": {
+      "alt": "The Pikslots dashboard: ⌘K opens search, typing a few letters jumps to Customers, where Emma Wilson is found and opened, then the same search jumps to the booking policies settings.",
+      "phases": {
+        "1": "Press ⌘K",
+        "2": "Jump to a customer",
+        "3": "Or any setting"
+      },
+      "captions": {
+        "Press ⌘K anywhere": "Press ⌘K anywhere",
+        "Search opens over any page": "Search opens over any page",
+        "Type a few letters": "Type a few letters",
+        "Jump straight to Customers": "Jump straight to Customers",
+        "Find the customer": "Find the customer",
+        "Their details in one place": "Their details in one place",
+        "Settings are one search away too": "Settings are one search away too"
+      }
+    },
+    "services-demo": {
+      "alt": "The Pikslots dashboard adding a service: choosing the team, naming it, setting its length and price, putting it in the Colour group, and finding it in that group in the services list.",
+      "phases": {
+        "1": "Add a service",
+        "2": "Put it in a group",
+        "3": "See it in the list"
+      },
+      "captions": {
+        "Add a service": "Add a service",
+        "Choose who offers it": "Choose who offers it",
+        "Name it": "Name it",
+        "Set its length and price": "Set its length and price",
+        "Put it in a group": "Put it in a group",
+        "Service created": "Service created",
+        "It sits in its group": "It sits in its group"
+      }
+    },
+    "api-demo": {
+      "alt": "The Pikslots API reference listing every endpoint, the page for one endpoint with its parameters and example response, then the same endpoint tried against the API with the real response shown.",
+      "phases": {
+        "1": "Find the endpoint",
+        "2": "Try it"
+      },
+      "captions": {
+        "Every endpoint is documented": "Every endpoint is documented",
+        "Find the endpoint you need": "Find the endpoint you need",
+        "Parameters, responses and examples": "Parameters, responses and examples",
+        "Try it against your API": "Try it against your API",
+        "Fill in the business slug": "Fill in the business slug",
+        "The real answer from the API": "The real answer from the API"
+      }
+    },
+    "classes-demo": {
+      "alt": "The Pikslots calendar scheduling a Styling workshop session for Monday at 3:30 PM with Maya Chen, then a customer booking a seat in it on the booking page.",
+      "phases": {
+        "1": "Schedule a session",
+        "2": "Customers book a seat"
+      },
+      "captions": {
+        "Schedule a class session": "Schedule a class session",
+        "Pick the class, day and time": "Pick the class, day and time",
+        "The session is on the calendar": "The session is on the calendar",
+        "A customer books a seat": "A customer books a seat",
+        "They add their details": "They add their details",
+        "Their seat is booked": "Their seat is booked"
+      }
+    },
+    "customer-list-demo": {
+      "alt": "The Pikslots customer list: searching for Emma Wilson, opening her details and every past and upcoming appointment, reading her notes and starting a new booking for her.",
+      "phases": {
+        "1": "Find a customer",
+        "2": "See their history",
+        "3": "Read notes and rebook"
+      },
+      "captions": {
+        "Find a customer": "Find a customer",
+        "Their details in one place": "Their details in one place",
+        "Every past and upcoming visit": "Every past and upcoming visit",
+        "Notes the whole team can see": "Notes the whole team can see",
+        "Book them again in a click": "Book them again in a click"
+      }
+    },
+    "dashboard-demo": {
+      "alt": "The Pikslots home screen with today's appointments, who is up next and the week ahead, then the calendar, then the next appointment opened, ready to change.",
+      "phases": {
+        "1": "See today",
+        "2": "Plan the week",
+        "3": "Open the next one"
+      },
+      "captions": {
+        "Today at a glance": "Today at a glance",
+        "Who is coming in next": "Who is coming in next",
+        "The week ahead, day by day": "The week ahead, day by day",
+        "Every booking on one calendar": "Every booking on one calendar",
+        "Open the next appointment": "Open the next appointment",
+        "Change it in a click": "Change it in a click"
+      }
+    },
+    "localisation-demo": {
+      "alt": "The Pikslots booking page settings: the language is switched to Russian, the clock to 24 hours and the week to start on Sunday, then the booking page shows in Russian and its calendar starts on Sunday with 24-hour times.",
+      "phases": {
+        "1": "Choose the settings",
+        "2": "Your booking page follows",
+        "3": "So does the calendar"
+      },
+      "captions": {
+        "Pick a language": "Pick a language",
+        "Choose a 12 or 24 hour clock": "Choose a 12 or 24 hour clock",
+        "Start the week on any day": "Start the week on any day",
+        "Settings saved": "Settings saved",
+        "Your booking page speaks Russian": "Your booking page speaks Russian",
+        "Weeks start on Sunday, times in 24 hours": "Weeks start on Sunday, times in 24 hours"
+      }
+    },
+    "onboarding-demo": {
+      "alt": "The Pikslots first-run setup page: the owner fills in their account, names the business, picks its industry and time zone, creates the workspace, signs in and lands on the dashboard.",
+      "phases": {
+        "1": "Your account",
+        "2": "Your business",
+        "3": "Start taking bookings"
+      },
+      "captions": {
+        "Set up in one page": "Set up in one page",
+        "Create your account": "Create your account",
+        "Name your business": "Name your business",
+        "Pick your industry": "Pick your industry",
+        "Choose your time zone": "Choose your time zone",
+        "Create your workspace": "Create your workspace",
+        "Your workspace is ready": "Your workspace is ready",
+        "Sign in": "Sign in",
+        "Start taking bookings": "Start taking bookings"
+      }
+    },
+    "sign-in-demo": {
+      "alt": "Resetting a forgotten password with a 6-digit code sent by email, signing in to the Pikslots dashboard, then opening a team member's sessions and signing out a device.",
+      "phases": {
+        "1": "Reset a password",
+        "2": "Sign in",
+        "3": "Review sessions"
+      },
+      "captions": {
+        "Forgot your password": "Forgot your password",
+        "Get a code by email": "Get a code by email",
+        "Enter the 6-digit code": "Enter the 6-digit code",
+        "Choose a new password": "Choose a new password",
+        "Password changed": "Password changed",
+        "Sign in": "Sign in",
+        "Signed in to your dashboard": "Signed in to your dashboard",
+        "See where your team is signed in": "See where your team is signed in",
+        "Sign out a device you do not know": "Sign out a device you do not know",
+        "That device is signed out": "That device is signed out"
+      }
+    },
+    "storage-demo": {
+      "alt": "The Pikslots dashboard uploading three photos to the business gallery, which are stored in S3-compatible storage and then appear in the gallery on the booking page.",
+      "phases": {
+        "1": "Upload photos",
+        "2": "See them on your page"
+      },
+      "captions": {
+        "Add photos to your gallery": "Add photos to your gallery",
+        "Pick the photos you want": "Pick the photos you want",
+        "Stored in your own S3 bucket": "Stored in your own S3 bucket",
+        "Customers see them on your page": "Customers see them on your page"
+      }
+    },
+    "team-roles-demo": {
+      "alt": "The Pikslots team settings: a new team member is invited by email with the Enhanced role and appears in the team list as invited, with their role.",
+      "phases": {
+        "1": "Invite them",
+        "2": "Pick a role",
+        "3": "See their access"
+      },
+      "captions": {
+        "Invite a team member": "Invite a team member",
+        "Pick what they can do": "Pick what they can do",
+        "Each role sees a little more": "Each role sees a little more",
+        "The invite is on its way": "The invite is on its way",
+        "Their role sets what they can do": "Their role sets what they can do"
+      }
+    }
   }
 }
