@@ -7,8 +7,7 @@ export class PrintLoadedEnv {
   private readonly logger: Logger = new Logger(PrintLoadedEnv.name);
   private readonly sensitiveKeys: Array<keyof Env> = [
     'DATABASE_URL',
-    'JWT_SECRET',
-    'JWT_REFRESH_SECRET',
+    'TOKEN_SIGNING_SECRET',
     'INVITE_JWT_SECRET',
     'INVITE_JWT_EXPIRES_IN',
     'REVIEW_TOKEN_SECRET',
@@ -28,10 +27,7 @@ export class PrintLoadedEnv {
     'NODE_ENV',
     'PORT',
     'DATABASE_URL',
-    'JWT_SECRET',
-    'JWT_EXPIRES_IN',
-    'JWT_REFRESH_EXPIRES_IN',
-    'JWT_REFRESH_SECRET',
+    'TOKEN_SIGNING_SECRET',
     'INVITE_JWT_SECRET',
     'INVITE_JWT_EXPIRES_IN',
     'REVIEW_TOKEN_SECRET',

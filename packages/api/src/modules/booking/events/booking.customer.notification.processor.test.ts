@@ -21,6 +21,8 @@ import type {
   BookingCustomerNotificationSnapshot,
 } from 'src/shared/queue/jobs';
 import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
+import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
 import { withCustomerManageBookingSettings } from '../../business/repository/business.test.helpers';
 import { BookingCustomerNotificationProcessor } from './booking.customer.notification.processor';
 
@@ -122,6 +124,7 @@ describe('BookingCustomerNotificationProcessor', () => {
         { provide: IUserRepository, useValue: { findById: findUser } },
         { provide: PikslotEmailService, useValue: { sendEmail } },
         CustomerManageBookingTokenService,
+        { provide: SigningKeyService, useValue: testSigningKeys() },
         {
           provide: ConfigService,
           useValue: {

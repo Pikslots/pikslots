@@ -36,17 +36,20 @@ The API validates the file at startup against a class in `packages/api/src/share
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `INVITE_JWT_SECRET` | yes | | Signs the token inside an invitation link. |
-| `REVIEW_TOKEN_SECRET` | yes | | Signs the link in a review request email. Changing it breaks links already sent. |
-| `MANAGE_BOOKING_TOKEN_SECRET` | yes | | Signs the "Manage booking" link in customer booking emails. Changing it breaks links already sent. |
+| `TOKEN_SIGNING_SECRET` | yes | | Signs invitation, review and "Manage booking" links. At least 32 bytes; generate one with `openssl rand -hex 32`. The API won't start without it. |
 | `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. A resend is only allowed after this has passed. |
-| `JWT_SECRET` | yes | | Required by validation, not used at runtime. See the note below. |
-| `JWT_EXPIRES_IN` | no | `15m` | Not used at runtime. |
-| `JWT_REFRESH_SECRET` | yes | | Required by validation, not used at runtime. |
-| `JWT_REFRESH_EXPIRES_IN` | no | `7d` | Not used at runtime. |
+| `INVITE_JWT_SECRET` | no | | Old secret for invitation links. If set, it is used instead of the derived key. Will be removed. |
+| `REVIEW_TOKEN_SECRET` | no | | Old secret for review links. If set, it is used instead of the derived key. Will be removed. |
+| `MANAGE_BOOKING_TOKEN_SECRET` | no | | Old secret for "Manage booking" links. If set, it is used instead of the derived key. Will be removed. |
 
-<Callout type="warning" title="The JWT variables are leftovers">
-Sign-in used to issue JWT access and refresh tokens. It now uses [server-side sessions](/docs/architecture/authentication) with a fixed lifetime of 7 days, set in `session.constants.ts`. The four `JWT_*` variables are still checked at startup, so they must be present, but changing them has no effect. Only the invite token is a JWT.
+Each kind of link is signed with its own key, derived from `TOKEN_SIGNING_SECRET` with HKDF-SHA256 and the link's purpose (`invite`, `review`, `manage_booking`). A link made for one purpose is refused everywhere else, and a leaked key reveals neither the secret nor the other keys.
+
+<Callout type="warning" title="Changing the secret ends every link already sent">
+Rotating `TOKEN_SIGNING_SECRET` makes every invitation, review and "Manage booking" link sent so far invalid. Sign-in is not affected: sessions are stored server-side and don't use it.
+</Callout>
+
+<Callout title="Upgrading from the per-purpose secrets">
+Earlier versions needed `JWT_SECRET`, `JWT_REFRESH_SECRET`, `INVITE_JWT_SECRET`, `REVIEW_TOKEN_SECRET` and `MANAGE_BOOKING_TOKEN_SECRET`. Add `TOKEN_SIGNING_SECRET`, and keep the last three set for now: while one is set it is still used for its links, so links already in people's inboxes keep working. Remove them once those links have expired (invitations after `INVITE_JWT_EXPIRES_IN`, review links after 30 days, "Manage booking" links a day after the booking). A later release drops them, and any link signed with them stops working then. `JWT_SECRET`, `JWT_REFRESH_SECRET`, `JWT_EXPIRES_IN` and `JWT_REFRESH_EXPIRES_IN` are no longer read and can be removed now.
 </Callout>
 
 ### Redis
@@ -120,14 +123,8 @@ NODE_ENV=development
 PORT=3000
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/pikslots
 
-JWT_SECRET=change-me
-JWT_EXPIRES_IN=1h
-JWT_REFRESH_SECRET=change-me-too
-JWT_REFRESH_EXPIRES_IN=1d
-INVITE_JWT_SECRET=change-me-as-well
+TOKEN_SIGNING_SECRET=change-me-to-at-least-32-random-bytes-0123456789
 INVITE_JWT_EXPIRES_IN=7d
-REVIEW_TOKEN_SECRET=change-me-for-reviews
-MANAGE_BOOKING_TOKEN_SECRET=change-me-for-manage-booking
 
 CORS_ORIGINS=http://localhost:5173,http://localhost:4173,http://*.localhost:5173
 BACKEND_PUBLIC_URL=http://localhost:3000

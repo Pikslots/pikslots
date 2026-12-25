@@ -100,10 +100,7 @@ The API takes its configuration from environment variables; [Configuration](/doc
 | `FRONTEND_PUBLIC_URL` | `https://app.example.com`. Invitation links are built from it. |
 | `CORS_ORIGINS` | `https://app.example.com,https://*.example.com` |
 | `UMAMI_SCRIPT_HOSTS` | Optional. `cloud.umami.is` by default; add your own Umami host, e.g. `cloud.umami.is,analytics.example.com` |
-| `INVITE_JWT_SECRET` | A long random value |
-| `REVIEW_TOKEN_SECRET` | A different long random value |
-| `MANAGE_BOOKING_TOKEN_SECRET` | Another different long random value |
-| `JWT_SECRET`, `JWT_REFRESH_SECRET` | Any non-empty values; required at startup but unused |
+| `TOKEN_SIGNING_SECRET` | `openssl rand -hex 32`. Signs every invitation, review and "Manage booking" link; changing it ends the ones already sent. Upgrading? See [Tokens](/docs/get-started/configuration#tokens). |
 | `ENABLE_API_DOCS` | `false`, unless you want Swagger UI public |
 | `MAIL_*` | Your SMTP provider |
 | `S3_*` | Your bucket, with `S3_ENABLED=true` |

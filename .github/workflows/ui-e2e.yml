@@ -19,16 +19,8 @@ jobs:
       PORT: '3000'
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pikslots_test
 
-      JWT_SECRET: ui-e2e-ci-jwt-secret
-      JWT_EXPIRES_IN: 1h
-      JWT_REFRESH_SECRET: ui-e2e-ci-jwt-refresh-secret
-      JWT_REFRESH_EXPIRES_IN: 1d
-
-      INVITE_JWT_SECRET: ui-e2e-ci-invite-jwt-secret
+      TOKEN_SIGNING_SECRET: ui-e2e-ci-token-signing-secret-0123456789abcdef
       INVITE_JWT_EXPIRES_IN: 5m
-
-      REVIEW_TOKEN_SECRET: ui-e2e-ci-review-token-secret
-      MANAGE_BOOKING_TOKEN_SECRET: ui-e2e-ci-manage-booking-token-secret
 
       # The frontend under test is Playwright's own webServer, which serves
       # the built SvelteKit app via `vite preview` on port 4173 (see

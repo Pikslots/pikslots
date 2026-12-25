@@ -4,7 +4,6 @@ import type { Kysely } from 'kysely';
 import type { S3Client } from '@aws-sdk/client-s3';
 
 import type { PikSlotsDatabase } from '../../../src/shared/database/schema';
-import type { JwtLoginService } from '../../../src/shared/security/jwt/jwt.login.service';
 import type { SessionCacheService } from '../../../src/shared/cache/session/session.cache.service';
 import {
   createRealInfraTestApp,
@@ -18,7 +17,6 @@ import {
 export interface ClassGroupTestContext {
   app: INestApplication<App>;
   db: Kysely<PikSlotsDatabase>;
-  jwtLoginService: JwtLoginService;
   sessionCacheService: SessionCacheService;
   sentEmails: jest.Mock;
   /** Structural-compatibility-only fields, same reasoning as Class/Timeoff's context -- see those files. */
@@ -50,7 +48,6 @@ export function setupClassGroupTestContext(): ClassGroupTestContext {
     const infra = await createRealInfraTestApp();
     ctx.app = infra.app;
     ctx.db = infra.db;
-    ctx.jwtLoginService = infra.jwtLoginService;
     ctx.sessionCacheService = infra.sessionCacheService;
     ctx.sentEmails = infra.sentEmails;
 

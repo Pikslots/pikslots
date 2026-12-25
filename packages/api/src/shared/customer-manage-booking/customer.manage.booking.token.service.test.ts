@@ -1,14 +1,19 @@
-import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
+import { deriveSigningKey } from 'src/shared/security/signing/signing.key';
+import {
+  TEST_SIGNING_SECRET,
+  testSigningKeys,
+} from 'src/shared/security/signing/signing.key.testing';
 import { CustomerManageBookingTokenService } from './customer.manage.booking.token.service';
 
-const SECRET = 'test-manage-booking-secret';
+const SECRET = deriveSigningKey(TEST_SIGNING_SECRET, 'manage_booking');
 
-function service(secret = SECRET): CustomerManageBookingTokenService {
-  const config = {
-    getOrThrow: jest.fn(() => secret),
-  } as unknown as ConfigService;
-  return new CustomerManageBookingTokenService(config as never);
+function service(
+  secret = TEST_SIGNING_SECRET,
+): CustomerManageBookingTokenService {
+  return new CustomerManageBookingTokenService(
+    testSigningKeys({ TOKEN_SIGNING_SECRET: secret }),
+  );
 }
 
 describe('CustomerManageBookingTokenService', () => {
@@ -56,7 +61,9 @@ describe('CustomerManageBookingTokenService', () => {
   });
 
   it('rejects a token signed with another secret', () => {
-    const result = service().verify(service('other').sign(withEnd));
+    const result = service().verify(
+      service('another-signing-secret-0123456789abcdef').sign(withEnd),
+    );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.reason).toBe('invalid');
   });

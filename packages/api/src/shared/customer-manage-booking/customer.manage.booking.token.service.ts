@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { err, ok } from '@pikslots/domain';
 import type {
   CustomerManageBookingLinkInvalidError,
@@ -7,9 +6,9 @@ import type {
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_LINK_EXPIRED_MESSAGE } from '@pikslots/shared';
 import * as jwt from 'jsonwebtoken';
-import type { Env } from 'src/shared/config/env';
+import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
 
-/** A `purpose` no other token carries, so login, invite and review tokens are refused here. */
+/** A `purpose` no other token carries, so invite and review tokens are refused here. */
 const CUSTOMER_MANAGE_BOOKING_PURPOSE = 'manage_booking';
 
 /** The link keeps working this long after the booking ends, so a late click explains itself. */
@@ -48,12 +47,10 @@ export const CUSTOMER_MANAGE_BOOKING_LINK_INVALID = (
  */
 @Injectable()
 export class CustomerManageBookingTokenService {
-  constructor(private readonly configService: ConfigService<Env, true>) {}
+  constructor(private readonly signingKeys: SigningKeyService) {}
 
-  private get secret(): string {
-    return this.configService.getOrThrow('MANAGE_BOOKING_TOKEN_SECRET', {
-      infer: true,
-    });
+  private get secret(): string | Buffer {
+    return this.signingKeys.keyFor('manage_booking');
   }
 
   sign(

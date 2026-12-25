@@ -1,27 +1,24 @@
 import { Global, Module } from '@nestjs/common';
 import { SecurityContext } from './context/security.context';
 import { PasswordHashingService } from './hashing/password.hashing.service';
-import { JwtLoginService } from './jwt/jwt.login.service';
 import { JwtInviteService } from './jwt/jwt.invite.service';
-import { JwtVerificationMiddleware } from './middleware/jwt.verficiation.middleware';
 import { RolesGuard } from './guards/roles.guard';
 import { EncryptionService } from './encryption/encryption.service';
+import { SigningKeyService } from './signing/signing.key.service';
 
 @Global()
 @Module({
   providers: [
-    JwtLoginService,
+    SigningKeyService,
     JwtInviteService,
-    JwtVerificationMiddleware,
     SecurityContext,
     PasswordHashingService,
     RolesGuard,
     EncryptionService,
   ],
   exports: [
-    JwtLoginService,
+    SigningKeyService,
     JwtInviteService,
-    JwtVerificationMiddleware,
     SecurityContext,
     PasswordHashingService,
     RolesGuard,
