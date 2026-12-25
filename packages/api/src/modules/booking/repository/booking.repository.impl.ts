@@ -250,33 +250,23 @@ export class BookingRepositoryImpl implements BookingRepository {
     excludeBookingId?: string,
   ): Promise<Result<boolean, InfrastructureError>> {
     try {
-      let query = this.db
-        .selectFrom('bookings')
-        .select('id')
-        .where('business_id', '=', businessId)
-        .where('user_id', '=', userId)
-        .where('is_deleted', '=', false)
-        .where('booking_start_time', '<', new Date(endTime))
-        .where('booking_end_time', '>', new Date(startTime));
+      const isBooked = await this.hasConflictOnBooking(
+        businessId,
+        userId,
+        startTime,
+        endTime,
+        excludeBookingId,
+      );
+      if (isBooked) return ok(true);
 
-      if (excludeBookingId) {
-        query = query.where('id', '!=', excludeBookingId);
-      }
-
-      const booking = await query.executeTakeFirst();
-      if (booking) return ok(true);
-
-      const classSession = await this.db
-        .selectFrom('class_sessions')
-        .select('id')
-        .where('business_id', '=', businessId)
-        .where('user_id', '=', userId)
-        .where('is_deleted', '=', false)
-        .where('start_time', '<', new Date(endTime))
-        .where('end_time', '>', new Date(startTime))
-        .executeTakeFirst();
-
-      return ok(classSession !== undefined);
+      return ok(
+        await this.hasConflictOnClassSession(
+          businessId,
+          userId,
+          startTime,
+          endTime,
+        ),
+      );
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',
@@ -285,5 +275,48 @@ export class BookingRepositoryImpl implements BookingRepository {
         cause,
       });
     }
+  }
+
+  private async hasConflictOnBooking(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+    excludeBookingId?: string,
+  ): Promise<boolean> {
+    let query = this.db
+      .selectFrom('bookings')
+      .select('id')
+      .where('business_id', '=', businessId)
+      .where('user_id', '=', userId)
+      .where('is_deleted', '=', false)
+      .where('booking_start_time', '<', new Date(endTime))
+      .where('booking_end_time', '>', new Date(startTime));
+
+    if (excludeBookingId) {
+      query = query.where('id', '!=', excludeBookingId);
+    }
+
+    const row = await query.executeTakeFirst();
+    return row !== undefined;
+  }
+
+  private async hasConflictOnClassSession(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+  ): Promise<boolean> {
+    const row = await this.db
+      .selectFrom('class_sessions')
+      .select('id')
+      .where('business_id', '=', businessId)
+      .where('user_id', '=', userId)
+      .where('is_deleted', '=', false)
+      .where('start_time', '<', new Date(endTime))
+      .where('end_time', '>', new Date(startTime))
+      .executeTakeFirst();
+
+    return row !== undefined;
   }
 }
