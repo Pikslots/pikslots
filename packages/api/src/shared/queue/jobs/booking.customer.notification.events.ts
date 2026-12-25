@@ -6,6 +6,11 @@ import { Job } from 'bullmq';
 // booking is soft-deleted, and a change email shows the previous time.
 
 export interface BookingCustomerNotificationSnapshot {
+  /**
+   * The booking's database id, for the "Manage booking" link. Left out for
+   * class bookings and for jobs queued before the link existed.
+   */
+  bookingId?: string;
   bookingRef: string; // what the customer sees, e.g. BK3KX9M2P
   // no bookingDate: it is read back from the database as a full timestamp, so
   // the email takes the date from bookingStartTime in the business's time zone
@@ -62,6 +67,7 @@ export function toBookingCustomerNotificationSnapshot(
   booking: Booking,
 ): BookingCustomerNotificationSnapshot {
   return {
+    bookingId: booking.id,
     bookingRef: booking.bookingId,
     bookingStartTime: booking.bookingStartTime,
     bookingEndTime: booking.bookingEndTime,

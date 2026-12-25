@@ -16,6 +16,9 @@ import type { Env } from 'src/shared/config/env';
 import { ApiTags } from '@nestjs/swagger';
 import {
   PUBLIC_BOOKING_PAGE_ENDPOINTS,
+  type CustomerManageBookingChangedResponse,
+  type CustomerManageBookingResponse,
+  type CustomerRequestBookingCodeResponse,
   type PublicClassSessionsResponse,
   type RegisterPublicBookingResponse,
   type RegisterPublicClassBookingResponse,
@@ -26,6 +29,10 @@ import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import { PublicBookingPageUseCaseFactory } from './factory/public.booking.page.usecases.factory';
 import { mapPublicBookingPageError } from './errors/public.booking.page.errors.map';
 import {
+  CustomerCancelBookingDocs,
+  CustomerFindBookingDocs,
+  CustomerRequestBookingCodeDocs,
+  CustomerRescheduleBookingDocs,
   GetPublicBookingPageDetailsDocs,
   GetPublicClassSessionsDocs,
   RegisterPublicBookingDocs,
@@ -33,6 +40,11 @@ import {
 } from './docs/public.booking.page.controller.docs';
 import { RegisterPublicBookingDto } from './dto/register.public.booking.dto';
 import { RegisterPublicClassBookingDto } from './dto/register.public.class.booking.dto';
+import {
+  CustomerCancelBookingDto,
+  CustomerRequestBookingCodeDto,
+  CustomerRescheduleBookingDto,
+} from './dto/customer.manage.booking.dto';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
@@ -223,6 +235,132 @@ export class PublicBookingPageController {
           : null,
       },
       HttpStatus.CREATED,
+    );
+  }
+
+  // ── Customer "Manage booking" link ──────────────────────────────────────────
+  // No session: these routes are public in SessionVerifcationMiddleware. The
+  // token identifies the booking; changing it also needs the code emailed to
+  // the customer.
+
+  @CustomerFindBookingDocs()
+  @Get(PUBLIC_BOOKING_PAGE_ENDPOINTS.CUSTOMER_MANAGE_BOOKING)
+  async customerFindBooking(
+    @Res({ passthrough: true }) res: Response,
+    @Param('token') token: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<CustomerManageBookingResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.customerFindBookingUseCase.execute(
+        { token },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<CustomerManageBookingResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @CustomerRequestBookingCodeDocs()
+  @Post(PUBLIC_BOOKING_PAGE_ENDPOINTS.CUSTOMER_MANAGE_BOOKING_REQUEST_CODE)
+  async customerRequestBookingCode(
+    @Res({ passthrough: true }) res: Response,
+    @Param('token') token: string,
+    @Body() dto: CustomerRequestBookingCodeDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<CustomerRequestBookingCodeResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.customerRequestBookingCodeUseCase.execute(
+        { token, action: dto.action },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.ACCEPTED);
+    return new PikslotsBaseResponse<CustomerRequestBookingCodeResponse>(
+      result.value,
+      HttpStatus.ACCEPTED,
+    );
+  }
+
+  @CustomerCancelBookingDocs()
+  @Post(PUBLIC_BOOKING_PAGE_ENDPOINTS.CUSTOMER_MANAGE_BOOKING_CANCEL)
+  async customerCancelBooking(
+    @Res({ passthrough: true }) res: Response,
+    @Param('token') token: string,
+    @Body() dto: CustomerCancelBookingDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<CustomerManageBookingChangedResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.customerCancelBookingUseCase.execute(
+        { token, code: dto.code },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<CustomerManageBookingChangedResponse>(
+      PublicBookingPageResponseMapper.toCustomerManageBookingChanged(
+        result.value,
+        null,
+      ),
+      HttpStatus.OK,
+    );
+  }
+
+  @CustomerRescheduleBookingDocs()
+  @Post(PUBLIC_BOOKING_PAGE_ENDPOINTS.CUSTOMER_MANAGE_BOOKING_RESCHEDULE)
+  async customerRescheduleBooking(
+    @Res({ passthrough: true }) res: Response,
+    @Param('token') token: string,
+    @Body() dto: CustomerRescheduleBookingDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<CustomerManageBookingChangedResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.customerRescheduleBookingUseCase.execute(
+        {
+          token,
+          code: dto.code,
+          bookingStartTime: dto.bookingStartTime,
+        },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<CustomerManageBookingChangedResponse>(
+      PublicBookingPageResponseMapper.toCustomerManageBookingChanged(
+        result.value.booking,
+        result.value.token,
+      ),
+      HttpStatus.OK,
     );
   }
 }

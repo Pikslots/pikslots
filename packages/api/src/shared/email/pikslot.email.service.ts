@@ -40,6 +40,8 @@ export type EmailTemplateContextMap = {
     currency: string;
     /** "Payment paid: 1500.00 RUB" when the booking was paid online; empty hides the row. */
     paid?: string;
+    /** The "Manage booking" button's link; empty hides the button. */
+    customerManageBookingUrl?: string;
     signature?: string; // business email signature, may be empty
   };
   /** A booking changed or cancelled, sent to the customer. */
@@ -56,6 +58,8 @@ export type EmailTemplateContextMap = {
     teamMemberName: string; // empty hides the row
     previousTeamMemberName: string; // empty unless the team member changed
     businessName: string;
+    /** The "Manage booking" button's link; empty hides the button. */
+    customerManageBookingUrl?: string;
     signature: string; // business email signature, may be empty
   };
   'booking-team-notification': {

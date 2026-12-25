@@ -492,6 +492,7 @@ describe('RegisterBookingUseCaseImpl', () => {
         event: 'booking_created',
         businessId: 'business-1',
         booking: {
+          bookingId: result.value.id,
           bookingRef: result.value.bookingId,
           bookingStartTime: '2024-09-05T09:00:00.000Z',
           bookingEndTime: '2024-09-05T09:30:00.000Z',

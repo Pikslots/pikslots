@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import {
   type FindPublicClassSessionsError,
+  type CustomerManageBookingError,
   type PublicBookingPageDetailsNotFound,
   type RegisterPublicBookingError,
   type RegisterPublicClassBookingError,
@@ -11,7 +12,8 @@ type PublicBookingPageError =
   | PublicBookingPageDetailsNotFound
   | RegisterPublicBookingError
   | FindPublicClassSessionsError
-  | RegisterPublicClassBookingError;
+  | RegisterPublicClassBookingError
+  | CustomerManageBookingError;
 
 /**
  * 409s from class booking carry their `kind`, so the page can tell
@@ -72,6 +74,17 @@ const errorMap: Record<
       'The payment could not be started. Please try again later or contact the business.',
       HttpStatus.BAD_GATEWAY,
     ),
+  // 410: the link existed but can't be used any more; the page says why
+  customer_manage_booking_link_invalid: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.GONE),
+  customer_manage_booking_not_allowed: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  customer_manage_booking_code_invalid: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
+  customer_manage_booking_code_too_soon: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.TOO_MANY_REQUESTS),
+  customer_manage_booking_time_unavailable: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   infrastructure: () => {
     return new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

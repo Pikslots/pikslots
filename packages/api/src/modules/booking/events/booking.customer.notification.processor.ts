@@ -1,9 +1,11 @@
 import { Inject, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import {
   IBusinessRepository,
   ICustomerRepository,
   IUserRepository,
+  offersCustomerManageBookingLink,
 } from '@pikslots/domain';
 import type {
   Business,
@@ -12,6 +14,9 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
+import type { Env } from 'src/shared/config/env';
+import { buildCustomerManageBookingUrl } from 'src/shared/customer-manage-booking/customer.manage.booking.link';
+import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import type {
   BookingCustomerNotificationJob,
@@ -46,6 +51,8 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly emailService: PikslotEmailService,
+    private readonly customerManageBookingTokens: CustomerManageBookingTokenService,
+    private readonly configService: ConfigService<Env, true>,
   ) {
     super();
   }
@@ -115,6 +122,7 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         price: booking.price / 100,
         currency: business.locationDetails.currency,
         paid: data.payment ? paidLine(data.payment) : '',
+        customerManageBookingUrl: this.customerManageBookingUrl(data, business),
         signature: business.notificationCustomization.emailSignature,
       },
     });
@@ -161,9 +169,39 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         teamMemberName,
         previousTeamMemberName: content.previousTeamMemberName,
         businessName: business.name,
+        customerManageBookingUrl:
+          event === 'booking_cancelled'
+            ? ''
+            : this.customerManageBookingUrl(data, business),
         signature: business.notificationCustomization.emailSignature,
       },
     });
+  }
+
+  /**
+   * The "Manage booking" button's link, or empty when the business lets
+   * customers neither reschedule nor cancel. Class bookings have no manage
+   * page yet. Each email gets a link for the booking's current time, so a
+   * reschedule leaves only the newest email's link working.
+   */
+  private customerManageBookingUrl(
+    data: BookingCustomerNotificationJobData,
+    business: Business,
+  ): string {
+    const { booking } = data;
+    if (booking.isClass || !booking.bookingId) return '';
+    if (!offersCustomerManageBookingLink(business.bookingSetup)) return '';
+
+    const token = this.customerManageBookingTokens.sign({
+      bookingId: booking.bookingId,
+      businessId: data.businessId,
+      bookingStartTime: booking.bookingStartTime,
+      bookingEndTime: booking.bookingEndTime,
+    });
+    const frontendUrl = this.configService.get('FRONTEND_PUBLIC_URL', {
+      infer: true,
+    });
+    return buildCustomerManageBookingUrl(frontendUrl, business.slug, token);
   }
 
   /** The customer's saved name and email, or null when there is no one to write to. */

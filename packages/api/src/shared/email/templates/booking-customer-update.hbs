@@ -111,6 +111,22 @@
         vertical-align: top;
       }
 
+      .manage {
+        margin-top: 24px;
+        text-align: center;
+      }
+
+      .btn {
+        display: inline-block;
+        background-color: #4f46e5;
+        color: #eef2ff !important;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 11px 28px;
+        letter-spacing: 0.01em;
+      }
+
       .note {
         font-size: 12px;
         color: #6b6075;
@@ -218,10 +234,19 @@
             </tr>
           </table>
 
+          {{#if customerManageBookingUrl}}
+            <div class='manage'>
+              <a href='{{customerManageBookingUrl}}' class='btn'>Manage booking</a>
+            </div>
+          {{/if}}
+
           <p class='note'>
             {{#if isCancelled}}
               If you didn't expect this, or want to book again, contact
               {{businessName}} directly.
+            {{else if customerManageBookingUrl}}
+              If the new details don't work for you, you can reschedule or
+              cancel from the button above.
             {{else}}
               If the new details don't work for you, contact {{businessName}}
               directly.
