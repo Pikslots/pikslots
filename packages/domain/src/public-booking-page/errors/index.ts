@@ -20,7 +20,7 @@ export type OnlineBookingDisabledError = ErrorShape & {
 export type OutsideBookingWindowError = ErrorShape & {
   kind: 'outside_booking_window';
 };
- * The "Manage booking" link can't be used: it was tampered with, or a newer
+/** The "Manage booking" link can't be used: it was tampered with, or a newer
  * email replaced it (the booking was moved, or cancelled).
  */
 export type CustomerManageBookingLinkInvalidError = ErrorShape & {
