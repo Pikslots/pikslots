@@ -34,7 +34,7 @@ features:
   - online-booking
   - team-calendar
   - branding
-  - notifications
+  - customer-self-service
 ---
 
 ## Built around the chair

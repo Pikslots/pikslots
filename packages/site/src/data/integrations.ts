@@ -8,7 +8,8 @@
  * "Coming soon" badge.
  *
  * An available integration can also have `demo` (a recording in src/assets/<demo>/, played by
- * FlowDemo) and `docs` (its page in the documentation). The card then opens a dialog with both.
+ * FlowDemo) and `docs` (its page in the documentation). With a recording the card opens a dialog
+ * with both; with only `docs` it links to the documentation.
  */
 import { site } from '@/config/site';
 import type { T } from '@/i18n';
@@ -54,9 +55,16 @@ const categories: { id: string; items: Entry[] }[] = [
   {
     id: 'payments',
     items: [
+      {
+        id: 'yookassa',
+        logo: 'yookassa',
+        color: '#0070f0',
+        available: true,
+        docs: site.links.docsYookassa,
+      },
       { id: 'stripe', logo: 'stripe' },
+      { id: 'square', logo: 'square', color: '#000000' },
       { id: 'paypal', logo: 'paypal' },
-      { id: 'yookassa', logo: 'yookassa', color: '#0070f0' },
       { id: 'tbank', logo: 'tbank', color: '#333333' },
       { id: 'sbp', logo: 'sbp', color: '#1d1346' },
       { id: 'sberpay', logo: 'sber', color: '#21a038' },

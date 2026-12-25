@@ -1,0 +1,79 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Find a customer",
+      "hold": 600,
+      "click": {
+        "x": 19.44,
+        "y": 19.44,
+        "w": 15.07,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Find a customer",
+      "hold": 0,
+      "click": {
+        "x": 19.34,
+        "y": 23.89,
+        "w": 15.28,
+        "h": 4.89
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Their details in one place",
+      "hold": 400,
+      "click": {
+        "x": 44.31,
+        "y": 18.17,
+        "w": 6.23,
+        "h": 2.78
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Every past and upcoming visit",
+      "hold": 1600,
+      "click": {
+        "x": 40.85,
+        "y": 18.17,
+        "w": 3.19,
+        "h": 2.78
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "05",
+      "phase": 3,
+      "caption": "Notes the whole team can see",
+      "hold": 1800,
+      "click": {
+        "x": 87.33,
+        "y": 11.78,
+        "w": 9.9,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "06",
+      "phase": 3,
+      "caption": "Book them again in a click",
+      "hold": 2200,
+      "click": null,
+      "address": "pikslots.com/home/bookings"
+    }
+  ]
+}

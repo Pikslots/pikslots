@@ -1,0 +1,100 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Set your booking rules",
+      "hold": 400,
+      "click": {
+        "x": 73.89,
+        "y": 22.11,
+        "w": 4.44,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Ask for a day of notice",
+      "hold": 0,
+      "click": {
+        "x": 78.89,
+        "y": 34.11,
+        "w": 8.89,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Set a cancellation window",
+      "hold": 0,
+      "click": {
+        "x": 78.33,
+        "y": 45.24,
+        "w": 10,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "04",
+      "phase": 1,
+      "caption": "Set a cancellation window",
+      "hold": 0,
+      "click": {
+        "x": 37.78,
+        "y": 45,
+        "w": 50,
+        "h": 9.11
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "05",
+      "phase": 1,
+      "caption": "Write your booking policy",
+      "hold": 0,
+      "click": {
+        "x": 37.78,
+        "y": 55.44,
+        "w": 2.22,
+        "h": 2.04
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "06",
+      "phase": 1,
+      "caption": "Write your booking policy",
+      "hold": 0,
+      "click": {
+        "x": 93.89,
+        "y": 10.67,
+        "w": 3.33,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "07",
+      "phase": 1,
+      "caption": "Rules saved",
+      "hold": 900,
+      "click": null,
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    },
+    {
+      "frame": "08",
+      "phase": 2,
+      "caption": "Customers see your policy before they book",
+      "hold": 2800,
+      "click": null,
+      "address": "acme-studio.pikslots.com"
+    }
+  ]
+}

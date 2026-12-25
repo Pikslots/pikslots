@@ -1,0 +1,90 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Press ⌘K anywhere",
+      "hold": 900,
+      "click": null,
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Search opens over any page",
+      "hold": 500,
+      "click": null,
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "03",
+      "phase": 2,
+      "caption": "Type a few letters",
+      "hold": 0,
+      "click": {
+        "x": 27.01,
+        "y": 10.78,
+        "w": 45.97,
+        "h": 5.33
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Jump straight to Customers",
+      "hold": 0,
+      "click": {
+        "x": 19.44,
+        "y": 19.44,
+        "w": 15.07,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Find the customer",
+      "hold": 0,
+      "click": {
+        "x": 19.34,
+        "y": 23.89,
+        "w": 15.28,
+        "h": 4.89
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Their details in one place",
+      "hold": 1400,
+      "click": null,
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "07",
+      "phase": 3,
+      "caption": "Settings are one search away too",
+      "hold": 0,
+      "click": {
+        "x": 27.01,
+        "y": 19.22,
+        "w": 45.97,
+        "h": 5.33
+      },
+      "address": "pikslots.com/home/customers"
+    },
+    {
+      "frame": "08",
+      "phase": 3,
+      "caption": "Settings are one search away too",
+      "hold": 1600,
+      "click": null,
+      "address": "pikslots.com/home/settings/booking-preferences/booking-policies"
+    }
+  ]
+}

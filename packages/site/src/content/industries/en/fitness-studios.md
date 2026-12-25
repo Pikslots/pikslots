@@ -34,7 +34,7 @@ features:
   - online-booking
   - team-calendar
   - notifications
-  - branding
+  - payments
 ---
 
 ## One page for the whole timetable

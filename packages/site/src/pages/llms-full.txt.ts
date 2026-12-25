@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { absoluteUrl, site } from '@/config/site';
 import { getFaqs } from '@/data/faqs';
-import { getPackages, stack } from '@/data/product';
+import { getCapabilities, getPackages, stack } from '@/data/product';
 import { useTranslations } from '@/i18n';
 import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/content';
 
@@ -56,6 +56,22 @@ License: ${site.license}
 # Features
 
 ${featureSections.join('\n\n---\n\n')}
+
+---
+
+# More features
+
+${getCapabilities(t)
+  .map(
+    (capability) => `## ${capability.title}
+
+Source: ${absoluteUrl(`/features/#${capability.id}`)}
+
+${capability.description}
+
+${capability.points.map((point) => `- ${point.text}`).join('\n')}`,
+  )
+  .join('\n\n')}
 
 ---
 

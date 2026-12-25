@@ -6,6 +6,7 @@ description: See every booking across your team in month, week and list views. W
 summary: The Pikslots team calendar shows every appointment for every team member in one place. Month, week and list views, per-person filters, and schedules built from working hours, breaks and time off mean the calendar and your real availability never drift apart.
 icon: calendar-days
 order: 2
+placement: home
 visual:
   layout: window
   image: ../../../assets/screenshots/calendar.png

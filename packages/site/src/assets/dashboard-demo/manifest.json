@@ -1,0 +1,69 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Today at a glance",
+      "hold": 1800,
+      "click": null,
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Who is coming in next",
+      "hold": 1600,
+      "click": null,
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "03",
+      "phase": 2,
+      "caption": "The week ahead, day by day",
+      "hold": 1400,
+      "click": {
+        "x": 68.11,
+        "y": 88.61,
+        "w": 6.63,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Every booking on one calendar",
+      "hold": 1200,
+      "click": {
+        "x": 80.46,
+        "y": 44.13,
+        "w": 8.92,
+        "h": 2.44
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "05",
+      "phase": 3,
+      "caption": "Open the next appointment",
+      "hold": 1800,
+      "click": {
+        "x": 59.69,
+        "y": 71.69,
+        "w": 4.48,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "06",
+      "phase": 3,
+      "caption": "Change it in a click",
+      "hold": 2400,
+      "click": null,
+      "address": "pikslots.com/home/bookings"
+    }
+  ]
+}

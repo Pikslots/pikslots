@@ -6,6 +6,7 @@ description: Give customers a fast, branded booking page on your own subdomain. 
 summary: Every business on Pikslots gets its own public booking page at its own subdomain. Customers pick a service or class, choose a team member and a time, and confirm in a few taps, with no account required unless the business asks for one.
 icon: calendar-check
 order: 1
+placement: home
 visual:
   layout: cards
   image: ../../../assets/screenshots/booking-page.png
@@ -25,9 +26,6 @@ highlights:
   - icon: users
     title: Customer picks, or you do
     text: Let customers choose a specific team member, offer "any team member", or skip the choice and assign staff yourself.
-  - icon: list-checks
-    title: Multi-service bookings
-    text: Customers can book more than one service in a single visit instead of making separate appointments.
   - icon: smartphone
     title: Works on any device
     text: The booking flow is responsive from phone to desktop and follows the visitor's light or dark preference.

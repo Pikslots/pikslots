@@ -1,0 +1,126 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Schedule a class session",
+      "hold": 600,
+      "click": {
+        "x": 95,
+        "y": 1.28,
+        "w": 2.78,
+        "h": 4.44
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Schedule a class session",
+      "hold": 0,
+      "click": {
+        "x": 84.44,
+        "y": 6.13,
+        "w": 13.33,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Schedule a class session",
+      "hold": 0,
+      "click": {
+        "x": 31.39,
+        "y": 27.78,
+        "w": 37.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "04",
+      "phase": 1,
+      "caption": "Pick the class, day and time",
+      "hold": 0,
+      "click": {
+        "x": 31.39,
+        "y": 31.82,
+        "w": 37.22,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "05",
+      "phase": 1,
+      "caption": "Pick the class, day and time",
+      "hold": 900,
+      "click": {
+        "x": 59.9,
+        "y": 89.31,
+        "w": 8.71,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "06",
+      "phase": 1,
+      "caption": "The session is on the calendar",
+      "hold": 1400,
+      "click": null,
+      "address": "pikslots.com/home/bookings"
+    },
+    {
+      "frame": "07",
+      "phase": 2,
+      "caption": "A customer books a seat",
+      "hold": 0,
+      "click": {
+        "x": 16.11,
+        "y": 45.44,
+        "w": 43.33,
+        "h": 9.11
+      },
+      "address": "acme-studio.pikslots.com"
+    },
+    {
+      "frame": "08",
+      "phase": 2,
+      "caption": "A customer books a seat",
+      "hold": 0,
+      "click": {
+        "x": 28.33,
+        "y": 54.22,
+        "w": 43.33,
+        "h": 8.67
+      },
+      "address": "acme-studio.pikslots.com"
+    },
+    {
+      "frame": "09",
+      "phase": 2,
+      "caption": "They add their details",
+      "hold": 0,
+      "click": {
+        "x": 28.33,
+        "y": 78.89,
+        "w": 21.11,
+        "h": 4.89
+      },
+      "address": "acme-studio.pikslots.com"
+    },
+    {
+      "frame": "10",
+      "phase": 2,
+      "caption": "Their seat is booked",
+      "hold": 2600,
+      "click": null,
+      "address": "acme-studio.pikslots.com"
+    }
+  ]
+}

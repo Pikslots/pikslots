@@ -34,7 +34,7 @@ features:
   - branding
   - booking-rules
   - team-roles
-  - online-booking
+  - payments
 ---
 
 ## Запись под вашим именем

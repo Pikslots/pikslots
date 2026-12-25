@@ -5,15 +5,19 @@
  *
  * Each demo is a folder in src/assets/<name>/ holding light/NN.webp, dark/NN.webp and
  * manifest.json, which lists the frames and, for each, where the pointer clicks next (in
- * percent of the frame). Used by the hero (hero-demo) and the integrations page (umami-demo).
+ * percent of the frame). Used by the hero (hero-demo) and by DemoDialog on /features/ and
+ * /integrations/.
  *
  *  - Only the first frame is part of the page. The rest are fetched once the page has loaded,
  *    and only for the theme in use, so a demo costs nothing at first paint.
+ *  - With `loadOnShow` even the list of frames and steps stays out of the page: it is fetched from
+ *    /demos/<name>.json (src/pages/demos) the first time the demo is on screen.
  *  - It plays only while on screen. With `restartOnShow` it starts again from the first frame
  *    each time it comes into view, e.g. when the dialog holding it opens.
  *  - With "reduce motion" switched on, nothing moves and the first frame is shown.
  */
-import { getImage, Image } from 'astro:assets';
+import { Image } from 'astro:assets';
+import { demoDataUrl, demoFrame, demoFrameUrls } from '@/lib/demos';
 
 type Theme = 'light' | 'dark';
 
@@ -42,6 +46,12 @@ interface Props {
   priority?: boolean;
   /** Start again from the first frame each time the demo comes into view. */
   restartOnShow?: boolean;
+  /**
+   * Fetch the frame list and steps from /demos/<name>.json the first time the demo is on
+   * screen, instead of writing them into the page. For demos in dialogs, so a page with many
+   * of them stays light.
+   */
+  loadOnShow?: boolean;
   /** Width the first frame is shown at, for `sizes`. */
   sizes?: string;
 }
@@ -55,37 +65,25 @@ const {
   alt,
   priority = false,
   restartOnShow = false,
+  loadOnShow = false,
   sizes = '(min-width: 1024px) 1024px, 100vw',
 } = Astro.props;
 
-const files = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*-demo/*/*.webp', {
-  eager: true,
-});
-const source = (theme: Theme, frame: string) => {
-  const file = files[`/src/assets/${name}/${theme}/${frame}.webp`];
-  if (!file) throw new Error(`Missing demo frame: src/assets/${name}/${theme}/${frame}.webp`);
-  return file.default;
-};
-
-/** Two sizes of every frame: the script picks the one that fits the screen. */
-const SIZES = { small: 900, large: 1600 } as const;
-
-const urls = async (theme: Theme, width: number) =>
-  Promise.all(
-    manifest.steps.map(
-      async (step) =>
-        (await getImage({ src: source(theme, step.frame), width, format: 'webp', quality: 80 }))
-          .src,
-    ),
-  );
-
-const frames = {
-  light: { small: await urls('light', SIZES.small), large: await urls('light', SIZES.large) },
-  dark: { small: await urls('dark', SIZES.small), large: await urls('dark', SIZES.large) },
-};
+const source = (theme: Theme, frame: string) => demoFrame(name, theme, frame);
+const frames = loadOnShow ? undefined : await demoFrameUrls(name, manifest);
+/** With `loadOnShow`, only the translations of the captions are in the page. */
+const captions = Object.fromEntries(
+  [...new Set(manifest.steps.map((step) => step.caption))].map((english) => [
+    english,
+    caption(english),
+  ]),
+);
 
 const first = manifest.steps[0].frame;
-const steps = manifest.steps.map((step) => ({ ...step, caption: caption(step.caption) }));
+const steps = manifest.steps.map(({ frame: _frame, ...step }) => ({
+  ...step,
+  caption: caption(step.caption),
+}));
 const loading = priority ? 'eager' : 'lazy';
 ---
 
@@ -94,8 +92,10 @@ const loading = priority ? 'eager' : 'lazy';
   data-demo
   data-phase="1"
   data-restart-on-show={restartOnShow ? '' : undefined}
-  data-frames={JSON.stringify(frames)}
-  data-steps={JSON.stringify(steps)}
+  data-src={loadOnShow ? demoDataUrl(name) : undefined}
+  data-captions={loadOnShow ? JSON.stringify(captions) : undefined}
+  data-frames={loadOnShow ? undefined : JSON.stringify(frames)}
+  data-steps={loadOnShow ? undefined : JSON.stringify(steps)}
 >
   <figure class="border-line bg-surface shadow-frame overflow-hidden border">
     <div class="border-line bg-canvas flex h-9 items-center gap-3 border-b px-3">
@@ -361,9 +361,23 @@ const loading = priority ? 'eager' : 'lazy';
   const theme = (): Theme =>
     document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 
+  /** The frames and steps: written into the page, or fetched for a demo with `loadOnShow`. */
+  async function load(root: HTMLElement): Promise<{ frames: Frames; steps: Step[] }> {
+    if (!root.dataset.src) {
+      return { frames: JSON.parse(root.dataset.frames!), steps: JSON.parse(root.dataset.steps!) };
+    }
+    const captions: Record<string, string> = JSON.parse(root.dataset.captions!);
+    const data: { frames: Frames; steps: Step[] } = await (await fetch(root.dataset.src)).json();
+    const steps = data.steps.map((step) => ({
+      ...step,
+      caption: captions[step.caption] ?? step.caption,
+    }));
+    return { frames: data.frames, steps };
+  }
+
   function start(root: HTMLElement) {
-    const frames: Frames = JSON.parse(root.dataset.frames!);
-    const steps: Step[] = JSON.parse(root.dataset.steps!);
+    let frames: Frames;
+    let steps: Step[];
     const restartOnShow = root.hasAttribute('data-restart-on-show');
     const layers = [...root.querySelectorAll<HTMLImageElement>('[data-demo-layer]')];
     const cursor = root.querySelector<HTMLElement>('[data-demo-cursor]')!;
@@ -444,6 +458,7 @@ const loading = priority ? 'eager' : 'lazy';
 
     const play = async () => {
       await untilOnScreen();
+      ({ frames, steps } = await load(root));
       await preload(theme());
       root.toggleAttribute('data-running', true);
       for (;;) {

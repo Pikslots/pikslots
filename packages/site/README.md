@@ -44,13 +44,14 @@ src/
     features/ru/*.md    Its Russian version    -> /ru/features/<file-name>/
     industries/en/*.md  One file per solution  -> /for/<file-name>/
     industries/ru/*.md  Its Russian version    -> /ru/for/<file-name>/
-  data/product.ts       Structured lists: capability grid, steps, tech stack.
+  data/product.ts       Structured lists: capability tiles of the /features/ grid, steps, tech stack.
   data/faqs.ts          Which questions exist. Their texts are in the locale files.
   data/integrations.ts  Which integrations exist. Their texts are in the locale files.
   data/contributors.ts  The founder and contributors shown on /contributors/.
   assets/screenshots/   Product screenshots (optimized to responsive WebP at build time).
     raw/                Full-window captures from scripts/capture-screenshots.mjs.
   assets/hero-demo/     Frames of the hero animation, recorded from the app.
+  assets/*-demo/        Recordings played in the /features/ and /integrations/ dialogs.
   assets/reviews/       The reviews showcase image and the captures it is made from.
   components/
     layout/             Header, footer, logo
@@ -61,6 +62,9 @@ src/
   layouts/BaseLayout.astro
   pages/[...lang]/      Every page, built once per language
   pages/                The error page, robots.txt, llms.txt and llms-full.txt
+scripts/
+  capture-*-demo.mjs    One script per recording (lib/demo-recorder.mjs holds the shared part)
+  capture-screenshots.mjs, polish-screenshots.ts   The feature screenshots
 ```
 
 ## Documentation lives elsewhere
@@ -125,9 +129,57 @@ point the reverse proxy at `http://pikslots_site:80`. `GET /health` answers 200 
 ## Common changes
 
 **Add a feature page.** Create `src/content/features/en/my-feature.md` with the same frontmatter
-as the existing files, and its translation in `features/ru/`. It appears on the home page, on
-`/features/`, in the footer, in the sitemap and in `llms.txt` automatically. `order` controls its
-position.
+as the existing files, and its translation in `features/ru/`. It appears in the footer, in the
+sitemap and in `llms.txt` automatically. Set `placement` to say where it shows (see below), and
+`order` for its position there.
+
+**Move a feature between the home page and the grid.** Each feature page's `placement` decides
+where it is shown:
+
+- `placement: home`: a row with a screenshot on the home page, in `order`. These are the main
+  features; `/features/` links to them at the top.
+- `placement: grid`: a card in the grid on `/features/`, in `order`, before the capability tiles.
+  Its card opens a dialog with its recording, so it also needs `demo:` (its folder in
+  `src/assets/`, see "Record a feature demo").
+
+Moving one is that one line, in both languages. The other cards of the grid are the capability
+tiles in `src/data/product.ts`: each has an `id` (also its address, `/features/#<id>`), a `demo`
+folder and three points, with its `title`, `text`, `description` and `points` under
+`capabilities.items.<id>` in the locale files.
+
+**Record a feature demo.** Every card in the `/features/` grid opens a dialog that plays a
+recording of the flow in the real app (`components/ui/DemoDialog.astro`, which `/integrations/`
+uses too, playing `components/ui/FlowDemo.astro`). A recording is a folder in `src/assets/<name>/`
+with one WebP per step in `light/` and `dark/`, and a `manifest.json` with each step's caption,
+how long it stays and where the pointer clicks. Only the first frame is in the page, and only
+once its dialog opens; the rest load for the theme in use.
+
+Each recording is made by its own script, `scripts/capture-<name>.mjs`, built on
+`scripts/lib/demo-recorder.mjs`. To re-record one, with the API and the app running:
+
+1. Fill the local database with demo data first, so the screens aren't empty. The recordings
+   were made with a salon: team members Maya Chen, Leo Martins and Priya Nair; services in
+   Hair, Colour and Treatments groups (Women's cut, Blow-dry, Colour & gloss, ...); a
+   "Styling workshop" class with sessions; customers such as Emma Wilson (with notes); and a
+   week of bookings around today. Some scripts click those names.
+2. Run the script, e.g. `node scripts/capture-branding-demo.mjs`. It signs in as the seeded
+   platform owner (`afaqjaved` / `admin12345`; set `PIKSLOTS_USER` and `PIKSLOTS_PASSWORD` for
+   another account), plays the flow in light and dark mode and replaces the folder's frames and
+   manifest.
+
+The scripts change nothing in the app: every request that would save data is answered by the
+script, and the screens after a "save" are given the new data in the browser. Development names
+are swapped for demo ones before each frame (`localhost:5173` becomes `pikslots.com`, and so on).
+Swaps for your own development data that shouldn't be in the repository (say, a customer you
+created with your real phone number) go in `scripts/demo-replacements.local.json`, which git
+ignores: `{ "<text on screen>": "<text in the frame>" }`.
+
+To add a recording, copy a script such as `scripts/capture-booking-rules-demo.mjs`, change the
+flow, and call `frame({ phase, caption, click })` for each step, where `click` is what the
+pointer clicks to get to the next frame. Use at most three phases. Then add its texts under
+`demos.<name>` in each locale file: `alt`, a label per phase under `phases` ("1", "2", "3") and,
+under `captions`, each English caption with its translation. Captions are translation keys, so
+keep "." and ":" out of them.
 
 **Add a solution page.** Create `src/content/industries/en/my-industry.md` and its translation.
 The `features` list holds feature file names.
@@ -149,7 +201,9 @@ generated, not hand-made:
    and changes nothing in the app. Add screen names to capture only some: `... -- team calendar`.
    The two class screens need class sessions in the calendar: `class-session` opens the session
    named in `PIKSLOTS_CLASS_SESSION` (default `Reformer Pilates (7/8)`), and `class-session-new`
-   fills in the Classes tab of a new appointment without saving it.
+   fills in the Classes tab of a new appointment without saving it. `manage-booking`, `payments`
+   and `umami` show data the development database doesn't have (a "Manage booking" link, YooKassa
+   payments, a connected Umami); the script gives it to the page in the browser.
 2. Cut them into the focused crops the site uses: `bunx nx run site:screenshots`. The regions are
    listed in `scripts/polish-screenshots.ts`; adjust them there if the app's layout changes.
 

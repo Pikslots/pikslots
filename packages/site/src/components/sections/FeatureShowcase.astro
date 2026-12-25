@@ -1,15 +1,18 @@
 ---
-/** Alternating feature rows with screenshots. One row per entry in src/content/features. */
+/**
+ * Alternating feature rows with screenshots: the features in src/content/features with
+ * `placement: home`, in their `order`. The others are cards in the /features/ grid.
+ */
 import FeatureVisual from '@/components/ui/FeatureVisual.astro';
 import Icon from '@/components/ui/Icon.astro';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
-import { featureHref, getFeatures } from '@/lib/content';
+import { featureHref, getFeaturesOn } from '@/lib/content';
 import { localeFromUrl, useTranslations } from '@/i18n';
 
 const locale = localeFromUrl(Astro.url);
 const t = useTranslations(locale);
 
-const features = await getFeatures(locale);
+const features = await getFeaturesOn('home', locale);
 ---
 
 <section aria-labelledby="features-heading" class="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">

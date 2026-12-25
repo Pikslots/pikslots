@@ -5,7 +5,9 @@ tagline: A booking page that looks like your business, not ours.
 description: Upload your logo and banner, pick a brand color, button shape and light or dark theme, and preview your booking page live as you edit.
 summary: Pikslots booking pages are fully brandable. Upload a logo, banner and gallery, choose a brand color and button shape, set a light, dark or system theme, and watch a live preview update as you make changes. Pikslots branding can be hidden entirely.
 icon: palette
-order: 4
+order: 8
+placement: grid
+demo: branding-demo
 visual:
   layout: cards
   image: ../../../assets/screenshots/branding-options.png

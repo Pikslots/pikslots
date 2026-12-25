@@ -9,7 +9,9 @@
  *
  * Nothing is changed in the app: the theme is switched in the browser only, placeholder names
  * from the development database are replaced on the page just before each capture, and the
- * class screens only open dialogs and fill in fields, without saving anything.
+ * class screens only open dialogs and fill in fields, without saving anything. Screens whose
+ * data the development database doesn't have (a "Manage booking" link, online payments, a
+ * connected Umami) are given it by `routes`, which answers the app's requests in the browser.
  * Playwright is borrowed from packages/ui, where it is already installed for the e2e tests.
  */
 import { createRequire } from 'node:module';
@@ -62,9 +64,122 @@ async function newClassSession(page) {
   await page.mouse.move(0, 0);
 }
 
+/** An hour-long booking next Tuesday at 10:00 in Karachi time, the demo business's time zone. */
+const nextTuesday = (() => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + ((9 - date.getUTCDay()) % 7 || 7));
+  date.setUTCHours(5, 0, 0, 0);
+  return date;
+})();
+const at = (date, minutes) => new Date(date.getTime() + minutes * 60_000).toISOString();
+
+/** What the "Manage booking" page shows for the link in a customer's email. */
+const manageBooking = {
+  businessSlug: 'acme-studio',
+  businessName: 'Acme Studio',
+  bookingRef: 'BK7Q2M4XD',
+  serviceId: '00000000-0000-4000-8000-000000000001',
+  serviceTitle: "Women's cut",
+  durationInMins: 45,
+  userId: null,
+  teamMemberName: 'Maya Chen',
+  bookingStartTime: nextTuesday.toISOString(),
+  bookingEndTime: at(nextTuesday, 45),
+  timeZone: 'Asia/Karachi',
+  customerName: 'Emma Wilson',
+  maskedEmail: 'em***@example.com',
+  reschedule: { allowed: true, blockedReason: null },
+  cancel: { allowed: true, blockedReason: null },
+  cancellationPolicy: { unit: 'hours', value: 24 },
+};
+
+/** Online payments taken through YooKassa, newest first. */
+const transaction = (n, amount, status, bookingPaymentStatus, minutesAgo, refunded = '0.00') => {
+  const created = at(new Date(), -minutesAgo);
+  return {
+    id: `00000000-0000-4000-8000-00000000010${n}`,
+    bookingRef: ['BK7Q2M4XD', 'BK3HN8LWE', 'BK9TC1RFA', 'BK5VD6KPZ', 'BK2JM7QSB'][n],
+    target: { kind: 'booking', bookingId: `00000000-0000-4000-8000-00000000020${n}` },
+    providerPaymentId: `2f1c${n}a7e-000f-5000-9000-1d4c8b${n}e2a61`,
+    amount,
+    currency: 'RUB',
+    kind: 'full',
+    status,
+    bookingPaymentStatus,
+    capture: true,
+    cancellationReason: null,
+    paymentMethod: 'bank_card',
+    paymentMethodTitle: n % 2 ? 'Mir *4417' : 'Bank card *1024',
+    commission: null,
+    refundedAmount: refunded,
+    refundableAmount:
+      status === 'succeeded' ? (Number(amount) - Number(refunded)).toFixed(2) : '0.00',
+    testMode: false,
+    holdExpiresAt: at(new Date(created), 15),
+    captureExpiresAt: null,
+    paidAt: status === 'succeeded' ? created : null,
+    createdAt: created,
+    refunds:
+      refunded === '0.00'
+        ? []
+        : [
+            {
+              id: `00000000-0000-4000-8000-00000000030${n}`,
+              providerRefundId: `2f1c${n}a7e-refund`,
+              amount: refunded,
+              currency: 'RUB',
+              status: 'succeeded',
+              reason: 'Cancelled more than 24 hours ahead',
+              createdAt: at(new Date(created), 90),
+              createdBy: 'Maya Chen',
+            },
+          ],
+  };
+};
+const payments = [
+  transaction(0, '3500.00', 'succeeded', 'paid', 25),
+  transaction(1, '6000.00', 'succeeded', 'paid', 140),
+  transaction(2, '1500.00', 'succeeded', 'refunded', 1500, '1500.00'),
+  transaction(3, '8000.00', 'waiting_for_capture', 'authorized', 2900),
+  transaction(4, '2500.00', 'succeeded', 'paid', 4300),
+];
+
+const yookassa = {
+  provider: {
+    id: '00000000-0000-4000-8000-000000000400',
+    name: 'yookassa',
+    mode: 'api_key',
+    status: 'connected',
+    accountId: '318425',
+    secretHint: '7f3a',
+    credentialsExpireAt: null,
+    lastWebhookAt: at(new Date(), -25),
+    testMode: false,
+    lastError: null,
+    createdAt: at(new Date(), -60 * 24 * 12),
+  },
+  oauthAvailable: false,
+  webhookUrl: 'https://api.pikslots.com/webhooks/yookassa/00000000-0000-4000-8000-000000000400',
+  webhookEvents: [
+    'payment.succeeded',
+    'payment.waiting_for_capture',
+    'payment.canceled',
+    'refund.succeeded',
+  ],
+};
+
+/** Answers a GET with `data`, wrapped the way the API wraps it. */
+const answer = (page, pattern, data) =>
+  page.route(pattern, (route) =>
+    route.request().method() === 'GET'
+      ? route.fulfill({ json: { data, statusCode: 200 } })
+      : route.fallback(),
+  );
+
 /**
  * Screens to capture. `only` limits a run to some of them: node ... calendar team
  * `prepare` runs after the page has loaded, for screens that need a dialog open.
+ * `routes` runs before the page opens, to give it data the development database doesn't have.
  */
 const screens = [
   { name: 'booking-page', url: bookingPage },
@@ -84,12 +199,51 @@ const screens = [
     },
   },
   { name: 'class-session-new', url: `${app}/home/bookings`, prepare: newClassSession },
+  {
+    name: 'manage-booking',
+    url: `${bookingPage}manage-booking?token=demo`,
+    routes: (page) => answer(page, '**/public-booking/manage/demo', manageBooking),
+  },
+  {
+    name: 'payments',
+    url: `${app}/home/payments`,
+    routes: async (page) => {
+      await answer(page, '**/businesses/*/payment-transactions*', {
+        transactions: payments,
+        nextCursor: null,
+      });
+      await answer(page, '**/businesses/*/payment-providers', yookassa);
+    },
+  },
+  {
+    name: 'umami',
+    url: `${app}/home/integrations`,
+    prepare: async (page) => {
+      await page.getByText('Umami', { exact: true }).first().click();
+      await page.getByRole('dialog').waitFor();
+    },
+    routes: (page) =>
+      page.route('**/businesses/*', async (route) => {
+        if (route.request().method() !== 'GET') return route.fallback();
+        const response = await route.fetch();
+        const json = await response.json();
+        if (json.data?.analytics) {
+          json.data.analytics.umami = {
+            websiteId: '4f9c2e1a-7b3d-4e8f-9a6c-2d5b8e1f0c37',
+            scriptUrl: '',
+          };
+        }
+        await route.fulfill({ response, json });
+      }),
+  },
 ];
 const only = process.argv.slice(2);
 
 /** Text from the development setup, swapped for production-style text before capture. */
 const replacements = {
   'Testing Service': 'Hair Cut',
+  'Afaq Javed': 'Sara Ahmed',
+  'afaq@afaqjaved.com': 'sara@acmestudio.com',
   'acme-studio.localhost:5173': 'acme-studio.pikslots.com',
   'localhost:5173': 'pikslots.com',
 };
@@ -117,6 +271,7 @@ for (const theme of ['light', 'dark']) {
   for (const screen of screens) {
     if (only.length && !only.includes(screen.name)) continue;
 
+    if (screen.routes) await screen.routes(page);
     await page.goto(screen.url, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
     if (screen.prepare) {
@@ -141,6 +296,7 @@ for (const theme of ['light', 'dark']) {
     const file = join(outDir, `${screen.name}-${theme}.png`);
     await page.screenshot({ path: file });
     console.log(`Saved ${screen.name}-${theme}.png`);
+    if (screen.routes) await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 }
 

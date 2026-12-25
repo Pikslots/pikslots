@@ -17,6 +17,7 @@ export const site = {
     docsArchitecture: `${DOCS_URL}/docs/architecture/overview`,
     docsDeployment: `${DOCS_URL}/docs/guides/deployment`,
     docsUmami: `${DOCS_URL}/docs/integrations/umami`,
+    docsYookassa: `${DOCS_URL}/docs/integrations/yookassa`,
     apiReference: `${DOCS_URL}/reference`,
     issues: `${GITHUB_REPO}/issues`,
     license: 'https://opensource.org/licenses/MIT',
