@@ -122,23 +122,36 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       durationInMins: command.durationInMins ?? baseSnapshot.durationInMins,
     };
 
-    const conflict = await this.bookingRepository.hasConflict(
-      found.value.businessId,
-      command.bookingStartTime,
-      command.bookingEndTime,
-      found.value.id,
-    );
+    // Only checked when the booking moves, so one that already overlaps a class
+    // or booking can still have its label, notes or price edited.
+    const movesBooking =
+      command.userId !== found.value.userId ||
+      Date.parse(command.bookingStartTime) !==
+        Date.parse(found.value.bookingStartTime) ||
+      Date.parse(command.bookingEndTime) !==
+        Date.parse(found.value.bookingEndTime);
 
-    if (!conflict.ok) return err(conflict.error);
+    if (movesBooking) {
+      const conflict = await this.bookingRepository.hasConflict(
+        found.value.businessId,
+        command.userId,
+        command.bookingStartTime,
+        command.bookingEndTime,
+        found.value.id,
+      );
 
-    if (conflict.value) {
-      return err<BookingConflictError>({
-        kind: 'booking_conflict',
-        message: 'A booking already exists for this time slot',
-        timestamp: new Date(),
-        startTime: command.bookingStartTime,
-        endTime: command.bookingEndTime,
-      });
+      if (!conflict.ok) return err(conflict.error);
+
+      if (conflict.value) {
+        return err<BookingConflictError>({
+          kind: 'booking_conflict',
+          message:
+            'This team member already has a booking or class at this time',
+          timestamp: new Date(),
+          startTime: command.bookingStartTime,
+          endTime: command.bookingEndTime,
+        });
+      }
     }
 
     const updated = found.value.update({

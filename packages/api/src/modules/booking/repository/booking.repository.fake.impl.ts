@@ -9,6 +9,7 @@ import {
   ok,
   Result,
 } from '@pikslots/domain';
+import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { BOOKING_TEST_DATA } from './booking.test.data';
 
 /**
@@ -21,7 +22,8 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  *   no active row matches (matches `numUpdatedRows`/`numDeletedRows` checks).
  * - hasConflict uses strict overlap semantics: start < otherEnd AND end > otherStart
  *   (matches the real repo's `<`/`>` comparisons, not `<=`/`>=`), and supports
- *   excludeBookingId for self-exclusion during updates.
+ *   excludeBookingId for self-exclusion during updates. It only looks at the
+ *   given team member's bookings and class sessions.
  */
 export class BookingRepositoryTestImpl implements BookingRepository {
   async save(
@@ -181,6 +183,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
 
   async hasConflict(
     businessId: string,
+    userId: string,
     startTime: string,
     endTime: string,
     excludeBookingId?: string,
@@ -191,6 +194,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
 
     const conflict = BOOKING_TEST_DATA.some((b) => {
       if (b.businessId !== businessId) return false;
+      if (b.userId !== userId) return false;
       if (b.isDeleted) return false;
       if (excludeBookingId && b.id === excludeBookingId) return false;
 
@@ -201,6 +205,15 @@ export class BookingRepositoryTestImpl implements BookingRepository {
       return existingStart < end && existingEnd > start;
     });
 
-    return ok(conflict);
+    const classConflict = CLASS_SESSION_TEST_DATA.some(
+      (s) =>
+        s.businessId === businessId &&
+        s.userId === userId &&
+        !s.isDeleted &&
+        new Date(s.startTime).getTime() < end &&
+        new Date(s.endTime).getTime() > start,
+    );
+
+    return ok(conflict || classConflict);
   }
 }

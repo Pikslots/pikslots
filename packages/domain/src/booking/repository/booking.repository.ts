@@ -29,8 +29,13 @@ export interface BookingRepository {
   ): Promise<Result<Booking[], InfrastructureError>>;
   update(booking: Booking): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
   delete(id: string): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
+  /**
+   * True when the team member already has a booking or runs a class session
+   * overlapping [startTime, endTime). Other team members are not considered.
+   */
   hasConflict(
     businessId: string,
+    userId: string,
     startTime: string,
     endTime: string,
     excludeBookingId?: string,

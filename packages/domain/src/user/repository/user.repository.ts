@@ -29,6 +29,13 @@ export interface UserRepository {
     businessId: string,
     date: string,
   ): Promise<Result<Slot[], InfrastructureError>>;
+  /** Times the team member runs a class session, overlapping [startDateTime, endDateTime). */
+  findClassSessionSlotsForUser(
+    userId: string,
+    businessId: string,
+    startDateTime: string,
+    endDateTime: string,
+  ): Promise<Result<Slot[], InfrastructureError>>;
   findUserBreaks(
     userId: string,
     busniessId: string,

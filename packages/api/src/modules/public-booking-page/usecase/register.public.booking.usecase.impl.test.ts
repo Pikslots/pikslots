@@ -367,6 +367,39 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(saveSpy).not.toHaveBeenCalled();
   });
 
+  it('books another team member at a time someone else is taken', async () => {
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(new Date('2024-08-09T09:00:00.000Z').getTime());
+    const result = await useCase.execute(
+      buildCommand({
+        userId: 'user-enhanced-1',
+        bookingDate: '2024-08-10',
+        bookingStartTime: '2024-08-10T09:15:00.000Z',
+        bookingEndTime: '2024-08-10T09:45:00.000Z',
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('returns booking_conflict while the team member runs a class session', async () => {
+    // class-session-yoga-1: user-standard-1, 2026-12-16T09:00Z–10:00Z
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(new Date('2026-12-15T09:00:00.000Z').getTime());
+    const result = await useCase.execute(
+      buildCommand({
+        bookingDate: '2026-12-16',
+        bookingStartTime: '2026-12-16T09:15:00.000Z',
+        bookingEndTime: '2026-12-16T10:00:00.000Z',
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('booking_conflict');
+  });
+
   it('propagates customer_already_exists when the save races', async () => {
     const raceError: CustomerAlreadyExistsError = {
       kind: 'customer_already_exists',

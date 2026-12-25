@@ -103,6 +103,17 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
 
     if (!bookedResult.ok) return err(bookedResult.error);
 
+    // class sessions the user runs during the working window
+    const classSessionsResult =
+      await this.userRepository.findClassSessionSlotsForUser(
+        command.userId,
+        command.businessId,
+        windowStart,
+        windowEnd,
+      );
+
+    if (!classSessionsResult.ok) return err(classSessionsResult.error);
+
     // user breaks
     const breaksResult = await this.userRepository.findUserBreaks(
       command.userId,
@@ -152,6 +163,7 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
 
     const blockedSlots = [
       ...bookedResult.value,
+      ...classSessionsResult.value,
       ...breakSlots,
       ...timeoffSlots,
     ];
@@ -206,7 +218,7 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
    *
    * @param windowStart  - ISO 8601 UTC string marking the start of the working window
    * @param windowEnd    - ISO 8601 UTC string marking the end of the working window
-   * @param blockedSlots - All blocked intervals for the day: existing bookings + breaks (ISO 8601 UTC start/end times)
+   * @param blockedSlots - All blocked intervals for the day: existing bookings + class sessions + breaks + time off (ISO 8601 UTC start/end times)
    * @param durationMins - Duration of each generated slot in minutes
    * @param bufferMins   - Buffer time around each existing booking in minutes
    * @returns Array of available slots with ISO 8601 UTC start and end times

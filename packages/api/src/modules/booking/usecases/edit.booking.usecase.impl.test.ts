@@ -286,14 +286,16 @@ describe('EditBookingUseCaseImpl', () => {
   });
 
   describe('conflict detection', () => {
-    it('rejects the edit when the new time slot overlaps another booking in the same business', async () => {
-      // booking-6 occupies business-1, 2024-09-01T10:00Z–11:00Z.
-      // Editing booking-1 into that window should trigger a conflict.
+    it('rejects the edit when the new time slot overlaps another booking for the same team member', async () => {
+      // booking-6 occupies user-enhanced-1, 2024-09-01T10:00Z–11:00Z.
+      // Moving booking-1 to that person and time should trigger a conflict,
+      // even though booking-1's current team member is free.
       const updateSpy = jest.spyOn(repository, 'update');
 
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
+          userId: 'user-enhanced-1',
           bookingDate: '2024-09-01',
           bookingStartTime: '2024-09-01T10:15:00.000Z',
           bookingEndTime: '2024-09-01T10:45:00.000Z',
@@ -307,6 +309,54 @@ describe('EditBookingUseCaseImpl', () => {
         );
       }
       expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it("allows the edit when only another team member's booking overlaps", async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          userId: 'user-standard-1',
+          bookingDate: '2024-09-01',
+          bookingStartTime: '2024-09-01T10:15:00.000Z',
+          bookingEndTime: '2024-09-01T10:45:00.000Z',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('rejects moving the booking onto a class session the team member runs', async () => {
+      // class-session-yoga-1: user-standard-1, 2026-12-16T09:00Z–10:00Z
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: '2026-12-16',
+          bookingStartTime: '2026-12-16T09:30:00.000Z',
+          bookingEndTime: '2026-12-16T10:00:00.000Z',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('booking_conflict');
+    });
+
+    it('does not check for conflicts when the time and team member stay the same', async () => {
+      const existing = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1')!;
+      const conflictSpy = jest.spyOn(repository, 'hasConflict');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          userId: existing.userId!,
+          bookingDate: existing.bookingDate,
+          bookingStartTime: existing.bookingStartTime,
+          bookingEndTime: existing.bookingEndTime,
+          notes: 'Only the notes changed',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(conflictSpy).not.toHaveBeenCalled();
     });
 
     it('allows the edit when the new time slot does not overlap any other booking', async () => {
@@ -414,7 +464,7 @@ describe('EditBookingUseCaseImpl', () => {
       expect(findByIdSpy).toHaveBeenCalledWith('booking-1');
     });
 
-    it('calls hasConflict with the businessId from the found booking, the command times, and the booking id as excludeBookingId', async () => {
+    it('calls hasConflict with the businessId from the found booking, the command userId and times, and the booking id as excludeBookingId', async () => {
       const conflictSpy = jest.spyOn(repository, 'hasConflict');
       const command = buildCommand({
         bookingId: 'booking-1',
@@ -427,6 +477,7 @@ describe('EditBookingUseCaseImpl', () => {
       expect(conflictSpy).toHaveBeenCalledTimes(1);
       expect(conflictSpy).toHaveBeenCalledWith(
         'business-1', // found.value.businessId, not command
+        command.userId,
         command.bookingStartTime,
         command.bookingEndTime,
         'booking-1',

@@ -86,6 +86,7 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
 
     const conflict = await this.bookingRepository.hasConflict(
       booking.businessId,
+      booking.userId,
       bookingStartTime,
       bookingEndTime,
       booking.id,
