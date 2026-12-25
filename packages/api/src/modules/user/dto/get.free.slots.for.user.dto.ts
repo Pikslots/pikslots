@@ -1,5 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsInt, IsString, Matches, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { PikSlotsTimezoneValidation } from 'src/shared/decorators/validations';
 import type { GetFreeSlotsForUserInput } from '@pikslots/shared';
@@ -46,4 +53,14 @@ export class GetFreeSlotsForUserDto implements GetFreeSlotsForUserInput {
   })
   @PikSlotsTimezoneValidation()
   businessTimezone: string;
+
+  @ApiProperty({
+    description:
+      "Also offer slots inside the business's lead time. Set by the dashboard, where staff can book at short notice.",
+    required: false,
+    default: false,
+  })
+  @IsOptional()
+  @IsIn([true, false, 'true', 'false'])
+  ignoreLeadTime?: boolean;
 }

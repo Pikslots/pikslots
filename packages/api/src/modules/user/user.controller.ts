@@ -764,6 +764,8 @@ export class UserController {
         durationInMins: query.durationInMins,
         bufferTimeInMins: query.bufferTimeInMins,
         businessTimezone: query.businessTimezone,
+        // Query values arrive as strings.
+        ignoreLeadTime: String(query.ignoreLeadTime) === 'true',
       });
 
     if (!result.ok) {

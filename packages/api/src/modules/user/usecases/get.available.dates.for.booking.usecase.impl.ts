@@ -13,9 +13,12 @@ import type {
   WeekDay,
 } from '@pikslots/domain';
 import {
+  bookingWindowRange,
   createDatesWithinShedulingWindow,
   formatIsoInTimezone,
   getWeekDay,
+  isoToMillis,
+  workingHourToUTC,
 } from '@pikslots/datetime';
 
 const USER_SUSPENDED_ERR: UserSuspendedError = {
@@ -67,17 +70,23 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
 
     if (userResult.value.status === 'suspended') return err(USER_SUSPENDED_ERR);
 
-    const windowResult = await this.userRepository.findShedulingWindow(
+    const policiesResult = await this.userRepository.findBookingTimePolicies(
       command.businessId,
     );
 
-    if (!windowResult.ok) return err(windowResult.error);
+    if (!policiesResult.ok) return err(policiesResult.error);
 
-    const scheduleingWindow = windowResult.value;
+    const { leadTime, scheduleWindow } = policiesResult.value;
 
     const candidateDates = createDatesWithinShedulingWindow(
       command.businessTimezone,
-      scheduleingWindow,
+      scheduleWindow,
+    );
+
+    // Now plus the lead time: no slot may start before it.
+    const earliestStartMs = isoToMillis(
+      bookingWindowRange(command.businessTimezone, leadTime, scheduleWindow)
+        .start,
     );
 
     const timeoffsResult =
@@ -126,9 +135,16 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
     //   check:  an all day timeoff blocks the whole day hence  should be not pushed on dates array
     for (const date of candidateDates) {
       const weekDay = getWeekDay(date) as WeekDay;
+      const dayHours = userResult.value.userWorkingHours[weekDay];
 
       // Working day is off, e.g. monday is off.
-      if (!userResult.value.userWorkingHours[weekDay].enabled) continue;
+      if (!dayHours.enabled) continue;
+
+      // The whole working day is inside the lead time.
+      const closesAtMs = isoToMillis(
+        workingHourToUTC(date, dayHours.closeTime, command.businessTimezone),
+      );
+      if (closesAtMs <= earliestStartMs) continue;
 
       // An all-day timeoff blocks the whole day.
       if (allDayBlock.has(date)) continue;

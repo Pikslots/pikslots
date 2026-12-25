@@ -10,7 +10,8 @@ export const getFreeSlotsForUser = async ({
 	date,
 	durationInMins,
 	bufferTimeInMins,
-	businessTimezone
+	businessTimezone,
+	ignoreLeadTime
 }: GetFreeSlotsForUser): Promise<GetFreeSlotsForUserResponse> => {
 	const url = USER_ENDPOINTS.FREE_SLOTS.replace(':userId', userId);
 	const { data } = await apiClient.get<PikslotResponse<GetFreeSlotsForUserResponse>>(url, {
@@ -19,7 +20,8 @@ export const getFreeSlotsForUser = async ({
 			date,
 			durationInMins,
 			bufferTimeInMins,
-			businessTimezone
+			businessTimezone,
+			ignoreLeadTime
 		}
 	});
 	return data.data;

@@ -12,7 +12,7 @@ import {
   UserRepository,
   UserRole,
   WeekDay,
-  ShedulingWindow,
+  BookingTimePolicies,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
@@ -301,9 +301,9 @@ export class UserRepositoryImpl implements UserRepository {
       });
     }
   }
-  async findShedulingWindow(
+  async findBookingTimePolicies(
     businessId: string,
-  ): Promise<Result<ShedulingWindow, InfrastructureError>> {
+  ): Promise<Result<BookingTimePolicies, InfrastructureError>> {
     try {
       const row = await this.db
         .selectFrom('businesses')
@@ -312,9 +312,13 @@ export class UserRepositoryImpl implements UserRepository {
         .where('is_deleted', '=', false)
         .executeTakeFirstOrThrow();
 
+      const { leadTime, scheduleWindow } = row.booking_policies;
       return ok({
-        unit: row.booking_policies.scheduleWindow.unit,
-        value: row.booking_policies.scheduleWindow.value,
+        leadTime: { unit: leadTime.unit, value: leadTime.value },
+        scheduleWindow: {
+          unit: scheduleWindow.unit,
+          value: scheduleWindow.value,
+        },
       });
     } catch (cause) {
       return err<InfrastructureError>({

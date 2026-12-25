@@ -13,9 +13,11 @@ import {
   ICustomerRepository,
   IServiceRepository,
   IUserRepository,
+  type Business,
   type BusinessRepository,
   type InfrastructureError,
   type OnlineBookingDisabledError,
+  type OutsideBookingWindowError,
   type RegisterPublicBookingCommand,
   type RegisterPublicBookingError,
   type RegisterPublicBookingResult,
@@ -28,6 +30,7 @@ import {
   type UnauthorizedError,
   type UserRepository,
 } from '@pikslots/domain';
+import { bookingWindowRange } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
 import {
@@ -100,6 +103,16 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         kind: 'online_booking_disabled',
         businessId: business.id,
         message: 'This business is not accepting online bookings',
+        timestamp: new Date(),
+      });
+    }
+
+    // The public page only offers slots inside the booking window, so a start
+    // outside it can only come from a direct API call.
+    if (!this.isInsideBookingWindow(business, command.bookingStartTime)) {
+      return err<OutsideBookingWindowError>({
+        kind: 'outside_booking_window',
+        message: 'This time can no longer be booked',
         timestamp: new Date(),
       });
     }
@@ -256,5 +269,22 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     });
 
     return ok({ booking, payment: payment.value });
+  }
+
+  /** From now plus the lead time up to the end of the scheduling window. */
+  private isInsideBookingWindow(
+    business: Business,
+    bookingStartTime: string,
+  ): boolean {
+    const window = bookingWindowRange(
+      business.locationDetails.timeZone,
+      business.bookingPolicies.leadTime,
+      business.bookingPolicies.scheduleWindow,
+    );
+    const startsAt = new Date(bookingStartTime).getTime();
+    return (
+      startsAt >= new Date(window.start).getTime() &&
+      startsAt < new Date(window.end).getTime()
+    );
   }
 }

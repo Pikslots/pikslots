@@ -471,6 +471,22 @@ describe('RegisterBookingUseCaseImpl', () => {
       );
       expect(persisted).toBeDefined();
     });
+
+    it('creates a booking that starts in 5 minutes, because staff bookings ignore the lead time', async () => {
+      // Only the public booking API applies the business's lead time.
+      const start = new Date(Date.now() + 5 * 60 * 1000);
+      const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingDate: start.toISOString().slice(0, 10),
+          bookingStartTime: start.toISOString(),
+          bookingEndTime: end.toISOString(),
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
   });
 
   describe('customer notifications', () => {

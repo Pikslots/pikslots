@@ -18,6 +18,7 @@ import type {
   UserSuspendedError,
 } from '@pikslots/domain';
 import {
+  bookingWindowRange,
   getWeekDay,
   isoToMillis,
   millisToIso,
@@ -155,14 +156,33 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
       ...timeoffSlots,
     ];
 
-    // Clamp the window start to the next 5-minute boundary at or after now (UTC)
-    // so past slots are never generated and the first available slot always
-    // starts on a clean 5-minute mark.  For future dates now < windowStart so
-    // the ceil is a no-op and windowStart is used as-is.
+    // The earliest bookable instant is now plus the business's lead time,
+    // unless the caller is the dashboard, where staff can book at short notice.
+    let earliestStartMs = Date.now();
+    if (!command.ignoreLeadTime) {
+      const policiesResult = await this.userRepository.findBookingTimePolicies(
+        command.businessId,
+      );
+      if (!policiesResult.ok) return err(policiesResult.error);
+      earliestStartMs = isoToMillis(
+        bookingWindowRange(
+          command.businessTimezone,
+          policiesResult.value.leadTime,
+          policiesResult.value.scheduleWindow,
+          millisToIso(earliestStartMs),
+        ).start,
+      );
+    } // just earliest time start time of the slots with lead time
+
+    // Clamp the window start to the next 5-minute boundary at or after the
+    // earliest bookable instant (UTC), so slots that are past or inside the
+    // lead time are never generated and the first available slot always
+    // starts on a clean 5-minute mark. For later dates the ceil is below
+    // windowStart, so windowStart is used as-is.
     const FIVE_MIN_MS = 5 * 60_000;
-    const nowCeil = Math.ceil(Date.now() / FIVE_MIN_MS) * FIVE_MIN_MS;
+    const earliestCeil = Math.ceil(earliestStartMs / FIVE_MIN_MS) * FIVE_MIN_MS;
     const effectiveWindowStart = millisToIso(
-      Math.max(isoToMillis(windowStart), nowCeil),
+      Math.max(isoToMillis(windowStart), earliestCeil),
     );
 
     return ok(

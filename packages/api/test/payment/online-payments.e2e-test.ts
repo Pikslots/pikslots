@@ -31,6 +31,7 @@ import {
   createTeamMember,
   registerService,
 } from '../public-booking-page/support/public-booking-page-fixtures';
+import { futureDateOnWeekday } from '../user/support/user-fixtures';
 import {
   FakeYooKassaService,
   GOOD_SECRET,
@@ -107,13 +108,18 @@ describe('Online payments', () => {
   const manage = (method: 'get' | 'post' | 'put' | 'delete', path: string) =>
     request(server())[method](path).set(authHeader(ownerToken));
 
-  /** A new 30-minute slot each call, far in the future. */
+  // 1-7 days out: inside the test business's 10-day scheduling window,
+  // which public bookings must respect.
+  const monday = futureDateOnWeekday(1, 1);
+
+  /** A new 30-minute slot each call, all on that Monday. */
   function book(
     contact: { email?: string; phone?: string } = {},
     payNow?: boolean,
   ) {
     slot += 1;
-    const start = new Date(Date.UTC(2031, 0, 6, 8 + slot, 0));
+    const start = new Date(`${monday}T08:00:00.000Z`);
+    start.setUTCHours(8 + slot);
     const end = new Date(start.getTime() + 30 * 60_000);
     return request(server())
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)

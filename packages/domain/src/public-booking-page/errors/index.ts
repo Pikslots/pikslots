@@ -14,7 +14,13 @@ export type OnlineBookingDisabledError = ErrorShape & {
 };
 
 /**
- * The "Manage booking" link can't be used: it was tampered with, or a newer
+ * The booking starts sooner than the business's lead time allows, or after
+ * its scheduling window ends, so the public page would not have offered it.
+ */
+export type OutsideBookingWindowError = ErrorShape & {
+  kind: 'outside_booking_window';
+};
+/** The "Manage booking" link can't be used: it was tampered with, or a newer
  * email replaced it (the booking was moved, or cancelled).
  */
 export type CustomerManageBookingLinkInvalidError = ErrorShape & {

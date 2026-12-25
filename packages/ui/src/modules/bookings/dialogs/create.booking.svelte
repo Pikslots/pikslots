@@ -297,7 +297,9 @@
 			date: dateString,
 			durationInMins: selectedService?.durationInMins ?? 60,
 			bufferTimeInMins: selectedService?.bufferTimeInMins ?? 0,
-			businessTimezone
+			businessTimezone,
+			// Staff can book at short notice.
+			ignoreLeadTime: true
 		}),
 		enabled: !!businessId && !!assigneeUserId && !!selectedService && dateString.length > 0,
 		placeholderData: (keepPreviousData) => keepPreviousData
