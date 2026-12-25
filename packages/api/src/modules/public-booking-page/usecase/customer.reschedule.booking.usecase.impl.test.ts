@@ -79,6 +79,30 @@ describe('CustomerRescheduleBooking', () => {
     expect(!result.ok && result.error.kind).toBe('booking_conflict');
   });
 
+  it('allows a time only another team member is booked at', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    const other = futureBooking(hoursFromNow(72), 'booking-manage-2');
+    BOOKING_TEST_DATA.push(
+      other.update({
+        bookingDate: other.bookingDate,
+        bookingStartTime: other.bookingStartTime,
+        bookingEndTime: other.bookingEndTime,
+        serviceId: other.serviceId,
+        customerId: other.customerId,
+        userId: 'user-enhanced-1',
+        updatedBy: 'user-enhanced-1',
+      }),
+    );
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+
+    const result = await ctx.reschedule.execute({
+      token,
+      code: ctx.lastEmailedCode(),
+      bookingStartTime: other.bookingStartTime,
+    });
+    expect(result.ok).toBe(true);
+  });
+
   it('refuses when the business does not offer rescheduling', async () => {
     const { token } = ctx.seed(hoursFromNow(48));
     ctx.settings({ allowRescheduling: false });

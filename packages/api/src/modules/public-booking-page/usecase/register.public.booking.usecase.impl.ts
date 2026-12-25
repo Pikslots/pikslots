@@ -177,6 +177,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
 
     const conflict = await this.bookingRepository.hasConflict(
       command.businessId,
+      command.userId,
       command.bookingStartTime,
       command.bookingEndTime,
     );
@@ -186,7 +187,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     if (conflict.value) {
       return err<BookingConflictError>({
         kind: 'booking_conflict',
-        message: 'A booking already exists for this time slot',
+        message: 'This team member already has a booking or class at this time',
         timestamp: new Date(),
         startTime: command.bookingStartTime,
         endTime: command.bookingEndTime,

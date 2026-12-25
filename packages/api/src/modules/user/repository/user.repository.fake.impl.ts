@@ -133,6 +133,16 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok([]);
   }
 
+  async findClassSessionSlotsForUser(
+    _userId: string,
+    _businessId: string,
+    _startDateTime: string,
+    _endDateTime: string,
+  ): Promise<Result<Slot[], InfrastructureError>> {
+    await Promise.resolve('');
+    return ok([]);
+  }
+
   async findUserBreaks(
     _userId: string,
     _busniessId: string,

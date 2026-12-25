@@ -39,8 +39,8 @@ These settings are saved and returned by the API, and most have a control in the
 
 ### Scheduling
 
-- **Bookings can't overlap within a business**, even for different team members. The conflict check is per business, not per person.
-- **Creating a booking doesn't re-check availability.** It checks for a conflicting booking, but not working hours, breaks or time off. The booking page only offers valid slots.
+- **A class session can be scheduled over an existing booking** for the same team member. Only creating or moving a booking checks for conflicts.
+- **Creating a booking doesn't re-check availability.** It checks for a conflicting booking or class session, but not working hours, breaks or time off. The booking page only offers valid slots.
 - **Slots step by duration plus buffer** from the start of the working day (or from now). They aren't offered on a fixed grid such as every 15 minutes.
 - **Time off is matched by UTC day** in slot calculation, and by UTC date in available dates. For time zones far from UTC, an entry close to midnight can affect the neighbouring day.
 - **Available dates don't consider existing bookings.** A fully booked day is offered, and then shows no times.

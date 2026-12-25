@@ -149,8 +149,8 @@ export const BOOKING_TEST_DATA: Booking[] = [
   }),
 
   // Active: overlap fixture for hasConflict tests.
-  // Occupies business-1, 2024-09-01T10:00Z–11:00Z. Use this to test
-  // hasConflict('business-1', overlappingStart, overlappingEnd) => true,
+  // Occupies user-enhanced-1 in business-1, 2024-09-01T10:00Z–11:00Z. Use this to test
+  // hasConflict('business-1', 'user-enhanced-1', overlappingStart, overlappingEnd) => true,
   // and hasConflict(..., excludeBookingId: 'booking-6') => false (self-exclusion).
   Booking.reconstitute({
     id: 'booking-6',

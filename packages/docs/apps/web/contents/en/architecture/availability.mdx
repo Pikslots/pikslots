@@ -54,7 +54,7 @@ The response is a list of `{ startTime, endTime }` in UTC.
   <Flow columns="3">
     <FlowStep title="Load the team member" tone="brand">Unknown, inactive or suspended members return an error.</FlowStep>
     <FlowStep title="Find the working window" tone="brand" meta="userWorkingHours[weekday]">If that weekday is switched off, return no slots. Otherwise convert open and close times to UTC.</FlowStep>
-    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · breaks · time off">That member's bookings for the date, their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
+    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">That member's bookings for the date, the class sessions they run, their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
     <FlowStep title="Short-circuit on all-day time off" tone="amber">An all-day entry means no slots at all.</FlowStep>
     <FlowStep title="Respect the lead time" tone="green" meta="max(windowStart, (now + leadTime) ↑ 5 min)">The window starts no earlier than now plus the business's lead time, rounded up to the next five minutes. With `ignoreLeadTime`, it starts no earlier than now.</FlowStep>
     <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">Emit each candidate that doesn't collide with a blocked interval.</FlowStep>
@@ -140,7 +140,7 @@ A booking keeps a **snapshot** of the service (`title`, `durationInMins`, `cost`
 The availability code is deliberately simple today. Before relying on a behaviour, check it against this list:
 
 - **Recurring time off is stored but not expanded.** The `recurrence` field holds an RRULE string; availability ignores it.
-- **Conflicts are checked per business**, not per team member: two bookings at the same business cannot overlap, even with different staff.
+- **Scheduling a class session doesn't check for bookings.** Bookings are rejected when the team member already has a booking or runs a class at that time, but a class can still be scheduled over an existing booking.
 - **Booking creation trusts the times it is given.** It checks for conflicts, but not that the slot falls inside working hours or outside breaks and time off. The booking page only offers valid slots; direct API callers are not held to them.
 - **Time off is matched by UTC day.** For zones far from UTC, an entry near midnight can affect the neighbouring day.
 - **Classes can be managed but not booked.**

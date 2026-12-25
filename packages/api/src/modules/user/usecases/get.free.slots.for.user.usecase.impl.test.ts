@@ -233,6 +233,17 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
 
+    it('propagates an InfrastructureError from findClassSessionSlotsForUser', async () => {
+      jest
+        .spyOn(repository, 'findClassSessionSlotsForUser')
+        .mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
+    });
+
     it('propagates an InfrastructureError from findUserBreaks', async () => {
       jest
         .spyOn(repository, 'findUserBreaks')
@@ -328,6 +339,28 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       });
 
       expect(result.value).toEqual(expected);
+    });
+
+    it('excludes a slot that overlaps a class session the user runs', async () => {
+      const classSpy = jest
+        .spyOn(repository, 'findClassSessionSlotsForUser')
+        .mockResolvedValueOnce(
+          ok([{ startTime: toUtc('10:00'), endTime: toUtc('11:00') }]),
+        );
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(classSpy).toHaveBeenCalledWith(
+        'user-under-test',
+        'business-1',
+        toUtc('09:00'),
+        toUtc('17:00'),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const starts = result.value.map((slot) => slot.startTime);
+      expect(starts).toHaveLength(7);
+      expect(starts).not.toContain(toUtc('10:00'));
     });
 
     it('excludes a slot that overlaps an existing booking', async () => {

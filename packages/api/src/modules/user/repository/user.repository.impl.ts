@@ -301,6 +301,40 @@ export class UserRepositoryImpl implements UserRepository {
       });
     }
   }
+
+  async findClassSessionSlotsForUser(
+    userId: string,
+    businessId: string,
+    startDateTime: string,
+    endDateTime: string,
+  ): Promise<Result<Slot[], InfrastructureError>> {
+    try {
+      const rows = await this.db
+        .selectFrom('class_sessions')
+        .select(['start_time', 'end_time'])
+        .where('user_id', '=', userId)
+        .where('business_id', '=', businessId)
+        .where('start_time', '<', new Date(endDateTime))
+        .where('end_time', '>', new Date(startDateTime))
+        .where('is_deleted', '=', false)
+        .execute();
+
+      return ok(
+        rows.map((row) => ({
+          startTime: row.start_time.toISOString(),
+          endTime: row.end_time.toISOString(),
+        })),
+      );
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to find class sessions for user',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
   async findBookingTimePolicies(
     businessId: string,
   ): Promise<Result<BookingTimePolicies, InfrastructureError>> {
