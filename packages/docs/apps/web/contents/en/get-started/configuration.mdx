@@ -38,6 +38,7 @@ The API validates the file at startup against a class in `packages/api/src/share
 | --- | --- | --- | --- |
 | `INVITE_JWT_SECRET` | yes | | Signs the token inside an invitation link. |
 | `REVIEW_TOKEN_SECRET` | yes | | Signs the link in a review request email. Changing it breaks links already sent. |
+| `MANAGE_BOOKING_TOKEN_SECRET` | yes | | Signs the "Manage booking" link in customer booking emails. Changing it breaks links already sent. |
 | `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. A resend is only allowed after this has passed. |
 | `JWT_SECRET` | yes | | Required by validation, not used at runtime. See the note below. |
 | `JWT_EXPIRES_IN` | no | `15m` | Not used at runtime. |
@@ -126,6 +127,7 @@ JWT_REFRESH_EXPIRES_IN=1d
 INVITE_JWT_SECRET=change-me-as-well
 INVITE_JWT_EXPIRES_IN=7d
 REVIEW_TOKEN_SECRET=change-me-for-reviews
+MANAGE_BOOKING_TOKEN_SECRET=change-me-for-manage-booking
 
 CORS_ORIGINS=http://localhost:5173,http://localhost:4173,http://*.localhost:5173
 BACKEND_PUBLIC_URL=http://localhost:3000

@@ -58,6 +58,10 @@ export class Env {
   @IsString()
   REVIEW_TOKEN_SECRET: string;
 
+  /** Signs the "Manage booking" link in customer booking emails. Not accepted anywhere else. */
+  @IsString()
+  MANAGE_BOOKING_TOKEN_SECRET: string;
+
   @IsOptional()
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true)

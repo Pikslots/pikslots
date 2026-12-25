@@ -1,4 +1,5 @@
-import type { ErrorShape } from '../../shared';
+import type { ErrorShape, InfrastructureError } from '../../shared';
+import type { BookingConflictError } from '../../booking/errors';
 
 export type PublicBookingPageDetailsNotFound = ErrorShape & {
   kind: 'booking_page_not_found';
@@ -19,3 +20,44 @@ export type OnlineBookingDisabledError = ErrorShape & {
 export type OutsideBookingWindowError = ErrorShape & {
   kind: 'outside_booking_window';
 };
+ * The "Manage booking" link can't be used: it was tampered with, or a newer
+ * email replaced it (the booking was moved, or cancelled).
+ */
+export type CustomerManageBookingLinkInvalidError = ErrorShape & {
+  kind: 'customer_manage_booking_link_invalid';
+  reason: 'expired' | 'invalid';
+};
+
+/** The customer asked to reschedule or cancel when that isn't offered for this booking. */
+export type CustomerManageBookingNotAllowedError = ErrorShape & {
+  kind: 'customer_manage_booking_not_allowed';
+  action: 'reschedule' | 'cancel';
+  /** `no_email`: there is no address on file to send the verification code to. */
+  reason: 'disabled' | 'started' | 'too_late' | 'no_email';
+};
+
+/** The emailed verification code is wrong, expired or already used. */
+export type CustomerManageBookingCodeInvalidError = ErrorShape & {
+  kind: 'customer_manage_booking_code_invalid';
+};
+
+/** A code was sent moments ago; the customer has to wait before asking again. */
+export type CustomerManageBookingCodeTooSoonError = ErrorShape & {
+  kind: 'customer_manage_booking_code_too_soon';
+};
+
+/** The new time is outside the times the business takes online bookings for. */
+export type CustomerManageBookingTimeUnavailableError = ErrorShape & {
+  kind: 'customer_manage_booking_time_unavailable';
+  bookingStartTime: string;
+};
+
+/** Everything that can stop a customer acting on their "Manage booking" link. */
+export type CustomerManageBookingError =
+  | CustomerManageBookingLinkInvalidError
+  | CustomerManageBookingNotAllowedError
+  | CustomerManageBookingCodeInvalidError
+  | CustomerManageBookingCodeTooSoonError
+  | CustomerManageBookingTimeUnavailableError
+  | BookingConflictError
+  | InfrastructureError;

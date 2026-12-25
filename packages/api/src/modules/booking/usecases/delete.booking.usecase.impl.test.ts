@@ -360,6 +360,7 @@ describe('DeleteBookingUseCaseImpl', () => {
         event: 'booking_cancelled',
         businessId: 'business-1',
         booking: {
+          bookingId: 'booking-1',
           bookingRef: 'BK0000001',
           bookingStartTime: '2024-08-10T09:00:00.000Z',
           bookingEndTime: '2024-08-10T09:30:00.000Z',

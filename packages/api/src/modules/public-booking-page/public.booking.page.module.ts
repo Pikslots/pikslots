@@ -11,6 +11,8 @@ import { CustomerModule } from '../customer/customer.module';
 import { ServiceModule } from '../service/service.module';
 import { UserModule } from '../user/user.module';
 import { PaymentTransactionsModule } from '../payment-transactions/payment.transactions.module';
+import { CustomerManageBookingLoader } from './usecase/customer.manage.booking.loader';
+import { CustomerManageBookingNotifications } from './usecase/customer.manage.booking.notifications';
 
 @Module({
   imports: [
@@ -29,6 +31,8 @@ import { PaymentTransactionsModule } from '../payment-transactions/payment.trans
       useClass: PublicBookingPageRepositoryImpl,
     },
     PublicBookingPageUseCaseFactory,
+    CustomerManageBookingLoader,
+    CustomerManageBookingNotifications,
     ...PUBLIC_BOOKING_PAGE_USECASES,
   ],
 })

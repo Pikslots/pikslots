@@ -1,0 +1,95 @@
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
+import {
+  hoursFromNow,
+  futureBooking,
+  useCustomerManageBookingTestModule,
+} from './customer.manage.booking.test.helpers';
+
+describe('CustomerRescheduleBooking', () => {
+  const ctx = useCustomerManageBookingTestModule();
+
+  it('moves the booking, keeps its reference and returns a new link', async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const newStart = hoursFromNow(72);
+
+    const result = await ctx.reschedule.execute({
+      token,
+      code: ctx.lastEmailedCode(),
+      bookingStartTime: newStart,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.bookingId).toBe('BKMANAGE1');
+    expect(result.value.booking.bookingStartTime).toBe(newStart);
+    expect(result.value.booking.bookingEndTime).toBe(
+      new Date(Date.parse(newStart) + 30 * 60_000).toISOString(),
+    );
+    expect(result.value.booking.updatedBy).toBe('customer-1');
+    const [jobName, job] = ctx.customerQueue.add.mock.calls[0] as [
+      string,
+      { previous?: { bookingStartTime: string } },
+    ];
+    expect(jobName).toBe('booking_updated');
+    expect(job.previous?.bookingStartTime).toBe(booking.bookingStartTime);
+
+    // the old link now points at an old time; the new one works
+    const old = await ctx.find.execute({ token });
+    expect(!old.ok && old.error.kind).toBe(
+      'customer_manage_booking_link_invalid',
+    );
+    const fresh = await ctx.find.execute({ token: result.value.token });
+    expect(fresh.ok).toBe(true);
+  });
+
+  it('refuses a time outside the scheduling window without using the code', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const code = ctx.lastEmailedCode();
+
+    const tooFar = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(24 * 60),
+    });
+    expect(!tooFar.ok && tooFar.error.kind).toBe(
+      'customer_manage_booking_time_unavailable',
+    );
+
+    const fine = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(fine.ok).toBe(true);
+  });
+
+  it('refuses a time already taken', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    const taken = futureBooking(hoursFromNow(72), 'booking-manage-2');
+    BOOKING_TEST_DATA.push(taken);
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+
+    const result = await ctx.reschedule.execute({
+      token,
+      code: ctx.lastEmailedCode(),
+      bookingStartTime: taken.bookingStartTime,
+    });
+    expect(!result.ok && result.error.kind).toBe('booking_conflict');
+  });
+
+  it('refuses when the business does not offer rescheduling', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    ctx.settings({ allowRescheduling: false });
+
+    const result = await ctx.reschedule.execute({
+      token,
+      code: '123456',
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(!result.ok && result.error.kind).toBe(
+      'customer_manage_booking_not_allowed',
+    );
+  });
+});

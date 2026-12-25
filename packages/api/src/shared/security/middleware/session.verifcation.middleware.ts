@@ -22,6 +22,7 @@ const PUBLIC_ROUTES: string[] = [
   '/public-booking/register',
   '/public-booking-page/*/classes/*', // a class and its bookable sessions
   '/public-booking/class-sessions/register',
+  '/public-booking/manage/*', // the "Manage booking" link in a booking email
   '/public-booking-page/*/reviews', // published reviews of a booking page
   '/public-booking-page/*/reviews/request-link', // "Write a review"
   '/public-reviews/*', // the link in a review request email

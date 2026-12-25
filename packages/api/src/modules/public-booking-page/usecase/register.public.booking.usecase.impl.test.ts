@@ -443,6 +443,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       event: 'booking_created',
       businessId: 'business-1',
       booking: {
+        bookingId: result.value.booking.id,
         bookingRef: result.value.booking.bookingId,
         bookingStartTime: '2026-06-16T15:00:00.000Z',
         bookingEndTime: '2026-06-16T15:45:00.000Z',

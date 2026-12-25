@@ -28,6 +28,7 @@ jobs:
       INVITE_JWT_EXPIRES_IN: 5m
 
       REVIEW_TOKEN_SECRET: ui-e2e-ci-review-token-secret
+      MANAGE_BOOKING_TOKEN_SECRET: ui-e2e-ci-manage-booking-token-secret
 
       # The frontend under test is Playwright's own webServer, which serves
       # the built SvelteKit app via `vite preview` on port 4173 (see
