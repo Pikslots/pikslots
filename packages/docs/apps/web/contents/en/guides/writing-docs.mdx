@@ -347,7 +347,7 @@ The script also tidies the document: it describes the real cookie authentication
 
 ## Analytics
 
-The site uses [Umami](https://umami.is), a privacy-friendly analytics tool: no cookies, no personal data, nothing that identifies a reader. The script is added to production builds only, so local work never shows up in the reports. The address and website id are in `lib/site.ts`; leave `websiteId` empty to switch analytics off.
+The site uses [Umami](https://umami.is), a privacy-friendly analytics tool: no cookies, no personal data, nothing that identifies a reader. The script is added to production builds only, and it reports visits only on `docs.pikslots.com` (its `domains` setting), so local work never shows up in the reports, even a production build. The address, website id and domain are in `lib/site.ts`; leave `websiteId` empty to switch analytics off. To keep your own visits out, see [Contributing](/docs/guides/contributing#keeping-your-own-visits-out-of-the-analytics).
 
 Umami records page views by itself. On top of that the site sends events, all listed with their properties at the top of `lib/analytics.ts`:
 

@@ -62,7 +62,7 @@ export default async function RootLayout({ children, params }: Props) {
     <html lang={lang} suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable} ${logo.variable}`}>
       {analytics !== undefined ? (
         <head>
-          <script defer src={analytics.src} data-website-id={analytics.websiteId} />
+          <script defer src={analytics.src} data-website-id={analytics.websiteId} data-domains={analytics.domains} />
         </head>
       ) : null}
       <body className="bg-background text-foreground min-h-dvh font-sans antialiased">
