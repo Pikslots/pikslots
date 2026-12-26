@@ -92,6 +92,18 @@ fix(ui): keep the selected day when slots reload
 docs: explain the session cookie
 ```
 
+## Keeping your own visits out of the analytics
+
+[pikslots.com](https://pikslots.com) and these docs use [Umami](https://umami.is) to see what visitors read. Visits from maintainers and contributors make those numbers harder to read, so please opt out once in each browser you use. Open each site, open the browser console and run:
+
+```js
+localStorage.setItem('umami.disabled', 1)
+```
+
+Do it on both `pikslots.com` and `docs.pikslots.com`: the setting is kept per site and per browser, and clearing the site's data removes it. To count your visits again, run `localStorage.removeItem('umami.disabled')`.
+
+Local runs are never counted. Development builds leave the script out, and production builds only report visits on the live domain, so previewing one on `localhost` sends nothing.
+
 ## Reporting a bug
 
 Open an issue on [GitHub](https://github.com/Pikslots/pikslots/issues) with:

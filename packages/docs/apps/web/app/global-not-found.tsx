@@ -35,7 +35,7 @@ export default function GlobalNotFound() {
     <html lang={defaultLocale} className={`${sans.variable} ${logo.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: script }} />
-        {analytics !== undefined ? <script defer src={analytics.src} data-website-id={analytics.websiteId} /> : null}
+        {analytics !== undefined ? <script defer src={analytics.src} data-website-id={analytics.websiteId} data-domains={analytics.domains} /> : null}
       </head>
       <body className="bg-background text-foreground font-sans antialiased">
         <main data-not-found className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">

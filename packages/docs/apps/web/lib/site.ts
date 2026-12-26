@@ -20,5 +20,6 @@ export const site = {
   analytics: {
     src: "https://analytics.afaqjaved.com/script.js",
     websiteId: "254fee82-984f-4dd0-85e0-83e57207d278",
+    domains: "docs.pikslots.com", // Umami ignores visits on any other host, such as a production build served on localhost.
   },
 }

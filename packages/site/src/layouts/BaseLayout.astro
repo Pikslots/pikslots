@@ -87,7 +87,13 @@ const detectLanguage = locale === defaultLocale && !seo.noindex;
       })();
     </script>
     {analytics && (
-      <script is:inline defer src={analytics.src} data-website-id={analytics.websiteId} />
+      <script
+        is:inline
+        defer
+        src={analytics.src}
+        data-website-id={analytics.websiteId}
+        data-domains={analytics.domains}
+      />
     )}
   </head>
   <body class="flex min-h-screen flex-col">
