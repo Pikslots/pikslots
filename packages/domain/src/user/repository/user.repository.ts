@@ -24,10 +24,12 @@ export interface UserRepository {
   update(user: User): Promise<Result<void, UserNotFoundError | InfrastructureError>>;
   existsByEmail(email: string): Promise<Result<boolean, InfrastructureError>>;
   existsByUsername(username: string): Promise<Result<boolean, InfrastructureError>>;
+  /** Times the team member is booked, overlapping [startDateTime, endDateTime). */
   findBookedSlotsForUser(
     userId: string,
     businessId: string,
-    date: string,
+    startDateTime: string,
+    endDateTime: string,
   ): Promise<Result<Slot[], InfrastructureError>>;
   /** Times the team member runs a class session, overlapping [startDateTime, endDateTime). */
   findClassSessionSlotsForUser(

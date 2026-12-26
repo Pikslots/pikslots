@@ -9,7 +9,7 @@ import type {
 export interface BookingTable extends AuditFields {
   id: string; // uuid primary key
   booking_id: string; // human-readable reference e.g. "BK-0001"
-  booking_date: Date; // date of the booking (date-only column)
+  booking_date: string; // yyyy-MM-dd in the business's time zone (date-only column)
   booking_start_time: Date; // UTC timestamptz
   booking_end_time: Date; // UTC timestamptz
   business_id: string; // fk → businesses.id
