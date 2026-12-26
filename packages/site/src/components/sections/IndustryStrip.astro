@@ -1,6 +1,6 @@
 ---
 import Icon from '@/components/ui/Icon.astro';
-import { getIndustries, industryHref } from '@/lib/content';
+import { getIndustries, industryHref, slugOf } from '@/lib/content';
 import { localeFromUrl, useTranslations } from '@/i18n';
 
 const locale = localeFromUrl(Astro.url);
@@ -9,7 +9,10 @@ const t = useTranslations(locale);
 const industries = await getIndustries(locale);
 ---
 
-<section aria-labelledby="industries-heading" class="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
+<section
+  aria-labelledby="industries-heading"
+  class="mx-auto max-w-7xl px-5 pt-2 pb-16 sm:px-8 sm:pt-4 sm:pb-20"
+>
   <h2 id="industries-heading" class="eyebrow text-muted text-center">
     {t('industries.heading')}
   </h2>
@@ -21,6 +24,8 @@ const industries = await getIndustries(locale);
       <li class="bg-surface last:col-span-2 sm:last:col-span-1">
         <a
           href={industryHref(industry)}
+          data-umami-event="industry_open"
+          data-umami-event-industry={slugOf(industry)}
           class="group hover:bg-primary-soft flex h-full items-center gap-3 px-4 py-5 transition-colors"
         >
           <span class="bg-primary-soft text-primary group-hover:bg-brand-700 inline-flex size-10 shrink-0 items-center justify-center transition-colors group-hover:text-white">
