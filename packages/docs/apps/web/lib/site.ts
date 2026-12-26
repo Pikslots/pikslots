@@ -1,7 +1,7 @@
 /**
  * Site-wide settings. Texts (tagline, descriptions, labels) are in `dictionaries/<locale>.json`.
  */
-const GITHUB_REPO = "https://github.com/AfaqJaved/pikslots"
+const GITHUB_REPO = "https://github.com/Pikslots/pikslots"
 
 export const site = {
   name: "Pikslots",

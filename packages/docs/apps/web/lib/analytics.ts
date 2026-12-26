@@ -34,6 +34,8 @@
  *   github_click          any link to GitHub                                   { to, area }
  *   edit_page_click       "Edit on GitHub"                                     { page }
  *   help_translate_click  "Help translate it" on an untranslated page          { page, language }
+ *   github_star_click     the "Star on GitHub" card at the end of a guide       { page }
+ *   get_help_click        the "Get help" card at the end of a guide             { page }
  *   website_click         a link to the marketing site                         { area }
  *   llms_click            a link to llms.txt                                   { area }
  *   outbound_click        any other link that leaves the docs                  { to, area }

@@ -55,7 +55,20 @@ export function Cards({ columns = "2", children }: { columns?: "2" | "3"; childr
 }
 
 export function createCard(locale: Locale) {
-  return function Card({ title, href, icon, children }: { title: string; href: string; icon?: string; children?: ReactNode }) {
+  /** `track` names a card that has its own analytics event (see components/analytics.tsx). */
+  return function Card({
+    title,
+    href,
+    icon,
+    track,
+    children,
+  }: {
+    title: string
+    href: string
+    icon?: string
+    track?: string
+    children?: ReactNode
+  }) {
     const external = isExternalUrl(href)
     const className =
       "group relative flex flex-col gap-1.5 border bg-background p-4 no-underline transition-colors hover:border-[var(--brand-line)] hover:bg-[var(--brand-soft)]"
@@ -74,11 +87,11 @@ export function createCard(locale: Locale) {
       </>
     )
     return external ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a href={href} target="_blank" rel="noopener noreferrer" data-track={track} className={className}>
         {body}
       </a>
     ) : (
-      <Link href={localizeHref(href, locale)} className={className}>
+      <Link href={localizeHref(href, locale)} data-track={track} className={className}>
         {body}
       </Link>
     )

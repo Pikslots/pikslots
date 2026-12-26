@@ -26,7 +26,7 @@ Multi-tenant from day one, type-safe end to end.
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" />
   <img alt="Bun" src="https://img.shields.io/badge/Bun-1.3-000000?logo=bun&logoColor=white" />
   <img alt="Nx" src="https://img.shields.io/badge/Nx-22-143055?logo=nx&logoColor=white" />
-  <a href="https://github.com/AfaqJaved/pikslots/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/AfaqJaved/pikslots/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/Pikslots/pikslots/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Pikslots/pikslots/actions/workflows/ci.yml/badge.svg" /></a>
 </p>
 
 </div>
@@ -89,7 +89,7 @@ See [pikslots.com](https://pikslots.com) for the product tour, [Roles and permis
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/AfaqJaved/pikslots.git
+git clone https://github.com/Pikslots/pikslots.git
 cd pikslots
 bun install
 

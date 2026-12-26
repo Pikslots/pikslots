@@ -4,7 +4,7 @@
  * Texts (tagline, descriptions, menu labels) are in src/i18n/locales/*.json.
  */
 
-const GITHUB_REPO = 'https://github.com/AfaqJaved/pikslots';
+const GITHUB_REPO = 'https://github.com/Pikslots/pikslots';
 /** The developer documentation (packages/docs). Links without a language code open in the visitor's language. */
 const DOCS_URL = 'https://docs.pikslots.com';
 
