@@ -1,6 +1,6 @@
 # Pikslots Docs
 
-The developer documentation for [Pikslots](https://github.com/AfaqJaved/pikslots), the open-source scheduling platform: architecture, backend and frontend guides, the REST API reference and the database schema.
+The developer documentation for [Pikslots](https://github.com/Pikslots/pikslots), the open-source scheduling platform: architecture, backend and frontend guides, the REST API reference and the database schema.
 
 It is a Next.js site. Pages are MDX, the API reference is generated from the API's own OpenAPI document, and the diagrams are components, so everything can be themed and translated.
 

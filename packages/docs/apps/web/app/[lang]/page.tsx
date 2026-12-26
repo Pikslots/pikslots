@@ -12,7 +12,7 @@ import { isLocale, localizeHref } from "@/lib/i18n"
 import { site } from "@/lib/site"
 
 const QUICK_START = [
-  ["git clone", "https://github.com/AfaqJaved/pikslots.git && cd pikslots"],
+  ["git clone", "https://github.com/Pikslots/pikslots.git && cd pikslots"],
   ["bun install", ""],
   ["cp", ".env.example .env"],
   ["bun run", "docker:up"],

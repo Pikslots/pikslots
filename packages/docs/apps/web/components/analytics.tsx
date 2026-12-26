@@ -62,6 +62,10 @@ function onClick(event: MouseEvent) {
     track("edit_page_click", { page })
   } else if (link.dataset.track === "help-translate") {
     track("help_translate_click", { page, language: document.documentElement.lang })
+  } else if (link.dataset.track === "github-star") {
+    track("github_star_click", { page })
+  } else if (link.dataset.track === "get-help") {
+    track("get_help_click", { page })
   } else if (url.host !== window.location.host) {
     const to = url.host + url.pathname.replace(/\/$/, "")
     if (url.host === "github.com") track("github_click", { to, area })
