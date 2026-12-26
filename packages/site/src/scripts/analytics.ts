@@ -9,6 +9,7 @@
  *   nav_click           a link in the header, mobile menu or footer     { to, area }
  *   link_click          any other link inside the page                  { to, area }
  *   integration_request the "Request an integration" button
+ *   industry_open       a business type in the home page strip         { industry }
  *   language_switch     the language switcher                           { from, to }
  *   theme_toggle        the light/dark button                           { theme }
  *   mobile_menu_open    the mobile menu is opened
