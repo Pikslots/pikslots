@@ -43,11 +43,13 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   const { lang } = await params
   if (!isLocale(lang)) return {}
   const dictionary = getDictionary(lang)
+  const image = { url: `${site.url}/og.png`, width: 1200, height: 630, alt: `${site.name}: ${dictionary.meta.tagline}` } // The marketing site's banner, cropped to 1200x630 from the top like its own social card.
   return {
     metadataBase: new URL(site.url),
     title: { default: dictionary.meta.title, template: `%s · ${dictionary.meta.title}` },
     description: dictionary.meta.description,
-    openGraph: { siteName: dictionary.meta.title, locale: lang, type: "website" },
+    openGraph: { siteName: dictionary.meta.title, locale: lang, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", images: [image] },
   }
 }
 
