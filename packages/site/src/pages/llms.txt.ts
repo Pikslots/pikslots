@@ -2,7 +2,14 @@ import type { APIRoute } from 'astro';
 import { absoluteUrl, site } from '@/config/site';
 import { getCapabilities } from '@/data/product';
 import { useTranslations } from '@/i18n';
-import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/content';
+import {
+  comparisonHref,
+  featureHref,
+  getComparisons,
+  getFeatures,
+  getIndustries,
+  industryHref,
+} from '@/lib/content';
 
 /**
  * /llms.txt: a concise, Markdown index of the site for large language models (https://llmstxt.org).
@@ -11,7 +18,11 @@ import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/con
  */
 export const GET: APIRoute = async () => {
   const t = useTranslations('en');
-  const [features, industries] = await Promise.all([getFeatures('en'), getIndustries('en')]);
+  const [features, industries, comparisons] = await Promise.all([
+    getFeatures('en'),
+    getIndustries('en'),
+    getComparisons('en'),
+  ]);
 
   const body = `# ${site.name}
 
@@ -49,6 +60,15 @@ ${industries
   .map(
     (industry) =>
       `- [${industry.data.name}](${absoluteUrl(industryHref(industry))}): ${industry.data.summary}`,
+  )
+  .join('\n')}
+
+## Comparisons
+
+${comparisons
+  .map(
+    (comparison) =>
+      `- [${comparison.data.title}](${absoluteUrl(comparisonHref(comparison))}): ${comparison.data.summary}`,
   )
   .join('\n')}
 

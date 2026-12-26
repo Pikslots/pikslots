@@ -1,5 +1,5 @@
 /**
- * Content collections: the long-form pages (features and solutions), written in Markdown and
+ * Content collections: the long-form pages (features, solutions and comparisons), written in Markdown and
  * validated by the schemas below. Each collection has one folder per language:
  *
  *   src/content/features/en/online-booking.md
@@ -79,4 +79,56 @@ const industries = defineCollection({
   }),
 });
 
-export const collections = { features, industries };
+/** One cell of a comparison table. */
+const cell = z.object({
+  status: z.enum(['yes', 'partly', 'no', 'info']), // "info": a plain fact with no verdict, such as a price.
+  text: z.string().optional(),
+});
+
+/**
+ * Pages for people looking for an alternative to what they use now. Every claim about another
+ * product must be checked against that product's own site, listed in `sources` and dated by
+ * `checked`. Leave out what its site doesn't settle.
+ */
+const comparisons = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/comparisons' }),
+  schema: z
+    .object({
+      name: z.string(), // Short name for navigation and the footer, e.g. "Calendly alternative".
+      title: z.string(), // Page H1.
+      description: z.string().max(170), // Meta description, under ~160 characters.
+      summary: z.string(), // Answer-first summary shown under the H1.
+      icon: z.string(),
+      order: z.number(),
+      checked: z.coerce.date(), // When the claims about other products were last checked.
+      suits: z.array(point).min(2), // Who Pikslots suits.
+      otherFit: z.object({ title: z.string(), items: z.array(z.string()).min(1) }), // When something else is the better choice.
+      sources: z.array(z.object({ label: z.string(), url: z.url() })), // The other product's own pages the claims come from.
+      tables: z
+        .array(
+          z.object({
+            title: z.string(),
+            intro: z.string().optional(),
+            columns: z.array(z.string()).min(1), // One heading per product compared.
+            rows: z.array(z.object({ feature: z.string(), cells: z.array(cell) })).min(3),
+          }),
+        )
+        .min(1),
+      limitations: z.array(z.string()).min(2), // What Pikslots doesn't do yet.
+    })
+    .superRefine((data, ctx) => {
+      data.tables.forEach((table, tableIndex) =>
+        table.rows.forEach((row, rowIndex) => {
+          if (row.cells.length !== table.columns.length) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['tables', tableIndex, 'rows', rowIndex, 'cells'],
+              message: `"${row.feature}" needs one cell per column (${table.columns.length}).`,
+            });
+          }
+        }),
+      );
+    }),
+});
+
+export const collections = { features, industries, comparisons };

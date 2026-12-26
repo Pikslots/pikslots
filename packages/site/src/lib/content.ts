@@ -1,5 +1,5 @@
 /**
- * Queries for the content collections. Features and solutions exist once per language, in
+ * Queries for the content collections. Features, solutions and comparisons exist once per language, in
  * src/content/<collection>/<language>/<slug>.md, so every query takes the page's language.
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
@@ -7,8 +7,9 @@ import { defaultLocale, localizePath, locales, type Locale } from '@/i18n';
 
 export type Feature = CollectionEntry<'features'>;
 export type Industry = CollectionEntry<'industries'>;
+export type Comparison = CollectionEntry<'comparisons'>;
 
-type Entry = Feature | Industry;
+type Entry = Feature | Industry | Comparison;
 
 /** "ru/online-booking" -> "ru". The language is the folder the file sits in. */
 const localeOf = (entry: Pick<Entry, 'id'>): Locale => {
@@ -49,8 +50,15 @@ export async function getIndustries(locale: Locale = defaultLocale): Promise<Ind
   return inLocale(await getCollection('industries'), locale);
 }
 
+export async function getComparisons(locale: Locale = defaultLocale): Promise<Comparison[]> {
+  return inLocale(await getCollection('comparisons'), locale);
+}
+
 export const featureHref = (feature: Pick<Feature, 'id'>) =>
   localizePath(`/features/${slugOf(feature)}/`, localeOf(feature));
 
 export const industryHref = (industry: Pick<Industry, 'id'>) =>
   localizePath(`/for/${slugOf(industry)}/`, localeOf(industry));
+
+export const comparisonHref = (comparison: Pick<Comparison, 'id'>) =>
+  localizePath(`/compare/${slugOf(comparison)}/`, localeOf(comparison));

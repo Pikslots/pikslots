@@ -2,14 +2,25 @@
 import Logo from './Logo.astro';
 import GithubIcon from '@/components/ui/GithubIcon.astro';
 import { site } from '@/config/site';
-import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/content';
+import {
+  comparisonHref,
+  featureHref,
+  getComparisons,
+  getFeatures,
+  getIndustries,
+  industryHref,
+} from '@/lib/content';
 import { localeFromUrl, localizePath, useTranslations } from '@/i18n';
 
 const locale = localeFromUrl(Astro.url);
 const t = useTranslations(locale);
 const l = (path: string) => localizePath(path, locale);
 
-const [features, industries] = await Promise.all([getFeatures(locale), getIndustries(locale)]);
+const [features, industries, comparisons] = await Promise.all([
+  getFeatures(locale),
+  getIndustries(locale),
+  getComparisons(locale),
+]);
 
 const columns = [
   {
@@ -21,6 +32,13 @@ const columns = [
     links: industries.map((industry) => ({
       label: industry.data.name,
       href: industryHref(industry),
+    })),
+  },
+  {
+    title: t('nav.compare'),
+    links: comparisons.map((comparison) => ({
+      label: comparison.data.name,
+      href: comparisonHref(comparison),
     })),
   },
   {
@@ -58,7 +76,7 @@ const year = new Date().getFullYear();
         </a>
       </div>
 
-      <div class="grid grid-cols-2 gap-8 sm:grid-cols-3">
+      <div class="grid grid-cols-2 gap-8 sm:grid-cols-4">
         {columns.map((column) => (
           <nav aria-label={column.title}>
             <h2 class="eyebrow text-white/50">{column.title}</h2>
