@@ -1407,7 +1407,7 @@
 	"public_unavailable": "Online Booking isn't available at the moment - please try again later.",
 	"public_good_to_know": "Good to know",
 	"public_booking_policy": "Booking policy",
-	"public_cancellation_period": "Cancellation policy: You can cancel or reschedule {period} before the appointment time.",
+	"public_cancellation_period": "Cancellation policy: You can cancel or reschedule up to {period} before the appointment time.",
 	"public_cancellation_anytime": "Cancellation policy: You can cancel or reschedule anytime before the appointment time.",
 	"public_share": "Share booking page",
 	"public_account": "Account",

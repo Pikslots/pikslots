@@ -42,6 +42,7 @@ export type EmailTemplateContextMap = {
     paid?: string;
     /** The "Manage booking" button's link; empty hides the button. */
     customerManageBookingUrl?: string;
+    customerManageBookingNote?: string; // how late the booking can be changed online; shown with the button
     signature?: string; // business email signature, may be empty
   };
   /** A booking changed or cancelled, sent to the customer. */
@@ -60,6 +61,7 @@ export type EmailTemplateContextMap = {
     businessName: string;
     /** The "Manage booking" button's link; empty hides the button. */
     customerManageBookingUrl?: string;
+    customerManageBookingNote?: string; // how late the booking can be changed online; shown with the button
     signature: string; // business email signature, may be empty
   };
   'booking-team-notification': {
