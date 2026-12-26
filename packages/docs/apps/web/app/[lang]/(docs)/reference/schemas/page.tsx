@@ -1,15 +1,18 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { OpenAPI } from "@ariadocs/components"
+import { getAlternates } from "@/lib/alternates"
 import { getDictionary } from "@/lib/dictionary"
 import { isLocale } from "@/lib/i18n"
-import { openapi } from "@/lib/source"
+import { openapi, REFERENCE_BASE } from "@/lib/source"
 
 type Props = { params: Promise<{ lang: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
-  return isLocale(lang) ? { title: getDictionary(lang).reference.schemas } : {}
+  return isLocale(lang)
+    ? { title: getDictionary(lang).reference.schemas, alternates: getAlternates(lang, `${REFERENCE_BASE}/schemas/`) }
+    : {}
 }
 
 export default async function SchemasPage({ params }: Props) {

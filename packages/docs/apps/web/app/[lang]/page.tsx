@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
@@ -7,6 +8,7 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
 import { SearchButton } from "@/components/search"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { getAlternates } from "@/lib/alternates"
 import { getDictionary } from "@/lib/dictionary"
 import { isLocale, localizeHref } from "@/lib/i18n"
 import { site } from "@/lib/site"
@@ -27,7 +29,16 @@ const SLOTS: [number, number, "picked" | "busy"][] = [
   [1, 1, "busy"], [3, 0, "busy"], [0, 3, "picked"], [5, 1, "busy"], [1, 6, "busy"], [8, 0, "busy"], [0, 8, "busy"], [2, 9, "busy"], [12, 1, "busy"],
 ]
 
-export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
+type Props = { params: Promise<{ lang: string }> }
+
+// Set here, not in the layout, so other pages don't inherit the home page's URL.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = await params
+  if (!isLocale(lang)) return {}
+  return { alternates: getAlternates(lang, "/") }
+}
+
+export default async function HomePage({ params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const dictionary = getDictionary(lang)
