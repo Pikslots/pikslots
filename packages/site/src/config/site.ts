@@ -19,6 +19,7 @@ export const site = {
     docsUmami: `${DOCS_URL}/docs/integrations/umami`,
     docsYookassa: `${DOCS_URL}/docs/integrations/yookassa`,
     apiReference: `${DOCS_URL}/reference`,
+    knownLimitations: `${DOCS_URL}/docs/reference/known-limitations`,
     issues: `${GITHUB_REPO}/issues`,
     license: 'https://opensource.org/licenses/MIT',
     contributing: `${DOCS_URL}/docs/guides/contributing`,
@@ -50,6 +51,7 @@ export interface NavItem {
 export const mainNav: NavItem[] = [
   { key: 'nav.features', href: '/features/' },
   { key: 'nav.solutions', href: '/for/' },
+  { key: 'nav.compare', href: '/compare/' },
   { key: 'nav.integrations', href: '/integrations/' },
   { key: 'nav.openSource', href: '/open-source/' },
   { key: 'nav.contributors', href: '/contributors/' },

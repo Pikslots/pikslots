@@ -1,0 +1,58 @@
+---
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import LinkCard from '@/components/ui/LinkCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { comparisonHref, getComparisons } from '@/lib/content';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const comparisons = await getComparisons(locale);
+
+const title = t('nav.compare');
+const description = t('comparePage.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.compare'), href: l('/compare/') },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  schema={[
+    webPageSchema({ title, description, path: l('/compare/'), locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={t('nav.compare')}
+    title={t('comparePage.title')}
+    lead={t('comparePage.lead')}
+    crumbs={crumbs}
+  />
+
+  <section class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <ul class="grid gap-5 sm:grid-cols-2">
+      {comparisons.map((comparison) => (
+        <li data-reveal>
+          <LinkCard
+            href={comparisonHref(comparison)}
+            icon={comparison.data.icon}
+            title={comparison.data.title}
+            text={comparison.data.summary}
+            as="h2"
+          />
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <CtaBand />
+</BaseLayout>

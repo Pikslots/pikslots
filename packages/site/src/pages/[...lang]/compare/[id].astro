@@ -1,0 +1,246 @@
+---
+import { render } from 'astro:content';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { site } from '@/config/site';
+import { comparisonHref, getComparisons, slugOf, type Comparison } from '@/lib/content';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { langParam, localeFromUrl, locales, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const locale of locales) {
+    for (const comparison of await getComparisons(locale)) {
+      paths.push({
+        params: { lang: langParam(locale), id: slugOf(comparison) },
+        props: { comparison },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  comparison: Comparison;
+}
+
+const { comparison } = Astro.props;
+const { data } = comparison;
+const { Content } = await render(comparison);
+
+const checked = data.checked.toLocaleDateString(locale, {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const statusIcon = { yes: 'check', partly: 'minus', no: 'x' } as const;
+const statusTone = { yes: 'text-primary', partly: 'text-accent', no: 'text-muted' } as const;
+
+const path = comparisonHref(comparison);
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.compare'), href: l('/compare/') },
+  { label: data.name, href: path },
+];
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  type="article"
+  schema={[
+    {
+      ...webPageSchema({ title: data.title, description: data.description, path, locale }),
+      dateModified: data.checked.toISOString().slice(0, 10),
+    },
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={data.name}
+    icon={data.icon}
+    title={data.title}
+    lead={data.summary}
+    crumbs={crumbs}
+  >
+    <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+      <Button href={site.links.quickStart} variant="accent" size="lg" class="w-full sm:w-auto">
+        {t('common.getStarted')}
+        <Icon name="arrow-right" size={18} />
+      </Button>
+      <Button href={site.links.github} variant="onDark" size="lg" class="w-full sm:w-auto">
+        <GithubIcon />
+        {t('common.starOnGithub')}
+      </Button>
+    </div>
+    <p class="mt-6 font-mono text-xs text-white/75">
+      <time datetime={data.checked.toISOString().slice(0, 10)}>
+        {t('compare.checked', { date: checked })}
+      </time>
+    </p>
+  </PageHero>
+
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <section
+      aria-labelledby="suits-heading"
+      class="grid grid-cols-1 gap-10 py-16 lg:grid-cols-12 lg:gap-16 lg:py-20"
+    >
+      <div class="lg:col-span-4">
+        <h2 id="suits-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {t('compare.suits')}
+        </h2>
+      </div>
+      <div class="lg:col-span-8">
+        <ul class="space-y-8">
+          {data.suits.map((point) => (
+            <li class="border-line flex gap-5 border-b pb-8" data-reveal>
+              {point.icon && (
+                <span class="bg-brand-700 inline-flex size-11 shrink-0 items-center justify-center text-white">
+                  <Icon name={point.icon} />
+                </span>
+              )}
+              <div>
+                <h3 class="text-ink text-xl font-bold">{point.title}</h3>
+                <p class="text-muted mt-2 leading-7">{point.text}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div class="border-line bg-surface mt-8 border p-6 sm:p-8" data-reveal>
+          <h3 class="text-ink text-lg font-bold">{data.otherFit.title}</h3>
+          <ul class="text-muted mt-4 space-y-2 leading-7">
+            {data.otherFit.items.map((item) => (
+              <li class="flex gap-3">
+                <span class="bg-accent mt-2.5 size-1.5 shrink-0" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    {data.tables.map((table, index) => (
+      <section
+        aria-labelledby={`table-${index}-heading`}
+        class="border-line border-t py-16 lg:py-20"
+      >
+        <h2 id={`table-${index}-heading`} class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {table.title}
+        </h2>
+        {table.intro && <p class="text-muted mt-4 max-w-3xl text-lg leading-8">{table.intro}</p>}
+        <div class="border-line mt-10 overflow-x-auto border" data-reveal>
+          <table class="w-full min-w-[40rem] border-collapse text-left text-sm">
+            <thead class="bg-surface">
+              <tr>
+                <th scope="col" class="text-muted w-1/4 px-5 py-4 font-semibold">
+                  {t('compare.feature')}
+                </th>
+                {table.columns.map((column) => (
+                  <th scope="col" class="text-ink px-5 py-4 text-base font-bold">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row) => (
+                <tr class="border-line border-t align-top">
+                  <th scope="row" class="text-ink px-5 py-4 font-semibold">
+                    {row.feature}
+                  </th>
+                  {row.cells.map((cell) => (
+                    <td class="text-muted px-5 py-4 leading-6">
+                      <span class="flex gap-2.5">
+                        {cell.status !== 'info' && (
+                          <span class:list={['mt-0.5', statusTone[cell.status]]}>
+                            <Icon name={statusIcon[cell.status]} size={18} />
+                            <span class="sr-only">{t(`compare.status.${cell.status}`)}</span>
+                          </span>
+                        )}
+                        {cell.text && <span>{cell.text}</span>}
+                      </span>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    <section aria-labelledby="limitations-heading" class="border-line border-t py-16 lg:py-20">
+      <h2 id="limitations-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('compare.limitations')}
+      </h2>
+      <p class="text-muted mt-4 max-w-3xl text-lg leading-8">{t('compare.limitationsLead')}</p>
+      <ul class="border-line bg-line mt-10 grid gap-px border sm:grid-cols-2" data-reveal>
+        {data.limitations.map((item) => (
+          <li class="bg-surface text-muted flex gap-4 p-6 leading-7">
+            <span class="text-accent mt-1">
+              <Icon name="circle-alert" size={18} />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
+      <p class="mt-6">
+        <a
+          href={site.links.knownLimitations}
+          target="_blank"
+          rel="noopener"
+          class="text-primary hover:text-primary-strong inline-flex items-center gap-2 text-sm font-semibold"
+        >
+          {t('compare.limitationsLink')}
+          <Icon name="arrow-up-right" size={16} />
+        </a>
+      </p>
+    </section>
+
+    {comparison.body?.trim() && (
+      <article class="border-line border-t py-16 lg:py-20">
+        <div class="prose mx-auto max-w-3xl">
+          <Content />
+        </div>
+      </article>
+    )}
+
+    {data.sources.length > 0 && (
+      <section aria-labelledby="sources-heading" class="border-line border-t py-16 lg:py-20">
+        <h2 id="sources-heading" class="text-ink text-2xl font-extrabold">
+          {t('compare.sources')}
+        </h2>
+        <p class="text-muted mt-3 max-w-3xl leading-7">
+          {t('compare.sourcesNote', { date: checked })}
+        </p>
+        <ul class="mt-6 space-y-2 text-sm">
+          {data.sources.map((source) => (
+            <li>
+              <a
+                href={source.url}
+                target="_blank"
+                rel="noopener nofollow"
+                class="text-primary hover:text-primary-strong underline underline-offset-4"
+              >
+                {source.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+
+  <CtaBand />
+</BaseLayout>

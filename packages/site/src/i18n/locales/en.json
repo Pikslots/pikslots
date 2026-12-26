@@ -2,6 +2,7 @@
   "nav": {
     "features": "Features",
     "solutions": "Solutions",
+    "compare": "Compare",
     "integrations": "Integrations",
     "openSource": "Open source",
     "contributors": "Contributors",
@@ -569,6 +570,26 @@
     "description": "See how Pikslots fits salons and barbershops, clinics, fitness studios, tutors and coaches, and consultants and agencies.",
     "title": "Scheduling that fits the way your business works",
     "lead": "If your business sells its time, Pikslots can take the bookings. See how it fits your kind of work."
+  },
+  "comparePage": {
+    "description": "Compare Pikslots with the booking tool you use now: what each one does, what it costs and what Pikslots doesn't do yet.",
+    "title": "Looking for an alternative?",
+    "lead": "Honest comparisons for people who want an open-source, self-hosted booking platform. Each one says what Pikslots does, what it doesn't do yet, and when another tool is the better choice."
+  },
+  "compare": {
+    "suits": "Who Pikslots suits",
+    "limitations": "What Pikslots doesn't do yet",
+    "limitationsLead": "Pikslots is under active development. These gaps matter most when you compare it with other tools.",
+    "limitationsLink": "See every known limitation",
+    "checked": "Checked on {{date}}",
+    "sources": "Sources",
+    "sourcesNote": "Claims about other products were checked against their own sites on {{date}}. Plans and prices change, so check the source before you decide.",
+    "feature": "Feature",
+    "status": {
+      "yes": "Yes",
+      "partly": "Partly",
+      "no": "No"
+    }
   },
   "home": {
     "faqTitle": "Questions, answered",
