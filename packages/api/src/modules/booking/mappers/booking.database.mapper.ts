@@ -13,7 +13,7 @@ export class BookingPersistenceMapper {
     return Booking.reconstitute({
       id: row.id,
       bookingId: row.booking_id,
-      bookingDate: row.booking_date.toISOString(),
+      bookingDate: row.booking_date,
       bookingStartTime: row.booking_start_time.toISOString(),
       bookingEndTime: row.booking_end_time.toISOString(),
       businessId: row.business_id,
@@ -34,7 +34,7 @@ export class BookingPersistenceMapper {
     return {
       id: booking.id,
       booking_id: booking.bookingId,
-      booking_date: new Date(booking.bookingDate),
+      booking_date: booking.bookingDate,
       booking_start_time: new Date(booking.bookingStartTime),
       booking_end_time: new Date(booking.bookingEndTime),
       business_id: booking.businessId,

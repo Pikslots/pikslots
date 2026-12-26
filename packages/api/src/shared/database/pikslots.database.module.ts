@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { Env } from '../config/env';
 import { PikSlotsDatabase } from './schema';
 import { runMigrations } from './migration.runner';
+import { PG_TYPE_PARSERS } from './pg.type.parsers';
 
 export const PIKSLOTS_DB = 'PIKSLOTS_DB';
 export type PikSlotsPersistence = Kysely<PikSlotsDatabase>;
@@ -20,6 +21,7 @@ const KyselyProvider = {
       pool: new Pool({
         connectionString: configService.get('DATABASE_URL', { infer: true }),
         max: 10,
+        types: PG_TYPE_PARSERS,
       }).on('error', (error) => {
         logger.log('Database error : ' + error.message);
       }),

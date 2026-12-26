@@ -94,11 +94,18 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
       command.businessTimezone,
     );
 
+    // Look past closing time by the buffer, because a booking that starts
+    // within it still blocks the last slot of the day.
+    const lookupEnd = millisToIso(
+      isoToMillis(windowEnd) + command.bufferTimeInMins * 60_000,
+    );
+
     // already booked bookings
     const bookedResult = await this.userRepository.findBookedSlotsForUser(
       command.userId,
       command.businessId,
-      command.date,
+      windowStart,
+      lookupEnd,
     );
 
     if (!bookedResult.ok) return err(bookedResult.error);

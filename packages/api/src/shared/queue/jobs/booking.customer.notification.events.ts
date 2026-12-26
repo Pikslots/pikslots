@@ -12,8 +12,8 @@ export interface BookingCustomerNotificationSnapshot {
    */
   bookingId?: string;
   bookingRef: string; // what the customer sees, e.g. BK3KX9M2P
-  // no bookingDate: it is read back from the database as a full timestamp, so
-  // the email takes the date from bookingStartTime in the business's time zone
+  // no bookingDate: the email takes the date from bookingStartTime in the
+  // business's time zone
   bookingStartTime: string; // ISO 8601 UTC
   bookingEndTime: string; // ISO 8601 UTC
   serviceTitle: string; // service or class title

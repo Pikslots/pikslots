@@ -274,7 +274,8 @@ export class UserRepositoryImpl implements UserRepository {
   async findBookedSlotsForUser(
     userId: string,
     businessId: string,
-    date: string,
+    startDateTime: string,
+    endDateTime: string,
   ): Promise<Result<Slot[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -282,7 +283,8 @@ export class UserRepositoryImpl implements UserRepository {
         .select(['booking_start_time', 'booking_end_time'])
         .where('user_id', '=', userId)
         .where('business_id', '=', businessId)
-        .where('booking_date', '=', new Date(date))
+        .where('booking_start_time', '<', new Date(endDateTime))
+        .where('booking_end_time', '>', new Date(startDateTime))
         .where('is_deleted', '=', false)
         .execute();
 

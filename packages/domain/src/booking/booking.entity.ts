@@ -187,9 +187,8 @@ export class Booking {
    * True when the time, service or team member differs from `previous`: the
    * changes a customer is emailed about. Label, notes and customer edits are not.
    *
-   * Times are compared as instants and bookingDate is left out: a booking read
-   * back from the database carries bookingDate as a full ISO timestamp, while
-   * an edit sends `yyyy-MM-dd`, and the start time already fixes the date.
+   * Times are compared as instants, and bookingDate is left out because the
+   * start time already fixes the date.
    */
   hasCustomerFacingChangesFrom(previous: Booking): boolean {
     const sameInstant = (a: string, b: string) => Date.parse(a) === Date.parse(b);
