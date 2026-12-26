@@ -1,4 +1,9 @@
-import type { BookingCustomerEvent } from '@pikslots/domain';
+import { lastChangeTime } from '@pikslots/domain';
+import type {
+  BookingCustomerEvent,
+  BookingPolicies,
+  BookingSetup,
+} from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
 import type { BookingCustomerNotificationSnapshot } from 'src/shared/queue/jobs';
 
@@ -41,6 +46,48 @@ export function formatCustomerDate(
   timeZone: string,
 ): string {
   return formatIsoInTimezone(booking.bookingStartTime, timeZone, 'yyyy-MM-dd');
+}
+
+export interface BuildCustomerManageBookingNoteInput {
+  bookingStartTime: string;
+  setup: Pick<BookingSetup, 'allowRescheduling' | 'allowCancellations'>;
+  cancellationPolicy: BookingPolicies['cancellationPolicy'];
+  businessName: string;
+  timeZone: string;
+  now?: Date;
+}
+
+/**
+ * Tells the customer how late they can still change the booking online. The
+ * cutoff is the same one the API enforces, shown where the business is.
+ * Names only the actions the business offers; empty when it offers neither.
+ */
+export function buildCustomerManageBookingNote(
+  input: BuildCustomerManageBookingNoteInput,
+): string {
+  const { bookingStartTime, setup, cancellationPolicy, timeZone } = input;
+  const actions = [
+    setup.allowRescheduling ? 'reschedule' : '',
+    setup.allowCancellations ? 'cancel' : '',
+  ]
+    .filter(Boolean)
+    .join(' or ');
+  if (!actions) return '';
+
+  const now = input.now ?? new Date();
+  const cutoff = lastChangeTime(bookingStartTime, cancellationPolicy);
+  if (cutoff.getTime() <= now.getTime())
+    return `It's too late to ${actions} this booking online. To make a change, contact ${input.businessName} directly.`;
+
+  if (cutoff.getTime() === Date.parse(bookingStartTime))
+    return `You can ${actions} online any time before it starts, using the button above.`;
+
+  const until = formatIsoInTimezone(
+    cutoff.toISOString(),
+    timeZone,
+    'yyyy-MM-dd, h:mm a',
+  );
+  return `You can ${actions} online until ${until}, using the button above.`;
 }
 
 /** Subject, intro and the "was" values for a change or cancellation email. */

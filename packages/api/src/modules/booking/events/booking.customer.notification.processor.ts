@@ -27,6 +27,7 @@ import { paidLine } from 'src/shared/queue/jobs';
 import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
   buildBookingCustomerUpdateContent,
+  buildCustomerManageBookingNote,
   formatCustomerDate,
 } from './booking.customer.notification.content';
 
@@ -93,6 +94,7 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     const { booking } = data;
     const timeZone = business.locationDetails.timeZone;
     const kind = booking.isClass ? 'class booking' : 'booking';
+    const manageUrl = this.customerManageBookingUrl(data, business);
 
     return this.emailService.sendEmail({
       to: recipient.email,
@@ -122,7 +124,8 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         price: booking.price / 100,
         currency: business.locationDetails.currency,
         paid: data.payment ? paidLine(data.payment) : '',
-        customerManageBookingUrl: this.customerManageBookingUrl(data, business),
+        customerManageBookingUrl: manageUrl,
+        customerManageBookingNote: manageUrl ? manageNote(data, business) : '',
         signature: business.notificationCustomization.emailSignature,
       },
     });
@@ -150,6 +153,10 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
       previousTeamMemberName,
       timeZone: business.locationDetails.timeZone,
     });
+    const manageUrl =
+      event === 'booking_cancelled'
+        ? ''
+        : this.customerManageBookingUrl(data, business);
 
     return this.emailService.sendEmail({
       to: recipient.email,
@@ -169,10 +176,8 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         teamMemberName,
         previousTeamMemberName: content.previousTeamMemberName,
         businessName: business.name,
-        customerManageBookingUrl:
-          event === 'booking_cancelled'
-            ? ''
-            : this.customerManageBookingUrl(data, business),
+        customerManageBookingUrl: manageUrl,
+        customerManageBookingNote: manageUrl ? manageNote(data, business) : '',
         signature: business.notificationCustomization.emailSignature,
       },
     });
@@ -236,6 +241,20 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     if (!result.ok || !result.value) return '';
     return fullName(result.value.name);
   }
+}
+
+/** How late the customer can still use the "Manage booking" button. */
+function manageNote(
+  data: BookingCustomerNotificationJobData,
+  business: Business,
+): string {
+  return buildCustomerManageBookingNote({
+    bookingStartTime: data.booking.bookingStartTime,
+    setup: business.bookingSetup,
+    cancellationPolicy: business.bookingPolicies.cancellationPolicy,
+    businessName: business.name,
+    timeZone: business.locationDetails.timeZone,
+  });
 }
 
 function senderName(business: Business): string {

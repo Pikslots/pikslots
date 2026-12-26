@@ -14,13 +14,12 @@ These settings are saved and returned by the API, and most have a control in the
 | Setting | Where it's stored | Status |
 | --- | --- | --- |
 | Schedule window | `bookingPolicies.scheduleWindow` | <Badge tone="brand">Partly</Badge> Limits the dates offered, and public bookings past it are rejected. Bookings made from the dashboard aren't limited. |
-| Cancellation policy | `bookingPolicies.cancellationPolicy` | <Badge tone="amber">Not applied</Badge> |
 | Time-off recurrence | `timeoffs.recurrence` (an RRULE string) | <Badge tone="amber">Not applied</Badge> Availability uses only the entry's own start and end. |
 | Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
 | Required contact fields | `bookingContactFields` | <Badge tone="brand">Partly</Badge> The API checks custom fields; for name, email, phone and address only the booking page does. |
 | Terms acceptance | `bookingLabelOverrides.termsAndConditions.requireTermsAcceptance` | <Badge tone="brand">Partly</Badge> The page asks; the API doesn't require it. |
 | Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
-| Several booking-setup switches | `bookingSetup`: customer login, rescheduling, cancellations, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
+| Some booking-setup switches | `bookingSetup`: customer login, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
 | Business status and subscription | `status`, `subscriptionPlan`, `subscriptionStatus`, `trialEndsAt` | <Badge tone="amber">Not applied</Badge> Nothing is gated on them. |
 
 ## Not built yet

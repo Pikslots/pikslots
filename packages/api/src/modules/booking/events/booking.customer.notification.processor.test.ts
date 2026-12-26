@@ -169,6 +169,7 @@ describe('BookingCustomerNotificationProcessor', () => {
           price: 25,
           currency: business.locationDetails.currency,
           customerManageBookingUrl: '',
+          customerManageBookingNote: '',
           signature: 'See you soon,\nAcme',
         },
       });
@@ -266,6 +267,7 @@ describe('BookingCustomerNotificationProcessor', () => {
           previousTeamMemberName: 'Eve Davis',
           businessName: 'Acme Salon',
           customerManageBookingUrl: '',
+          customerManageBookingNote: '',
           signature: 'See you soon,\nAcme',
         },
       });
@@ -455,6 +457,52 @@ describe('BookingCustomerNotificationProcessor', () => {
       );
 
       expect(contextOf().customerManageBookingUrl).toBe('');
+    });
+
+    describe('cutoff note', () => {
+      const noteOf = () =>
+        (
+          sentEmail().context as unknown as {
+            customerManageBookingNote?: string;
+          }
+        ).customerManageBookingNote;
+
+      beforeEach(() => {
+        jest
+          .useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
+          .setSystemTime(new Date('2026-06-15T12:00:00.000Z'));
+        findBusiness.mockResolvedValue(
+          ok(
+            withCustomerManageBookingSettings(buildBusiness(), {
+              allowRescheduling: true,
+              allowCancellations: true,
+              cancellationPolicy: { unit: 'hours', value: 24 },
+            }),
+          ),
+        );
+      });
+      afterEach(() => jest.useRealTimers());
+
+      it.each(['booking_created', 'booking_updated'] as const)(
+        'gives the cutoff in the business time zone for %s',
+        async (event) => {
+          await processor.process(
+            buildJob({ event, booking: linked, previous: SNAPSHOT }),
+          );
+
+          expect(noteOf()).toBe(
+            'You can reschedule or cancel online until 2026-06-15, 10:00 AM, using the button above.',
+          );
+        },
+      );
+
+      it('is left out of a cancellation email', async () => {
+        await processor.process(
+          buildJob({ event: 'booking_cancelled', booking: linked }),
+        );
+
+        expect(noteOf()).toBe('');
+      });
     });
   });
 });

@@ -87,4 +87,25 @@ describe('CustomerCancelBooking', () => {
       'customer_manage_booking_code_invalid',
     );
   });
+
+  it('refuses once the cancellation policy cutoff has passed, even with a valid code', async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(5));
+    await ctx.requestCode.execute({ token, action: 'cancel' });
+    const code = ctx.lastEmailedCode();
+    ctx.settings({ cancellationPolicy: { unit: 'hours', value: 24 } });
+
+    const result = await ctx.cancel.execute({
+      token,
+      code,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok)
+      expect(result.error).toMatchObject({
+        kind: 'customer_manage_booking_not_allowed',
+        reason: 'too_late',
+      });
+    const stored = BOOKING_TEST_DATA.find((b) => b.id === booking.id);
+    expect(stored?.isDeleted).toBe(false);
+  });
 });
