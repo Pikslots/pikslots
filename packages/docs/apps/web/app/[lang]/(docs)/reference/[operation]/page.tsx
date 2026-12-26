@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { getOperationTitle, type APIOperation } from "@ariadocs/openapi"
 import { OpenAPI } from "@ariadocs/components"
 import { PageNav } from "@/components/page-footer"
+import { getAlternates } from "@/lib/alternates"
 import { getDictionary } from "@/lib/dictionary"
 import { isLocale, locales } from "@/lib/i18n"
 import { openapi, REFERENCE_BASE } from "@/lib/source"
@@ -39,10 +40,15 @@ export default async function OperationPage({ params }: Props) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const operation = await openapi.getOperation((await params).operation)
-  return operation === undefined
+  const { lang, operation: id } = await params
+  const operation = await openapi.getOperation(id)
+  return operation === undefined || !isLocale(lang)
     ? {}
-    : { title: getOperationTitle(operation), description: operation.description?.split("\n")[0] }
+    : {
+        title: getOperationTitle(operation),
+        description: operation.description?.split("\n")[0],
+        alternates: getAlternates(lang, `${REFERENCE_BASE}/${operation.id}/`),
+      }
 }
 
 export async function generateStaticParams() {

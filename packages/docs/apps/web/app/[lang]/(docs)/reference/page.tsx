@@ -1,13 +1,22 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getOperationTitle } from "@ariadocs/openapi"
 import { MethodBadge, OpenAPI } from "@ariadocs/components"
 import { PageNav } from "@/components/page-footer"
+import { getAlternates } from "@/lib/alternates"
 import { format, getDictionary } from "@/lib/dictionary"
 import { isLocale } from "@/lib/i18n"
 import { openapi, REFERENCE_BASE } from "@/lib/source"
 
-export default async function ReferenceOverview({ params }: { params: Promise<{ lang: string }> }) {
+type Props = { params: Promise<{ lang: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = await params
+  return isLocale(lang) ? { alternates: getAlternates(lang, `${REFERENCE_BASE}/`) } : {}
+}
+
+export default async function ReferenceOverview({ params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const dictionary = getDictionary(lang)

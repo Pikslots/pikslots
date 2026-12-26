@@ -3,11 +3,11 @@ import { notFound } from "next/navigation"
 import type { NavItem } from "@ariadocs/core"
 import { isMdxNotFound } from "@ariadocs/mdx"
 import { MdxPage } from "@/components/mdx-page"
+import { getAlternates } from "./alternates"
 import { getDictionary } from "./dictionary"
 import { defaultLocale, isLocale, locales, type Locale } from "./i18n"
 import { getEditUrl, getNeighbours, getSidebar } from "./navigation"
 import { DOCS_BASE, getDocs, hasContent } from "./source"
-import { site } from "./site"
 
 interface Frontmatter {
   title?: string
@@ -90,10 +90,7 @@ export function createMdxRoute() {
       return {
         title: value.title,
         description: value.description,
-        alternates: {
-          canonical: `${site.url}/${lang}${path}`,
-          languages: Object.fromEntries(locales.map((locale) => [locale, `${site.url}/${locale}${path}`])),
-        },
+        alternates: getAlternates(lang, path),
       }
     } catch {
       return {}
