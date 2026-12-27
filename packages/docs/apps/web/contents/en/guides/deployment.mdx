@@ -19,7 +19,7 @@ A Pikslots deployment is two containers you build (the API and the frontend) and
       <Node title="nginx, Caddy, Traefik or a load balancer" meta="must forward websocket upgrades to the API" icon="network" />
     </Tier>
     <Wires>
-      <Wire label="app + wildcard → :80" />
+      <Wire label="app + wildcard → :8080" />
       <Wire label="api → :3000" />
     </Wires>
     <Tier label="Your containers" tone="brand" columns="2">
@@ -42,15 +42,17 @@ A Pikslots deployment is two containers you build (the API and the frontend) and
 
 Both Dockerfiles expect the **repository root** as the build context, because they install the whole workspace.
 
+Both images carry the standard OCI labels: title, description, source repository, license, and the `APP_VERSION` and `GIT_REVISION` build arguments as version and revision. Registries such as GHCR use them to link the image to the repository, and `docker inspect` shows which commit an image was built from.
+
 ### API
 
 ```bash
-docker build -f packages/api/Dockerfile --build-arg APP_VERSION=1.2.0 -t pikslots-api .
+docker build -f packages/api/Dockerfile --build-arg APP_VERSION=1.2.0 --build-arg GIT_REVISION=$(git rev-parse HEAD) -t pikslots-api .
 ```
 
 The image builds the three library packages, then runs the API's TypeScript source directly with Bun (`bun src/main.ts`). It listens on port 3000 and applies pending database migrations every time it starts.
 
-- **Version.** `APP_VERSION` is optional and defaults to `dev`. The API logs it at startup and returns it from `/health`, so you can tell which build is running.
+- **Version.** `APP_VERSION` is optional and defaults to `dev`. The API logs it at startup and returns it from `/health`, so you can tell which build is running. `GIT_REVISION`, also optional, is the commit the image was built from.
 - **Runs as a regular user.** The process runs as `bun` (uid 1000), not root. The API writes nothing to disk, so it needs no volume.
 - **Health check.** The image has a `HEALTHCHECK` that calls `/health`, so `docker ps` shows the container as `healthy` once migrations have run. It allows 60 seconds for startup.
 - **Stopping.** On `SIGTERM` the API stops taking requests, lets the queue workers finish the job they're on, then closes its Redis connections and database pool. Docker waits 10 seconds by default before killing it; give it longer (`stop_grace_period: 30s` in Compose, `docker stop -t 30`) so a large customer import isn't cut short.
@@ -58,15 +60,21 @@ The image builds the three library packages, then runs the API's TypeScript sour
 ### Frontend
 
 ```bash
-docker build -f packages/ui/Dockerfile -t pikslots-ui .
+docker build -f packages/ui/Dockerfile --build-arg APP_VERSION=1.2.0 --build-arg GIT_REVISION=$(git rev-parse HEAD) -t pikslots-ui .
 ```
 
-The result is nginx serving the static build on port 80, with every unknown path falling back to `index.html`.
+The result is nginx serving the static build on port 8080, with every unknown path falling back to `index.html`.
+
+- **Version.** `APP_VERSION` is optional and defaults to `dev`. It only labels the image (`org.opencontainers.image.version`); the API image has the same build argument.
+- **Runs as a regular user.** nginx runs as `nginx` (uid 101), not root, so it listens on 8080 rather than 80. It also starts under an arbitrary uid in group 0, as OpenShift runs containers. The only file it writes is `/config.js`, at startup.
+- **Health check.** The image has a `HEALTHCHECK` that calls `/healthz`, so `docker ps` shows the container as `healthy`. Point your orchestrator's probes at the same path.
+- **Caching.** Files under `/_app/immutable/` have hashed names and are cached for a year. `index.html` and `/config.js` are never cached, so a new release or a changed setting reaches browsers on their next page load. Text assets are served gzipped.
+- **Headers.** Every response has `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`. The dashboard (`app.<root>`) also sends `Content-Security-Policy: frame-ancestors 'self'`, so other sites can't frame it. Booking pages don't, because owners embed them on their own sites.
 
 The image isn't tied to a domain. Its settings are environment variables, read each time the container starts:
 
 ```bash
-docker run -d -p 8080:80 \
+docker run -d -p 8080:8080 \
   -e PIKSLOTS_API_URL=https://api.example.com \
   -e PIKSLOTS_ROOT_DOMAIN=example.com \
   pikslots-ui
@@ -143,7 +151,7 @@ server {
   # ssl_certificate … (a wildcard certificate for *.example.com)
 
   location / {
-    proxy_pass http://pikslots_ui:80;
+    proxy_pass http://pikslots_ui:8080;
     proxy_set_header Host $host;
   }
 }

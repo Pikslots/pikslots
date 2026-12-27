@@ -80,6 +80,8 @@ services:
     build:
       context: ../..
       dockerfile: packages/ui/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     image: pikslots-ui:dev
     # Built from this repository, never pulled: the image is not in any registry. Without
     # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
@@ -95,8 +97,9 @@ services:
       PIKSLOTS_ROOT_DOMAIN: ${VITE_APP_ROOT_DOMAIN:-localhost}
       PIKSLOTS_HTTPS_ENABLED: ${VITE_APP_HTTPS_ENABLED:-}
       PIKSLOTS_FACEBOOK_APP_ID: ${VITE_FACEBOOK_APP_ID:-}
+    # nginx runs as a regular user, so it listens on 8080. Point the proxy at pikslots_ui:8080.
     # ports:
-    # - '8080:80'
+    # - '8080:8080'
     depends_on:
       - pikslots_api_dev
 

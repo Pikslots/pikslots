@@ -41,10 +41,18 @@ COPY --from=build /app/packages/shared/dist packages/shared/dist
 COPY packages/api/tsconfig.json packages/api/tsconfig.json
 COPY packages/api/src packages/api/src
 
-# Set last so a new version doesn't invalidate the install layers above.
-# e.g. docker build -f packages/api/Dockerfile --build-arg APP_VERSION=1.2.0 .
+# Set last so a new version doesn't invalidate the install layers above. CI passes both.
+# e.g. docker build -f packages/api/Dockerfile --build-arg APP_VERSION=1.2.0 --build-arg GIT_REVISION=$(git rev-parse HEAD) .
 ARG APP_VERSION=dev
+ARG GIT_REVISION=unknown
 ENV APP_VERSION=$APP_VERSION
+LABEL org.opencontainers.image.title="Pikslots API" \
+      org.opencontainers.image.description="The Pikslots API: NestJS on Bun, with the booking engine, notifications and background jobs." \
+      org.opencontainers.image.version="$APP_VERSION" \
+      org.opencontainers.image.revision="$GIT_REVISION" \
+      org.opencontainers.image.source="https://github.com/Pikslots/pikslots" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.url="https://pikslots.com"
 
 WORKDIR /app/packages/api
 # The API never writes to disk, so the base image's unprivileged user can run it.
