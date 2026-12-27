@@ -1,7 +1,8 @@
 # Build context must be the monorepo root (bun workspaces + nx need the whole tree).
 # e.g. docker build -f packages/ui/Dockerfile --build-arg VITE_API_URL=... .
 
-FROM oven/bun:1 AS base
+# Pinned to the bun version in the root package.json's packageManager.
+FROM oven/bun:1.5.0 AS base
 WORKDIR /app
 # no .git dir in the build context - skip husky's git-hook install
 ENV HUSKY=0

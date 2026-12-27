@@ -9,7 +9,7 @@
 
 # Next.js builds on Node; Bun is only the package manager, copied in as a single binary.
 FROM node:22-slim AS build
-COPY --from=oven/bun:1.3-slim /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.5.0-slim /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 
 # Dependencies first, so this layer is reused until a package.json or the lockfile changes.
