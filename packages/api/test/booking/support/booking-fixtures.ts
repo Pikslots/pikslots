@@ -149,7 +149,6 @@ export function serviceSnapshotPayload(
 }
 
 export interface BookingPayloadOverrides {
-  bookingDate?: string;
   bookingStartTime?: string;
   bookingEndTime?: string;
   serviceSnapshot?: ServiceSnapshotOverrides;
@@ -175,7 +174,6 @@ export function registerBookingPayload(
   overrides: BookingPayloadOverrides = {},
 ) {
   return {
-    bookingDate: overrides.bookingDate ?? '2026-06-16',
     bookingStartTime: overrides.bookingStartTime ?? '2026-06-16T09:00:00.000Z',
     bookingEndTime: overrides.bookingEndTime ?? '2026-06-16T09:30:00.000Z',
     businessId,
@@ -287,7 +285,6 @@ export async function findAllBookingsByBusinessForCustomer(
 }
 
 export interface EditBookingPayloadOverrides {
-  bookingDate?: string;
   bookingStartTime?: string;
   bookingEndTime?: string;
   serviceId?: string;
@@ -299,7 +296,6 @@ export interface EditBookingPayloadOverrides {
 
 export function editBookingPayload(
   base: {
-    bookingDate: string;
     bookingStartTime: string;
     bookingEndTime: string;
     serviceId: string;
@@ -309,7 +305,6 @@ export function editBookingPayload(
   overrides: EditBookingPayloadOverrides = {},
 ) {
   return {
-    bookingDate: overrides.bookingDate ?? base.bookingDate,
     bookingStartTime: overrides.bookingStartTime ?? base.bookingStartTime,
     bookingEndTime: overrides.bookingEndTime ?? base.bookingEndTime,
     serviceId: overrides.serviceId ?? base.serviceId,

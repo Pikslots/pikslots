@@ -55,7 +55,6 @@ describe('Booking conflicts are checked per team member', () => {
       userId,
       world.customerIds[0],
       {
-        bookingDate: DATE,
         bookingStartTime: at(start),
         bookingEndTime: at(end),
       },
@@ -74,7 +73,6 @@ describe('Booking conflicts are checked per team member', () => {
         businessId: world.businessId,
         serviceId,
         userId,
-        bookingDate: DATE,
         bookingStartTime: at(start),
         bookingEndTime: at(end),
         contact: {
@@ -154,7 +152,6 @@ describe('Booking conflicts are checked per team member', () => {
       ctx,
       booking.id,
       editBookingPayload({
-        bookingDate: DATE,
         bookingStartTime: at('10:00'),
         bookingEndTime: at('10:30'),
         serviceId,

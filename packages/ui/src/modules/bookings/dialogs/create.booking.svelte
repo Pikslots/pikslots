@@ -218,7 +218,6 @@
 							: service.durationInMins;
 
 					registerMutation.mutate({
-						bookingDate: bookingDate.toString(),
 						bookingStartTime: form.data.startTime,
 						bookingEndTime: form.data.endTime,
 						businessId,

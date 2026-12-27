@@ -5,7 +5,6 @@ function buildBooking() {
   return Booking.create({
     id: 'booking_1',
     bookingId: 'BK0000001',
-    bookingDate: '2026-06-16',
     bookingStartTime: '2026-06-16T15:00:00.000Z',
     bookingEndTime: '2026-06-16T15:45:00.000Z',
     businessId: 'biz_1',
@@ -21,7 +20,6 @@ function buildBooking() {
 
 function edit(booking: Booking, changes: Partial<Parameters<Booking['update']>[0]> = {}) {
   return booking.update({
-    bookingDate: booking.bookingDate,
     bookingStartTime: booking.bookingStartTime,
     bookingEndTime: booking.bookingEndTime,
     serviceId: booking.serviceId,
@@ -46,17 +44,10 @@ describe('Booking.hasCustomerFacingChangesFrom', () => {
     );
   });
 
-  it('ignores how the date and times are written', () => {
-    // as read back from the database: date-only column as a full timestamp
-    const stored = Booking.reconstitute({
-      ...buildBooking().toProps(),
-      bookingDate: '2026-06-16T00:00:00.000Z',
-    });
-    const resent = edit(stored, {
-      bookingDate: '2026-06-16',
-      bookingStartTime: '2026-06-16T15:00:00Z',
-    });
-    expect(resent.hasCustomerFacingChangesFrom(stored)).toBe(false);
+  it('ignores how the times are written', () => {
+    const booking = buildBooking();
+    const resent = edit(booking, { bookingStartTime: '2026-06-16T15:00:00Z' });
+    expect(resent.hasCustomerFacingChangesFrom(booking)).toBe(false);
   });
 
   it.each([

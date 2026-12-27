@@ -5,7 +5,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-1',
     bookingId: 'BK0000001',
-    bookingDate: '2024-08-10',
     bookingStartTime: '2024-08-10T09:00:00.000Z',
     bookingEndTime: '2024-08-10T09:30:00.000Z',
     businessId: 'business-1',
@@ -34,7 +33,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-2',
     bookingId: 'BK0000002',
-    bookingDate: '2024-08-12',
     bookingStartTime: '2024-08-12T14:00:00.000Z',
     bookingEndTime: '2024-08-12T15:00:00.000Z',
     businessId: 'business-1',
@@ -63,7 +61,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-3',
     bookingId: 'BK0000003',
-    bookingDate: '2024-08-15',
     bookingStartTime: '2024-08-15T10:00:00.000Z',
     bookingEndTime: '2024-08-15T10:45:00.000Z',
     businessId: 'business-1',
@@ -94,7 +91,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-4',
     bookingId: 'BK0000004',
-    bookingDate: '2024-08-20',
     bookingStartTime: '2024-08-20T11:00:00.000Z',
     bookingEndTime: '2024-08-20T11:30:00.000Z',
     businessId: 'business-1',
@@ -123,7 +119,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-5',
     bookingId: 'BK0000005',
-    bookingDate: '2024-08-13',
     bookingStartTime: '2024-08-13T09:00:00.000Z',
     bookingEndTime: '2024-08-13T09:30:00.000Z',
     businessId: 'business-2',
@@ -155,7 +150,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-6',
     bookingId: 'BK0000006',
-    bookingDate: '2024-09-01',
     bookingStartTime: '2024-09-01T10:00:00.000Z',
     bookingEndTime: '2024-09-01T11:00:00.000Z',
     businessId: 'business-1',
@@ -182,7 +176,6 @@ export const BOOKING_TEST_DATA: Booking[] = [
   Booking.reconstitute({
     id: 'booking-7',
     bookingId: 'BK0000007',
-    bookingDate: '2024-08-12',
     bookingStartTime: '2024-08-12T14:00:00.000Z',
     bookingEndTime: '2024-08-12T15:00:00.000Z',
     businessId: 'business-1',

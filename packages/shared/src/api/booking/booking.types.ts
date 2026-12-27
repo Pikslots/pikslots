@@ -20,7 +20,6 @@ export interface ServiceSnapshotRequest {
 }
 
 export interface RegisterBookingRequest {
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   businessId: string;
@@ -43,7 +42,6 @@ export interface RegisterBookingResponse {
 export interface BookingItemResponse {
   id: string;
   bookingId: string;
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   userId: string | null;
@@ -65,7 +63,6 @@ export type FindAllBookingsByBusinessForCustomerResponse = BookingItemResponse[]
 export interface FindBookingByIdResponse {
   id: string;
   bookingId: string;
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   businessId: string;
@@ -88,7 +85,6 @@ export interface FindBookingByIdResponse {
 }
 
 export interface EditBookingRequest {
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   serviceId: string;

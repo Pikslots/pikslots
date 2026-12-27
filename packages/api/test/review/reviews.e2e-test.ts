@@ -38,7 +38,6 @@ function pastSlot(hoursAgo: number) {
   start.setUTCSeconds(0, 0);
   const end = new Date(start.getTime() + 30 * 60_000);
   return {
-    bookingDate: start.toISOString().slice(0, 10),
     bookingStartTime: start.toISOString(),
     bookingEndTime: end.toISOString(),
   };

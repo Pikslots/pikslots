@@ -34,7 +34,6 @@ function buildCommand(
     userId: 'user-standard-1',
     serviceId: 'service-haircut-1',
     customerId: 'customer-1',
-    bookingDate: '2024-09-05',
     bookingStartTime: '2024-09-05T09:00:00.000Z',
     bookingEndTime: '2024-09-05T09:30:00.000Z',
     serviceSnapshot: {
@@ -276,7 +275,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         buildCommand({
           businessId: 'business-1',
           userId: 'user-enhanced-1',
-          bookingDate: '2024-09-01',
           bookingStartTime: '2024-09-01T10:15:00.000Z',
           bookingEndTime: '2024-09-01T10:45:00.000Z',
         }),
@@ -296,7 +294,6 @@ describe('RegisterBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           userId: 'user-standard-1',
-          bookingDate: '2024-09-01',
           bookingStartTime: '2024-09-01T10:00:00.000Z',
           bookingEndTime: '2024-09-01T11:00:00.000Z',
         }),
@@ -310,7 +307,6 @@ describe('RegisterBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           userId: 'user-standard-1',
-          bookingDate: '2026-12-16',
           bookingStartTime: '2026-12-16T09:30:00.000Z',
           bookingEndTime: '2026-12-16T10:30:00.000Z',
         }),
@@ -324,7 +320,6 @@ describe('RegisterBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           userId: 'user-standard-1',
-          bookingDate: '2026-12-16',
           bookingStartTime: '2026-12-16T10:00:00.000Z',
           bookingEndTime: '2026-12-16T10:30:00.000Z',
         }),
@@ -337,7 +332,6 @@ describe('RegisterBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-1',
-          bookingDate: '2024-09-03',
           bookingStartTime: '2024-09-03T15:00:00.000Z',
           bookingEndTime: '2024-09-03T15:30:00.000Z',
         }),
@@ -351,7 +345,6 @@ describe('RegisterBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-1',
-          bookingDate: '2024-08-13',
           bookingStartTime: '2024-08-13T09:00:00.000Z',
           bookingEndTime: '2024-08-13T09:30:00.000Z',
         }),
@@ -443,7 +436,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         userId: 'user-standard-1',
         serviceId: 'service-color-1',
         customerId: 'customer-9',
-        bookingDate: '2024-09-06',
         bookingStartTime: '2024-09-06T11:00:00.000Z',
         bookingEndTime: '2024-09-06T12:00:00.000Z',
         createdBy: 'customer-9',
@@ -458,7 +450,6 @@ describe('RegisterBookingUseCaseImpl', () => {
           businessId: command.businessId,
           serviceId: command.serviceId,
           customerId: command.customerId,
-          bookingDate: command.bookingDate,
           bookingStartTime: command.bookingStartTime,
           bookingEndTime: command.bookingEndTime,
           createdBy: command.createdBy,
@@ -486,7 +477,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         userId: 'user-standard-1',
         serviceId: 'service-haircut-1',
         customerId: 'customer-1',
-        bookingDate: '2024-09-07',
         bookingStartTime: '2024-09-07T09:00:00.000Z',
         bookingEndTime: '2024-09-07T09:30:00.000Z',
         serviceSnapshot: {
@@ -505,7 +495,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         expect(result.value.businessId).toBe(command.businessId);
         expect(result.value.serviceId).toBe(command.serviceId);
         expect(result.value.customerId).toBe(command.customerId);
-        expect(result.value.bookingDate).toBe(command.bookingDate);
         expect(result.value.bookingStartTime).toBe(command.bookingStartTime);
         expect(result.value.bookingEndTime).toBe(command.bookingEndTime);
         expect(result.value.serviceSnapshot).toEqual(command.serviceSnapshot);
@@ -528,7 +517,6 @@ describe('RegisterBookingUseCaseImpl', () => {
 
       const result = await useCase.execute(
         buildCommand({
-          bookingDate: start.toISOString().slice(0, 10),
           bookingStartTime: start.toISOString(),
           bookingEndTime: end.toISOString(),
         }),
@@ -616,7 +604,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         booking: {
           id: result.value.id,
           bookingId: result.value.bookingId,
-          bookingDate: result.value.bookingDate,
           bookingStartTime: result.value.bookingStartTime,
           bookingEndTime: result.value.bookingEndTime,
           serviceTitle: 'Haircut',

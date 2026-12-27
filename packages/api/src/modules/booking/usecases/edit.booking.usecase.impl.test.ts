@@ -34,7 +34,6 @@ function buildCommand(
 ): EditBookingUseCaseCommand {
   return {
     bookingId: 'booking-1',
-    bookingDate: '2024-08-11',
     bookingStartTime: '2024-08-11T09:00:00.000Z',
     bookingEndTime: '2024-08-11T09:30:00.000Z',
     serviceId: 'service-haircut-1',
@@ -296,7 +295,6 @@ describe('EditBookingUseCaseImpl', () => {
         buildCommand({
           bookingId: 'booking-1',
           userId: 'user-enhanced-1',
-          bookingDate: '2024-09-01',
           bookingStartTime: '2024-09-01T10:15:00.000Z',
           bookingEndTime: '2024-09-01T10:45:00.000Z',
         }),
@@ -316,7 +314,6 @@ describe('EditBookingUseCaseImpl', () => {
         buildCommand({
           bookingId: 'booking-1',
           userId: 'user-standard-1',
-          bookingDate: '2024-09-01',
           bookingStartTime: '2024-09-01T10:15:00.000Z',
           bookingEndTime: '2024-09-01T10:45:00.000Z',
         }),
@@ -330,7 +327,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2026-12-16',
           bookingStartTime: '2026-12-16T09:30:00.000Z',
           bookingEndTime: '2026-12-16T10:00:00.000Z',
         }),
@@ -348,7 +344,6 @@ describe('EditBookingUseCaseImpl', () => {
         buildCommand({
           bookingId: 'booking-1',
           userId: existing.userId!,
-          bookingDate: existing.bookingDate,
           bookingStartTime: existing.bookingStartTime,
           bookingEndTime: existing.bookingEndTime,
           notes: 'Only the notes changed',
@@ -363,7 +358,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-09-02',
           bookingStartTime: '2024-09-02T10:00:00.000Z',
           bookingEndTime: '2024-09-02T10:30:00.000Z',
         }),
@@ -488,7 +482,6 @@ describe('EditBookingUseCaseImpl', () => {
       const updateSpy = jest.spyOn(repository, 'update');
       const command = buildCommand({
         bookingId: 'booking-1',
-        bookingDate: '2024-08-13',
         bookingStartTime: '2024-08-13T09:00:00.000Z',
         bookingEndTime: '2024-08-13T09:45:00.000Z',
         serviceId: 'service-massage-1',
@@ -503,7 +496,6 @@ describe('EditBookingUseCaseImpl', () => {
       expect(updateSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           id: 'booking-1',
-          bookingDate: command.bookingDate,
           bookingStartTime: command.bookingStartTime,
           bookingEndTime: command.bookingEndTime,
           serviceId: command.serviceId,
@@ -519,7 +511,6 @@ describe('EditBookingUseCaseImpl', () => {
     it('returns ok(updatedBooking) and persists the updated fields', async () => {
       const command = buildCommand({
         bookingId: 'booking-1',
-        bookingDate: '2024-08-14',
         bookingStartTime: '2024-08-14T13:00:00.000Z',
         bookingEndTime: '2024-08-14T13:30:00.000Z',
         serviceId: 'service-massage-1',
@@ -533,7 +524,6 @@ describe('EditBookingUseCaseImpl', () => {
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(result.value.id).toBe('booking-1');
-        expect(result.value.bookingDate).toBe(command.bookingDate);
         expect(result.value.bookingStartTime).toBe(command.bookingStartTime);
         expect(result.value.bookingEndTime).toBe(command.bookingEndTime);
         expect(result.value.serviceId).toBe(command.serviceId);
@@ -569,7 +559,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
         }),
@@ -722,7 +711,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: before!.bookingDate,
           bookingStartTime: before!.bookingStartTime,
           bookingEndTime: before!.bookingEndTime,
           customerId: before!.customerId,
@@ -765,7 +753,6 @@ describe('EditBookingUseCaseImpl', () => {
       await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
           cost: 3500,
@@ -792,7 +779,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
         }),
@@ -818,7 +804,6 @@ describe('EditBookingUseCaseImpl', () => {
       await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-10',
           bookingStartTime: '2024-08-10T09:00:00.000Z',
           bookingEndTime: '2024-08-10T09:30:00.000Z',
           userId: 'user-admin-1',
@@ -834,7 +819,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-10',
           bookingStartTime: '2024-08-10T09:00:00.000Z',
           bookingEndTime: '2024-08-10T09:30:00.000Z',
           label: 'confirmed',
@@ -851,7 +835,6 @@ describe('EditBookingUseCaseImpl', () => {
       await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
           customerId: 'customer-2',
@@ -870,7 +853,6 @@ describe('EditBookingUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
           notifyCustomer: false,
@@ -889,7 +871,6 @@ describe('EditBookingUseCaseImpl', () => {
       await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
-          bookingDate: '2024-08-14',
           bookingStartTime: '2024-08-14T13:00:00.000Z',
           bookingEndTime: '2024-08-14T13:30:00.000Z',
           notifyCustomer: true,

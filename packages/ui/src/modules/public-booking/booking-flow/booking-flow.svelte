@@ -155,7 +155,6 @@
 				businessId: business.id,
 				serviceId: service.id,
 				userId: flow.selectedTeamMember!.id,
-				bookingDate: flow.selectedDate!,
 				bookingStartTime: slot.startTime,
 				bookingEndTime: slot.endTime,
 				contact,

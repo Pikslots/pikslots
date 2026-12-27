@@ -119,7 +119,6 @@ describe('Customer booking emails', () => {
       ctx,
       booking.id,
       editBookingPayload({
-        bookingDate: booking.payload.bookingDate,
         bookingStartTime: '2026-10-01T11:00:00.000Z',
         bookingEndTime: '2026-10-01T11:30:00.000Z',
         serviceId: w.serviceId,
@@ -173,7 +172,6 @@ describe('Customer booking emails', () => {
       '2026-10-03T09:30:00.000Z',
     );
     const unchangedTimes = {
-      bookingDate: booking.payload.bookingDate,
       bookingStartTime: booking.payload.bookingStartTime,
       bookingEndTime: booking.payload.bookingEndTime,
       serviceId: w.serviceId,
@@ -233,7 +231,6 @@ describe('Customer booking emails', () => {
       '2026-10-06T09:30:00.000Z',
     );
     const base = {
-      bookingDate: booking.payload.bookingDate,
       bookingStartTime: booking.payload.bookingStartTime,
       bookingEndTime: booking.payload.bookingEndTime,
       serviceId: w.serviceId,
@@ -277,7 +274,6 @@ describe('Customer booking emails', () => {
       booking.id,
       {
         ...editBookingPayload({
-          bookingDate: booking.payload.bookingDate,
           bookingStartTime: booking.payload.bookingStartTime,
           bookingEndTime: booking.payload.bookingEndTime,
           serviceId: w.serviceId,

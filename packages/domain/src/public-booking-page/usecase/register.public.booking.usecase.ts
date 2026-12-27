@@ -27,7 +27,6 @@ export interface PublicBookingContactInput {
 }
 
 export interface RegisterPublicBookingCommand {
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   businessId: string;

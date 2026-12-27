@@ -53,7 +53,6 @@ describe('Lead time on public bookings', () => {
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
       .send({
         ...ids,
-        bookingDate: start.toISOString().slice(0, 10),
         bookingStartTime: start.toISOString(),
         bookingEndTime: end.toISOString(),
         contact: {

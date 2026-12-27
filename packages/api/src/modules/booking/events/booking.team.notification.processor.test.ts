@@ -77,7 +77,6 @@ function buildBusiness(
 const SNAPSHOT: BookingTeamNotificationSnapshot = {
   id: 'booking-1',
   bookingId: 'BK-0001',
-  bookingDate: '2026-06-16',
   bookingStartTime: '2026-06-16T10:00:00.000Z',
   bookingEndTime: '2026-06-16T10:30:00.000Z',
   serviceTitle: 'Haircut',
@@ -289,6 +288,22 @@ describe('BookingTeamNotificationProcessor', () => {
       expect(email.context.previousTimeRange).toBe(
         '2026-06-16, 10:00 AM – 10:30 AM',
       );
+    });
+
+    it('takes the date from the start time', async () => {
+      await processor.process(
+        buildJob({
+          booking: {
+            ...SNAPSHOT,
+            bookingStartTime: '2026-06-17T09:00:00.000Z',
+            bookingEndTime: '2026-06-17T09:30:00.000Z',
+          },
+        }),
+      );
+
+      const email = sendEmail.mock.calls[0][0];
+      expect(email.context.bookingDate).toBe('2026-06-17');
+      expect(email.context.timeRange).toBe('2026-06-17, 9:00 AM – 9:30 AM');
     });
 
     it('uses the business name as the sender name when none is customised', async () => {

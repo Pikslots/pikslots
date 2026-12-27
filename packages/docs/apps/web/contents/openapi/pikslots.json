@@ -7796,7 +7796,6 @@
                       {
                         "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
                         "bookingId": "BK3KX9M2P",
-                        "bookingDate": "2025-06-16",
                         "bookingStartTime": "2025-06-16T09:00:00.000Z",
                         "bookingEndTime": "2025-06-16T10:00:00.000Z",
                         "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e",
@@ -7884,7 +7883,6 @@
                       {
                         "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
                         "bookingId": "BK3KX9M2P",
-                        "bookingDate": "2025-06-16",
                         "bookingStartTime": "2025-06-16T09:00:00.000Z",
                         "bookingEndTime": "2025-06-16T10:00:00.000Z",
                         "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e",
@@ -7963,7 +7961,6 @@
                     "data": {
                       "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
                       "bookingId": "BK3KX9M2P",
-                      "bookingDate": "2025-06-16",
                       "bookingStartTime": "2025-06-16T09:00:00.000Z",
                       "bookingEndTime": "2025-06-16T10:00:00.000Z",
                       "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
@@ -12423,11 +12420,6 @@
       "RegisterBookingDto": {
         "type": "object",
         "properties": {
-          "bookingDate": {
-            "type": "string",
-            "example": "2025-06-16",
-            "description": "Booking date (YYYY-MM-DD)"
-          },
           "bookingStartTime": {
             "type": "string",
             "example": "2025-06-16T09:00:00.000Z",
@@ -12470,7 +12462,6 @@
           }
         },
         "required": [
-          "bookingDate",
           "bookingStartTime",
           "bookingEndTime",
           "businessId",
@@ -12483,11 +12474,6 @@
       "EditBookingDto": {
         "type": "object",
         "properties": {
-          "bookingDate": {
-            "type": "string",
-            "example": "2025-06-16",
-            "description": "Booking date (YYYY-MM-DD)"
-          },
           "bookingStartTime": {
             "type": "string",
             "example": "2025-06-16T09:00:00.000Z",
@@ -12528,7 +12514,6 @@
           }
         },
         "required": [
-          "bookingDate",
           "bookingStartTime",
           "bookingEndTime",
           "serviceId",
@@ -12665,11 +12650,6 @@
             "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
             "description": "Assigned team member"
           },
-          "bookingDate": {
-            "type": "string",
-            "example": "2026-06-16",
-            "description": "YYYY-MM-DD"
-          },
           "bookingStartTime": {
             "type": "string",
             "example": "2026-06-16T09:00:00.000Z",
@@ -12692,7 +12672,6 @@
           "businessId",
           "serviceId",
           "userId",
-          "bookingDate",
           "bookingStartTime",
           "bookingEndTime",
           "contact"

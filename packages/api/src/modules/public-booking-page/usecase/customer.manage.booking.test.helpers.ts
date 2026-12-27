@@ -51,7 +51,6 @@ export function futureBooking(
   return Booking.reconstitute({
     id,
     bookingId: 'BKMANAGE1',
-    bookingDate: startIso.slice(0, 10),
     bookingStartTime: startIso,
     bookingEndTime: new Date(Date.parse(startIso) + 30 * 60_000).toISOString(),
     businessId: 'business-1',

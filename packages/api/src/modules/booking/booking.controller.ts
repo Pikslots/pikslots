@@ -73,7 +73,6 @@ export class BookingController {
   > {
     const result =
       await this.bookingUseCasesFactory.registerBookingUseCase.execute({
-        bookingDate: dto.bookingDate,
         bookingStartTime: dto.bookingStartTime,
         bookingEndTime: dto.bookingEndTime,
         businessId: dto.businessId,
@@ -141,7 +140,6 @@ export class BookingController {
         .map((b) => ({
           id: b.id,
           bookingId: b.bookingId,
-          bookingDate: b.bookingDate,
           bookingStartTime: b.bookingStartTime,
           bookingEndTime: b.bookingEndTime,
           userId: b.userId,
@@ -186,7 +184,6 @@ export class BookingController {
       result.value.map((b) => ({
         id: b.id,
         bookingId: b.bookingId,
-        bookingDate: b.bookingDate,
         bookingStartTime: b.bookingStartTime,
         bookingEndTime: b.bookingEndTime,
         userId: b.userId,
@@ -229,7 +226,6 @@ export class BookingController {
       {
         id: b.id,
         bookingId: b.bookingId,
-        bookingDate: b.bookingDate,
         bookingStartTime: b.bookingStartTime,
         bookingEndTime: b.bookingEndTime,
         businessId: b.businessId,
@@ -274,7 +270,6 @@ export class BookingController {
     const result = await this.bookingUseCasesFactory.editBookingUseCase.execute(
       {
         bookingId,
-        bookingDate: dto.bookingDate,
         bookingStartTime: dto.bookingStartTime,
         bookingEndTime: dto.bookingEndTime,
         serviceId: dto.serviceId,

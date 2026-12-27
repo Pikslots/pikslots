@@ -22,6 +22,7 @@ import type {
 import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
   buildBookingTeamNotificationContent,
+  formatTeamDate,
   formatTimeRange,
   isRescheduled,
 } from './booking.team.notification.content';
@@ -215,7 +216,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
         intro,
         bookingRef: data.booking.bookingId,
         serviceName: data.booking.serviceTitle,
-        bookingDate: data.booking.bookingDate,
+        bookingDate: formatTeamDate(data.booking, timeZone),
         timeRange: formatTimeRange(data.booking, timeZone),
         previousTimeRange: isRescheduled(data.booking, data.previous)
           ? formatTimeRange(data.previous!, timeZone)

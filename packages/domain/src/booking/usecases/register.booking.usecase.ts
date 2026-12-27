@@ -3,7 +3,6 @@ import type { BookingConflictError } from '../errors';
 import type { Booking, ServiceSnapshot } from '../booking.entity';
 
 export interface RegisterBookingCommand {
-  bookingDate: string;
   bookingStartTime: string;
   bookingEndTime: string;
   businessId: string;

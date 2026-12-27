@@ -84,7 +84,6 @@ describe('CustomerRescheduleBooking', () => {
     const other = futureBooking(hoursFromNow(72), 'booking-manage-2');
     BOOKING_TEST_DATA.push(
       other.update({
-        bookingDate: other.bookingDate,
         bookingStartTime: other.bookingStartTime,
         bookingEndTime: other.bookingEndTime,
         serviceId: other.serviceId,

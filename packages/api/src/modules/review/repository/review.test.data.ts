@@ -40,7 +40,6 @@ export function completedBooking(
   return Booking.reconstitute({
     id: 'booking-review-1',
     bookingId: 'BKREVIEW1',
-    bookingDate: start.toISOString().slice(0, 10),
     bookingStartTime: start.toISOString(),
     bookingEndTime: end.toISOString(),
     businessId: 'business-1',

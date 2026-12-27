@@ -70,7 +70,6 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
       serviceId,
       customerId,
       userId,
-      bookingDate: monday,
       startTimeIso: `${monday}T12:00:00.000Z`,
       endTimeIso: `${monday}T12:30:00.000Z`,
     });
