@@ -470,49 +470,46 @@
 					{/if}
 				</div>
 			{/if}
+
+			<GalleryLightbox bind:open={galleryLightboxOpen} photos={galleryPhotos} />
+
+			<Dialog.Root bind:open={policyDialogOpen}>
+				<Dialog.Content
+					class="
+					duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0
+					data-[state=closed]:zoom-out-95
+					data-[state=open]:animate-in
+					data-[state=open]:fade-in-0
+					data-[state=open]:zoom-in-95
+					sm:max-w-lg
+					md:max-w-xl
+					lg:max-w-xl
+				"
+				>
+					<Dialog.Header>
+						<Dialog.Title class="text-lg font-bold">{m.public_policy_dialog_title()}</Dialog.Title>
+					</Dialog.Header>
+					<p class="text-sm text-muted-foreground">{business.bookingPolicies.bookingPolicyText}</p>
+					<p class="rounded-xl border bg-muted p-4 text-sm leading-relaxed">
+						{cancellationPeriod
+							? m.public_cancellation_period({ period: cancellationPeriod })
+							: m.public_cancellation_anytime()}
+					</p>
+
+					<div class="flex justify-end">
+						<Button
+							class="h-10 w-fit px-6 text-sm font-semibold hover:opacity-90"
+							style="background-color: {business.brandApperanceDetails
+								.brandColor}; color: {brandContrastText(
+								business.brandApperanceDetails.brandColor
+							)}; border-radius: {brandButtonRadius(
+								business.brandApperanceDetails.brandButtonShape
+							)}"
+							onclick={() => (policyDialogOpen = false)}>{m.public_okay()}</Button
+						>
+					</div>
+				</Dialog.Content>
+			</Dialog.Root>
 		</BookingPageWrapper>
 	{/key}
-{/if}
-
-<GalleryLightbox bind:open={galleryLightboxOpen} photos={galleryPhotos} />
-
-{#if business && bookingLocale}
-	<Dialog.Root bind:open={policyDialogOpen}>
-		<Dialog.Content
-			class="
-			duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0
-			data-[state=closed]:zoom-out-95
-			data-[state=open]:animate-in
-			data-[state=open]:fade-in-0
-			data-[state=open]:zoom-in-95
-			sm:max-w-lg
-			md:max-w-xl
-			lg:max-w-xl
-		"
-		>
-			<Dialog.Header>
-				<Dialog.Title class="text-lg font-bold dark:text-white"
-					>{m.public_policy_dialog_title()}</Dialog.Title
-				>
-			</Dialog.Header>
-			<p class="text-sm text-muted-foreground">{business.bookingPolicies.bookingPolicyText}</p>
-			<p class="rounded-xl border bg-muted p-4 text-sm leading-relaxed">
-				{cancellationPeriod
-					? m.public_cancellation_period({ period: cancellationPeriod })
-					: m.public_cancellation_anytime()}
-			</p>
-
-			<div class="flex justify-end">
-				<!-- Dialog is portalled outside the theme wrapper, so brand vars are set inline -->
-				<Button
-					class="h-10 w-fit px-6 text-sm font-semibold hover:opacity-90"
-					style="background-color: {business.brandApperanceDetails
-						.brandColor}; color: {brandContrastText(
-						business.brandApperanceDetails.brandColor
-					)}; border-radius: {brandButtonRadius(business.brandApperanceDetails.brandButtonShape)}"
-					onclick={() => (policyDialogOpen = false)}>{m.public_okay()}</Button
-				>
-			</div>
-		</Dialog.Content>
-	</Dialog.Root>
 {/if}
