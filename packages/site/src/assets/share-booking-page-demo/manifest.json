@@ -1,0 +1,87 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Your Booking Page is one click away",
+      "hold": 600,
+      "click": {
+        "x": 2.01,
+        "y": 71.44,
+        "w": 13.75,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Every way to share in one place",
+      "hold": 900,
+      "click": {
+        "x": 35.83,
+        "y": 50.11,
+        "w": 13.89,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Copy your link in one click",
+      "hold": 0,
+      "click": {
+        "x": 50.28,
+        "y": 63.44,
+        "w": 13.89,
+        "h": 3.56
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "04",
+      "phase": 2,
+      "caption": "Add a Book now button to your website",
+      "hold": 600,
+      "click": {
+        "x": 41.02,
+        "y": 50.39,
+        "w": 5.77,
+        "h": 2.78
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "05",
+      "phase": 2,
+      "caption": "Or show the page right inside your site",
+      "hold": 0,
+      "click": {
+        "x": 57.47,
+        "y": 69.78,
+        "w": 6.7,
+        "h": 3.11
+      },
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "Copy the code and paste it in",
+      "hold": 900,
+      "click": null,
+      "address": "pikslots.com/home"
+    },
+    {
+      "frame": "07",
+      "phase": 3,
+      "caption": "Customers land on your Booking Page",
+      "hold": 2800,
+      "click": null,
+      "address": "acme-studio.pikslots.com"
+    }
+  ]
+}
