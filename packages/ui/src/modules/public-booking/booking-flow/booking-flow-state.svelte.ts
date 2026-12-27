@@ -3,7 +3,6 @@ import type { PublicService, PublicSlot, PublicTeamMember } from '../types';
 
 export type BookingStep =
 	| 'service'
-	| 'member-service'
 	| 'team-member'
 	| 'datetime'
 	| 'contact'

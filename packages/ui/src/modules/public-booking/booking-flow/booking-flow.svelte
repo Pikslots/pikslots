@@ -85,13 +85,11 @@
 			: ungroupedService
 	);
 
-	/**
-	 * filter unrealted team member with selected service
-	 */
+	/** Team members who offer the selected service. */
 	const filterTeamMember = $derived(
-		flow.selectedService && flow.selectedService.id
+		flow.selectedService
 			? teamMembers.filter((member) => member.serviceIds?.includes(flow.selectedService!.id))
-			: null
+			: teamMembers
 	);
 
 	const selectedMemberName = $derived(
@@ -112,14 +110,9 @@
 
 	function handleTeamMemberSelected(member: PublicTeamMember | null) {
 		track('team_member_selected', { choice: member === null ? 'any' : 'specific' });
-		if (member !== null) {
-			flow.selectedTeamMember = member;
-			flow.goTo('member-service');
-		} else {
-			let defaultNumber = Math.floor(Math.random() * teamMembers.length - 1) + 1;
-			flow.selectedTeamMember = teamMembers[defaultNumber];
-			flow.goTo('datetime');
-		}
+		flow.selectedTeamMember =
+			member ?? filterTeamMember[Math.floor(Math.random() * filterTeamMember.length)];
+		flow.goTo('datetime'); // the service is always picked before this step
 	}
 
 	/** parse user (team member) services */
@@ -188,7 +181,11 @@
 	}
 
 	function handleBack() {
-		if (!flow.back()) onClose();
+		if (!flow.back()) {
+			onClose();
+			return;
+		}
+		if (flow.step === 'team-member') flow.selectedTeamMember = null; // or the service step would list only their services
 	}
 
 	function handleBookAnother() {
@@ -221,7 +218,7 @@
 		{/if}
 	</div>
 
-	{#if flow.step === 'service' || flow.step === 'member-service'}
+	{#if flow.step === 'service'}
 		{#if serviceGroups && serviceGroups.length > 0 && !memberHasNoServices}
 			<SelectServiceStep
 				serviceGroups={flow.selectedTeamMember ? filterServiceGroups : serviceGroups}
@@ -257,7 +254,7 @@
 		{/if}
 	{:else if flow.step === 'team-member'}
 		<SelectTeamMemberStep
-			teamMembers={filterTeamMember ? filterTeamMember : teamMembers}
+			teamMembers={filterTeamMember}
 			{business}
 			label={business.bookingLabelOverrides.teamMember}
 			unavailable={!business.bookingSetup.bookAppointmentSectionVisible}
