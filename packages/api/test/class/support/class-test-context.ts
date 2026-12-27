@@ -109,7 +109,7 @@ export function setupClassTestContext(): ClassTestContext {
       }
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

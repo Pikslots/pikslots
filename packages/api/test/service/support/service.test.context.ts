@@ -82,7 +82,7 @@ export function setupServiceTestContext(): ServiceTestContext {
       }
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   return ctx;

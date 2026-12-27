@@ -91,7 +91,7 @@ export function setupClassGroupTestContext(): ClassGroupTestContext {
       }
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

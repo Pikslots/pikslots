@@ -95,7 +95,7 @@ export function setupCustomerTestContext(): CustomerTestContext {
       }
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

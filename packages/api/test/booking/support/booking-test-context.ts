@@ -123,7 +123,7 @@ export function setupBookingTestContext(): BookingTestContext {
     // completed" warning. See the note on destroyTestS3Client.
     destroyTestS3Client({ client: ctx.s3Client, bucket: ctx.s3Bucket });
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

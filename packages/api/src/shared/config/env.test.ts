@@ -34,3 +34,62 @@ describe('validateEnv: TOKEN_SIGNING_SECRET', () => {
     ).toThrow(/TOKEN_SIGNING_SECRET must be at least 32/);
   });
 });
+
+describe('validateEnv: example TOKEN_SIGNING_SECRET', () => {
+  const EXAMPLE = 'change-me-to-at-least-32-random-bytes-0123456789'; // the value in .env.example
+
+  it('refuses to start in production with the example value', () => {
+    expect(() =>
+      validateEnv({
+        ...VALID,
+        NODE_ENV: 'production',
+        TOKEN_SIGNING_SECRET: EXAMPLE,
+      }),
+    ).toThrow(/TOKEN_SIGNING_SECRET is still the example value/);
+  });
+
+  it('refuses to start in production with an edited example', () => {
+    expect(() =>
+      validateEnv({
+        ...VALID,
+        NODE_ENV: 'production',
+        TOKEN_SIGNING_SECRET: 'CHANGE-ME-please-0123456789abcdef0123',
+      }),
+    ).toThrow(/TOKEN_SIGNING_SECRET/);
+  });
+
+  it('starts in production with a generated secret', () => {
+    expect(() =>
+      validateEnv({
+        ...VALID,
+        NODE_ENV: 'production',
+        TOKEN_SIGNING_SECRET: '9f06a7442187e558f4aafa0209a7f903',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each(['development', 'test'])(
+    'keeps accepting the example value in %s',
+    (nodeEnv) => {
+      expect(() =>
+        validateEnv({
+          ...VALID,
+          NODE_ENV: nodeEnv,
+          TOKEN_SIGNING_SECRET: EXAMPLE,
+        }),
+      ).not.toThrow();
+    },
+  );
+});
+
+describe('validateEnv: APP_VERSION', () => {
+  it("defaults to 'dev' outside an image", () => {
+    expect(validateEnv(VALID).APP_VERSION).toBe('dev');
+  });
+
+  it('keeps the version the image sets', () => {
+    expect(validateEnv({ ...VALID, APP_VERSION: '1.4.0' }).APP_VERSION).toBe(
+      '1.4.0',
+    );
+  });
+});

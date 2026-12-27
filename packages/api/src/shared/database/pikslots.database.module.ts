@@ -1,4 +1,10 @@
-import { Global, Logger, Module } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  OnApplicationShutdown,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import { Pool } from 'pg';
@@ -36,4 +42,14 @@ const KyselyProvider = {
   providers: [KyselyProvider],
   exports: [PIKSLOTS_DB],
 })
-export class PikslotsDatabaseModule {}
+export class PikslotsDatabaseModule implements OnApplicationShutdown {
+  constructor(@Inject(PIKSLOTS_DB) private readonly db: PikSlotsPersistence) {}
+
+  /** The pool is a plain factory value with no lifecycle hook of its own.
+   * Closed on application shutdown, not module destroy, because BullMQ's
+   * workers wait for their current job in their own onApplicationShutdown
+   * and that job may still need the database. */
+  async onApplicationShutdown(): Promise<void> {
+    await this.db.destroy();
+  }
+}
