@@ -94,7 +94,7 @@ A failure to save or emit is logged and swallowed. A notification problem never 
 ## On the client
 
 ```ts title="packages/ui/src/lib/realtime/socket.ts (abridged)"
-socket = io(import.meta.env.VITE_API_URL, { withCredentials: true, transports: ['websocket'] });
+socket = io(runtimeConfig().apiUrl, { withCredentials: true, transports: ['websocket'] });
 
 socket.on('notification', (payload) => {
   const added = notificationsStore.addNotification(payload); // false for a duplicate id

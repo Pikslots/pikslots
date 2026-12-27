@@ -75,11 +75,6 @@ services:
     build:
       context: ../..
       dockerfile: packages/ui/Dockerfile
-      args:
-        # baked into the static bundle at build time - must be reachable
-        # from the browser, not from inside the compose network
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
-        VITE_APP_ROOT_DOMAIN: ${VITE_APP_ROOT_DOMAIN:-localhost}
     image: pikslots-ui:dev
     # Built from this repository, never pulled: the image is not in any registry. Without
     # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
@@ -88,6 +83,13 @@ services:
     networks:
       - nginx
     restart: unless-stopped
+    # Read when the container starts. The API URL must be reachable from the browser, not from
+    # inside the compose network. Taken from the same VITE_* values in .env that dev uses.
+    environment:
+      PIKSLOTS_API_URL: ${VITE_API_URL:-http://localhost:3000}
+      PIKSLOTS_ROOT_DOMAIN: ${VITE_APP_ROOT_DOMAIN:-localhost}
+      PIKSLOTS_HTTPS_ENABLED: ${VITE_APP_HTTPS_ENABLED:-}
+      PIKSLOTS_FACEBOOK_APP_ID: ${VITE_FACEBOOK_APP_ID:-}
     # ports:
     # - '8080:80'
     depends_on:

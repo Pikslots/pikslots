@@ -1,8 +1,10 @@
+import { runtimeConfig } from '$lib/config/runtime-config';
+
 const APP_SUBDOMAIN = 'app';
 
-/** e.g. 'pikslots.com' in production, 'localhost' in dev (via VITE_APP_ROOT_DOMAIN). */
+/** e.g. 'pikslots.com' in production, 'localhost' in dev. */
 function rootDomain(): string {
-	return import.meta.env.VITE_APP_ROOT_DOMAIN || 'localhost';
+	return runtimeConfig().rootDomain;
 }
 
 function stripPort(host: string): string {
@@ -36,9 +38,9 @@ export function getBusinessSlugFromHost(host: string): string | null {
 	return slug;
 }
 
-/** 'https' when VITE_APP_HTTPS_ENABLED is 'true', otherwise 'http'. */
+/** 'https' when HTTPS is enabled in the deployment settings, otherwise 'http'. */
 export function tenantProtocol(): 'http' | 'https' {
-	return import.meta.env.VITE_APP_HTTPS_ENABLED === 'true' ? 'https' : 'http';
+	return runtimeConfig().httpsEnabled ? 'https' : 'http';
 }
 
 /**

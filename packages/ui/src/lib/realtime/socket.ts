@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { toast } from 'svelte-sonner';
+import { runtimeConfig } from '$lib/config/runtime-config';
 import { notificationsStore } from '$stores/notifications.svelte';
 import NotificationToast from '../../modules/notifications/notification-toast.svelte';
 import type { NotificationItem } from '../../modules/notifications/data';
@@ -10,7 +11,7 @@ let socket: Socket | null = null;
 export function connectSocket(): void {
 	if (socket?.connected) return;
 
-	socket = io(import.meta.env.VITE_API_URL, {
+	socket = io(runtimeConfig().apiUrl, {
 		withCredentials: true,
 		// WebSocket only: long-polling needs sticky sessions once the API runs
 		// as multiple processes (cluster) or instances behind a load balancer.

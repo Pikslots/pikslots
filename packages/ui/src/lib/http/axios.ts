@@ -7,9 +7,10 @@ import { m } from '$lib/paraglide/messages';
 import { SESSION_EXPIRED_MESSAGE, type BaseErrorResponse } from '@pikslots/shared';
 import { authStore } from '$stores/auth.svelte';
 import { disconnectSocket } from '$lib/realtime/socket';
+import { runtimeConfig } from '$lib/config/runtime-config';
 
 export const apiClient = axios.create({
-	baseURL: import.meta.env.VITE_API_URL,
+	baseURL: runtimeConfig().apiUrl,
 	withCredentials: true
 });
 

@@ -79,13 +79,16 @@ packages/ui/src/
 
 ## Environment
 
-Vite reads the repository's root `.env` (`envDir` is set to the monorepo root). Three variables are used, and all are compiled into the bundle:
+Code reads deployment settings through `runtimeConfig()` in `src/lib/config/runtime-config.ts`, never from `import.meta.env` directly:
 
-| Variable | Used for |
-| --- | --- |
-| `VITE_API_URL` | The Axios base URL and the websocket URL |
-| `VITE_APP_ROOT_DOMAIN` | Telling the dashboard host from tenant hosts |
-| `VITE_APP_HTTPS_ENABLED` | `true` makes generated booking links use `https` |
+| Setting | Dev (`VITE_*` in the root `.env`) | Container (`PIKSLOTS_*`) | Used for |
+| --- | --- | --- | --- |
+| `apiUrl` | `VITE_API_URL` | `PIKSLOTS_API_URL` | The Axios base URL and the websocket URL |
+| `rootDomain` | `VITE_APP_ROOT_DOMAIN` | `PIKSLOTS_ROOT_DOMAIN` | Telling the dashboard host from tenant hosts |
+| `httpsEnabled` | `VITE_APP_HTTPS_ENABLED` | `PIKSLOTS_HTTPS_ENABLED` | `true` makes generated booking links use `https` |
+| `facebookAppId` | `VITE_FACEBOOK_APP_ID` | `PIKSLOTS_FACEBOOK_APP_ID` | The Messenger share option |
+
+`app.html` loads `/config.js` before the app. In the Docker image the container writes that file from its `PIKSLOTS_*` variables when it starts, so one image works for any domain. In dev it is `static/config.js`, which is empty, so the `VITE_*` values Vite reads from the root `.env` (`envDir` is the monorepo root) are used. A value set in `/config.js` wins over the `VITE_*` one.
 
 ## Startup
 
@@ -105,7 +108,7 @@ Everything goes through one Axios instance:
 
 ```ts title="packages/ui/src/lib/http/axios.ts"
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: runtimeConfig().apiUrl,
   withCredentials: true,
 });
 ```
