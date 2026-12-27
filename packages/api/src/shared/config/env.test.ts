@@ -93,3 +93,24 @@ describe('validateEnv: APP_VERSION', () => {
     );
   });
 });
+
+describe('validateEnv: boolean settings', () => {
+  const S3 = {
+    S3_ACCESS_KEY: 'access',
+    S3_SECRET_KEY: 'secret',
+    S3_BUCKET_NAME: 'pikslots',
+    S3_HOST: 'http://localhost:9000',
+    S3_REGION: 'us-east-1',
+  };
+
+  it.each(['ENABLE_API_DOCS', 'S3_ENABLED', 'S3_FORCED_PATH_STYLE'] as const)(
+    '%s is on for "true", off for "false" and off when unset',
+    (name) => {
+      expect(validateEnv({ ...VALID, ...S3, [name]: 'true' })[name]).toBe(true);
+      expect(validateEnv({ ...VALID, ...S3, [name]: 'false' })[name]).toBe(
+        false,
+      );
+      expect(validateEnv({ ...VALID, ...S3 })[name]).toBe(false);
+    },
+  );
+});

@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { plainToInstance, Transform } from 'class-transformer';
+import {
+  plainToInstance,
+  Transform,
+  type TransformFnParams,
+} from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -16,6 +20,15 @@ import {
   isExampleSigningSecret,
   MIN_SIGNING_SECRET_BYTES,
 } from 'src/shared/security/signing/signing.key';
+
+/**
+ * Reads the raw value, not `value`: with enableImplicitConversion, class-transformer has
+ * already turned the string "false" into Boolean("false"), which is true.
+ */
+function toBoolean({ obj, key }: TransformFnParams): boolean {
+  const raw: unknown = (obj as Record<string, unknown>)[key];
+  return raw === true || raw === 'true';
+}
 
 export enum NodeEnv {
   Development = 'development',
@@ -71,7 +84,7 @@ export class Env {
 
   @IsOptional()
   @IsBoolean()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toBoolean)
   ENABLE_API_DOCS: boolean = false;
 
   @IsArray()
@@ -134,7 +147,7 @@ export class Env {
 
   @IsOptional()
   @IsBoolean()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(toBoolean)
   S3_ENABLED: boolean = false;
 
   @ValidateIf((o: Env) => o.S3_ENABLED)
@@ -159,8 +172,8 @@ export class Env {
 
   @IsOptional()
   @IsBoolean()
-  @Transform(({ value }) => value === 'true' || value === true)
-  S3_FORCED_PATH_STYLE: boolean;
+  @Transform(toBoolean)
+  S3_FORCED_PATH_STYLE: boolean = false;
 
   // ── Online payments (YooKassa) ──────────────────────────────────────────────
 
