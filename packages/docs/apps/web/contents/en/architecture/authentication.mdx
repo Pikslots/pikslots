@@ -73,7 +73,7 @@ These need no cookie:
 | `POST /users/password/forgot`, `/verify-otp`, `/reset` | Password reset |
 | `GET /users/free-slots/:userId`, `POST /users/available-dates/:userId` | Availability for the booking page |
 | `GET /public-booking-page/:businessSlug/booking-details`, `POST /public-booking/register` | The booking page itself |
-| `GET /onboarding/status`, `POST /onboarding/complete` | First-run setup |
+| `GET /onboarding/status`, `POST /onboarding/verify-key`, `POST /onboarding/complete` | First-run setup. The last two need the onboarding key the API prints at start, and stop working once a platform owner exists |
 | `GET /health` | Liveness check |
 | `/api`, `/api/*` | Swagger UI |
 

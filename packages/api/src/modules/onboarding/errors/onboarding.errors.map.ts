@@ -3,12 +3,16 @@ import {
   type businessOwnerAlreadyExist,
   type BusinessAlreadyExistsError,
   type InfrastructureError,
+  type InvalidOnboardingKeyError,
+  type OnboardingAlreadyCompleteError,
   type PlatformOwnerAlreadyExist,
   type UserAlreadyExistsError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
 type OnboardingError =
+  | OnboardingAlreadyCompleteError
+  | InvalidOnboardingKeyError
   | PlatformOwnerAlreadyExist
   | businessOwnerAlreadyExist
   | BusinessAlreadyExistsError
@@ -19,6 +23,10 @@ const onboardingErrorMap: Record<
   OnboardingError['kind'],
   (error: OnboardingError) => PikslotsBaseErrorResponse
 > = {
+  onboarding_already_complete: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  invalid_onboarding_key: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN), // not 401: the UI treats 401 as an expired session
   platform_owner_already_exist: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   business_owner_already_exist: (error) =>

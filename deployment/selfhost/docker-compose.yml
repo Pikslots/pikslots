@@ -4,10 +4,11 @@
 # It runs on localhost as it is:
 #
 #   docker compose up -d
+#   docker compose logs api | grep -A4 "not set up"   # prints the one-time onboarding key
 #
-# then open http://localhost:8080 and create the first account. Each service reads its
-# settings from its own file in env/, so a container only sees the secrets it needs. Edit
-# them there; .env holds the image version and which optional services run.
+# then open http://localhost:8080, enter the key and create the first account. Each service
+# reads its settings from its own file in env/, so a container only sees the secrets it needs.
+# Edit them there; .env holds the image version and which optional services run.
 #
 # Upgrade: change PIKSLOTS_VERSION in .env, then docker compose pull && docker compose up -d.
 # The API runs any new database migrations when it starts.

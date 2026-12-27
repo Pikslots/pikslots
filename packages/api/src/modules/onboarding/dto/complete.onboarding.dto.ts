@@ -11,7 +11,6 @@ import {
   type BusinessIndustry,
   type OnboardingCompleteInput,
   type SupportedLanguage,
-  type UserRole,
 } from '@pikslots/shared';
 import {
   PikSlotsEmailValidation,
@@ -69,10 +68,6 @@ export class OnboardingUserDto {
   @IsOptional()
   @IsString()
   phone?: string;
-
-  @ApiProperty({ enum: ['Platform Owner', 'Business Owner'] })
-  @PikSlotsEnumValidation(['Platform Owner', 'Business Owner'])
-  role: UserRole;
 }
 
 export class OnboardingBusinessDto {
@@ -99,6 +94,13 @@ export class OnboardingBusinessDto {
 }
 
 export class CompleteOnboardingDto implements OnboardingCompleteInput {
+  @ApiProperty({
+    example: 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ',
+    description: 'The key the API prints when it starts on an empty database',
+  })
+  @PikSlotsStringValidation(1, 64)
+  onboardingKey: string;
+
   @ApiProperty({ type: OnboardingUserDto })
   @IsObject()
   @ValidateNested()

@@ -8,6 +8,7 @@ import { SessionCacheService } from './session/session.cache.service';
 import { PasswordResetCacheService } from './password-reset/password.reset.cache.service';
 import { CACHE } from './cache.tokens';
 import { CustomerManageBookingCodeService } from './customer-manage-booking/customer.manage.booking.code.service';
+import { OnboardingKeyService } from './onboarding-key/onboarding.key.service';
 
 @Global()
 @Module({
@@ -27,6 +28,7 @@ import { CustomerManageBookingCodeService } from './customer-manage-booking/cust
     SessionCacheService,
     PasswordResetCacheService,
     CustomerManageBookingCodeService,
+    OnboardingKeyService,
   ],
   exports: [
     CACHE,
@@ -34,6 +36,7 @@ import { CustomerManageBookingCodeService } from './customer-manage-booking/cust
     SessionCacheService,
     PasswordResetCacheService,
     CustomerManageBookingCodeService,
+    OnboardingKeyService,
   ],
 })
 export class PikslotCacheModule implements OnModuleDestroy {

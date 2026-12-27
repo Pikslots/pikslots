@@ -30,8 +30,9 @@ const PUBLIC_ROUTES: string[] = [
   '/public-payment-transactions/*', // payment status and retry, from the booking page
   '/payment-providers/yookassa/oauth/callback', // YooKassa sends the browser back here
   '/webhooks/yookassa/*', // YooKassa notifications (IP allowlisted)
-  '/onboarding/complete',
+  '/onboarding/complete', // needs the onboarding key, and only works until the platform owner exists
   '/onboarding/status',
+  '/onboarding/verify-key', // the key screen before the onboarding form
   '/health',
 ];
 

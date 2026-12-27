@@ -16,11 +16,18 @@ import {
 } from '@pikslots/domain';
 import type {
   BusinessRepository,
+  InvalidOnboardingKeyError,
+  OnboardingAlreadyCompleteError,
   OnboardingRepository,
   UserAlreadyExistsError,
   UserRepository,
 } from '@pikslots/domain';
+import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import {
+  invalidOnboardingKey,
+  onboardingAlreadyComplete,
+} from '../errors/onboarding.errors';
 import { v7 as uuidv7 } from 'uuid';
 
 @Injectable()
@@ -32,6 +39,7 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly passwordHasingService: PasswordHashingService,
+    private readonly onboardingKeyService: OnboardingKeyService,
   ) {}
 
   async execute(
@@ -39,6 +47,8 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
   ): Promise<
     Result<
       { message: 'success' },
+      | OnboardingAlreadyCompleteError
+      | InvalidOnboardingKeyError
       | UserAlreadyExistsError
       | PlatformOwnerAlreadyExist
       | businessOwnerAlreadyExist
@@ -46,6 +56,16 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
       | InfrastructureError
     >
   > {
+    // Onboarding sets up an empty install once. After that, users only join by invite.
+    const platformOwners =
+      await this.userRepository.findAllByRole('Platform Owner');
+    if (!platformOwners.ok) return err(platformOwners.error);
+    if (platformOwners.value.length > 0)
+      return err(onboardingAlreadyComplete());
+
+    if (!(await this.onboardingKeyService.matches(command.onboardingKey)))
+      return err(invalidOnboardingKey());
+
     const emailExists = await this.userRepository.existsByEmail(
       command.platformOwner.email,
     );
@@ -106,7 +126,7 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
         email: command.platformOwner.email,
         phone: command.platformOwner.phone ?? undefined,
         status: 'active',
-        role: command.platformOwner.role,
+        role: 'Platform Owner', // never taken from the request
         businessId,
         bookingUrl: '',
         createdBy: platformOwnerId,
@@ -127,6 +147,8 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
       await this.onboardingRepository.registerOnboarding(onboarding);
 
     if (!result.ok) return err(result.error);
+
+    await this.onboardingKeyService.delete(); // the key is single use
 
     return ok({ message: 'success' });
   }

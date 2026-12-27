@@ -1,7 +1,12 @@
 import type { BusinessIndustry, BusinessAlreadyExistsError } from '../../business';
 import type { FullName, InfrastructureError, Result } from '../../shared';
-import type { UserAlreadyExistsError, UserRole } from '../../user';
-import type { businessOwnerAlreadyExist, PlatformOwnerAlreadyExist } from '../errors';
+import type { UserAlreadyExistsError } from '../../user';
+import type {
+  businessOwnerAlreadyExist,
+  InvalidOnboardingKeyError,
+  OnboardingAlreadyCompleteError,
+  PlatformOwnerAlreadyExist,
+} from '../errors';
 
 export interface OnboardingUserInput {
   username: string;
@@ -9,7 +14,6 @@ export interface OnboardingUserInput {
   name: FullName;
   email: string;
   phone?: string;
-  role: UserRole;
 }
 
 export interface OnboardingBusinessInput {
@@ -21,7 +25,8 @@ export interface OnboardingBusinessInput {
 }
 
 export interface CompleteOnBoardingCommand {
-  platformOwner: OnboardingUserInput;
+  onboardingKey: string; // the key the API printed when it started; checked again here, not only on the key screen
+  platformOwner: OnboardingUserInput; // always created as the Platform Owner
   business: OnboardingBusinessInput;
 }
 
@@ -33,6 +38,8 @@ export interface CompleteOnBoardingUseCase {
   ): Promise<
     Result<
       { message: 'success' },
+      | OnboardingAlreadyCompleteError
+      | InvalidOnboardingKeyError
       | PlatformOwnerAlreadyExist
       | businessOwnerAlreadyExist
       | BusinessAlreadyExistsError

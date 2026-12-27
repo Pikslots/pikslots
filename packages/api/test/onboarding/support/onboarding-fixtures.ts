@@ -13,13 +13,13 @@ function shortUnique(prefix: string): string {
 }
 
 export interface OnboardingPayload {
+  onboardingKey: string;
   platformOwner: {
     username: string;
     password: string;
     name: { firstName: string; lastName: string };
     email: string;
     phone: string;
-    role: 'Platform Owner';
   };
   business: {
     slug: string;
@@ -36,9 +36,11 @@ export interface OnboardingPayloadOverrides {
 }
 
 export function completePayload(
+  onboardingKey: string,
   overrides: OnboardingPayloadOverrides = {},
 ): OnboardingPayload {
   return {
+    onboardingKey,
     platformOwner: {
       username: overrides.platformOwnerUsername ?? shortUnique('po'),
       password: DEFAULT_PASSWORD,
@@ -46,7 +48,6 @@ export function completePayload(
       email:
         overrides.platformOwnerEmail ?? `${shortUnique('pomail')}@example.com`,
       phone: '+12025551234',
-      role: 'Platform Owner',
     },
     business: {
       slug: overrides.businessSlug ?? unique('e2e-onb'),
@@ -69,7 +70,8 @@ export async function completeOnboarding(
   ctx: OnboardingTestContext,
   overrides: OnboardingPayloadOverrides = {},
 ): Promise<CompleteOnboardingResult> {
-  const payload = completePayload(overrides);
+  const onboardingKey = await ctx.onboardingKeyService.getOrCreate();
+  const payload = completePayload(onboardingKey, overrides);
 
   const response = await request(ctx.app.getHttpServer())
     .post(ONBOARDING_ENDPOINTS.ONBOARDING_COMPLETE)
