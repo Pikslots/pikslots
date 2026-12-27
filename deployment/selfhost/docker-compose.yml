@@ -1,0 +1,110 @@
+# Pikslots for self-hosting: the published images, Postgres, Redis and S3-compatible storage.
+# Nothing here builds from source or needs an outside network.
+#
+# It runs on localhost as it is:
+#
+#   docker compose up -d
+#
+# then open http://localhost:8080 and create the first account. Each service reads its
+# settings from its own file in env/, so a container only sees the secrets it needs. Edit
+# them there; .env holds the image version and which optional services run.
+#
+# Upgrade: change PIKSLOTS_VERSION in .env, then docker compose pull && docker compose up -d.
+# The API runs any new database migrations when it starts.
+#
+# On a public domain, put a reverse proxy with TLS in front (none is included): the dashboard
+# at app.<domain> and every booking page at *.<domain> go to the UI (port 8080), api.<domain>
+# goes to the API (port 3000), and storage.<domain> goes to the bundled storage (port 9000).
+
+name: pikslots
+
+x-logging: &logging # rotate container logs so they can't fill the disk
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  api:
+    image: pikslots/pikslots-api:${PIKSLOTS_VERSION:-0.1.0} # or ghcr.io/pikslots/pikslots-api:${PIKSLOTS_VERSION:-0.1.0}
+    env_file: env/api.env
+    restart: unless-stopped
+    stop_grace_period: 30s # queue workers finish their current job (a large customer import) before the API exits
+    logging: *logging
+    ports:
+      - ${PIKSLOTS_BIND_ADDRESS:-127.0.0.1}:3000:3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+        required: false # only runs while COMPOSE_PROFILES in .env includes storage
+
+  ui:
+    image: pikslots/pikslots-ui:${PIKSLOTS_VERSION:-0.1.0} # or ghcr.io/pikslots/pikslots-ui:${PIKSLOTS_VERSION:-0.1.0}
+    env_file: env/ui.env
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - ${PIKSLOTS_BIND_ADDRESS:-127.0.0.1}:8080:8080
+
+  postgres:
+    image: postgres:18
+    env_file: env/postgres.env
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:8
+    env_file: env/redis.env
+    restart: unless-stopped
+    logging: *logging
+    # Reads the password from env/redis.env and refuses to start without one: an empty
+    # requirepass would leave Redis open. The image's entrypoint then drops to the redis user.
+    # appendonly keeps queued jobs across restarts.
+    command:
+      - sh
+      - -c
+      - '[ -n "$$REDIS_PASSWORD" ] || { echo "pikslots: set REDIS_PASSWORD in env/redis.env" >&2; exit 1; }; exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  storage:
+    image: rustfs/rustfs:1.0.1
+    profiles: [storage]
+    env_file: env/storage.env
+    restart: unless-stopped
+    logging: *logging
+    command: ['/data']
+    ports:
+      - ${PIKSLOTS_BIND_ADDRESS:-127.0.0.1}:9000:9000 # browsers upload and download files straight from here, so S3_HOST in env/api.env is its public URL
+    networks:
+      default:
+        aliases: [storage.localhost] # the API reaches http://storage.localhost:9000 here, the browser through the published port
+    volumes:
+      - storage_data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:9000/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  redis_data:
+  storage_data:
