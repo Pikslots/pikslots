@@ -26,7 +26,7 @@ const TAGS = [
   { name: "Users", description: "Sign-in, the signed-in user's profile, team members, invitations, password reset and availability." },
   { name: "Sessions", description: "The sessions behind the `jid` cookie: the current one, a member's active devices, and sign-out of a single device." },
   { name: "Businesses", description: "Tenants and their settings: brand, booking page, policies, hours, links and notification rules." },
-  { name: "Onboarding", description: "The first-run setup of a new business." },
+  { name: "Onboarding", description: "The first-run setup of a new install, opened with the onboarding key the API prints when it starts." },
   { name: "Services", description: "The appointments a business offers." },
   { name: "Service Groups", description: "Named groups of services, shown as sections on the booking page." },
   { name: "Service Group Assignments", description: "Which services belong to which groups." },
@@ -72,7 +72,7 @@ const PUBLIC_ROUTES = [
   /^\/public-booking\/class-sessions\/register$/,
   /^\/public-booking-page\/[^/]+\/reviews(\/request-link)?$/,
   /^\/public-reviews\/[^/]+$/,
-  /^\/onboarding\/(complete|status)$/,
+  /^\/onboarding\/(complete|status|verify-key)$/,
   /^\/health$/,
 ]
 

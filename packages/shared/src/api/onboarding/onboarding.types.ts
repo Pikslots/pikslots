@@ -1,5 +1,4 @@
 import type { BusinessIndustry, SupportedLanguage } from '../business';
-import type { UserRole } from '../user';
 
 interface FullNameInput {
   firstName: string;
@@ -12,7 +11,6 @@ export interface OnboardingUserInput {
   name: FullNameInput;
   email: string;
   phone?: string;
-  role: UserRole;
 }
 
 export interface OnboardingBusinessInput {
@@ -27,11 +25,20 @@ export interface OnboardingBusinessInput {
 // ____Onboarding Input __________________________________
 
 export interface OnboardingCompleteInput {
-  platformOwner: OnboardingUserInput;
+  onboardingKey: string; // the key the API prints when it starts on an empty database
+  platformOwner: OnboardingUserInput; // always created as the Platform Owner
   business: OnboardingBusinessInput;
 }
 
+export interface OnboardingVerifyKeyInput {
+  onboardingKey: string; // spaces, dashes and case are ignored
+}
+
 // ________ Onboarding Response______________________________
+
+export interface OnboardingVerifyKeyResponse {
+  valid: true;
+}
 
 export interface OnboardingCompleteResponse {
   message: 'success';

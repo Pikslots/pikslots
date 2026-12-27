@@ -4,6 +4,7 @@
 	import { brandSurfaceClass } from '$lib/brand/brand';
 	import type { OnboardingFormValues } from './utils/schema';
 	import OnboardingStep from './steps/onboarding-step.svelte';
+	import OnboardingKeyStep from './steps/onboarding-key-step.svelte';
 	import {
 		CalendarCheck,
 		Check,
@@ -24,6 +25,7 @@
 	import { currentLanguage } from '$lib/i18n/languages';
 
 	let isComplete = $state(false);
+	let onboardingKey = $state<string | null>(null); // set once the key screen accepts it; sent again with the form
 
 	let values: OnboardingFormValues = {
 		username: '',
@@ -72,13 +74,13 @@
 
 	function buildPayload(): OnboardingCompleteInput {
 		return {
+			onboardingKey: onboardingKey ?? '',
 			platformOwner: {
 				username: values.username,
 				password: values.password,
 				name: { firstName: values.first_name, lastName: values.last_name },
 				email: values.email,
-				phone: values.phone ? values.phone.toString() : '',
-				role: 'Platform Owner'
+				phone: values.phone ? values.phone.toString() : ''
 			},
 			business: {
 				slug: values.slug,
@@ -102,6 +104,11 @@
 				await goto(resolve('/login'));
 			},
 			onError: (error) => {
+				if (error?.response?.status === 403) {
+					onboardingKey = null; // the key no longer matches, e.g. Redis was reset: ask for the new one
+					toast.error(m.onboarding_key_invalid());
+					return;
+				}
 				toast.error(error?.response?.data?.message ?? m.onboarding_failed());
 			}
 		});
@@ -196,6 +203,25 @@
 							>{m.common_go_to_login()}</Button
 						>
 					</div>
+				{:else if onboardingKey === null}
+					<div class="mb-8 space-y-2">
+						<p class="text-sm font-medium text-primary dark:text-chart-1">
+							{m.onboarding_get_started()}
+						</p>
+						<h1 class="text-3xl font-bold tracking-tight">{m.onboarding_key_title()}</h1>
+						<p class="text-sm text-muted-foreground">
+							{m.onboarding_key_description()}
+						</p>
+					</div>
+					<OnboardingKeyStep onVerified={(key) => (onboardingKey = key)} />
+					<p class="mt-6 text-center text-sm text-muted-foreground">
+						{m.onboarding_already_set_up()}
+						<a
+							href={resolve('/login')}
+							class="font-medium text-primary underline-offset-4 hover:underline dark:text-chart-1"
+							>{m.onboarding_log_in()}</a
+						>
+					</p>
 				{:else}
 					<div class="mb-8 space-y-2">
 						<p class="text-sm font-medium text-primary dark:text-chart-1">

@@ -157,7 +157,11 @@ Hiding a menu item doesn't stop someone typing the URL. When you add a page that
 
 ## Onboarding
 
-On a fresh installation there are no users. The login screen calls `GET /onboarding/status`, and if onboarding isn't complete it redirects to `/onboarding`, which collects the owner's account and the first business and posts them to `POST /onboarding/complete`. After that, onboarding redirects back to login.
+On a fresh installation there are no users. The login screen calls `GET /onboarding/status`, and if onboarding isn't complete it redirects to `/onboarding`.
+
+`/onboarding` first asks for the **onboarding key** the API prints in its logs when it starts on an empty database, and checks it with `POST /onboarding/verify-key`. Only then does it show the form for the owner's account and the first business, which it posts with the key to `POST /onboarding/complete`. The API checks the key again there and always creates a Platform Owner. After that, onboarding redirects back to login.
+
+Once a platform owner exists, both endpoints answer `409` and the key is gone, so onboarding can't create a second owner. A wrong key gets `403`, and the page asks for it again.
 
 ## Adding a page
 

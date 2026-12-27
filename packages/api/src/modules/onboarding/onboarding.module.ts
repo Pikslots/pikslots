@@ -6,6 +6,7 @@ import { OnboardingUseCaseFactory } from './factory/onboarding.usecases.factory'
 import { OnboardingController } from './onboarding.controller';
 import { UserModule } from '../user/user.module';
 import { BusinessModule } from '../business/business.module';
+import { OnboardingKeyAnnouncer } from './onboarding.key.announcer';
 
 @Module({
   imports: [UserModule, BusinessModule],
@@ -14,6 +15,7 @@ import { BusinessModule } from '../business/business.module';
     { useClass: OnboardingRepositoryImpl, provide: IOnboardingRepository },
     ...ONBOARDING_USECASES,
     OnboardingUseCaseFactory,
+    OnboardingKeyAnnouncer,
   ],
 })
 export class OnboardingModule {}

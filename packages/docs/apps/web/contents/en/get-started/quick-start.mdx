@@ -74,6 +74,17 @@ Nx builds the shared packages, then starts the API and the UI in watch mode. The
 
 Open [http://localhost:5173](http://localhost:5173). On a fresh database the login screen sends you to **onboarding**, where you create the platform owner and the first business.
 
+Onboarding first asks for an **onboarding key**. The API prints it in its terminal when it starts on a database with no platform owner:
+
+```txt
+WARN [Onboarding] Pikslots is not set up yet. To create the first account, open
+WARN [Onboarding]     http://localhost:5173/onboarding
+WARN [Onboarding] and enter this onboarding key:
+WARN [Onboarding]     ABCD-EFGH-JKLM-NPQR-STUV-WXYZ
+```
+
+The key is kept in Redis, so a restart shows the same one. It stops working once onboarding is done, and onboarding can't run again after that: everyone else joins by invitation.
+
 Prefer ready-made data? Load the seed instead. It creates a platform owner, a demo business and one user for each role:
 
 ```bash

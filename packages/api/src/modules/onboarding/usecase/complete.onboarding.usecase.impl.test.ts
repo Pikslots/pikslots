@@ -3,14 +3,18 @@ import {
   BusinessAlreadyExistsError,
   CompleteOnBoardingCommand,
   err,
+  ok,
   IBusinessRepository,
   IOnboardingRepository,
   IUserRepository,
   InfrastructureError,
+  InvalidOnboardingKeyError,
   Onboarding,
+  OnboardingAlreadyCompleteError,
   PlatformOwnerAlreadyExist,
   UserAlreadyExistsError,
 } from '@pikslots/domain';
+import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
@@ -28,13 +32,13 @@ function buildCommand(
   overrides: Partial<CompleteOnBoardingCommand> = {},
 ): CompleteOnBoardingCommand {
   return {
+    onboardingKey: 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ',
     platformOwner: {
       username: 'platform_owner_new',
       password: 'password123',
       name: { firstName: 'Alice', lastName: 'Walker' },
       email: 'alice.new@pikslots.com',
       phone: '+1000000001',
-      role: 'Platform Owner',
     },
     business: {
       slug: 'new-salon-and-spa',
@@ -52,6 +56,10 @@ describe('CompleteOnboardingUseCaseImpl', () => {
   let businessRepository: BusinessRepositoryTestImpl;
   let onboardingRepository: OnboardingRepositoryTestImpl;
   let passwordHashingService: jest.Mocked<PasswordHashingService>;
+  let onboardingKeyService: {
+    matches: jest.Mock<Promise<boolean>, [string]>;
+    delete: jest.Mock<Promise<void>, []>;
+  };
   let originalData: Onboarding[];
 
   beforeEach(async () => {
@@ -73,6 +81,10 @@ describe('CompleteOnboardingUseCaseImpl', () => {
           provide: PasswordHashingService,
           useValue: { hash: jest.fn() },
         },
+        {
+          provide: OnboardingKeyService,
+          useValue: { matches: jest.fn(), delete: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -82,6 +94,112 @@ describe('CompleteOnboardingUseCaseImpl', () => {
     onboardingRepository = moduleRef.get(IOnboardingRepository);
     passwordHashingService = moduleRef.get(PasswordHashingService);
     passwordHashingService.hash.mockResolvedValue('hashed-password');
+    onboardingKeyService = moduleRef.get(OnboardingKeyService);
+    onboardingKeyService.matches.mockResolvedValue(true);
+    onboardingKeyService.delete.mockResolvedValue();
+
+    // The fake user data has a platform owner; most tests start from an install that isn't set up yet
+    jest.spyOn(userRepository, 'findAllByRole').mockResolvedValue(ok([]));
+  });
+
+  describe('onboarding key and set-up install', () => {
+    it('returns onboarding_already_complete once a platform owner exists, and writes nothing', async () => {
+      jest.spyOn(userRepository, 'findAllByRole').mockRestore(); // the fake data's platform owner
+      const registerSpy = jest.spyOn(
+        onboardingRepository,
+        'registerOnboarding',
+      );
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as OnboardingAlreadyCompleteError).kind).toBe(
+          'onboarding_already_complete',
+        );
+      }
+      expect(registerSpy).not.toHaveBeenCalled();
+      expect(onboardingKeyService.matches).not.toHaveBeenCalled();
+    });
+
+    it('returns invalid_onboarding_key when the key does not match, and writes nothing', async () => {
+      onboardingKeyService.matches.mockResolvedValue(false);
+      const registerSpy = jest.spyOn(
+        onboardingRepository,
+        'registerOnboarding',
+      );
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as InvalidOnboardingKeyError).kind).toBe(
+          'invalid_onboarding_key',
+        );
+      }
+      expect(onboardingKeyService.matches).toHaveBeenCalledWith(
+        'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ',
+      );
+      expect(registerSpy).not.toHaveBeenCalled();
+      expect(onboardingKeyService.delete).not.toHaveBeenCalled();
+    });
+
+    it('creates the user as the Platform Owner whatever the request contains', async () => {
+      const registerSpy = jest.spyOn(
+        onboardingRepository,
+        'registerOnboarding',
+      );
+      const command = buildCommand();
+      const withRole = {
+        ...command,
+        platformOwner: { ...command.platformOwner, role: 'Standard' },
+      } as CompleteOnBoardingCommand;
+
+      const result = await useCase.execute(withRole);
+
+      expect(result.ok).toBe(true);
+      expect(registerSpy.mock.calls[0][0].platformOwner.role).toBe(
+        'Platform Owner',
+      );
+    });
+
+    it('deletes the key once onboarding succeeds', async () => {
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+      expect(onboardingKeyService.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the key when onboarding fails, so it can be tried again', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          business: {
+            ...buildCommand().business,
+            slug: 'alices-salon-and-spa',
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      expect(onboardingKeyService.delete).not.toHaveBeenCalled();
+    });
+
+    it('propagates an InfrastructureError from findAllByRole', async () => {
+      const infraError: InfrastructureError = {
+        kind: 'infrastructure',
+        message: 'DB unreachable',
+        timestamp: new Date(),
+        cause: new Error('boom'),
+      };
+      jest
+        .spyOn(userRepository, 'findAllByRole')
+        .mockResolvedValueOnce(err(infraError));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(infraError);
+    });
   });
 
   describe('validation', () => {
