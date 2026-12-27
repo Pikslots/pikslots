@@ -53,19 +53,28 @@ The image builds the three library packages, then runs the API's TypeScript sour
 ### Frontend
 
 ```bash
-docker build -f packages/ui/Dockerfile \
-  --build-arg VITE_API_URL=https://api.example.com \
-  --build-arg VITE_APP_ROOT_DOMAIN=example.com \
-  -t pikslots-ui .
+docker build -f packages/ui/Dockerfile -t pikslots-ui .
 ```
 
 The result is nginx serving the static build on port 80, with every unknown path falling back to `index.html`.
 
-<Callout type="warning" title="Frontend settings are baked in at build time">
-`VITE_*` values are compiled into the JavaScript bundle. Changing the API URL or the root domain means **rebuilding the image**; setting the variable on the running container does nothing.
+The image isn't tied to a domain. Its settings are environment variables, read each time the container starts:
 
-`VITE_APP_HTTPS_ENABLED` is not yet a build argument in the Dockerfile. Without it, the booking-page links shown in the dashboard start with `http://`. Add `ARG VITE_APP_HTTPS_ENABLED` and `ENV VITE_APP_HTTPS_ENABLED=$VITE_APP_HTTPS_ENABLED` to the build stage and pass `--build-arg VITE_APP_HTTPS_ENABLED=true`.
-</Callout>
+```bash
+docker run -d -p 8080:80 \
+  -e PIKSLOTS_API_URL=https://api.example.com \
+  -e PIKSLOTS_ROOT_DOMAIN=example.com \
+  pikslots-ui
+```
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PIKSLOTS_API_URL` | yes | The API's public URL, as the browser reaches it. Used for REST and for the websocket. |
+| `PIKSLOTS_ROOT_DOMAIN` | yes | A bare domain such as `example.com`. The dashboard is `app.<root>`, a booking page is `<slug>.<root>`. |
+| `PIKSLOTS_HTTPS_ENABLED` | no | `true` or `false`: whether booking-page links use `https`. Defaults to `true` when `PIKSLOTS_API_URL` starts with `https://`. |
+| `PIKSLOTS_FACEBOOK_APP_ID` | no | Enables the Messenger option in **Share your Booking Page**. |
+
+At startup the container writes them to `/config.js`, which the app loads before anything else. The container doesn't start if a required variable is missing or malformed, and its log says which one. To change a setting, change the variable and restart the container; no rebuild is needed.
 
 ## The compose file
 

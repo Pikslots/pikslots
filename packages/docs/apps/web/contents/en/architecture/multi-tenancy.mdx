@@ -35,7 +35,7 @@ The frontend is a static single-page app served for every hostname. `routes/[[us
 | `<root>` (bare) | `/` | The login screen |
 | any | `/home/**`, `/login`, `/onboarding`, … | Those routes, regardless of host |
 
-`<root>` is `VITE_APP_ROOT_DOMAIN`. The parsing lives in `packages/ui/src/utils/tenant-host.ts`:
+`<root>` is the root domain: `VITE_APP_ROOT_DOMAIN` in dev, `PIKSLOTS_ROOT_DOMAIN` in the Docker image. The parsing lives in `packages/ui/src/utils/tenant-host.ts`:
 
 ```ts
 getBusinessSlugFromHost('glow-salon.pikslots.com'); // 'glow-salon'

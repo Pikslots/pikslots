@@ -15,7 +15,7 @@
 		"format-check": "prettier --check .",
 		"test:e2e": "playwright install && playwright test ",
 		"i18n:check": "bun scripts/check-messages.ts",
-		"test": "bun run i18n:check"
+		"test": "bun run i18n:check && bun test ./src"
 	},
 	"devDependencies": {
 		"@dnd-kit-svelte/svelte": "^0.1.5",
@@ -35,6 +35,7 @@
 		"@tailwindcss/typography": "^0.5.19",
 		"@tailwindcss/vite": "^4.2.2",
 		"@tanstack/table-core": "^8.21.3",
+		"@types/bun": "1.3.9",
 		"@types/d3-scale": "^4.0.9",
 		"@types/d3-shape": "^3.1.8",
 		"@types/node": "^22",

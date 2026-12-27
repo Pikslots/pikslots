@@ -159,7 +159,7 @@ The realtime gateway authenticates the same way. On connection it reads the `jid
 
 Because the cookie is `SameSite=Strict` and has no `Domain` attribute, the browser only sends it when the dashboard and the API are on the **same site**, for example `app.example.com` and `api.example.com`. Three settings have to agree:
 
-- `VITE_API_URL` points at the API's public origin.
+- The UI's API URL (`PIKSLOTS_API_URL` in the Docker image, `VITE_API_URL` in dev) points at the API's public origin.
 - `CORS_ORIGINS` lists the dashboard's origin (wildcards are allowed).
 - `NODE_ENV=production`, so the cookie is `Secure`, and the API is served over HTTPS.
 

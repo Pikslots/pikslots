@@ -1,8 +1,9 @@
 import { m } from '$lib/paraglide/messages';
+import { runtimeConfig } from '$lib/config/runtime-config';
 
 /** Facebook app id, needed for the Messenger send dialog. Messenger is hidden when it is unset. */
 export function facebookAppId(): string {
-	return import.meta.env.VITE_FACEBOOK_APP_ID || '';
+	return runtimeConfig().facebookAppId;
 }
 
 /** The text shared by Email, WhatsApp and Messenger. */
