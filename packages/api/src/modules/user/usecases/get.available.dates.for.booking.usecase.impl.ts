@@ -15,11 +15,11 @@ import type {
 import {
   bookingWindowRange,
   createDatesWithinShedulingWindow,
-  formatIsoInTimezone,
   getWeekDay,
   isoToMillis,
   workingHourToUTC,
 } from '@pikslots/datetime';
+import { expandTimeoff } from 'src/shared/timeoff/expand.timeoff';
 
 const USER_SUSPENDED_ERR: UserSuspendedError = {
   kind: 'user_suspended',
@@ -89,50 +89,39 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
         .start,
     );
 
-    const timeoffsResult =
-      await this.userRepository.findUserTimeoffsWithinShedulingWindow(
-        command.userId,
-        command.businessId,
-        candidateDates[0],
-        candidateDates[candidateDates.length - 1],
-      );
+    if (candidateDates.length === 0) return ok({ dates: [] });
+
+    const rangeStart = workingHourToUTC(
+      candidateDates[0],
+      '00:00',
+      command.businessTimezone,
+    );
+    const rangeEnd = workingHourToUTC(
+      candidateDates[candidateDates.length - 1],
+      '23:59',
+      command.businessTimezone,
+    );
+
+    const timeoffsResult = await this.userRepository.findUserTimeoffsForRange(
+      command.userId,
+      command.businessId,
+      rangeStart,
+      rangeEnd,
+    );
 
     if (!timeoffsResult.ok) return err(timeoffsResult.error);
 
-    const allDayBlock = new Set<string>();
+    const timeoffs = timeoffsResult.value
+      .flatMap((timeoff) => expandTimeoff(timeoff, rangeStart, rangeEnd))
+      .map((slot) => ({
+        startMs: isoToMillis(slot.startTime),
+        endMs: isoToMillis(slot.endTime),
+      }));
 
-    for (const timeoff of timeoffsResult.value) {
-      const timeoffStartDate = `${timeoff.startDateTime.slice(0, 10)}T00:00:00.000Z`;
-      const timeoffEndDate = `${timeoff.endDateTime.slice(0, 10)}T00:00:00.000Z`;
-
-      const timezoneCurrentDate = formatIsoInTimezone(
-        timeoffStartDate,
-        command.businessTimezone,
-        'yyyy-MM-dd',
-      );
-
-      const timezoneEndDate = formatIsoInTimezone(
-        timeoffEndDate,
-        command.businessTimezone,
-        'yyyy-MM-dd',
-      );
-
-      const current = new Date(timezoneCurrentDate);
-      const end = new Date(timezoneEndDate);
-
-      if (timeoff.allDay) {
-        allDayBlock.add(current.toISOString().slice(0, 10));
-      }
-
-      while (current < end) {
-        allDayBlock.add(current.toISOString().slice(0, 10));
-        current.setUTCDate(current.getUTCDate() + 1);
-      }
-    }
     const dates: string[] = [];
 
     //   check: user working hours is not off on that day
-    //   check:  an all day timeoff blocks the whole day hence  should be not pushed on dates array
+    //   check: no single time off covers all the working hours of that day
     for (const date of candidateDates) {
       const weekDay = getWeekDay(date) as WeekDay;
       const dayHours = userResult.value.userWorkingHours[weekDay];
@@ -146,8 +135,16 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
       );
       if (closesAtMs <= earliestStartMs) continue;
 
-      // An all-day timeoff blocks the whole day.
-      if (allDayBlock.has(date)) continue;
+      // One time off covers all the working hours.
+      const opensAtMs = isoToMillis(
+        workingHourToUTC(date, dayHours.openTime, command.businessTimezone),
+      );
+      if (
+        timeoffs.some(
+          ({ startMs, endMs }) => startMs <= opensAtMs && endMs >= closesAtMs,
+        )
+      )
+        continue;
 
       dates.push(date);
     }

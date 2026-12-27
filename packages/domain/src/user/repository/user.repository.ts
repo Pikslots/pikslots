@@ -4,6 +4,7 @@ import type {
   InfrastructureError,
   Slot,
   UserBreak,
+  UserTimeoff,
   WeekDay,
 } from '../../shared';
 import type { UserAlreadyExistsError, UserNotFoundError } from '../errors';
@@ -46,39 +47,16 @@ export interface UserRepository {
   findBookingTimePolicies(
     businessId: string,
   ): Promise<Result<BookingTimePolicies, InfrastructureError>>;
-  findUserTimeoffsByDate(
+  /**
+   * Time off that may fall inside [rangeStart, rangeEnd). Repeating time off that
+   * began earlier is included, so expand each one before using its times.
+   */
+  findUserTimeoffsForRange(
     userId: string,
     businessId: string,
-    startDate: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  >;
-  findUserTimeoffsWithinShedulingWindow(
-    userId: string,
-    businessId: string,
-    windowStartDate: string,
-    windowEndDate: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  >;
+    rangeStart: string,
+    rangeEnd: string,
+  ): Promise<Result<UserTimeoff[], InfrastructureError>>;
 }
 
 export const IUserRepository = Symbol('IUserRepository');

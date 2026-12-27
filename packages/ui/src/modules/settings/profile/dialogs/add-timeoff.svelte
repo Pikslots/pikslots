@@ -16,15 +16,13 @@
 	import { getLocalTimeZone, today, type DateValue } from '@internationalized/date';
 	import { workingHourToUTC } from '@pikslots/datetime';
 	import { businessStore } from '$stores/business.svelte';
+	import {
+		TIMEOFF_REPEATS,
+		repeatLabel,
+		repeatToRecurrence,
+		type TimeoffRepeat
+	} from '../../timeoff-repeat';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
-
-	const REPEAT_OPTIONS = [
-		{ value: 'none', label: m.timeoff_repeat_none() },
-		{ value: 'daily', label: m.timeoff_repeat_daily() },
-		{ value: 'weekly', label: m.timeoff_repeat_weekly() },
-		{ value: 'monthly', label: m.timeoff_repeat_monthly() },
-		{ value: 'yearly', label: m.timeoff_repeat_yearly() }
-	] as const;
 
 	let {
 		open = $bindable(false),
@@ -45,13 +43,9 @@
 	let endDate = $state<DateValue>(today(getLocalTimeZone()));
 	let endTime = $state('17:00');
 	let allDay = $state(false);
-	let repeat = $state<(typeof REPEAT_OPTIONS)[number]['value']>('none');
+	let repeat = $state<TimeoffRepeat>('none');
 	let startDateOpen = $state(false);
 	let endDateOpen = $state(false);
-
-	const repeatLabel = $derived(
-		REPEAT_OPTIONS.find((option) => option.value === repeat)?.label ?? m.timeoff_repeat_none()
-	);
 
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails.timeZone || getLocalTimeZone()
@@ -90,7 +84,7 @@
 			endDateTime: toIsoDateTime(endDate, allDay ? '00:00' : endTime),
 			allDay,
 			timeZone: businessTimezone,
-			recurrence: null
+			recurrence: repeatToRecurrence(repeat)
 		});
 	}
 
@@ -201,11 +195,11 @@
 
 				<Select.Root type="single" bind:value={repeat}>
 					<Select.Trigger class="w-[120px]">
-						{repeatLabel}
+						{repeatLabel(repeat)}
 					</Select.Trigger>
 					<Select.Content>
-						{#each REPEAT_OPTIONS as option (option.value)}
-							<Select.Item value={option.value}>{option.label}</Select.Item>
+						{#each TIMEOFF_REPEATS as option (option)}
+							<Select.Item value={option}>{repeatLabel(option)}</Select.Item>
 						{/each}
 					</Select.Content>
 				</Select.Root>

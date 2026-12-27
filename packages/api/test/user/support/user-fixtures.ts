@@ -626,6 +626,7 @@ export async function insertTimeoff(
     startDateTimeIso: string;
     endDateTimeIso: string;
     allDay: boolean;
+    recurrence?: string;
   },
 ): Promise<void> {
   const id = randomUUID();
@@ -640,7 +641,7 @@ export async function insertTimeoff(
       end_date_time: new Date(params.endDateTimeIso),
       all_day: params.allDay,
       time_zone: 'UTC',
-      recurrence: null,
+      recurrence: params.recurrence ?? null,
       created_at: new Date(),
       created_by: params.userId,
       updated_at: new Date(),

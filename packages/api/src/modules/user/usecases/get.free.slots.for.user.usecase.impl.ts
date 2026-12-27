@@ -24,6 +24,7 @@ import {
   millisToIso,
   workingHourToUTC,
 } from '@pikslots/datetime';
+import { expandTimeoff } from 'src/shared/timeoff/expand.timeoff';
 
 const USER_SUSPENDED_ERR: UserSuspendedError = {
   kind: 'user_suspended',
@@ -147,26 +148,18 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
     }));
 
     // user timeoffs
-    const timeoffsResult = await this.userRepository.findUserTimeoffsByDate(
+    const timeoffsResult = await this.userRepository.findUserTimeoffsForRange(
       command.userId,
       command.businessId,
-      command.date,
+      windowStart,
+      lookupEnd,
     );
 
     if (!timeoffsResult.ok) return err(timeoffsResult.error);
 
-    // An all-day timeoff blocks the entire working window regardless of its
-    // stored start/end instants, so short-circuit instead of relying on
-    // interval overlap math.
-    if (timeoffsResult.value.some((timeoff) => timeoff.allDay)) return ok([]);
-
-    // Timeoffs already store startDateTime/endDateTime as UTC ISO instants,
-    // so they're directly usable as blocked slots, same as bookings/breaks.
-    // Recurrence is ignored for now — only the stored start/end are checked.
-    const timeoffSlots: Slot[] = timeoffsResult.value.map((timeoff) => ({
-      startTime: timeoff.startDateTime,
-      endTime: timeoff.endDateTime,
-    }));
+    const timeoffSlots = timeoffsResult.value.flatMap((timeoff) =>
+      expandTimeoff(timeoff, windowStart, lookupEnd),
+    );
 
     const blockedSlots = [
       ...bookedResult.value,
