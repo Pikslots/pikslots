@@ -105,6 +105,16 @@
           "jump": "Pick a result to go straight to it, without leaving the keyboard."
         }
       },
+      "share": {
+        "title": "Share your Booking Page",
+        "text": "Send your booking link anywhere, or put it on your own website.",
+        "description": "Open Share from the sidebar to copy your Booking Page link or send it by WhatsApp, Telegram, Facebook, X, LinkedIn or email in one click. Add to website gives you a ready Book now button or an inline embed to paste into your own site.",
+        "points": {
+          "channels": "Every share option in one dialog, with the message written for you.",
+          "copy": "Copy the link in one click, wherever you are in the dashboard.",
+          "embed": "A Book now button or an inline embed for your own website."
+        }
+      },
       "audit": {
         "title": "Audit logs",
         "text": "A record of who changed what, with soft deletes throughout.",
@@ -711,6 +721,23 @@
         "Find the customer": "Find the customer",
         "Their details in one place": "Their details in one place",
         "Settings are one search away too": "Settings are one search away too"
+      }
+    },
+    "share-booking-page-demo": {
+      "alt": "The Pikslots dashboard: Share in the sidebar opens a dialog with the Booking Page link and every way to share it, the link is copied, Add to website shows the button and inline embed code, and the link opens the business's Booking Page.",
+      "phases": {
+        "1": "Share from the sidebar",
+        "2": "Add it to your website",
+        "3": "Customers book"
+      },
+      "captions": {
+        "Your Booking Page is one click away": "Your Booking Page is one click away",
+        "Every way to share in one place": "Every way to share in one place",
+        "Copy your link in one click": "Copy your link in one click",
+        "Add a Book now button to your website": "Add a Book now button to your website",
+        "Or show the page right inside your site": "Or show the page right inside your site",
+        "Copy the code and paste it in": "Copy the code and paste it in",
+        "Customers land on your Booking Page": "Customers land on your Booking Page"
       }
     },
     "services-demo": {

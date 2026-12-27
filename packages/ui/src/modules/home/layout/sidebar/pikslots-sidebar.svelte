@@ -7,6 +7,7 @@
 	import NavPrimary from './nav-primary.svelte';
 	import NavSecondary from './nav-secondary.svelte';
 	import NavUser from './nav-user.svelte';
+	import ShareBookingPageBanner from './share-booking-page/share-booking-page-banner.svelte';
 	import BusinessSwitcher from './business-switcher/business-switcher.svelte';
 	import { authStore } from '$stores/auth.svelte';
 	import type { UserRole } from '@pikslots/shared';
@@ -46,7 +47,10 @@
 	<Sidebar.Content>
 		<!-- <NavMain items={data.navMain} /> -->
 		<NavPrimary items={mainOptions} />
-		<NavSecondary items={navSecondary} class="mt-auto">
+		<Sidebar.Group class="mt-auto pb-0">
+			<ShareBookingPageBanner />
+		</Sidebar.Group>
+		<NavSecondary items={navSecondary}>
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton
 					aria-pressed={themeStore.current === 'dark'}

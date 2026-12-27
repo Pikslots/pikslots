@@ -97,6 +97,16 @@ const capabilities: CapabilityEntry[] = [
     ],
   },
   {
+    id: 'share',
+    demo: 'share-booking-page-demo',
+    icon: 'share-2',
+    points: [
+      ['send', 'channels'],
+      ['link', 'copy'],
+      ['code', 'embed'],
+    ],
+  },
+  {
     id: 'audit',
     demo: 'audit-logs-demo',
     icon: 'scroll-text',

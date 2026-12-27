@@ -20,8 +20,10 @@ FROM deps AS build
 # container start - they must be provided as build args, not runtime env.
 ARG VITE_API_URL
 ARG VITE_APP_ROOT_DOMAIN
+ARG VITE_FACEBOOK_APP_ID
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_APP_ROOT_DOMAIN=$VITE_APP_ROOT_DOMAIN
+ENV VITE_FACEBOOK_APP_ID=$VITE_FACEBOOK_APP_ID
 COPY . .
 RUN bunx nx build ui
 
