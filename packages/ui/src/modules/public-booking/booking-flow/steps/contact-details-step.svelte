@@ -361,7 +361,8 @@
 							<Select.Trigger {id} class="w-full">
 								{contact.customFields[field.label] || m.public_select_option()}
 							</Select.Trigger>
-							<Select.Content>
+							<!-- Portalled into booking-theme-wrapper, so the list takes the brand theme -->
+							<Select.Content portalProps={{ to: '[data-booking-theme]' }}>
 								{#each field.options ?? [] as option (option)}
 									<Select.Item value={option} label={option}>{option}</Select.Item>
 								{/each}
