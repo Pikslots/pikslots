@@ -32,6 +32,11 @@
 		<div class="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-500">
 			{m.public_unavailable()}
 		</div>
+	{:else if teamMembers.length === 0}
+		<div class="flex flex-col items-center justify-center gap-2 py-16 text-center">
+			<p class="text-xl font-medium text-muted-foreground">{m.public_no_member_for_service()}</p>
+			<p class="text-xs text-muted-foreground/80">{m.public_choose_other_service()}</p>
+		</div>
 	{:else}
 		<div class="flex flex-col gap-2">
 			{#if business.bookingSetup.bypassTeamMemberSelection}

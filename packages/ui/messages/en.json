@@ -1483,6 +1483,7 @@
 	"public_no_service_title": "No Service Available",
 	"public_member_no_services": "{name} doesn't offer any services at the moment.",
 	"public_choose_other_member": "Please check back later or choose a different team member.",
+	"public_no_member_for_service": "No team member offers this service yet.",
 	"public_any_member": "Any available team member",
 	"public_any_available": "Any available",
 	"public_checking_availability": "Checking availability...",

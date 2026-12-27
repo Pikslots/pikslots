@@ -1473,6 +1473,7 @@
 	"public_no_service_title": "Нет доступных услуг",
 	"public_member_no_services": "{name} сейчас не оказывает услуг.",
 	"public_choose_other_member": "Загляните позже или выберите другого специалиста.",
+	"public_no_member_for_service": "Эту услугу пока никто не оказывает.",
 	"public_any_member": "Любой свободный специалист",
 	"public_any_available": "Любой свободный",
 	"public_checking_availability": "Проверяем свободное время...",
