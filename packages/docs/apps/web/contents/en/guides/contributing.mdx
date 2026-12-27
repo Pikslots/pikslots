@@ -47,11 +47,11 @@ Every pull request to `main` runs three workflows. All must pass.
 
 | Workflow | Checks |
 | --- | --- |
-| CI | Formatting (`format-check`), lint, unit tests |
+| CI | Commit messages (commitlint), formatting (`format-check`), lint, unit tests, image builds |
 | Backend E2E | The API's end-to-end tests against real PostgreSQL, Redis and S3 storage |
 | Frontend E2E | Playwright against a running API with seed data |
 
-A pre-commit hook (Husky) is installed by `bun install`.
+`bun install` sets up two Git hooks (Husky): `pre-commit` formats the code, and `commit-msg` checks the message with commitlint.
 
 ## Standards
 
@@ -84,13 +84,40 @@ A pre-commit hook (Husky) is installed by `bun install`.
 
 ## Commit messages
 
-The history uses [Conventional Commits](https://www.conventionalcommits.org) with the package as the scope:
+Every commit must follow [Conventional Commits](https://www.conventionalcommits.org), with the package as the scope. Release notes and version bumps are generated from these messages, so the `commit-msg` hook rejects a message that doesn't follow the rule, and CI checks every commit in a pull request.
 
 ```txt
 feat(api): add waitlist settings to businesses
 fix(ui): keep the selected day when slots reload
 docs: explain the session cookie
 ```
+
+The allowed types are:
+
+| Type | Use it for | In the release notes |
+| --- | --- | --- |
+| `feat` | A new feature | Features |
+| `fix` | A bug fix | Bug Fixes |
+| `perf` | A change that makes something faster | Performance |
+| `refactor` | A code change that neither fixes a bug nor adds a feature | No |
+| `docs` | Documentation only | No |
+| `test` | Adding or fixing tests | No |
+| `ci` | CI workflows | No |
+| `build` | The build, Docker images or dependencies | No |
+| `chore` | Anything else that doesn't change the product | No |
+| `revert` | Reverting an earlier commit | No |
+
+Keep the subject in lower case and under 100 characters, including the type and scope.
+
+Mark a breaking change with `!` after the type or scope, or with a `BREAKING CHANGE:` footer that says what changed and how to upgrade:
+
+```txt
+feat(api)!: require a business id on every booking request
+
+BREAKING CHANGE: clients must now send the businessId header.
+```
+
+GitHub's own merge commits (`Merge pull request #…`) are skipped.
 
 ## Keeping your own visits out of the analytics
 
