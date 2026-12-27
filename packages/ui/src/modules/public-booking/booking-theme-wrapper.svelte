@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { BitsConfig } from 'bits-ui';
 	import type { PublicBusiness } from './types';
 	import { brandStyleVars } from './utils/brand';
 
 	let { children, business }: { business: PublicBusiness; children: Snippet } = $props();
 
 	let prefersDark = $state(false);
+	let wrapperEl = $state<HTMLElement>(); // Portal target for dialogs, selects and popovers, so they take the brand theme too.
 
 	$effect(() => {
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -71,12 +73,14 @@
 </script>
 
 <div
-	data-booking-theme
+	bind:this={wrapperEl}
 	class="min-h-screen bg-background text-foreground"
 	style="{themeStyle}; {brandStyleVars(
 		business.brandApperanceDetails.brandColor,
 		business.brandApperanceDetails.brandButtonShape
 	)}"
 >
-	{@render children()}
+	<BitsConfig defaultPortalTo={wrapperEl}>
+		{@render children()}
+	</BitsConfig>
 </div>
