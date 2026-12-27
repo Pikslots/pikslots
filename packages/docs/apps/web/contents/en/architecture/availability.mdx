@@ -82,15 +82,14 @@ A provider in Karachi (UTC+5) works 09:00 to 17:00 and already has a booking fro
 
 <Endpoint method="POST" path="/users/available-dates/:userId">Public</Endpoint>
 
-The date picker on the booking page calls this first, to know which days to enable. The body is `{ businessId, serviceId, businessTimezone }` and the response is `{ dates: ["2026-06-26", …] }`.
+The date picker on the booking page calls this first, to know which days to enable. The body is `{ businessId, serviceId, durationInMins, bufferTimeInMins, businessTimezone }` and the response is `{ dates: ["2026-06-26", …] }`.
 
 1. Read the business's **schedule window** and **lead time** from its booking policies (10 days and none by default).
 2. List every date from today, in the business's zone, up to the end of that window (`createDatesWithinShedulingWindow`).
-3. Drop dates whose weekday the team member doesn't work.
-4. Drop dates where one time off, or a repeat of it, covers all the working hours.
-5. Drop dates whose working hours end at or before now plus the lead time.
+3. Read the team member's bookings, class sessions, breaks and time off for that whole range at once.
+4. Keep the dates with at least one free slot for that duration and buffer.
 
-It answers "could this person work that day", not "is there a free slot". A fully booked day is still listed, and the slot request for that day then returns an empty list.
+The last step uses the same calculation as the free slots (`findFreeSlots`), so a date is offered exactly when it has a slot to pick.
 
 ## The datetime package
 
@@ -105,6 +104,9 @@ It answers "could this person work that day", not "is there a free slot". A full
 | `createDatesWithinShedulingWindow(timezone, window, fromIso?)` | The dates from today in a zone up to the end of a window such as `{ unit: 'days', value: 10 }` |
 | `diffInCalendarDays(startIso, endIso, timezone)` | Inclusive number of calendar days between two instants in a zone |
 | `isoToMillis(iso)`, `millisToIso(ms)` | Conversions to and from epoch milliseconds |
+| `workingWindow(date, dayHours, timezone, bufferTimeInMins)` | The working hours of a date in UTC, and the end of the buffer after closing |
+| `toBlockedTimes(ranges)` | UTC ISO ranges → epoch milliseconds |
+| `findFreeSlots(input)` | The free slots of one day, from its working hours, blocked times and breaks |
 | `getCurrentTimeInUTC()` | Now, as a UTC ISO string |
 
 ```ts

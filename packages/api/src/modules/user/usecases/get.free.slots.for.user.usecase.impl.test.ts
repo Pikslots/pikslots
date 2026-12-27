@@ -413,17 +413,20 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       expect(starts).not.toContain(toUtc('10:00'));
     });
 
-    it('looks up bookings by time, up to one buffer past closing', async () => {
+    it('looks up bookings and classes by time, up to one buffer past closing', async () => {
       const bookedSpy = jest.spyOn(repository, 'findBookedSlotsForUser');
+      const classSpy = jest.spyOn(repository, 'findClassSessionSlotsForUser');
 
       await useCase.execute(buildCommand({ bufferTimeInMins: 15 }));
 
-      expect(bookedSpy).toHaveBeenCalledWith(
+      const expected = [
         'user-under-test',
         'business-1',
         toUtc('09:00'),
         toUtc('17:15'),
-      );
+      ];
+      expect(bookedSpy).toHaveBeenCalledWith(...expected);
+      expect(classSpy).toHaveBeenCalledWith(...expected);
     });
 
     it('excludes a slot that overlaps an existing booking', async () => {

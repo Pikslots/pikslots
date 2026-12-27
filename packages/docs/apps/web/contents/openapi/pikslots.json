@@ -10520,6 +10520,16 @@
             "description": "service Id ",
             "example": "uuid-x123"
           },
+          "durationInMins": {
+            "type": "number",
+            "description": "Duration of the appointment in minutes",
+            "example": 30
+          },
+          "bufferTimeInMins": {
+            "type": "number",
+            "description": "Buffer time after the appointment in minutes",
+            "example": 10
+          },
           "businessTimezone": {
             "type": "string",
             "description": "business time zones",
@@ -10529,6 +10539,8 @@
         "required": [
           "businessId",
           "serviceId",
+          "durationInMins",
+          "bufferTimeInMins",
           "businessTimezone"
         ]
       },

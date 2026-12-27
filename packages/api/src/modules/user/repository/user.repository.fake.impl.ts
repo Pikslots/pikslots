@@ -148,7 +148,7 @@ export class UserRepositoryTestImpl implements UserRepository {
   async findUserBreaks(
     _userId: string,
     _busniessId: string,
-    _day: WeekDay,
+    _day?: WeekDay,
   ): Promise<Result<UserBreak[], InfrastructureError>> {
     await Promise.resolve('');
     return ok([]);

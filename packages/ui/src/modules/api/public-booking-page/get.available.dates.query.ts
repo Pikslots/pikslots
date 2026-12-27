@@ -11,6 +11,8 @@ const getAvailableDatesForBooking = async (
 	const { data } = await apiClient.post<PikslotResponse<GetAvailableDatesForBookingResponse>>(url, {
 		businessId: command.businessId,
 		serviceId: command.serviceId,
+		durationInMins: command.durationInMins,
+		bufferTimeInMins: command.bufferTimeInMins,
 		businessTimezone: command.businessTimezone
 	});
 	return data.data;

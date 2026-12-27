@@ -370,7 +370,7 @@ export class UserRepositoryImpl implements UserRepository {
   async findUserBreaks(
     userId: string,
     businessId: string,
-    day: WeekDay,
+    day?: WeekDay,
   ): Promise<Result<UserBreak[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -378,7 +378,7 @@ export class UserRepositoryImpl implements UserRepository {
         .select(['day', 'start_time', 'end_time'])
         .where('user_id', '=', userId)
         .where('business_id', '=', businessId)
-        .where('day', '=', day)
+        .$if(day !== undefined, (qb) => qb.where('day', '=', day!))
         .where('is_deleted', '=', false)
         .execute();
 
