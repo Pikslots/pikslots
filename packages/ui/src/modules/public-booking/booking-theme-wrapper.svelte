@@ -71,6 +71,7 @@
 </script>
 
 <div
+	data-booking-theme
 	class="min-h-screen bg-background text-foreground"
 	style="{themeStyle}; {brandStyleVars(
 		business.brandApperanceDetails.brandColor,
