@@ -5,7 +5,8 @@
 # environment variables when the container starts (see docker/40-pikslots-config.sh).
 #   docker run -e PIKSLOTS_API_URL=https://api.example.com -e PIKSLOTS_ROOT_DOMAIN=example.com pikslots-ui
 
-FROM oven/bun:1 AS base
+# Pinned to the bun version in the root package.json's packageManager.
+FROM oven/bun:1.5.0 AS base
 WORKDIR /app
 # no .git dir in the build context - skip husky's git-hook install
 ENV HUSKY=0

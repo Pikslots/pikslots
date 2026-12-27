@@ -73,7 +73,7 @@ export function setupServiceUserAssignmentTestContext(): ServiceUserAssignmentTe
         .execute();
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

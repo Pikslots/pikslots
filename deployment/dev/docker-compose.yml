@@ -15,12 +15,17 @@ services:
     build:
       context: ../..
       dockerfile: packages/api/Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
     image: pikslots-api:dev
     # Built from this repository, never pulled: the image is not in any registry. Without
     # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
     pull_policy: build
     container_name: pikslots_api
     restart: unless-stopped
+    # On docker stop, queue workers finish the job they're on before the API
+    # exits. Docker's default 10s can cut a large customer import short.
+    stop_grace_period: 30s
     networks:
       - nginx
       - shared_postgres

@@ -24,6 +24,7 @@ The API validates the file at startup against a class in `packages/api/src/share
 | --- | --- | --- | --- |
 | `NODE_ENV` | yes | | `development`, `production` or `test`. In production the session cookie is marked `Secure`. |
 | `PORT` | no | `3000` | Port the API listens on. |
+| `APP_VERSION` | no | `dev` | Version the API reports at `/health` and logs at startup. The Docker image sets it from its `APP_VERSION` build argument, so you don't set it yourself. |
 | `DATABASE_URL` | yes | | PostgreSQL connection string. |
 | `BACKEND_PUBLIC_URL` | yes | | Public origin of the API. YooKassa webhook and OAuth callback URLs are built from it. |
 | `FRONTEND_PUBLIC_URL` | yes | | Public origin of the dashboard. Invite links are built from it. |
@@ -36,7 +37,7 @@ The API validates the file at startup against a class in `packages/api/src/share
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
-| `TOKEN_SIGNING_SECRET` | yes | | Signs invitation, review and "Manage booking" links. At least 32 bytes; generate one with `openssl rand -hex 32`. The API won't start without it. |
+| `TOKEN_SIGNING_SECRET` | yes | | Signs invitation, review and "Manage booking" links. At least 32 bytes; generate one with `openssl rand -hex 32`. The API won't start without it, and with `NODE_ENV=production` it also won't start with the example value from `.env.example`. |
 | `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. A resend is only allowed after this has passed. |
 | `INVITE_JWT_SECRET` | no | | Old secret for invitation links. If set, it is used instead of the derived key. Will be removed. |
 | `REVIEW_TOKEN_SECRET` | no | | Old secret for review links. If set, it is used instead of the derived key. Will be removed. |

@@ -25,6 +25,7 @@ export class PrintLoadedEnv {
 
   private readonly envKeys: Array<keyof Env> = [
     'NODE_ENV',
+    'APP_VERSION',
     'PORT',
     'DATABASE_URL',
     'TOKEN_SIGNING_SECRET',

@@ -45,10 +45,15 @@ Both Dockerfiles expect the **repository root** as the build context, because th
 ### API
 
 ```bash
-docker build -f packages/api/Dockerfile -t pikslots-api .
+docker build -f packages/api/Dockerfile --build-arg APP_VERSION=1.2.0 -t pikslots-api .
 ```
 
 The image builds the three library packages, then runs the API's TypeScript source directly with Bun (`bun src/main.ts`). It listens on port 3000 and applies pending database migrations every time it starts.
+
+- **Version.** `APP_VERSION` is optional and defaults to `dev`. The API logs it at startup and returns it from `/health`, so you can tell which build is running.
+- **Runs as a regular user.** The process runs as `bun` (uid 1000), not root. The API writes nothing to disk, so it needs no volume.
+- **Health check.** The image has a `HEALTHCHECK` that calls `/health`, so `docker ps` shows the container as `healthy` once migrations have run. It allows 60 seconds for startup.
+- **Stopping.** On `SIGTERM` the API stops taking requests, lets the queue workers finish the job they're on, then closes its Redis connections and database pool. Docker waits 10 seconds by default before killing it; give it longer (`stop_grace_period: 30s` in Compose, `docker stop -t 30`) so a large customer import isn't cut short.
 
 ### Frontend
 
@@ -193,11 +198,13 @@ The API is built for it, with two things to know:
 
 Queue workers can run in every instance: BullMQ delivers each job to one worker.
 
+Instances can start at the same time. Each runs the migrations on startup, but they take a Postgres lock first, so one applies them while the others wait and then find nothing left to do.
+
 ## Health checks
 
 ```bash
 curl https://api.example.com/health
-# { "status": "up", "message": "pikslots api is working" }
+# { "status": "up", "version": "1.2.0" }
 ```
 
 `GET /health` needs no session and is the endpoint to point a load balancer or uptime monitor at. It answers as soon as the process is serving, which is after migrations have run.

@@ -7,7 +7,7 @@ import { PikslotsAppModule } from './pikslots.app.module';
 import { type Env } from './shared/config/env';
 import { PrintLoadedEnv } from './shared/config/print.env';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { validationExceptionFactory } from './shared/pipes/validation.exception.factory';
 import {
@@ -18,6 +18,11 @@ import { RedisIoAdapter } from './shared/realtime/redis-io.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(PikslotsAppModule);
+
+  // On SIGTERM (docker stop) or SIGINT, Nest runs the modules' shutdown hooks:
+  // BullMQ workers finish their current job, cron jobs stop, and the Redis
+  // connections and the database pool close.
+  app.enableShutdownHooks();
 
   //validation pipe global
   app.useGlobalPipes(
@@ -37,6 +42,10 @@ async function bootstrap() {
   });
 
   const config = app.get(ConfigService<Env, true>);
+
+  new Logger('Bootstrap').log(
+    `Pikslots API ${config.get('APP_VERSION', { infer: true })} starting`,
+  );
 
   const corsOrigins = config.get('CORS_ORIGINS', { infer: true });
   const corsOriginMatchers = buildCorsOriginMatchers(corsOrigins);

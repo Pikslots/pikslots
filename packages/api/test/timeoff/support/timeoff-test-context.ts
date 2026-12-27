@@ -103,7 +103,7 @@ export function setupTimeoffTestContext(): TimeoffTestContext {
       }
     }
 
-    await closeRealInfraTestApp({ app: ctx.app, db: ctx.db });
+    await closeRealInfraTestApp({ app: ctx.app });
   });
 
   beforeEach(() => {

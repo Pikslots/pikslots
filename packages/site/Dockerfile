@@ -7,7 +7,7 @@
 # Build context must be the monorepo root (the lockfile lives there).
 # e.g. docker build -f packages/site/Dockerfile --build-arg SITE_URL=https://pikslots.com .
 
-FROM oven/bun:1.3-slim AS build
+FROM oven/bun:1.5.0-slim AS build
 WORKDIR /app
 
 # Dependencies first, so this layer is reused until a package.json or the lockfile changes.

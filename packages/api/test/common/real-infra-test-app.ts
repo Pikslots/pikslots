@@ -95,11 +95,10 @@ export async function createRealInfraTestApp(
   };
 }
 
-/** Closes the real pg pool before closing the app, so Jest doesn't hang on an open handle. */
+/** Closes the app, which also closes the real pg pool (PikslotsDatabaseModule's
+ * shutdown hook), so Jest doesn't hang on an open handle. */
 export async function closeRealInfraTestApp({
   app,
-  db,
-}: Pick<RealInfraTestApp, 'app' | 'db'>): Promise<void> {
-  await db.destroy();
+}: Pick<RealInfraTestApp, 'app'>): Promise<void> {
   await app.close();
 }

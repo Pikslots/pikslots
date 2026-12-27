@@ -9,6 +9,7 @@ import { isAllowedOrigin } from '../security/cors';
 
 export class RedisIoAdapter extends IoAdapter {
   private adapterConstructor?: ReturnType<typeof createAdapter>;
+  private redisClients: Redis[] = [];
 
   /** Takes the raw HTTP server (not the Nest `app`) — a duplicated
    * @nestjs/websockets package instance in this monorepo breaks
@@ -32,6 +33,7 @@ export class RedisIoAdapter extends IoAdapter {
       password: this.config.get('REDIS_PASSWORD'),
     });
     const subClient = pubClient.duplicate();
+    this.redisClients = [pubClient, subClient];
 
     this.adapterConstructor = createAdapter(pubClient, subClient);
   }
@@ -59,5 +61,14 @@ export class RedisIoAdapter extends IoAdapter {
     }
 
     return server;
+  }
+
+  /** Called once by app.close(), after every Socket.IO server has closed. The
+   * pub/sub clients are made here rather than by Nest, so nothing else
+   * closes them. */
+  async dispose(): Promise<void> {
+    await super.dispose();
+    await Promise.all(this.redisClients.map((client) => client.quit()));
+    this.redisClients = [];
   }
 }

@@ -15,6 +15,13 @@ import { Logger } from '@nestjs/common';
  *
  * Throws if any migration fails, which will abort the NestJS bootstrap and
  * prevent the app from starting with a stale schema.
+ *
+ * Several API instances may start at once, and each runs this. That is safe
+ * only because of Kysely's lock: on Postgres the Migrator runs every pending
+ * migration in one transaction holding `pg_advisory_xact_lock`, so the other
+ * instances wait, then find nothing left to run. A migration that can't run
+ * in a transaction (e.g. `CREATE INDEX CONCURRENTLY`) would break this.
+ * Covered by test/database/concurrent-migrations.e2e-test.ts.
  */
 export async function runMigrations(db: Kysely<PikSlotsDatabase>) {
   const logger = new Logger('Migrations');

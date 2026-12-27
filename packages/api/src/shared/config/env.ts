@@ -12,7 +12,10 @@ import {
   ValidateIf,
   validateSync,
 } from 'class-validator';
-import { MIN_SIGNING_SECRET_BYTES } from 'src/shared/security/signing/signing.key';
+import {
+  isExampleSigningSecret,
+  MIN_SIGNING_SECRET_BYTES,
+} from 'src/shared/security/signing/signing.key';
 
 export enum NodeEnv {
   Development = 'development',
@@ -28,6 +31,10 @@ export class Env {
   @IsNumber()
   @Min(1)
   PORT: number = 3000;
+
+  @IsOptional()
+  @IsString()
+  APP_VERSION: string = 'dev'; // set by the Docker image's APP_VERSION build arg; returned by /health
 
   @IsString()
   DATABASE_URL: string;
@@ -230,13 +237,24 @@ export function validateEnv(config: Record<string, unknown>): Env {
 
   const errors = validateSync(env, { skipMissingProperties: false });
 
-  if (errors.length > 0) {
-    const messages = errors
-      .map((e) => Object.values(e.constraints ?? {}).join(', '))
-      .join('\n  ');
+  const messages = errors.map((e) =>
+    Object.values(e.constraints ?? {}).join(', '),
+  );
 
+  // Development and test may keep the example from .env.example.
+  if (
+    env.NODE_ENV === NodeEnv.Production &&
+    typeof env.TOKEN_SIGNING_SECRET === 'string' &&
+    isExampleSigningSecret(env.TOKEN_SIGNING_SECRET)
+  ) {
+    messages.push(
+      'TOKEN_SIGNING_SECRET is still the example value. Generate your own with openssl rand -hex 32',
+    );
+  }
+
+  if (messages.length > 0) {
     throw new Error(
-      `[PikslotsConfigModule] Invalid environment variables:\n  ${messages}`,
+      `[PikslotsConfigModule] Invalid environment variables:\n  ${messages.join('\n  ')}`,
     );
   }
 
