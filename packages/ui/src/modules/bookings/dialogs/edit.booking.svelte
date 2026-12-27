@@ -510,16 +510,19 @@
 						</Field>
 
 						<Field>
-							<FieldLabel class="flex items-center gap-1.5">
-								<UserRound class="size-3.5" />
-								{m.bookings_customer()} <span class="text-destructive">*</span>
-							</FieldLabel>
 							<CustomerSearch
 								{businessId}
 								bind:customerId={$form.customerId}
 								bind:search={customerSearch}
 								invalid={!!$errors.customerId}
-							/>
+							>
+								{#snippet label()}
+									<FieldLabel class="flex items-center gap-1.5">
+										<UserRound class="size-3.5" />
+										{m.bookings_customer()} <span class="text-destructive">*</span>
+									</FieldLabel>
+								{/snippet}
+							</CustomerSearch>
 							<FieldError errors={$errors.customerId?.map((e) => ({ message: e }))} />
 						</Field>
 

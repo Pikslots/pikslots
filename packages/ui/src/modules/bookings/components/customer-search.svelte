@@ -2,22 +2,33 @@
 	import { m } from '$lib/paraglide/messages';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { CircleCheck, LoaderCircle, Search, X } from '@lucide/svelte';
+	import { CircleCheck, LoaderCircle, Plus, Search, UserRoundPlus, X } from '@lucide/svelte';
+	import type { Snippet } from 'svelte';
 	import { debounceCustomerSearchQueryOptions } from '../../api/customer/debounce.customer.search.query';
+	import AddNewCustomerDialog from '../../customers/dialog/add-new-customer.svelte';
 
 	let {
 		businessId,
 		customerId = $bindable(''),
 		search = $bindable(''),
-		invalid = false
+		invalid = false,
+		label
 	}: {
 		businessId: string;
 		customerId: string;
 		search: string;
 		invalid?: boolean;
+		label?: Snippet; // The field's label, drawn on the row with the add button
 	} = $props();
 
 	let debouncedSearch = $state('');
+	let addCustomerOpen = $state(false);
+	let addCustomerName = $state('');
+
+	function openAddCustomer(name = '') {
+		addCustomerName = name;
+		addCustomerOpen = true;
+	}
 
 	$effect(() => {
 		const value = search;
@@ -53,6 +64,18 @@
 	const initials = (first: string, last: string) =>
 		`${first[0] ?? ''}${last[0] ?? ''}`.toUpperCase();
 </script>
+
+<div class="flex items-center justify-between gap-2">
+	{@render label?.()}
+	<button
+		type="button"
+		class="flex shrink-0 cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-chart-1"
+		onclick={() => openAddCustomer()}
+	>
+		<Plus class="size-3.5" />
+		{m.customers_add_new()}
+	</button>
+</div>
 
 <div class="relative">
 	<InputGroup.Root>
@@ -90,6 +113,14 @@
 				<div class="px-3 py-2.5 text-xs text-muted-foreground">
 					{m.bookings_customer_none_found()}
 				</div>
+				<button
+					type="button"
+					class="flex w-full cursor-pointer items-center gap-2 border-t px-3 py-2.5 text-left text-sm text-primary hover:bg-accent dark:text-chart-1"
+					onclick={() => openAddCustomer(search)}
+				>
+					<UserRoundPlus class="size-4 shrink-0" />
+					<span class="truncate">{m.bookings_customer_add_named({ name: search.trim() })}</span>
+				</button>
 			{:else}
 				{#each results as customer (customer.id)}
 					<button
@@ -114,3 +145,9 @@
 		</div>
 	{/if}
 </div>
+
+<AddNewCustomerDialog
+	bind:open={addCustomerOpen}
+	initialName={addCustomerName}
+	onCreated={(customer) => select(customer.id, customer.name)}
+/>

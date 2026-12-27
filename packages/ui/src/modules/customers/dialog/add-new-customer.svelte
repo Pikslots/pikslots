@@ -18,6 +18,7 @@
 	import { registerCustomerMutationOptions } from '../../api/customer/register.customer.mutation';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { UserRoundPlus } from '@lucide/svelte';
+	import { untrack } from 'svelte';
 	import UserIcon from '@tabler/icons-svelte/icons/user';
 	import { IconFileImport } from '@tabler/icons-svelte';
 	import Plus from '@tabler/icons-svelte/icons/plus';
@@ -73,9 +74,11 @@
 	let {
 		open = $bindable(false),
 		onCreated,
-		onImport
+		onImport,
+		initialName = ''
 	}: {
 		open: boolean;
+		initialName?: string; // Fills first and last name on open, e.g. from a search that found no one.
 		/** Called with the new customer, e.g. to add them as a class guest straight away. */
 		onCreated?: (customer: { id: string; name: string; email: string | null }) => void;
 		/** Opens the CSV import instead. The footer button is hidden without it. */
@@ -187,6 +190,19 @@
 		open = false;
 		resetForm();
 	}
+
+	// Runs on open only; untrack keeps typing in the name fields from re-running it
+	$effect(() => {
+		if (!open) return;
+		const name = initialName.trim();
+		if (!name) return;
+		untrack(() => {
+			if ($form.firstName || $form.lastName) return;
+			const [first, ...rest] = name.split(/\s+/);
+			$form.firstName = first;
+			$form.lastName = rest.join(' ');
+		});
+	});
 
 	function addField(key: ExtraField) {
 		extraFields = new Set([...extraFields, key]);
@@ -587,7 +603,15 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 					<div class="ml-auto flex items-center gap-2">
-						<Button variant="ghost" size="sm" type="button" onclick={() => (open = false)}>
+						<Button
+							variant="ghost"
+							size="sm"
+							type="button"
+							onclick={() => {
+								open = false; // Set directly, so onOpenChange doesn't run
+								resetForm();
+							}}
+						>
 							{m.common_cancel()}
 						</Button>
 						<Button size="sm" type="submit" disabled={isSaving}>

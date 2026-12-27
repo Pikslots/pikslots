@@ -6,7 +6,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { createQuery } from '@tanstack/svelte-query';
-	import { LoaderCircle, Plus, Search, X } from '@lucide/svelte';
+	import { LoaderCircle, Plus, Search, UserRoundPlus, X } from '@lucide/svelte';
 	import { debounceCustomerSearchQueryOptions } from '../../api/customer/debounce.customer.search.query';
 	import AddNewCustomerDialog from '../../customers/dialog/add-new-customer.svelte';
 
@@ -23,6 +23,12 @@
 	let search = $state('');
 	let debouncedSearch = $state('');
 	let addCustomerOpen = $state(false);
+	let addCustomerName = $state('');
+
+	function openAddCustomer(name = '') {
+		addCustomerName = name;
+		addCustomerOpen = true;
+	}
 
 	$effect(() => {
 		const value = search;
@@ -70,11 +76,11 @@
 		</span>
 		<button
 			type="button"
-			class="flex cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline"
-			onclick={() => (addCustomerOpen = true)}
+			class="flex cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-chart-1"
+			onclick={() => openAddCustomer()}
 		>
 			<Plus class="size-3.5" />
-			{m.class_sessions_add_new_customer()}
+			{m.customers_add_new()}
 		</button>
 	</div>
 
@@ -110,6 +116,14 @@
 					<div class="px-3 py-2.5 text-xs text-muted-foreground">
 						{m.bookings_customer_none_found()}
 					</div>
+					<button
+						type="button"
+						class="flex w-full cursor-pointer items-center gap-2 border-t px-3 py-2.5 text-left text-sm text-primary hover:bg-accent dark:text-chart-1"
+						onclick={() => openAddCustomer(search)}
+					>
+						<UserRoundPlus class="size-4 shrink-0" />
+						<span class="truncate">{m.bookings_customer_add_named({ name: search.trim() })}</span>
+					</button>
 				{:else}
 					{#each results as customer (customer.id)}
 						<button
@@ -169,4 +183,4 @@
 	{/if}
 </div>
 
-<AddNewCustomerDialog bind:open={addCustomerOpen} onCreated={add} />
+<AddNewCustomerDialog bind:open={addCustomerOpen} initialName={addCustomerName} onCreated={add} />
