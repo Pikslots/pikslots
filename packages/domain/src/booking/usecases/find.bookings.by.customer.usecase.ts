@@ -13,7 +13,6 @@ export interface FindBookingsByCustomerUseCase {
         BookingProps,
         | 'id'
         | 'bookingId'
-        | 'bookingDate'
         | 'bookingStartTime'
         | 'bookingEndTime'
         | 'userId'

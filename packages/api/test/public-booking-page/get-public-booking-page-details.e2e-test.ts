@@ -197,7 +197,6 @@ describe(`GET ${PUBLIC_BOOKING_PAGE_ENDPOINTS.GET_PUBLIC_BOOKING_PAGE_DETAILS}`,
           businessId,
           serviceId: service.id,
           userId,
-          bookingDate: '2030-06-17',
           bookingStartTime: '2030-06-17T14:00:00.000Z',
           bookingEndTime: '2030-06-17T14:30:00.000Z',
           contact: {

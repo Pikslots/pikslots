@@ -85,7 +85,6 @@ export const FindAllBookingsByBusinessForUserDocs = () =>
             {
               id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
               bookingId: 'BK3KX9M2P',
-              bookingDate: '2025-06-16',
               bookingStartTime: '2025-06-16T09:00:00.000Z',
               bookingEndTime: '2025-06-16T10:00:00.000Z',
               userId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e',
@@ -140,7 +139,6 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
             {
               id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
               bookingId: 'BK3KX9M2P',
-              bookingDate: '2025-06-16',
               bookingStartTime: '2025-06-16T09:00:00.000Z',
               bookingEndTime: '2025-06-16T10:00:00.000Z',
               userId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e',
@@ -188,7 +186,6 @@ export const FindBookingByIdDocs = () =>
           data: {
             id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
             bookingId: 'BK3KX9M2P',
-            bookingDate: '2025-06-16',
             bookingStartTime: '2025-06-16T09:00:00.000Z',
             bookingEndTime: '2025-06-16T10:00:00.000Z',
             businessId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',

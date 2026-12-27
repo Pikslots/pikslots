@@ -28,7 +28,7 @@ import type {
   RegisterPublicClassBookingUseCase,
   Result,
 } from '@pikslots/domain';
-import { bookingWindowRange, formatIsoInTimezone } from '@pikslots/datetime';
+import { bookingWindowRange } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
@@ -229,13 +229,6 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
     bookingRef: string,
     command: RegisterPublicClassBookingCommand,
   ): Promise<void> {
-    const timeZone = business.locationDetails.timeZone;
-    const bookingDate = formatIsoInTimezone(
-      session.startTime,
-      timeZone,
-      'yyyy-MM-dd',
-    );
-
     // Only to the address the guest typed, never one already on file.
     const email = command.contact.email?.trim();
     if (email) {
@@ -274,7 +267,6 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
         booking: {
           id: session.id,
           bookingId: bookingRef,
-          bookingDate,
           bookingStartTime: session.startTime,
           bookingEndTime: session.endTime,
           serviceTitle: session.title,

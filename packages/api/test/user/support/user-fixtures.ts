@@ -548,7 +548,6 @@ export async function insertBooking(
     serviceId: string;
     customerId: string;
     userId: string;
-    bookingDate: string;
     startTimeIso: string;
     endTimeIso: string;
   },
@@ -561,7 +560,6 @@ export async function insertBooking(
       booking_id: `BK${unique('')
         .replace(/[^0-9]/g, '')
         .slice(0, 10)}`,
-      booking_date: new Date(params.bookingDate),
       booking_start_time: new Date(params.startTimeIso),
       booking_end_time: new Date(params.endTimeIso),
       business_id: params.businessId,
@@ -659,7 +657,7 @@ export interface GetFreeSlotsOverrides {
 }
 
 export async function getFreeSlotsForUser(
-  ctx: UserTestContext,
+  ctx: Pick<UserTestContext, 'app'>, // only the app, so other suites can call it too
   userId: string,
   businessId: string,
   date: string,

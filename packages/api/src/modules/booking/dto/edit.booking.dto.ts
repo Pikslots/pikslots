@@ -3,7 +3,6 @@ import type { EditBookingRequest } from '@pikslots/shared';
 import {
   IsBoolean,
   IsDateString,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -12,14 +11,6 @@ import {
 } from 'class-validator';
 
 export class EditBookingDto implements EditBookingRequest {
-  @ApiProperty({
-    example: '2025-06-16',
-    description: 'Booking date (YYYY-MM-DD)',
-  })
-  @IsString()
-  @IsNotEmpty()
-  bookingDate: string;
-
   @ApiProperty({
     example: '2025-06-16T09:00:00.000Z',
     description: 'Booking start time as ISO 8601 UTC datetime string',

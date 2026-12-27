@@ -127,7 +127,8 @@ export class UserRepositoryTestImpl implements UserRepository {
   async findBookedSlotsForUser(
     _userId: string,
     _businessId: string,
-    _date: string,
+    _startDateTime: string,
+    _endDateTime: string,
   ): Promise<Result<Slot[], InfrastructureError>> {
     await Promise.resolve('');
     return ok([]);

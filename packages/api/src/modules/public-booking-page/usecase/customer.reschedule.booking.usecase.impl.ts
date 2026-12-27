@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { bookingWindowRange, formatIsoInTimezone } from '@pikslots/datetime';
+import { bookingWindowRange } from '@pikslots/datetime';
 import { err, IBookingRepository, ok } from '@pikslots/domain';
 import type {
   BookingConflictError,
@@ -109,11 +109,6 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
       });
 
     const rescheduled = booking.update({
-      bookingDate: formatIsoInTimezone(
-        bookingStartTime,
-        timeZone,
-        'yyyy-MM-dd',
-      ),
       bookingStartTime,
       bookingEndTime,
       serviceId: booking.serviceId,

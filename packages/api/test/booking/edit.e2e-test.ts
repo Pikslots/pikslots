@@ -38,7 +38,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     const created = await createBooking(ctx, registerPayload, token);
 
     const payload = editBookingPayload({
-      bookingDate: registerPayload.bookingDate,
       bookingStartTime: '2026-09-01T13:00:00.000Z',
       bookingEndTime: '2026-09-01T13:30:00.000Z',
       serviceId: otherServiceId,
@@ -96,7 +95,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
       ctx,
       created.id,
       editBookingPayload({
-        bookingDate: registerPayload.bookingDate,
         bookingStartTime: registerPayload.bookingStartTime,
         bookingEndTime: registerPayload.bookingEndTime,
         serviceId: randomUUID(),
@@ -145,7 +143,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
       created.id,
       {
         ...editBookingPayload({
-          bookingDate: registerPayload.bookingDate,
           bookingStartTime: registerPayload.bookingStartTime,
           bookingEndTime: registerPayload.bookingEndTime,
           serviceId,
@@ -195,7 +192,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
       created.id,
       {
         ...editBookingPayload({
-          bookingDate: registerPayload.bookingDate,
           bookingStartTime: registerPayload.bookingStartTime,
           bookingEndTime: registerPayload.bookingEndTime,
           serviceId,
@@ -234,7 +230,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     );
 
     const payload = editBookingPayload({
-      bookingDate: registerPayload.bookingDate,
       bookingStartTime: '2026-09-02T14:00:00.000Z',
       bookingEndTime: '2026-09-02T14:30:00.000Z',
       serviceId,
@@ -271,7 +266,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     );
 
     const payload = editBookingPayload({
-      bookingDate: registerPayload.bookingDate,
       bookingStartTime: registerPayload.bookingStartTime,
       bookingEndTime: registerPayload.bookingEndTime,
       serviceId,
@@ -318,7 +312,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     const created = await createBooking(ctx, registerPayload, token);
 
     const payload = editBookingPayload({
-      bookingDate: registerPayload.bookingDate,
       bookingStartTime: '2026-09-03T10:15:00.000Z',
       bookingEndTime: '2026-09-03T10:45:00.000Z',
       serviceId,
@@ -351,7 +344,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     const created = await createBooking(ctx, registerPayload, token);
 
     const payload = editBookingPayload({
-      bookingDate: registerPayload.bookingDate,
       bookingStartTime: registerPayload.bookingStartTime,
       bookingEndTime: registerPayload.bookingEndTime,
       serviceId,
@@ -372,7 +364,6 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     const token = await tokenForRole(ctx, 'Standard', businessId, userId);
 
     const payload = editBookingPayload({
-      bookingDate: '2026-09-05',
       bookingStartTime: '2026-09-05T09:00:00.000Z',
       bookingEndTime: '2026-09-05T09:30:00.000Z',
       serviceId,

@@ -6,7 +6,6 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .createTable('bookings')
     .addColumn('id', 'uuid', (col) => col.primaryKey().notNull())
     .addColumn('booking_id', 'varchar(50)', (col) => col.notNull())
-    .addColumn('booking_date', 'date', (col) => col.notNull())
     .addColumn('booking_start_time', 'timestamptz', (col) => col.notNull())
     .addColumn('booking_end_time', 'timestamptz', (col) => col.notNull())
     .addColumn('business_id', 'uuid', (col) =>
@@ -79,12 +78,6 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .createIndex('idx_booking_customer_id')
     .on('bookings')
     .column('customer_id')
-    .execute();
-
-  await db.schema
-    .createIndex('idx_booking_booking_date')
-    .on('bookings')
-    .column('booking_date')
     .execute();
 
   await db.schema

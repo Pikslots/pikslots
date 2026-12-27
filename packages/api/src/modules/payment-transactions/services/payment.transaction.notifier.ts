@@ -15,7 +15,6 @@ import type {
   ClassSessionRepository,
   PaymentTransaction,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import type { Env } from 'src/shared/config/env';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
@@ -229,11 +228,6 @@ export class PaymentTransactionNotifier {
         booking: {
           id: session.id,
           bookingId: payment.bookingRef,
-          bookingDate: formatIsoInTimezone(
-            session.startTime,
-            business.locationDetails.timeZone,
-            'yyyy-MM-dd',
-          ),
           bookingStartTime: session.startTime,
           bookingEndTime: session.endTime,
           serviceTitle: session.title,

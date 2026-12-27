@@ -54,7 +54,7 @@ The response is a list of `{ startTime, endTime }` in UTC.
   <Flow columns="3">
     <FlowStep title="Load the team member" tone="brand">Unknown, inactive or suspended members return an error.</FlowStep>
     <FlowStep title="Find the working window" tone="brand" meta="userWorkingHours[weekday]">If that weekday is switched off, return no slots. Otherwise convert open and close times to UTC.</FlowStep>
-    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">That member's bookings for the date, the class sessions they run, their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
+    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">The bookings and class sessions that member has during working hours (found by start and end time), their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
     <FlowStep title="Short-circuit on all-day time off" tone="amber">An all-day entry means no slots at all.</FlowStep>
     <FlowStep title="Respect the lead time" tone="green" meta="max(windowStart, (now + leadTime) ↑ 5 min)">The window starts no earlier than now plus the business's lead time, rounded up to the next five minutes. With `ignoreLeadTime`, it starts no earlier than now.</FlowStep>
     <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">Emit each candidate that doesn't collide with a blocked interval.</FlowStep>

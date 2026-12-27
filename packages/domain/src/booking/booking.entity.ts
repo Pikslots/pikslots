@@ -15,7 +15,6 @@ export interface ServiceSnapshot {
 export interface BookingProps {
   readonly id: string;
   readonly bookingId: string;
-  readonly bookingDate: string;
   readonly bookingStartTime: string /** ISO 8601 UTC datetime string, e.g. "2025-06-16T09:00:00.000Z" */;
   readonly bookingEndTime: string /** ISO 8601 UTC datetime string, e.g. "2025-06-16T10:00:00.000Z" */;
   readonly businessId: string;
@@ -50,7 +49,6 @@ export interface BookingProps {
 export interface CreateBookingInput {
   id: string;
   bookingId: string;
-  bookingDate: string;
   bookingStartTime: string /** ISO 8601 UTC datetime string, e.g. "2025-06-16T09:00:00.000Z" */;
   bookingEndTime: string /** ISO 8601 UTC datetime string, e.g. "2025-06-16T10:00:00.000Z" */;
   businessId: string;
@@ -93,7 +91,6 @@ export class Booking {
     return new Booking({
       id: input.id,
       bookingId: input.bookingId,
-      bookingDate: input.bookingDate,
       bookingStartTime: input.bookingStartTime,
       bookingEndTime: input.bookingEndTime,
       businessId: input.businessId,
@@ -142,7 +139,6 @@ export class Booking {
   // ── Mutation methods ────────────────────────────────────────────────────────
 
   update(input: {
-    bookingDate: string;
     bookingStartTime: string;
     bookingEndTime: string;
     serviceId: string;
@@ -158,7 +154,6 @@ export class Booking {
     Booking.assertUtcDatetime(input.bookingEndTime, 'bookingEndTime');
     return new Booking({
       ...this.props,
-      bookingDate: input.bookingDate,
       bookingStartTime: input.bookingStartTime,
       bookingEndTime: input.bookingEndTime,
       serviceId: input.serviceId,
@@ -187,9 +182,7 @@ export class Booking {
    * True when the time, service or team member differs from `previous`: the
    * changes a customer is emailed about. Label, notes and customer edits are not.
    *
-   * Times are compared as instants and bookingDate is left out: a booking read
-   * back from the database carries bookingDate as a full ISO timestamp, while
-   * an edit sends `yyyy-MM-dd`, and the start time already fixes the date.
+   * Times are compared as instants, not as strings.
    */
   hasCustomerFacingChangesFrom(previous: Booking): boolean {
     const sameInstant = (a: string, b: string) => Date.parse(a) === Date.parse(b);
@@ -213,7 +206,6 @@ export class Booking {
       now.serviceSnapshot.cost !== before.serviceSnapshot.cost ||
       now.serviceSnapshot.durationInMins !== before.serviceSnapshot.durationInMins;
     const nothingElseChanged =
-      now.bookingDate === before.bookingDate &&
       sameInstant(now.bookingStartTime, before.bookingStartTime) &&
       sameInstant(now.bookingEndTime, before.bookingEndTime) &&
       now.serviceId === before.serviceId &&
@@ -334,9 +326,6 @@ export class Booking {
 
   get bookingId(): string {
     return this.props.bookingId;
-  }
-  get bookingDate(): string {
-    return this.props.bookingDate;
   }
   get bookingStartTime(): string {
     return this.props.bookingStartTime;

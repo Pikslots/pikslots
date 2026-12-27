@@ -90,7 +90,6 @@ describe('Custom field answers on public bookings', () => {
         businessId,
         serviceId: service.id,
         userId,
-        bookingDate: monday,
         bookingStartTime: `${monday}T14:00:00.000Z`,
         bookingEndTime: `${monday}T14:30:00.000Z`,
         contact: {

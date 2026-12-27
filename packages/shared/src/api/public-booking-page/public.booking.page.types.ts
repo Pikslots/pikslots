@@ -155,7 +155,6 @@ export interface RegisterPublicBookingRequest {
   businessId: string;
   serviceId: string;
   userId: string;
-  bookingDate: string; // 'YYYY-MM-DD'
   bookingStartTime: string; // ISO 8601 UTC
   bookingEndTime: string; // ISO 8601 UTC
   contact: PublicBookingContact;

@@ -10,7 +10,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Matches,
   MaxLength,
   MinLength,
   ValidateNested,
@@ -73,11 +72,6 @@ export class RegisterPublicBookingDto implements RegisterPublicBookingRequest {
   })
   @IsUUID()
   userId: string;
-
-  @ApiProperty({ example: '2026-06-16', description: 'YYYY-MM-DD' })
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
-  bookingDate: string;
 
   @ApiProperty({
     example: '2026-06-16T09:00:00.000Z',

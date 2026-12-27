@@ -66,7 +66,6 @@ function buildCommand(
     businessId: 'business-1',
     serviceId: 'service-haircut-1',
     userId: 'user-standard-1',
-    bookingDate: '2026-06-16',
     bookingStartTime: '2026-06-16T15:00:00.000Z',
     bookingEndTime: '2026-06-16T15:45:00.000Z',
     contact: {
@@ -352,7 +351,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const saveSpy = jest.spyOn(bookingRepository, 'save');
     const result = await useCase.execute(
       buildCommand({
-        bookingDate: '2024-08-10',
         bookingStartTime: '2024-08-10T09:15:00.000Z',
         bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
@@ -374,7 +372,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const result = await useCase.execute(
       buildCommand({
         userId: 'user-enhanced-1',
-        bookingDate: '2024-08-10',
         bookingStartTime: '2024-08-10T09:15:00.000Z',
         bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
@@ -390,7 +387,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       .mockReturnValue(new Date('2026-12-15T09:00:00.000Z').getTime());
     const result = await useCase.execute(
       buildCommand({
-        bookingDate: '2026-12-16',
         bookingStartTime: '2026-12-16T09:15:00.000Z',
         bookingEndTime: '2026-12-16T10:00:00.000Z',
       }),
@@ -543,7 +539,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       const start = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
       const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
-        bookingDate: start.toISOString().slice(0, 10),
         bookingStartTime: start.toISOString(),
         bookingEndTime: end.toISOString(),
       };
@@ -589,7 +584,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       const start = new Date(Date.now() + minutes * 60 * 1000);
       const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
-        bookingDate: start.toISOString().slice(0, 10),
         bookingStartTime: start.toISOString(),
         bookingEndTime: end.toISOString(),
       };

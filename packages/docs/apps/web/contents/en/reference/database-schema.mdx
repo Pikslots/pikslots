@@ -265,8 +265,7 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `service_id` | `uuid` | → `services.id`, restrict |
 | `customer_id` | `uuid` | → `customers.id`, restrict |
 | `user_id` | `uuid`, nullable | → `users.id`, restrict. The assigned team member. |
-| `booking_date` | `date` | |
-| `booking_start_time`, `booking_end_time` | `timestamptz` | UTC |
+| `booking_start_time`, `booking_end_time` | `timestamptz` | UTC. The booking's date is the start time's date in the business's time zone; it isn't stored separately. |
 | `service_snapshot` | `jsonb` | `{ title, durationInMins, cost, colorCode }` as they were when booked |
 | `label` | `varchar`, nullable | Free text, for example `confirmed` |
 | `notes` | `text`, nullable | |
@@ -276,7 +275,7 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 
 The `restrict` rules mean a service, customer or team member that has bookings cannot be hard-deleted out from under them.
 
-Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `booking_date`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; and `(business_id, payment_status)` for the payment status filter.
+Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; and `(business_id, payment_status)` for the payment status filter.
 
 ## class_sessions
 

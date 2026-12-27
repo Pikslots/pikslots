@@ -211,7 +211,6 @@
 					serviceId: booking.serviceId,
 					customerId: booking.customerId,
 					userId: booking.userId,
-					bookingDate: booking.bookingDate,
 					serviceSnapshot: booking.serviceSnapshot
 				}
 			};
@@ -390,7 +389,6 @@
 						serviceId: p.serviceId as string,
 						customerId: p.customerId as string,
 						userId: p.userId as string,
-						bookingDate: p.bookingDate as string,
 						serviceSnapshot: p.serviceSnapshot as {
 							title: string;
 							durationInMins: number;

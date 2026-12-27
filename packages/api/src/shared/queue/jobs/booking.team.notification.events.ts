@@ -9,7 +9,6 @@ import { Job } from 'bullmq';
 export interface BookingTeamNotificationSnapshot {
   id: string;
   bookingId: string;
-  bookingDate: string;
   bookingStartTime: string; // ISO 8601 UTC
   bookingEndTime: string; // ISO 8601 UTC
   serviceTitle: string;
@@ -37,7 +36,6 @@ export function toBookingTeamNotificationSnapshot(
   return {
     id: booking.id,
     bookingId: booking.bookingId,
-    bookingDate: booking.bookingDate,
     bookingStartTime: booking.bookingStartTime,
     bookingEndTime: booking.bookingEndTime,
     serviceTitle: booking.serviceSnapshot.title,

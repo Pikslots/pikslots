@@ -84,7 +84,6 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER}`, () => {
     await createBooking(
       ctx,
       registerBookingPayload(businessId, serviceId, userId, customerId, {
-        bookingDate: '2026-08-02',
         bookingStartTime: '2026-08-02T09:00:00.000Z',
         bookingEndTime: '2026-08-02T09:30:00.000Z',
       }),
@@ -93,7 +92,6 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER}`, () => {
     await createBooking(
       ctx,
       registerBookingPayload(businessId, serviceId, otherUserId, customerId, {
-        bookingDate: '2026-08-02',
         bookingStartTime: '2026-08-02T10:00:00.000Z',
         bookingEndTime: '2026-08-02T10:30:00.000Z',
       }),

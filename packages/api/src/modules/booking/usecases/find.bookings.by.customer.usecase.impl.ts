@@ -36,7 +36,6 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         BookingProps,
         | 'id'
         | 'bookingId'
-        | 'bookingDate'
         | 'bookingStartTime'
         | 'bookingEndTime'
         | 'userId'
@@ -70,7 +69,6 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
       bookingFound.value.map((b) => ({
         id: b.id,
         bookingId: b.bookingId,
-        bookingDate: b.bookingDate,
         bookingStartTime: b.bookingStartTime,
         bookingEndTime: b.bookingEndTime,
         userId: b.userId,

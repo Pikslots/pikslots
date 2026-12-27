@@ -137,7 +137,6 @@
 			serviceId: booking.serviceId,
 			customerId: booking.customerId,
 			userId: booking.userId ?? '',
-			bookingDate: booking.bookingDate,
 			serviceSnapshot: booking.serviceSnapshot
 		};
 		dialogOpen = true;

@@ -18,7 +18,6 @@ export interface FindAllBookingsByBusinessForUserUseCase {
         BookingProps,
         | 'id'
         | 'bookingId'
-        | 'bookingDate'
         | 'bookingStartTime'
         | 'bookingEndTime'
         | 'userId'

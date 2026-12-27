@@ -155,7 +155,6 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     }
 
     const updated = found.value.update({
-      bookingDate: command.bookingDate,
       bookingStartTime: command.bookingStartTime,
       bookingEndTime: command.bookingEndTime,
       serviceId: command.serviceId,

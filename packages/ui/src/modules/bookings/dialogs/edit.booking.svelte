@@ -27,6 +27,7 @@
 		UserRound
 	} from '@lucide/svelte';
 	import { getLocalTimeZone, today, type DateValue, parseDate } from '@internationalized/date';
+	import { formatIsoInTimezone } from '@pikslots/datetime';
 	import axios from 'axios';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
@@ -175,7 +176,6 @@
 							: undefined;
 
 					const input: EditBookingRequest = {
-						bookingDate: bookingDate.toString(),
 						bookingStartTime: form.data.startTime,
 						bookingEndTime: form.data.endTime,
 						serviceId: form.data.serviceId,
@@ -310,7 +310,9 @@
 	// Pre-fill form when dialog opens with booking data
 	$effect(() => {
 		if (open && booking) {
-			bookingDate = parseDate(booking.bookingDate.split('T')[0]);
+			bookingDate = parseDate(
+				formatIsoInTimezone(booking.start.toISOString(), businessTimezone, 'yyyy-MM-dd')
+			);
 			$form.serviceId = booking.serviceId;
 			$form.customerId = booking.customerId;
 			$form.startTime = booking.start.toISOString();

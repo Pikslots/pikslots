@@ -127,7 +127,6 @@ describe('Online payments', () => {
         businessId,
         serviceId,
         userId,
-        bookingDate: start.toISOString().slice(0, 10),
         bookingStartTime: start.toISOString(),
         bookingEndTime: end.toISOString(),
         contact: {

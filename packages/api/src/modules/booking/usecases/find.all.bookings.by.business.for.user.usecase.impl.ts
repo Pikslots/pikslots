@@ -40,7 +40,6 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
         BookingProps,
         | 'id'
         | 'bookingId'
-        | 'bookingDate'
         | 'bookingStartTime'
         | 'bookingEndTime'
         | 'userId'
@@ -93,7 +92,6 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
       bookingFound.value.map((b) => ({
         id: b.id,
         bookingId: b.bookingId,
-        bookingDate: b.bookingDate,
         bookingStartTime: b.bookingStartTime,
         bookingEndTime: b.bookingEndTime,
         userId: b.userId,

@@ -18,6 +18,13 @@ export interface BuildBookingTeamNotificationInput {
   timeZone: string;
 }
 
+export function formatTeamDate(
+  booking: BookingTeamNotificationSnapshot,
+  timeZone: string,
+): string {
+  return formatIsoInTimezone(booking.bookingStartTime, timeZone, 'yyyy-MM-dd');
+}
+
 export function formatTimeRange(
   booking: BookingTeamNotificationSnapshot,
   timeZone: string,
@@ -28,7 +35,7 @@ export function formatTimeRange(
     'h:mm a',
   );
   const end = formatIsoInTimezone(booking.bookingEndTime, timeZone, 'h:mm a');
-  return `${booking.bookingDate}, ${start} – ${end}`;
+  return `${formatTeamDate(booking, timeZone)}, ${start} – ${end}`;
 }
 
 export function isRescheduled(

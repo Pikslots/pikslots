@@ -54,7 +54,6 @@
 		serviceId: string;
 		customerId: string;
 		userId: string;
-		bookingDate: string;
 		serviceSnapshot: {
 			title: string;
 			durationInMins: number;

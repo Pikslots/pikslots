@@ -5,7 +5,6 @@ import type { ServiceNotFoundError } from '../../service';
 
 export interface EditBookingUseCaseCommand {
   bookingId: string;
-  bookingDate: string;
   bookingStartTime: string /** ISO 8601 UTC datetime string */;
   bookingEndTime: string /** ISO 8601 UTC datetime string */;
   serviceId: string;

@@ -96,7 +96,6 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     const booking = Booking.create({
       id,
       bookingId: Booking.createUniqueBookingId(id),
-      bookingDate: command.bookingDate,
       bookingStartTime: command.bookingStartTime,
       bookingEndTime: command.bookingEndTime,
       businessId: command.businessId,
