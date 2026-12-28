@@ -1,0 +1,95 @@
+---
+title: Cloudflare Tunnel
+description: Put pikslots on your domain through Cloudflare Tunnel, with no open ports, reverse proxy or certificate to manage.
+---
+
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) replaces the reverse proxy: a small `cloudflared` container in the stack connects out to Cloudflare, and Cloudflare serves your hostnames over HTTPS and sends their traffic down that connection. The server needs no public IP and no open ports, and there's no certificate to issue or renew. It suits a home server or a machine behind NAT.
+
+You need a domain whose DNS is on Cloudflare. The free plan's certificate covers `example.com` and `*.example.com`, which is every hostname pikslots uses; a deeper name such as `*.booking.example.com` needs Cloudflare's paid Advanced Certificate Manager. The examples use `example.com`; replace it with your domain.
+
+<Steps>
+  <Step title="Create the tunnel">
+
+In the Cloudflare dashboard, open **Networking → Tunnels → Create Tunnel**, name it (for example `pikslots`), and choose **Docker**. The command it shows ends in `--token …`: save that token in `env/cloudflared.env`, readable only by you:
+
+```bash title="env/cloudflared.env"
+TUNNEL_TOKEN=eyJh…
+```
+
+```bash
+chmod 600 env/cloudflared.env
+```
+
+The token lets anyone run your tunnel, so keep it out of version control. **Rotate token** on the tunnel's page replaces it.
+
+  </Step>
+  <Step title="Add cloudflared to the stack">
+
+Docker Compose reads `docker-compose.override.yml` next to `docker-compose.yml` on its own, so the bundle itself stays as it is and upgrades as usual:
+
+```yaml title="docker-compose.override.yml"
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file: env/cloudflared.env
+    restart: unless-stopped
+```
+
+`cloudflared` reaches the other containers by their service names on the stack's network, so the ports the bundle publishes on `127.0.0.1` aren't used. To stop publishing them, add `ports: !reset []` under `api`, `ui` and `storage` in the same file.
+
+  </Step>
+  <Step title="Route your hostnames">
+
+On the tunnel's **Routes** tab, add a **Published application** for each hostname. Cloudflare creates the DNS record for each one.
+
+| Hostname | Service URL |
+| --- | --- |
+| `app.example.com` | `http://ui:8080` |
+| `api.example.com` | `http://api:3000` |
+| `storage.example.com` | `http://storage:9000`, with the bundled storage |
+| `*.example.com` | `http://ui:8080`, for every booking page |
+
+Routes are matched from top to bottom, so keep the wildcard last. A booking page can also get a route of its own, such as `acme.example.com` to `http://ui:8080`, instead of the wildcard.
+
+  </Step>
+  <Step title="Set your domain and start">
+
+The settings are the same as behind any proxy: [Settings](/docs/self-hosting/reverse-proxy#2-settings) on the reverse proxy page. Then:
+
+```bash
+docker compose up -d
+docker compose logs cloudflared | grep Registered
+```
+
+Four `Registered tunnel connection` lines mean the tunnel is up. If the API logs `S3 connection failed` because `storage.example.com` doesn't resolve yet, it tries again on its own and logs `S3 connected successfully` once the record is there.
+
+  </Step>
+</Steps>
+
+## Check it
+
+```bash
+curl https://api.example.com/health                     # {"status":"up","version":"…"}
+curl -s -o /dev/null -w '%{http_code}\n' --http1.1 \
+  -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  'https://api.example.com/socket.io/?EIO=4&transport=websocket'   # 101
+```
+
+Then open `https://app.example.com`. The tunnel forwards websockets with no extra settings.
+
+## Good to know
+
+- **Upload size.** Cloudflare's free plan accepts request bodies up to 100 MB. Logos, photos and customer imports are well under it.
+- **Payment webhooks.** The API sees every request coming from the `cloudflared` container. For payment providers' webhooks to be accepted, trust the stack's network in `env/api.env`, using the subnet this prints:
+
+  ```bash
+  docker network inspect pikslots_default --format '{{(index .IPAM.Config 0).Subnet}}'
+  ```
+
+  ```bash title="env/api.env"
+  TRUSTED_PROXY_IPS=172.18.0.0/16
+  ```
+
+- **Visitors' addresses.** Cloudflare sends each visitor's address in the `X-Forwarded-For` header, which the API reads once the proxy is trusted.

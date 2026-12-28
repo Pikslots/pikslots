@@ -3,6 +3,7 @@
   { "slug": "install", "title": "Install with Docker Compose" },
   { "slug": "configuration", "title": "Configuration reference" },
   { "slug": "reverse-proxy", "title": "Domains, reverse proxy and TLS" },
+  { "slug": "cloudflare-tunnel", "title": "Cloudflare Tunnel" },
   { "slug": "email-and-storage", "title": "Email and file storage" },
   { "slug": "upgrading", "title": "Upgrading" },
   { "slug": "backup-and-restore", "title": "Backup and restore" },

@@ -25,7 +25,7 @@ import { Logger } from '@nestjs/common';
  */
 export async function runMigrations(db: Kysely<PikSlotsDatabase>) {
   const logger = new Logger('Migrations');
-  logger.fatal('Starting Migrations ..... ');
+  logger.log('Running pending migrations');
   const migrator = new Migrator({
     db,
     provider: new FileMigrationProvider({
@@ -39,18 +39,25 @@ export async function runMigrations(db: Kysely<PikSlotsDatabase>) {
 
   results?.forEach((result) => {
     if (result.status === 'Success') {
-      logger.fatal(`Migration Applied : ${result.migrationName}`);
+      logger.log(`Migration applied: ${result.migrationName}`);
     } else if (result.status === 'Error') {
-      logger.error(`Migration Failed ${result.migrationName} `);
+      logger.error(`Migration failed: ${result.migrationName}`);
     }
   });
 
   if (error) {
-    logger.error('Migration Failed !!! ..... ');
+    logger.error(
+      'Migrations failed and were rolled back; the API stops until they succeed',
+    );
     throw error instanceof Error
       ? error
       : new Error('Migration failed', { cause: error });
-  } else {
-    logger.fatal('Migrations Completed Sucessfully!!! ..... ');
   }
+
+  const applied = results?.filter((r) => r.status === 'Success').length ?? 0;
+  logger.log(
+    applied
+      ? `Migrations done: ${applied} applied`
+      : 'Migrations done: the schema is up to date',
+  );
 }

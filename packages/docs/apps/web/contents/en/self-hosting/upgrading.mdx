@@ -58,7 +58,7 @@ Signed-in users stay signed in, and browsers pick up the new dashboard on their 
 
 ## If something goes wrong
 
-Read the API's log first: `docker compose logs api`. A failed migration shows as `Migration Failed` with its name. The new migrations run in one transaction, so a failure rolls them all back and the database stays as it was; the API then exits, and Docker keeps restarting it until the problem is fixed.
+Read the API's log first: `docker compose logs api`. A failed migration shows as `Migration failed:` with its name, followed by the database's error. The new migrations run in one transaction, so a failure rolls them all back and the database stays as it was; the API then exits, and Docker keeps restarting it until the problem is fixed.
 
 **Downgrades aren't supported.** An older API doesn't know the newer schema, so setting `PIKSLOTS_VERSION` back isn't enough. To go back, restore the backup you took and run the old version:
 
