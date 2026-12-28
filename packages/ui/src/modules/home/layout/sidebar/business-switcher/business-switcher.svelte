@@ -10,6 +10,8 @@
 	import { authStore } from '$stores/auth.svelte';
 	import { businessStore } from '$stores/business.svelte';
 	import { Button } from '$lib/components/ui/button';
+	import * as Avatar from '$lib/components/ui/avatar/index.js';
+	import { cn } from '$lib/utils.js';
 	import NewBusinessDialog from './new-business-dialog.svelte';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { getAllBusinessesQueryOptions } from '../../../../api/business/get.all.businesses.query';
@@ -57,6 +59,22 @@
 	});
 </script>
 
+<!-- The business logo, or the first letter of its name when there's no logo or it fails to load -->
+{#snippet businessMark(business: BusinessResponse | null | undefined, className: string)}
+	<Avatar.Root class={cn('after:rounded-[inherit]', className)}>
+		{#if business?.brandDetail?.brandLogoUrl}
+			<Avatar.Image
+				src={business.brandDetail.brandLogoUrl}
+				alt={business.name}
+				class="rounded-[inherit]"
+			/>
+		{/if}
+		<Avatar.Fallback class="rounded-[inherit] bg-transparent text-xs text-inherit">
+			{business?.name[0]?.toUpperCase()}
+		</Avatar.Fallback>
+	</Avatar.Root>
+{/snippet}
+
 <NewBusinessDialog bind:open={newBusinessDialogOpen} refetchAllBusiness={businessesQuery.refetch} />
 
 {#if authStore.getPayloadData()?.role === 'Platform Owner'}
@@ -72,11 +90,10 @@
 							{...props}
 							class=" cursor-pointer   data-[state=open]:bg-sidebar-accent data-[state=open]:font-extrabold data-[state=open]:text-sidebar-accent-foreground"
 						>
-							<div
-								class="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground"
-							>
-								{activeBusiness?.name[0].toUpperCase()}
-							</div>
+							{@render businessMark(
+								activeBusiness,
+								'size-8 rounded-full bg-sidebar-primary font-semibold text-sidebar-primary-foreground after:border-0'
+							)}
 							<div class="grid flex-1 text-start text-xs leading-tight">
 								<span class="truncate font-medium">
 									{activeBusiness?.name}
@@ -102,11 +119,7 @@
 							disabled={switchBusinessMutation.isPending}
 							class="cursor-pointer gap-2 p-2"
 						>
-							<div
-								class="flex size-6 items-center justify-center rounded-md border text-xs font-medium"
-							>
-								{business.name[0].toUpperCase()}
-							</div>
+							{@render businessMark(business, 'size-6 rounded-full font-medium')}
 							<span class="flex-1 truncate">{business.name}</span>
 							<Button
 								class="ml-auto size-6 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
