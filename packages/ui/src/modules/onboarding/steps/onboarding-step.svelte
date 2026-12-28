@@ -2,26 +2,22 @@
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { onboardingSchema, industries, type OnboardingFormValues } from '../utils/schema';
-	import { getTimezones, timezoneLabel } from '../utils/timezone';
 	import { untrack } from 'svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { LANGUAGE_OPTIONS } from '$lib/i18n/languages';
 	import { FieldGroup, Field, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
-	import { Input } from '$lib/components/ui/input/index.js';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import Select from '$lib/components/ui/select/select.svelte';
 	import SelectTrigger from '$lib/components/ui/select/select-trigger.svelte';
 	import SelectContent from '$lib/components/ui/select/select-content.svelte';
 	import SelectItem from '$lib/components/ui/select/select-item.svelte';
-	import SelectGroup from '$lib/components/ui/select/select-group.svelte';
-	import SelectGroupHeading from '$lib/components/ui/select/select-group-heading.svelte';
+	import TimezoneSelect from '$lib/components/timezone-select.svelte';
 	import {
 		ArrowRight,
 		AtSign,
 		Briefcase,
 		Building2,
-		Clock,
 		Eye,
 		EyeOff,
 		Globe,
@@ -42,8 +38,6 @@
 		onSubmit: () => Promise<void> | void;
 		isSubmitting?: boolean;
 	} = $props();
-
-	const timezones = getTimezones();
 
 	const form = superForm<OnboardingFormValues>(
 		untrack(() => ({ ...values })),
@@ -68,26 +62,6 @@
 
 	let showPassword = $state(false);
 	let slugEdited = $state(false);
-
-	let timezoneOpen = $state(false);
-	let tzSearch = $state('');
-	let tzSearchInput = $state<HTMLInputElement | null>(null);
-
-	const filteredTimezones = $derived.by(() => {
-		const query = tzSearch.trim().toLowerCase();
-		if (!query) return timezones;
-		return timezones.filter(
-			(tz) => tz.toLowerCase().includes(query) || timezoneLabel(tz).toLowerCase().includes(query)
-		);
-	});
-
-	$effect(() => {
-		if (!timezoneOpen) {
-			tzSearch = '';
-			return;
-		}
-		setTimeout(() => tzSearchInput?.focus(), 1);
-	});
 
 	function slugify(value: string): string {
 		return value
@@ -294,52 +268,7 @@
 			</Field>
 			<Field>
 				<FieldLabel for="timezone">{m.new_business_timezone_label()}</FieldLabel>
-				<Select type="single" bind:value={$formData.default_time_zone} bind:open={timezoneOpen}>
-					<SelectTrigger id="timezone" class="w-full">
-						<span class="flex min-w-0 items-center gap-2">
-							<Clock class="size-4 shrink-0 text-muted-foreground" />
-							{#if $formData.default_time_zone}
-								<span class="truncate">{timezoneLabel($formData.default_time_zone)}</span>
-							{:else}
-								<span class="text-muted-foreground">{m.onboarding_timezone_placeholder()}</span>
-							{/if}
-						</span>
-					</SelectTrigger>
-					<SelectContent class="max-h-60 overflow-y-auto">
-						<div class="sticky top-0 z-10 border-b border-border bg-popover p-1.5">
-							<Input
-								bind:ref={tzSearchInput}
-								type="text"
-								placeholder={m.onboarding_timezone_search()}
-								bind:value={tzSearch}
-								class="h-7"
-								onkeydown={(e) => {
-									if (e.key === 'Escape') return;
-									e.stopPropagation();
-									if (e.key === 'Enter') {
-										e.preventDefault();
-										if (filteredTimezones.length) {
-											$formData.default_time_zone = filteredTimezones[0];
-										}
-										timezoneOpen = false;
-									}
-								}}
-							/>
-						</div>
-						<SelectGroup>
-							<SelectGroupHeading>{m.onboarding_all_timezones()}</SelectGroupHeading>
-							{#if filteredTimezones.length}
-								{#each filteredTimezones as tz, i (i)}
-									<SelectItem value={tz}>{timezoneLabel(tz)}</SelectItem>
-								{/each}
-							{:else}
-								<div class="px-3 py-2 text-xs text-muted-foreground">
-									{m.onboarding_no_timezones()}
-								</div>
-							{/if}
-						</SelectGroup>
-					</SelectContent>
-				</Select>
+				<TimezoneSelect id="timezone" bind:value={$formData.default_time_zone} />
 				<FieldError errors={$errors.default_time_zone?.map((e) => ({ message: e }))} />
 			</Field>
 		</div>
