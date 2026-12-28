@@ -15,7 +15,7 @@ export const site = {
     github: GITHUB_REPO,
     docs: DOCS_URL,
     docsArchitecture: `${DOCS_URL}/docs/architecture/overview`,
-    docsDeployment: `${DOCS_URL}/docs/guides/deployment`,
+    docsDeployment: `${DOCS_URL}/docs/self-hosting/overview`,
     docsUmami: `${DOCS_URL}/docs/integrations/umami`,
     docsYookassa: `${DOCS_URL}/docs/integrations/yookassa`,
     apiReference: `${DOCS_URL}/reference`,

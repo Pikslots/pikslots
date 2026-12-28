@@ -1,0 +1,85 @@
+---
+title: Troubleshooting
+description: The usual problems on a new install, and how to fix them.
+---
+
+Start with the logs. Both pikslots images say what's wrong when they refuse to start:
+
+```bash
+docker compose ps                  # which service isn't healthy
+docker compose logs api            # the API, including migrations and settings
+docker compose logs ui             # the UI's settings
+```
+
+In the browser, the developer tools' **Console** and **Network** tabs show the failing request and why.
+
+## A container won't start
+
+| Symptom | Cause and fix |
+| --- | --- |
+| The API exits with `Invalid environment variables` | A setting in `env/api.env` is missing or malformed; the message names each one. See the [Configuration reference](/docs/self-hosting/configuration). |
+| The UI exits naming a `PIKSLOTS_*` variable | `PIKSLOTS_API_URL` or `PIKSLOTS_ROOT_DOMAIN` in `env/ui.env` is missing or malformed. |
+| The API logs `password authentication failed` | `DATABASE_URL` doesn't match `env/postgres.env`. Postgres only reads its password when the database is first created: change it inside Postgres, or put the old one back. |
+| Redis logs `set REDIS_PASSWORD`, or the API logs `WRONGPASS` | `REDIS_PASSWORD` is empty, or differs between `env/redis.env` and `env/api.env`. |
+| Storage won't start | `RUSTFS_ACCESS_KEY` or `RUSTFS_SECRET_KEY` in `env/storage.env` is empty. |
+| A port is already in use | Something else on the server listens on 3000, 8080 or 9000. Stop it, or change the port on the host side in `docker-compose.yml`. |
+
+## Migration failures
+
+The API applies migrations every time it starts, and stops if one fails: its log shows `Migration Failed` with the migration's name and the database's error. That start's migrations are rolled back together, so the database is unchanged.
+
+- **After an upgrade**: read the release notes for a step you missed. If it can't be fixed forward, [go back to the previous version](/docs/self-hosting/upgrading#if-something-goes-wrong).
+- **After restoring a backup from a newer release**: run that release or a newer one. Downgrades aren't supported.
+- Otherwise, [open an issue](https://github.com/Pikslots/pikslots/issues) with the log.
+
+## Signing in and CORS errors
+
+| Symptom | Cause and fix |
+| --- | --- |
+| The console shows `blocked by CORS policy` on requests to the API | The page's origin isn't in `CORS_ORIGINS`. It must list the dashboard and the booking pages with their exact scheme: `https://app.example.com,https://*.example.com`. Restart the API after changing it. |
+| Sign-in succeeds, but every request after it returns 401 | The browser didn't keep the session cookie. On a domain, the dashboard must be HTTPS (the cookie is `Secure`), and the dashboard and the API must share one registrable domain (it's `SameSite=Strict`). |
+| The onboarding key is refused | Copy it again from `docker compose logs api`. Once onboarding is done, it no longer works, by design. |
+
+## The wrong page, or no page
+
+| Symptom | Cause and fix |
+| --- | --- |
+| A booking page shows the dashboard's sign-in instead | The UI reads the business from the hostname, and `PIKSLOTS_ROOT_DOMAIN` doesn't match the domain in the browser. It's the bare domain, like `example.com`: no `https://`, no `app.`, no port. |
+| `<slug>.example.com` doesn't resolve, or has a certificate error | The wildcard DNS record or the wildcard certificate is missing. See [Domains, reverse proxy and TLS](/docs/self-hosting/reverse-proxy). |
+| The proxy returns 502 | It can't reach the container. Check `docker compose ps`, and that the proxy forwards to `127.0.0.1` and the right port. |
+| Links in emails point at `localhost` | `FRONTEND_PUBLIC_URL` and `BACKEND_PUBLIC_URL` still have the bundle's values. |
+
+## Live updates don't arrive
+
+New bookings and notifications appear without a reload through a websocket to `api.example.com/socket.io/`. If they only appear after a reload, the console shows the websocket failing to connect. The proxy must forward the `Upgrade` and `Connection` headers to the API; Caddy and Traefik do it on their own, nginx needs the lines in the [nginx example](/docs/self-hosting/reverse-proxy). Check it from the server:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' --http1.1 \
+  -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  'https://api.example.com/socket.io/?EIO=4&transport=websocket'
+```
+
+`101` means the websocket gets through; `400` or `200` means the proxy dropped the upgrade.
+
+## Uploads and images
+
+| Symptom | Cause and fix |
+| --- | --- |
+| Uploads fail with a CORS error | The bucket has no CORS rule. The API adds one only when it creates the bucket; for a bucket you created, [add it yourself](/docs/self-hosting/email-and-storage#the-buckets-cors-rule). |
+| Uploads or images fail with `SignatureDoesNotMatch` | The proxy changed the `Host` header on its way to storage. Pass it through unchanged. |
+| Images don't load, and their URLs start with `http://storage.localhost` | `S3_HOST` still has the bundle's value. Set it to the storage URL the browser uses. |
+| The API logs `S3 connection failed` at start | It couldn't reach `S3_HOST`, or the keys are wrong. The API reaches storage through the same public URL as the browser, so the server must be able to reach its own domain. With AWS, `Access Denied` here can also mean the IAM user may not create buckets; that's harmless once the bucket exists. |
+| An upload of a large file fails | Raise the proxy's upload limit for the storage host, like `client_max_body_size` in nginx. |
+
+## Email isn't sent
+
+| Symptom | Cause and fix |
+| --- | --- |
+| No emails at all | `MAIL_HOST` is still `smtp.example.com`. See [Email and file storage](/docs/self-hosting/email-and-storage). |
+| The API logs a timeout or a TLS error when sending | Port 465 isn't supported. Use 587 or 25. |
+| Emails arrive in spam | Set up SPF and DKIM for the domain in `MAIL_FROM`. |
+
+## Still stuck?
+
+[Open an issue](https://github.com/Pikslots/pikslots/issues) with the version (`curl https://api.example.com/health`), how you deployed, what you did, and the relevant part of `docker compose logs`. Remove passwords and keys from what you paste.

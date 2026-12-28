@@ -1,0 +1,45 @@
+---
+title: Releases and versioning
+description: How pikslots is versioned, which image tag to run, and where the changelog is.
+---
+
+pikslots has one version for the whole product: the API and UI images of a release always carry the same version, and must run together. The current release is **@VERSION@**.
+
+## Versions
+
+Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
+
+- **A patch** (`0.1.0` to `0.1.1`) only fixes bugs. Upgrade without reading much.
+- **A minor version** (`0.1` to `0.2`) adds features. While pikslots is on `0.x`, a minor version may also include **breaking changes**: each is listed under "Breaking changes" in the release notes, with the steps to upgrade.
+- **A major version** comes with `1.0`. From then on, breaking changes need a new major version.
+
+## Image tags
+
+The images are on Docker Hub and GHCR, for amd64 and arm64:
+
+| Docker Hub | GHCR |
+| --- | --- |
+| `pikslots/pikslots-api` | `ghcr.io/pikslots/pikslots-api` |
+| `pikslots/pikslots-ui` | `ghcr.io/pikslots/pikslots-ui` |
+
+| Tag | Points at | Use it for |
+| --- | --- | --- |
+| `X.Y.Z`, like `@VERSION@` | That release, never moved | **Production.** You decide when to upgrade. |
+| `X.Y` | The latest patch of `X.Y` | Getting fixes on `docker compose pull`, without new features or breaking changes. |
+| `latest` | The latest release | Trying pikslots. Not for production: a pull can bring a breaking change. |
+| `X.Y.Z-rc.N` | A release candidate | Testing a release before it's out. |
+| `edge`, `sha-<commit>` | The latest commit on `main` | Trying unreleased changes on staging. Not a release, and may break. |
+
+The bundle pins `PIKSLOTS_VERSION` to a full version, the safe choice. Every image carries SBOM and provenance attestations, and its version and commit as labels:
+
+```bash
+docker buildx imagetools inspect pikslots/pikslots-api:@VERSION@
+```
+
+## Changelog
+
+Each [GitHub Release](https://github.com/Pikslots/pikslots/releases) has the release notes, grouped into breaking changes, features, bug fixes and performance, and attaches the self-host bundle for that version. Watch the repository for releases (**Watch → Custom → Releases**) to hear about each one.
+
+## Supported versions
+
+While pikslots is on `0.x`, only the **latest minor version** gets fixes, security fixes included. Upgrade to it to get them. To report a vulnerability, use GitHub's private vulnerability reporting rather than a public issue.

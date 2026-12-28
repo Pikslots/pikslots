@@ -27,6 +27,10 @@ Multi-tenant from day one, type-safe end to end.
   <img alt="Bun" src="https://img.shields.io/badge/Bun-1.3-000000?logo=bun&logoColor=white" />
   <img alt="Nx" src="https://img.shields.io/badge/Nx-22-143055?logo=nx&logoColor=white" />
   <a href="https://github.com/Pikslots/pikslots/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Pikslots/pikslots/actions/workflows/ci.yml/badge.svg" /></a>
+  <br/>
+  <a href="https://github.com/Pikslots/pikslots/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Pikslots/pikslots?label=release" /></a>
+  <a href="https://hub.docker.com/r/pikslots/pikslots-api"><img alt="Docker Hub" src="https://img.shields.io/docker/v/pikslots/pikslots-api?sort=semver&label=Docker%20Hub&logo=docker&logoColor=white" /></a>
+  <a href="https://github.com/Pikslots/pikslots/pkgs/container/pikslots-api"><img alt="GHCR" src="https://img.shields.io/badge/GHCR-pikslots--api-2496ED?logo=github" /></a>
 </p>
 
 </div>
@@ -82,6 +86,22 @@ See [pikslots.com](https://pikslots.com) for the product tour, [Roles and permis
 ---
 
 ## 🚀 Quick Start
+
+Run pikslots from the published images. All you need is [Docker](https://www.docker.com/) with Compose:
+
+```bash
+curl -fsSL https://github.com/Pikslots/pikslots/releases/latest/download/pikslots-selfhost.tar.gz | tar -xz
+cd pikslots
+docker compose up -d
+```
+
+Open [http://localhost:8080](http://localhost:8080) and create the first account with the onboarding key from `docker compose logs api | grep -A4 "not set up"`. To put it on your own domain with HTTPS, email and backups, follow **[Self-hosting](https://docs.pikslots.com/docs/self-hosting/overview)**.
+
+---
+
+## 🛠️ Development
+
+To work on pikslots itself, run it from source.
 
 **Prerequisites:** [Bun](https://bun.sh) `1.3.x`, [Node.js](https://nodejs.org) `22.x` and [Docker](https://www.docker.com/).
 
