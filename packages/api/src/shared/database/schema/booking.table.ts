@@ -24,6 +24,7 @@ export interface BookingTable extends AuditFields {
     string | undefined,
     string
   >;
+  terms_accepted_at: Date | null; // when the customer accepted the business's terms while booking online; null when not required or staff created it
   // when the customer was emailed a review link; null until then. Only the
   // reviews module reads or writes it, so the booking mapper leaves it out.
   review_requested_at: Date | null;

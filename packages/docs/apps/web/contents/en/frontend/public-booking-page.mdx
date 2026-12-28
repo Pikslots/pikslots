@@ -116,6 +116,7 @@ The API finds or creates the customer the same way as for a service booking, the
 
 | Status | `kind` | Meaning |
 | --- | --- | --- |
+| 400 | See [Required fields and terms](#required-fields-and-terms) | A required contact field, a custom field answer or the terms acceptance failed |
 | 404 | `class_session_not_found` | No such session for this business, its class was deleted, or it is outside the booking window |
 | 409 | `class_session_full` | Every seat is taken. The flow says so, returns to the session list and refetches the seat counts. |
 | 409 | `already_joined_class_session` | This customer is already on the session |
@@ -162,13 +163,31 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
 }
 ```
 
-The API first checks the custom field answers against the business's fields (see [Custom contact fields](#custom-contact-fields)), then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
 
 ```json
 { "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }
 ```
 
-A 400 with the kind `invalid_custom_field_answer` means a custom field answer was missing or not allowed; nothing is saved. A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+
+## Required fields and terms
+
+Both booking endpoints, for services and for classes, check the request against the business's settings before anything is written. The booking page checks the same things, but the API doesn't rely on it.
+
+| `kind` | When | `field` |
+| --- | --- | --- |
+| `missing_required_contact_field` | Name, email, phone or address is switched on and marked **Required** in **Booking setup**, and the value is missing or blank. A field that is switched off isn't checked. | `firstName`, `lastName`, `email`, `phone` or `address` |
+| `invalid_custom_field_answer` | A custom field answer is missing or not allowed (see [Custom contact fields](#custom-contact-fields)) | The field's label |
+| `terms_not_accepted` | **Require agreement** is on under **Customization → Terms and conditions**, and `termsAccepted` isn't `true` | `termsAccepted` |
+
+Each is a 400 whose body names the failing input in `field`:
+
+```json
+{ "message": "Phone is required", "statusCode": 400, "timestamp": "…", "field": "phone" }
+```
+
+When terms acceptance is required, the time it was accepted is saved in `terms_accepted_at` on the booking, or on the guest's `class_session_guests` row for a class. It stays `null` when acceptance wasn't required, and for bookings made from the dashboard.
 
 ## Custom contact fields
 

@@ -8,6 +8,7 @@ import {
   IPublicBookingPageRepository,
   ok,
   resolveCustomFieldAnswers,
+  validateRequiredContactFields,
 } from '@pikslots/domain';
 import type {
   Business,
@@ -27,6 +28,7 @@ import type {
   RegisterPublicClassBookingResult,
   RegisterPublicClassBookingUseCase,
   Result,
+  TermsNotAcceptedError,
 } from '@pikslots/domain';
 import { bookingWindowRange } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
@@ -110,6 +112,12 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       });
     }
 
+    const requiredContact = validateRequiredContactFields(
+      business.bookingContactFields,
+      command.contact,
+    );
+    if (!requiredContact.ok) return err(requiredContact.error);
+
     // Checked before anything is written, against the business's own fields.
     // The answers are saved on the guest's seat, not on the customer, so a
     // returning customer's new answers are kept too.
@@ -118,6 +126,17 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       command.contact.customFields,
     );
     if (!answers.ok) return err(answers.error);
+
+    const termsRequired =
+      business.bookingLabelOverrides.termsAndConditions.requireTermsAcceptance;
+    if (termsRequired && command.termsAccepted !== true) {
+      return err<TermsNotAcceptedError>({
+        kind: 'terms_not_accepted',
+        message: 'You must accept the terms and conditions to book',
+        timestamp: new Date(),
+      });
+    }
+    const termsAcceptedAt = termsRequired ? new Date() : null;
 
     // decided before anything is written: a missing receipt contact stops here
     const plan = await this.payments.plan({
@@ -167,6 +186,7 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       customer.id,
       customer.id,
       answers.value,
+      termsAcceptedAt,
     );
     if (!added.ok) return err(added.error);
     const { bookingRef } = added.value;

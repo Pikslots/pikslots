@@ -25,6 +25,12 @@ export const CLASS_SESSION_GUEST_ANSWERS = new Map<
   CustomFieldAnswer[]
 >();
 
+/** Terms-accepted timestamps given to the fake, keyed by `${sessionId}:${customerId}`. */
+export const CLASS_SESSION_GUEST_TERMS_ACCEPTED_AT = new Map<
+  string,
+  Date | null
+>();
+
 const guestRef = (sessionId: string, customerId: string): string => {
   const key = `${sessionId}:${customerId}`;
   let ref = CLASS_SESSION_GUEST_REFS.get(key);
@@ -148,6 +154,7 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
     customerId: string,
     addedBy: string,
     customFieldAnswers: CustomFieldAnswer[] = [],
+    termsAcceptedAt: Date | null = null,
   ): Promise<
     Result<
       { bookingRef: string },
@@ -198,6 +205,10 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
     CLASS_SESSION_GUEST_ANSWERS.set(`${sessionId}:${customerId}`, [
       ...customFieldAnswers,
     ]);
+    CLASS_SESSION_GUEST_TERMS_ACCEPTED_AT.set(
+      `${sessionId}:${customerId}`,
+      termsAcceptedAt,
+    );
     return ok({ bookingRef: guestRef(sessionId, customerId) });
   }
 

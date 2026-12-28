@@ -54,6 +54,7 @@ export interface ClassSessionRepository {
     customerId: string,
     addedBy: string,
     customFieldAnswers?: CustomFieldAnswer[],
+    termsAcceptedAt?: Date | null,
   ): Promise<
     Result<
       { bookingRef: string },

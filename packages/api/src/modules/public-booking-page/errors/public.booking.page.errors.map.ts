@@ -28,6 +28,19 @@ export class ClassBookingConflictResponse extends PikslotsBaseErrorResponse {
   }
 }
 
+/**
+ * 400s for missing or invalid booking contact fields and required terms
+ * acceptance carry `field` so callers know which input failed.
+ */
+export class BookingFieldErrorResponse extends PikslotsBaseErrorResponse {
+  constructor(
+    message: string,
+    readonly field: string,
+  ) {
+    super(message, HttpStatus.BAD_REQUEST);
+  }
+}
+
 const errorMap: Record<
   PublicBookingPageError['kind'],
   (error: PublicBookingPageError) => PikslotsBaseErrorResponse
@@ -38,8 +51,22 @@ const errorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   outside_booking_window: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
-  invalid_custom_field_answer: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
+  missing_required_contact_field: (error) => {
+    const e = error as Extract<
+      PublicBookingPageError,
+      { kind: 'missing_required_contact_field' }
+    >;
+    return new BookingFieldErrorResponse(e.message, e.field);
+  },
+  invalid_custom_field_answer: (error) => {
+    const e = error as Extract<
+      PublicBookingPageError,
+      { kind: 'invalid_custom_field_answer' }
+    >;
+    return new BookingFieldErrorResponse(e.message, e.label);
+  },
+  terms_not_accepted: (error) =>
+    new BookingFieldErrorResponse(error.message, 'termsAccepted'),
   booking_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   service_not_found: (error) =>

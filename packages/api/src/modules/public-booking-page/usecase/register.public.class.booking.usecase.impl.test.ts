@@ -9,8 +9,10 @@ import {
   IPublicBookingPageRepository,
   ok,
   type InvalidCustomFieldAnswerError,
+  type MissingRequiredContactFieldError,
   type PublicClass,
   type RegisterPublicClassBookingCommand,
+  type TermsNotAcceptedError,
 } from '@pikslots/domain';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
@@ -22,8 +24,14 @@ import type {
 } from 'src/shared/queue/jobs';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
-import { withCustomContactFields } from '../../business/repository/business.test.helpers';
-import { ClassSessionRepositoryTestImpl } from '../../class-session/repository/class.session.repository.fake.impl';
+import {
+  withCustomContactFields,
+  withTermsAcceptanceRequired,
+} from '../../business/repository/business.test.helpers';
+import {
+  CLASS_SESSION_GUEST_TERMS_ACCEPTED_AT,
+  ClassSessionRepositoryTestImpl,
+} from '../../class-session/repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
@@ -217,6 +225,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
             firstName: 'Nadia',
             lastName: 'Ali',
             email: 'nadia.ali@example.com',
+            phone: '+92 300 1112233',
             customFields: { Waiver: 'true', Level: 'Beginner', Other: 'x' },
           },
         }),
@@ -245,6 +254,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
             firstName: 'Nadia',
             lastName: 'Ali',
             email: 'nadia.ali@example.com',
+            phone: '+92 300 1112233',
             customFields: { Waiver: 'false' },
           },
         }),
@@ -273,6 +283,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
           firstName: existing.name.firstName,
           lastName: existing.name.lastName,
           email: existing.email,
+          phone: '+92 300 1112233',
         },
       }),
     );
@@ -381,13 +392,23 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
       useCase.execute(
         buildCommand({
           classSessionId: 'session-last-seat',
-          contact: { firstName: 'First', lastName: 'Guest', email: 'a@x.com' },
+          contact: {
+            firstName: 'First',
+            lastName: 'Guest',
+            email: 'a@x.com',
+            phone: '+1 555 0101',
+          },
         }),
       ),
       useCase.execute(
         buildCommand({
           classSessionId: 'session-last-seat',
-          contact: { firstName: 'Second', lastName: 'Guest', email: 'b@x.com' },
+          contact: {
+            firstName: 'Second',
+            lastName: 'Guest',
+            email: 'b@x.com',
+            phone: '+1 555 0102',
+          },
         }),
       ),
     ]);
@@ -487,5 +508,57 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     if (result.ok) return;
     expect(result.error.kind).toBe('online_booking_disabled');
     expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+  });
+
+  it('rejects a class booking missing a required phone field without taking a seat', async () => {
+    const result = await useCase.execute(
+      buildCommand({
+        contact: {
+          firstName: 'Nadia',
+          lastName: 'Ali',
+          email: 'nadia.ali@example.com',
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const error = result.error as MissingRequiredContactFieldError;
+      expect(error.kind).toBe('missing_required_contact_field');
+      expect(error.field).toBe('phone');
+    }
+    const stored = await classSessionRepository.findById('session-open');
+    expect(stored.ok && stored.value?.guestCustomerIds).toEqual([]);
+  });
+
+  it('enforces terms acceptance and records when it was accepted', async () => {
+    const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+    BUSINESS_TEST_DATA[index] = withTermsAcceptanceRequired(
+      BUSINESS_TEST_DATA[index],
+      true,
+    );
+
+    const rejected = await useCase.execute(
+      buildCommand({ termsAccepted: false }),
+    );
+    expect(rejected.ok).toBe(false);
+    if (!rejected.ok) {
+      expect((rejected.error as TermsNotAcceptedError).kind).toBe(
+        'terms_not_accepted',
+      );
+    }
+    const afterReject = await classSessionRepository.findById('session-open');
+    expect(afterReject.ok && afterReject.value?.guestCustomerIds).toEqual([]);
+
+    const accepted = await useCase.execute(
+      buildCommand({ termsAccepted: true }),
+    );
+    expect(accepted.ok).toBe(true);
+    const customer = CUSTOMER_TEST_DATA.find(
+      (c) => c.email === 'nadia.ali@example.com',
+    );
+    expect(
+      CLASS_SESSION_GUEST_TERMS_ACCEPTED_AT.get(`session-open:${customer!.id}`),
+    ).toBeInstanceOf(Date);
   });
 });

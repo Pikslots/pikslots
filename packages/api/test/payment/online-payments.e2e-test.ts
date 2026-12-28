@@ -133,6 +133,7 @@ describe('Online payments', () => {
           firstName: 'Pay',
           lastName: 'Guest',
           email: `pay.${Date.now()}.${slot}@example.com`,
+          phone: `+1 555 ${String(slot).padStart(4, '0')}`, // unique per call: a business can't have two customers with one phone
           ...contact,
         },
         ...(payNow === undefined ? {} : { payNow }),
@@ -574,7 +575,32 @@ describe('Online payments', () => {
     });
 
     it('needs an email or a phone for the receipt', async () => {
-      await book({ email: '', phone: '' }, true).expect(400);
+      // the default booking setup requires a phone, which would reject the booking before the receipt is checked
+      const row = await ctx.db
+        .selectFrom('businesses')
+        .select('booking_contact_fields')
+        .where('id', '=', businessId)
+        .executeTakeFirstOrThrow();
+      const setContactFields = (fields: typeof row.booking_contact_fields) =>
+        ctx.db
+          .updateTable('businesses')
+          .set({ booking_contact_fields: fields })
+          .where('id', '=', businessId)
+          .execute();
+      await setContactFields({
+        ...row.booking_contact_fields,
+        email: { enabled: true, required: false },
+        phone: { enabled: true, required: false },
+      });
+      try {
+        const response = await book(
+          { email: undefined, phone: undefined },
+          true,
+        ).expect(400); // left out, so the request's own validation passes
+        expect(errorBody(response).message).toContain('payment receipt');
+      } finally {
+        await setContactFields(row.booking_contact_fields);
+      }
     });
   });
 

@@ -59,6 +59,7 @@ describe('Lead time on public bookings', () => {
           firstName: 'Lee',
           lastName: 'Guest',
           email: `lead.${Date.now()}@example.com`,
+          phone: '+1 555 0100',
         },
       });
   };

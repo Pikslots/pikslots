@@ -85,6 +85,7 @@ export class ClassSessionPersistenceMapper {
     addedBy: string,
     addedAt: Date = new Date(),
     customFieldAnswers: CustomFieldAnswer[] = [],
+    termsAcceptedAt: Date | null = null,
   ): ClassSessionGuestTableInsert {
     return {
       class_session_id: sessionId,
@@ -93,6 +94,7 @@ export class ClassSessionPersistenceMapper {
       booking_ref: Booking.createUniqueBookingId(randomUUID()),
       // A string, because `pg` would write a plain array as a Postgres array, not JSON.
       custom_field_answers: JSON.stringify(customFieldAnswers),
+      terms_accepted_at: termsAcceptedAt,
       created_at: addedAt,
       created_by: addedBy,
     };

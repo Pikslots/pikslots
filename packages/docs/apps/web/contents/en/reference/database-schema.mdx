@@ -270,6 +270,7 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `label` | `varchar`, nullable | Free text, for example `confirmed` |
 | `notes` | `text`, nullable | |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
+| `terms_accepted_at` | `timestamptz`, nullable | When the customer accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for bookings made from the dashboard. |
 | `review_requested_at` | `timestamptz`, nullable | When the customer was emailed a review link. See [Customer reviews](/docs/backend/reviews). |
 | `payment_status` | `varchar`, nullable | `pending`, `authorized`, `paid`, `partially_refunded`, `refunded`, `failed`. Null when the booking has no online payment. Written only by the payments module. |
 
@@ -308,6 +309,7 @@ Indexes: unique `(business_id, session_ref)`; `(business_id, start_time, end_tim
 | `business_id` | `uuid` | → `businesses.id`, cascade |
 | `booking_ref` | `varchar(50)` | The guest's own reference, e.g. `BK3KX9M2P`, shown on the confirmation and in the email |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the guest's answers from the public booking page. Empty for guests added by staff. |
+| `terms_accepted_at` | `timestamptz`, nullable | When the guest accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for guests added by staff. |
 | `created_at`, `created_by` | `timestamptz`, `uuid` | When and by whom the guest was added |
 | `payment_status` | `varchar`, nullable | As on [`bookings`](#bookings): the seat's online payment, or null |
 

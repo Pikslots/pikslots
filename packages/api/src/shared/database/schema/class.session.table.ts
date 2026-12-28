@@ -35,6 +35,7 @@ export interface ClassSessionGuestTable {
     string | undefined,
     string
   >;
+  terms_accepted_at: Date | null; // when the guest accepted the business's terms while booking online; null otherwise
   created_at: Date;
   created_by: string;
   // where the seat's online payment stands; null when it has none

@@ -38,6 +38,14 @@ export type InvalidCustomContactFieldsError = ErrorShape & {
     | 'duplicate_option';
 };
 
+export type RequiredContactFieldKey = 'firstName' | 'lastName' | 'email' | 'phone' | 'address';
+
+/** A standard contact field required by the business's booking setup is missing on the public booking page. @example { kind: 'missing_required_contact_field', message: 'Phone is required', timestamp, field: 'phone' } */
+export type MissingRequiredContactFieldError = ErrorShape & {
+  kind: 'missing_required_contact_field';
+  field: RequiredContactFieldKey;
+};
+
 /** A customer's answer to a custom contact field on the public booking page is missing or not allowed. @example { kind: 'invalid_custom_field_answer', message: '"Size" must be one of its options', timestamp, label: 'Size', reason: 'not_an_option' } */
 export type InvalidCustomFieldAnswerError = ErrorShape & {
   kind: 'invalid_custom_field_answer';

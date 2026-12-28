@@ -79,6 +79,7 @@ describe('Booking conflicts are checked per team member', () => {
           firstName: 'Rae',
           lastName: 'Guest',
           email: `conflicts.${world.businessId}@example.com`,
+          phone: '+1 555 0100',
         },
       });
 
