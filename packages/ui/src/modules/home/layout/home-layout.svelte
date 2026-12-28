@@ -16,6 +16,10 @@
 	import { businessStore } from '$stores/business.svelte';
 	import { syncLocaleWithBusiness } from '$lib/i18n/locale';
 	import { m } from '$lib/paraglide/messages';
+	import { connectSocket, disconnectSocket } from '$lib/realtime/socket';
+	import { setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
+	import { notificationsStore } from '$stores/notifications.svelte';
+	import { getUserProfile } from '../../api/user/get.user.profile.query';
 
 	let { children } = $props();
 	// The session carries the active business for every role; for platform owners it is the
@@ -31,6 +35,21 @@
 		if (!authStore.isInitializing && !authStore.isAuthenticated) goto(resolve('/login'));
 
 		if (businessFindByIdQuery.data) businessStore.setSelectedBusiness(businessFindByIdQuery.data);
+	});
+
+	// Team notifications live only in the dashboard: the socket connects on entering /home (also
+	// right after logging in) and disconnects on leaving it. A new session (switching business)
+	// reconnects with it and reloads that business's notifications
+	$effect(() => {
+		if (!authStore.session) return;
+
+		connectSocket();
+		getUserProfile()
+			.then((profile) => setNotificationSoundPreferences(profile.notificationPreferences))
+			.catch(() => {});
+		notificationsStore.loadNotifications().catch(() => {});
+
+		return () => disconnectSocket();
 	});
 
 	// The business decides the app language; covers the initial load, switching business and
