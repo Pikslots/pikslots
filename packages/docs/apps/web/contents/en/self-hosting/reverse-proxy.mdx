@@ -14,6 +14,10 @@ On a domain, pikslots uses four kinds of hostname. The bundle publishes its port
 
 The UI decides what to show from the hostname, so the proxy just sends the dashboard and the wildcard to the same place. The examples below use `example.com`; replace it with your domain.
 
+<Callout type="tip" title="No public IP or open ports?">
+[Cloudflare Tunnel](/docs/self-hosting/cloudflare-tunnel) puts pikslots on your domain without a reverse proxy or a certificate to manage.
+</Callout>
+
 ## 1. DNS
 
 Point a wildcard record at your server. It covers `app.`, `api.`, `storage.` and every booking page:

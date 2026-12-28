@@ -26,7 +26,7 @@ In the browser, the developer tools' **Console** and **Network** tabs show the f
 
 ## Migration failures
 
-The API applies migrations every time it starts, and stops if one fails: its log shows `Migration Failed` with the migration's name and the database's error. That start's migrations are rolled back together, so the database is unchanged.
+The API applies migrations every time it starts, and stops if one fails: its log shows `Migration failed:` with the migration's name and the database's error. That start's migrations are rolled back together, so the database is unchanged.
 
 - **After an upgrade**: read the release notes for a step you missed. If it can't be fixed forward, [go back to the previous version](/docs/self-hosting/upgrading#if-something-goes-wrong).
 - **After restoring a backup from a newer release**: run that release or a newer one. Downgrades aren't supported.
@@ -69,7 +69,7 @@ curl -s -o /dev/null -w '%{http_code}\n' --http1.1 \
 | Uploads fail with a CORS error | The bucket has no CORS rule. The API adds one only when it creates the bucket; for a bucket you created, [add it yourself](/docs/self-hosting/email-and-storage#the-buckets-cors-rule). |
 | Uploads or images fail with `SignatureDoesNotMatch` | The proxy changed the `Host` header on its way to storage. Pass it through unchanged. |
 | Images don't load, and their URLs start with `http://storage.localhost` | `S3_HOST` still has the bundle's value. Set it to the storage URL the browser uses. |
-| The API logs `S3 connection failed` at start | It couldn't reach `S3_HOST`, or the keys are wrong. The API reaches storage through the same public URL as the browser, so the server must be able to reach its own domain. With AWS, `Access Denied` here can also mean the IAM user may not create buckets; that's harmless once the bucket exists. |
+| The API logs `S3 connection failed` | It couldn't reach `S3_HOST`, or the keys are wrong. It keeps trying in the background, up to a minute apart, and logs `S3 connected successfully` once it gets through, so storage that's still starting, or a DNS record that isn't there yet, needs no restart. The API reaches storage through the same public URL as the browser, so the server must be able to reach its own domain. With AWS, `Access Denied` here can also mean the IAM user may not create buckets; that's harmless once the bucket exists. |
 | An upload of a large file fails | Raise the proxy's upload limit for the storage host, like `client_max_body_size` in nginx. |
 
 ## Email isn't sent

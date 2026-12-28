@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env';
 import {
@@ -32,9 +37,10 @@ export interface PikslotS3Service {
 
 @Injectable()
 export class PikslotS3ServiceImplementation
-  implements PikslotS3Service, OnModuleInit
+  implements PikslotS3Service, OnModuleInit, OnModuleDestroy
 {
   private s3: S3Client;
+  private setupRetry?: NodeJS.Timeout; // the next bucket setup attempt, while storage can't be reached
   private readonly logger: Logger = new Logger(
     PikslotS3ServiceImplementation.name,
   );
@@ -128,6 +134,10 @@ export class PikslotS3ServiceImplementation
     );
   }
 
+  onModuleDestroy(): void {
+    clearTimeout(this.setupRetry);
+  }
+
   async onModuleInit(): Promise<void> {
     if (!this.configService.get<boolean>('S3_ENABLED')) return;
 
@@ -145,6 +155,15 @@ export class PikslotS3ServiceImplementation
       }), // Required for S3-compatible storage like RustFS
     });
 
+    await this.setUpBucket(0);
+  }
+
+  /**
+   * Creates the bucket and its CORS rule. Storage that can't be reached yet (still starting,
+   * or its DNS record not there yet) doesn't stop the API: it tries again in the background,
+   * waiting longer each time, up to a minute between tries.
+   */
+  private async setUpBucket(attempt: number): Promise<void> {
     try {
       await this.s3.send(
         new CreateBucketCommand({
@@ -177,8 +196,18 @@ export class PikslotS3ServiceImplementation
         this.logger.log('S3 connected successfully');
         return;
       }
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`S3 connection failed: ${message}`);
+      const status = (error as { $metadata?: { httpStatusCode?: number } })
+        ?.$metadata?.httpStatusCode; // a proxy's error page (502 while storage is down) only parses as "XML parse error"
+      const reason = error instanceof Error ? error.message : String(error);
+      const message = status ? `HTTP ${status}, ${reason}` : reason;
+      const delayMs = Math.min(5_000 * 2 ** attempt, 60_000);
+      this.logger.error(
+        `S3 connection failed: ${message}. Uploads fail until it connects; trying again in ${delayMs / 1000}s`,
+      );
+      this.setupRetry = setTimeout(() => {
+        void this.setUpBucket(attempt + 1);
+      }, delayMs);
+      this.setupRetry.unref();
     }
   }
 }
