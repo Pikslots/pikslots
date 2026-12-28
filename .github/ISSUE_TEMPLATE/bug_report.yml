@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in pikslots doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. For a security problem, don't open an issue: follow [SECURITY.md](https://github.com/Pikslots/pikslots/blob/main/SECURITY.md) instead.
+
+  - type: input
+    id: version
+    attributes:
+      label: pikslots version
+      description: The image tag you run, or the `version` that `https://api.<your domain>/health` returns. For a source checkout, the commit.
+      placeholder: 0.1.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How is it deployed?
+      options:
+        - Docker Compose (the self-host bundle)
+        - From source
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, step by step, so we can see it too.
+      placeholder: |
+        1. Open the booking page of a business
+        2. Pick a service and a time
+        3. Click "Book"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead. Screenshots help for anything visual.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The relevant part of `docker compose logs api`, or the browser console. Remove passwords and keys first.
+      render: shell
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Browser, operating system, reverse proxy, storage service, or anything else that may matter.
