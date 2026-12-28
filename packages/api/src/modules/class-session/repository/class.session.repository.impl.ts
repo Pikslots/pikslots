@@ -243,6 +243,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
     customerId: string,
     addedBy: string,
     customFieldAnswers: CustomFieldAnswer[] = [],
+    termsAcceptedAt: Date | null = null,
   ): Promise<
     Result<
       { bookingRef: string },
@@ -294,6 +295,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
             addedBy,
             new Date(),
             customFieldAnswers,
+            termsAcceptedAt,
           );
           await trx.insertInto('class_session_guests').values(row).execute();
           return { kind: 'added', bookingRef: row.booking_ref };

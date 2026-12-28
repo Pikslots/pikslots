@@ -23,6 +23,7 @@ export interface BookingProps {
   readonly notes: string | null;
   /** What the customer answered to the business's custom fields when booking online. Empty otherwise. */
   readonly customFieldAnswers: readonly CustomFieldAnswer[];
+  readonly termsAcceptedAt?: Date | null; // when the customer accepted the business's terms while booking online; null otherwise
   /**
    * Where the booking's online payment stands; null or left out when it has
    * none. Only the payments module writes it.
@@ -60,6 +61,7 @@ export interface CreateBookingInput {
   label?: string | null;
   notes?: string | null;
   customFieldAnswers?: readonly CustomFieldAnswer[];
+  termsAcceptedAt?: Date | null;
 }
 
 // ── Entity ────────────────────────────────────────────────────────────────────
@@ -101,6 +103,7 @@ export class Booking {
       label: input.label ?? null,
       notes: input.notes ?? null,
       customFieldAnswers: input.customFieldAnswers ?? [],
+      termsAcceptedAt: input.termsAcceptedAt ?? null,
       createdAt: now,
       createdBy: input.createdBy,
       updatedAt: now,
@@ -361,6 +364,10 @@ export class Booking {
 
   get customFieldAnswers(): readonly CustomFieldAnswer[] {
     return this.props.customFieldAnswers;
+  }
+
+  get termsAcceptedAt(): Date | null {
+    return this.props.termsAcceptedAt ?? null;
   }
   // ── Audit fields ─────────────────────────────────────────────────────────────
 

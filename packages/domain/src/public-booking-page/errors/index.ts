@@ -20,6 +20,11 @@ export type OnlineBookingDisabledError = ErrorShape & {
 export type OutsideBookingWindowError = ErrorShape & {
   kind: 'outside_booking_window';
 };
+
+/** The business requires accepting its terms and conditions before booking. */
+export type TermsNotAcceptedError = ErrorShape & {
+  kind: 'terms_not_accepted';
+};
 /** The "Manage booking" link can't be used: it was tampered with, or a newer
  * email replaced it (the booking was moved, or cancelled).
  */

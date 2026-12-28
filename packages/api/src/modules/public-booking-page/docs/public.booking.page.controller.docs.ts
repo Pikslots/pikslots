@@ -185,7 +185,7 @@ export const RegisterPublicBookingDocs = () =>
     ApiResponse({
       status: HttpStatus.BAD_REQUEST,
       description:
-        "The booking starts sooner than the business's lead time allows, or after the end of its scheduling window",
+        'The booking starts outside the booking window, is missing a required contact field, has an invalid custom field answer, or is missing required terms acceptance',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -315,6 +315,12 @@ export const RegisterPublicClassBookingDocs = () =>
           timestamp: '2026-01-01T00:00:00.000Z',
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'Missing a required contact field, invalid custom field answer, or missing required terms acceptance',
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,

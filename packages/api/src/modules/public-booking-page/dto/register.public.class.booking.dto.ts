@@ -22,7 +22,12 @@ export class RegisterPublicClassBookingDto implements RegisterPublicClassBooking
   @Type(() => PublicBookingContactDto)
   contact: PublicBookingContactDto;
 
-  @ApiProperty({ required: false, example: true })
+  @ApiProperty({
+    required: false,
+    example: true,
+    description:
+      'Must be true when the business requires terms and conditions acceptance.',
+  })
   @IsOptional()
   @IsBoolean()
   termsAccepted?: boolean;

@@ -1,6 +1,11 @@
 import { err, ok } from '../../shared';
 import type { Result } from '../../shared';
-import type { InvalidCustomContactFieldsError, InvalidCustomFieldAnswerError } from '../errors';
+import type {
+  InvalidCustomContactFieldsError,
+  InvalidCustomFieldAnswerError,
+  MissingRequiredContactFieldError,
+  RequiredContactFieldKey,
+} from '../errors';
 import { CUSTOM_CONTACT_FIELD_TYPES } from './booking.vo';
 import type {
   BookingContactFields,
@@ -117,6 +122,52 @@ export function validateCustomContactFields(
   }
 
   return ok(cleaned);
+}
+
+export interface ContactFieldValues {
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address?: string | null;
+}
+
+const STANDARD_CONTACT_CHECKS: ReadonlyArray<{
+  key: RequiredContactFieldKey;
+  setting: keyof Omit<BookingContactFields, 'customFields'>;
+  label: string;
+}> = [
+  { key: 'firstName', setting: 'name', label: 'First name' },
+  { key: 'lastName', setting: 'name', label: 'Last name' },
+  { key: 'email', setting: 'email', label: 'Email' },
+  { key: 'phone', setting: 'phone', label: 'Phone' },
+  { key: 'address', setting: 'address', label: 'Address' },
+];
+
+/**
+ * Checks that every standard contact field switched on and marked required by
+ * the business's booking setup has a non-empty value.
+ */
+export function validateRequiredContactFields(
+  fields: BookingContactFields,
+  contact: ContactFieldValues,
+): Result<void, MissingRequiredContactFieldError> {
+  for (const check of STANDARD_CONTACT_CHECKS) {
+    const config = fields[check.setting];
+    if (!config.enabled || !config.required) continue;
+
+    const raw = contact[check.key];
+    if (typeof raw !== 'string' || raw.trim().length === 0) {
+      return err<MissingRequiredContactFieldError>({
+        kind: 'missing_required_contact_field',
+        field: check.key,
+        message: `${check.label} is required`,
+        timestamp: new Date(),
+      });
+    }
+  }
+
+  return ok(undefined);
 }
 
 const invalidAnswer = (

@@ -23,6 +23,7 @@ export class BookingPersistenceMapper {
       label: row.label ?? null,
       notes: row.notes ?? null,
       customFieldAnswers: row.custom_field_answers ?? [],
+      termsAcceptedAt: row.terms_accepted_at ?? null,
       // written only by the payments module, so domainToPersistence leaves it out
       paymentStatus: row.payment_status ?? null,
       ...persistenceAuditToDomain(row),
@@ -44,6 +45,7 @@ export class BookingPersistenceMapper {
       notes: booking.notes,
       // A string, because `pg` would write a plain array as a Postgres array, not JSON.
       custom_field_answers: JSON.stringify(booking.customFieldAnswers),
+      terms_accepted_at: booking.termsAcceptedAt,
       ...domainAuditToPersistence(booking),
     };
   }

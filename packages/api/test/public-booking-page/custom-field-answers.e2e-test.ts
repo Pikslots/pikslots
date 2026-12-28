@@ -96,6 +96,7 @@ describe('Custom field answers on public bookings', () => {
           firstName: 'Rae',
           lastName: 'Guest',
           email,
+          phone: '+1 555 0100',
           customFields: { 'Hair type': 'Curly', 'I agree': 'true', Other: 'x' },
         },
       })
@@ -137,6 +138,7 @@ describe('Custom field answers on public bookings', () => {
           firstName: 'Rae',
           lastName: 'Guest',
           email,
+          phone: '+1 555 0100',
           customFields: { 'Hair type': 'Wavy', 'I agree': 'true' },
         },
       })
@@ -184,6 +186,7 @@ describe('Custom field answers on public bookings', () => {
           firstName: 'Noa',
           lastName: 'Guest',
           email: `noa.${Date.now()}@example.com`,
+          phone: '+1 555 0100',
         },
       })
       .expect(201);

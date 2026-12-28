@@ -33,6 +33,7 @@ const contact = (name: string) => ({
   firstName: name,
   lastName: 'Guest',
   email: `${name.toLowerCase()}.${Date.now()}@example.com`,
+  phone: '+1 555 0100',
 });
 
 describe('Public class booking', () => {

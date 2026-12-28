@@ -22,9 +22,11 @@ import {
   IUserRepository,
   type CustomContactField,
   type InvalidCustomFieldAnswerError,
+  type MissingRequiredContactFieldError,
   type OnlineBookingDisabledError,
   type RegisterPublicBookingCommand,
   ServiceNotFoundError,
+  type TermsNotAcceptedError,
   UnauthorizedError,
 } from '@pikslots/domain';
 import { RegisterPublicBookingUseCaseImpl } from './register.public.booking.usecase.impl';
@@ -32,7 +34,10 @@ import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repo
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
-import { withCustomContactFields } from '../../business/repository/business.test.helpers';
+import {
+  withCustomContactFields,
+  withTermsAcceptanceRequired,
+} from '../../business/repository/business.test.helpers';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
 import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
@@ -206,7 +211,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           firstName: 'Alice',
           lastName: 'Walker',
           email: 'alice.walker@example.com',
-          phone: null,
+          phone: '+1-555-2222',
           address: null,
         },
       }),
@@ -227,7 +232,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           firstName: 'Alice',
           lastName: 'Walker',
           email: 'alice.walker@example.com',
-          phone: null,
+          phone: '+1-555-2222',
           address: null,
           customFields: { 'Preferred stylist': 'Bob', 'Hair length': 'Long' },
         },
@@ -414,7 +419,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           firstName: 'New',
           lastName: 'Guest',
           email: 'new.guest@example.com',
-          phone: null,
+          phone: '+1-555-3333',
           address: null,
         },
       }),
@@ -656,6 +661,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       firstName: 'Jane',
       lastName: 'Doe',
       email: 'jane.doe@example.com',
+      phone: '+1-555-9999',
       customFields,
     });
 
@@ -711,6 +717,181 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
       expect(saveSpy).not.toHaveBeenCalled();
       expect(teamNotificationAdd).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('required contact fields', () => {
+    const setRequiredFields = (overrides: {
+      email?: { enabled: boolean; required: boolean };
+      phone?: { enabled: boolean; required: boolean };
+      address?: { enabled: boolean; required: boolean };
+    }) => {
+      const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+      const business = BUSINESS_TEST_DATA[index];
+      const contact = business.bookingContactFields;
+      BUSINESS_TEST_DATA[index] = business.updateBookingSetup({
+        ...business.bookingSetup,
+        nameEnabled: contact.name.enabled,
+        nameRequired: contact.name.required,
+        emailEnabled: overrides.email?.enabled ?? contact.email.enabled,
+        emailRequired: overrides.email?.required ?? contact.email.required,
+        phoneEnabled: overrides.phone?.enabled ?? contact.phone.enabled,
+        phoneRequired: overrides.phone?.required ?? contact.phone.required,
+        addressEnabled: overrides.address?.enabled ?? contact.address.enabled,
+        addressRequired:
+          overrides.address?.required ?? contact.address.required,
+        customFields: contact.customFields,
+        updatedBy: 'test',
+      });
+    };
+
+    it('rejects a booking missing a required phone field and writes nothing', async () => {
+      setRequiredFields({ phone: { enabled: true, required: true } });
+      const customersBefore = CUSTOMER_TEST_DATA.length;
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Jane',
+            lastName: 'Doe',
+            email: 'jane.doe@example.com',
+            phone: '   ',
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as MissingRequiredContactFieldError;
+        expect(error.kind).toBe('missing_required_contact_field');
+        expect(error.field).toBe('phone');
+      }
+      expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('rejects a booking missing a required email or address field', async () => {
+      setRequiredFields({
+        email: { enabled: true, required: true },
+        address: { enabled: true, required: true },
+      });
+
+      const noEmail = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Jane',
+            lastName: 'Doe',
+            phone: '+1-555-9999',
+            address: '123 Main St',
+          },
+        }),
+      );
+      expect(noEmail.ok).toBe(false);
+      if (!noEmail.ok) {
+        const error = noEmail.error as MissingRequiredContactFieldError;
+        expect(error.kind).toBe('missing_required_contact_field');
+        expect(error.field).toBe('email');
+      }
+
+      const noAddress = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Jane',
+            lastName: 'Doe',
+            email: 'jane.doe@example.com',
+            phone: '+1-555-9999',
+          },
+        }),
+      );
+      expect(noAddress.ok).toBe(false);
+      if (!noAddress.ok) {
+        const error = noAddress.error as MissingRequiredContactFieldError;
+        expect(error.kind).toBe('missing_required_contact_field');
+        expect(error.field).toBe('address');
+      }
+    });
+
+    it('allows omitting a field that is disabled even when marked required', async () => {
+      setRequiredFields({ phone: { enabled: false, required: true } });
+
+      const result = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Jane',
+            lastName: 'Doe',
+            email: 'jane.doe@example.com',
+            phone: null,
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
+  describe('terms and conditions acceptance', () => {
+    const setTermsRequired = (required: boolean) => {
+      const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+      BUSINESS_TEST_DATA[index] = withTermsAcceptanceRequired(
+        BUSINESS_TEST_DATA[index],
+        required,
+      );
+    };
+
+    it.each([undefined, false])(
+      'rejects when terms acceptance is required and termsAccepted is %s',
+      async (termsAccepted) => {
+        setTermsRequired(true);
+        const customersBefore = CUSTOMER_TEST_DATA.length;
+        const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+        const result = await useCase.execute(buildCommand({ termsAccepted }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect((result.error as TermsNotAcceptedError).kind).toBe(
+            'terms_not_accepted',
+          );
+        }
+        expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it('records when terms were accepted when terms acceptance is required', async () => {
+      setTermsRequired(true);
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+      const before = new Date().getTime();
+
+      const result = await useCase.execute(
+        buildCommand({ termsAccepted: true }),
+      );
+
+      const after = new Date().getTime();
+      expect(result.ok).toBe(true);
+      const savedBooking = saveSpy.mock.calls[0][0];
+      expect(savedBooking.termsAcceptedAt).toBeInstanceOf(Date);
+      expect(savedBooking.termsAcceptedAt!.getTime()).toBeGreaterThanOrEqual(
+        before,
+      );
+      expect(savedBooking.termsAcceptedAt!.getTime()).toBeLessThanOrEqual(
+        after,
+      );
+    });
+
+    it('leaves termsAcceptedAt null when terms acceptance is not required', async () => {
+      setTermsRequired(false);
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ termsAccepted: true }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(saveSpy.mock.calls[0][0].termsAcceptedAt).toBeNull();
     });
   });
 });

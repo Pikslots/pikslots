@@ -3,6 +3,7 @@ import {
   normalizeContactFields,
   resolveCustomFieldAnswers,
   validateCustomContactFields,
+  validateRequiredContactFields,
 } from './custom-contact-fields';
 import type { BookingContactFields, CustomContactField } from './booking.vo';
 
@@ -190,5 +191,63 @@ describe('resolveCustomFieldAnswers', () => {
     expect(!noText.ok && noText.error.label).toBe('Notes');
     const noChoice = resolveCustomFieldAnswers(required, { Notes: 'hi' });
     expect(!noChoice.ok && noChoice.error.label).toBe('Size');
+  });
+});
+
+describe('validateRequiredContactFields', () => {
+  const baseFields: BookingContactFields = {
+    name: { enabled: true, required: true },
+    email: { enabled: true, required: true },
+    phone: { enabled: true, required: true },
+    address: { enabled: true, required: true },
+    customFields: [],
+  };
+
+  const fullContact = {
+    firstName: 'Jane',
+    lastName: 'Doe',
+    email: 'jane@example.com',
+    phone: '+1 555 0100',
+    address: '123 Main St',
+  };
+
+  it('passes when every enabled required contact field is present', () => {
+    expect(validateRequiredContactFields(baseFields, fullContact)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it('ignores fields that are optional or disabled even when marked required', () => {
+    const fields: BookingContactFields = {
+      name: { enabled: true, required: true },
+      email: { enabled: true, required: false },
+      phone: { enabled: false, required: true },
+      address: { enabled: false, required: false },
+      customFields: [],
+    };
+    expect(
+      validateRequiredContactFields(fields, {
+        firstName: 'Jane',
+        lastName: 'Doe',
+        email: '',
+        phone: null,
+      }),
+    ).toEqual({ ok: true, value: undefined });
+  });
+
+  it.each([
+    ['firstName', { ...fullContact, firstName: '   ' }],
+    ['lastName', { ...fullContact, lastName: '' }],
+    ['email', { ...fullContact, email: null }],
+    ['phone', { ...fullContact, phone: undefined }],
+    ['address', { ...fullContact, address: '  ' }],
+  ] as const)('rejects missing or blank %s with a field error', (expectedField, contact) => {
+    const result = validateRequiredContactFields(baseFields, contact);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe('missing_required_contact_field');
+      expect(result.error.field).toBe(expectedField);
+    }
   });
 });
