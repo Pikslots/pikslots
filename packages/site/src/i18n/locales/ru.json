@@ -13,6 +13,7 @@
     "project": "Проект",
     "documentation": "Документация",
     "reportIssue": "Сообщить о проблеме",
+    "followOn": "{{name}} в {{network}}",
     "motto": "Открытый код, свой сервер, всё ваше.",
     "copyright": "© {{year}} {{name}}. Распространяется по лицензии {{license}}."
   },

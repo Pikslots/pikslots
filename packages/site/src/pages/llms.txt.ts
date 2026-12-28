@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { absoluteUrl, site } from '@/config/site';
+import { absoluteUrl, site, socialLinks } from '@/config/site';
 import { getCapabilities } from '@/data/product';
 import { useTranslations } from '@/i18n';
 import {
@@ -35,7 +35,7 @@ Key facts:
 - Owners and staff manage bookings, services, classes, customers and settings from one dashboard.
 - It is a TypeScript monorepo: NestJS API, SvelteKit UI, PostgreSQL, Redis and Zod contracts.
 - Source code: ${site.links.github}
-
+${socialLinks.map((link) => `- ${link.label}: ${link.href}\n`).join('')}
 ## Features
 
 ${features
