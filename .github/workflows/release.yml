@@ -1,0 +1,246 @@
+name: Release
+
+# Run by hand from Actions → Release → Run workflow, on main (or release/X.Y.x for a patch to an older version).
+# It publishes the X.Y.Z images, scans and smoke-tests them, moves X.Y and latest, and only then creates the tag
+# vX.Y.Z and the GitHub Release, with notes written from the commits and the self-host bundle attached.
+# A release candidate (X.Y.Z-rc.N) gets only its own image tag and a pre-release. See RELEASING.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, like 0.2.0, or 0.2.0-rc.1 for a release candidate
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never stop a release halfway
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      minor: ${{ steps.version.outputs.minor }}
+      tag: ${{ steps.version.outputs.tag }}
+      candidate: ${{ steps.version.outputs.candidate }}
+      latest: ${{ steps.version.outputs.latest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # every tag, to check this one is new
+
+      - name: Check the version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::A version looks like 0.2.0, or 0.2.0-rc.1 for a release candidate. Got '$VERSION'."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" != main && ! "$GITHUB_REF_NAME" =~ ^release/[0-9]+\.[0-9]+\.x$ ]]; then
+            echo "::error::Run releases from main, or from release/X.Y.x for a patch. This run is on '$GITHUB_REF_NAME'."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::v$VERSION already exists. Pick the next version."
+            exit 1
+          fi
+          candidate=$([[ "$VERSION" == *-rc.* ]] && echo true || echo false)
+          {
+            echo "version=$VERSION"
+            echo "minor=$(cut -d. -f1,2 <<< "${VERSION%%-*}")"
+            echo "tag=v$VERSION"
+            echo "candidate=$candidate"
+            echo "latest=$([ "$candidate" = false ] && [ "$GITHUB_REF_NAME" = main ] && echo true || echo false)" # a patch for an older line on release/X.Y.x never moves latest
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  images:
+    name: Images
+    needs: prepare
+    uses: ./.github/workflows/images.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      app_version: ${{ needs.prepare.outputs.version }}
+      tags: type=raw,value=${{ needs.prepare.outputs.version }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  scan:
+    name: Scan ${{ matrix.image }}
+    needs: [prepare, images]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload the results to the Security tab
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, ui]
+    env:
+      IMAGE: ghcr.io/pikslots/pikslots-${{ matrix.image }}:${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan for the Security tab
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0, pinned by commit since its tags were once rewritten
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: sarif
+          output: trivy-${{ matrix.image }}.sarif
+
+      - name: Upload to the Security tab
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-${{ matrix.image }}.sarif
+          category: trivy-${{ matrix.image }}
+
+      - name: Fail on critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true # one with no fix yet can't be acted on, and would block every release until upstream ships one
+          exit-code: '1'
+          skip-setup-trivy: true
+
+  smoke:
+    name: Smoke test
+    needs: [prepare, images]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deployment/selfhost
+    env:
+      PIKSLOTS_VERSION: ${{ needs.prepare.outputs.version }} # overrides the version in .env
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub # the bundle pulls from Docker Hub, which rate-limits anonymous pulls
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Start the self-host bundle
+        run: docker compose up -d --wait --wait-timeout 300
+
+      - name: Check the API and the UI
+        run: |
+          health=$(curl -fsS http://127.0.0.1:3000/health)
+          echo "API /health: $health"
+          if [ "$(jq -r .version <<< "$health")" != "$PIKSLOTS_VERSION" ]; then
+            echo "::error::The API reports version $(jq -r .version <<< "$health"), expected $PIKSLOTS_VERSION"
+            exit 1
+          fi
+          curl -fsS -o /dev/null http://127.0.0.1:8080/config.js
+          echo "UI /config.js: served"
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
+  promote:
+    name: Move X.Y and latest
+    needs: [prepare, scan, smoke]
+    if: needs.prepare.outputs.candidate != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          MINOR: ${{ needs.prepare.outputs.minor }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: |
+          for image in api ui; do
+            for registry in ghcr.io docker.io; do
+              repo="$registry/pikslots/pikslots-$image"
+              args=(-t "$repo:$MINOR")
+              if [ "$LATEST" = true ]; then args+=(-t "$repo:latest"); fi
+              docker buildx imagetools create "${args[@]}" "$repo:$VERSION"
+            done
+          done
+
+  release:
+    name: Tag and create the GitHub Release
+    needs: [prepare, scan, smoke, promote]
+    if: ${{ !cancelled() && needs.scan.result == 'success' && needs.smoke.result == 'success' && (needs.promote.result == 'success' || needs.prepare.outputs.candidate == 'true') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and the GitHub Release
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the notes cover every commit since the previous release tag
+
+      - name: Release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --unreleased --tag ${{ needs.prepare.outputs.tag }} --strip all
+        env:
+          OUTPUT: dist/NOTES.md
+
+      - name: Self-host bundle
+        run: |
+          bundle="pikslots-selfhost-$VERSION"
+          mkdir -p "dist/$bundle"
+          cp -R deployment/selfhost/. "dist/$bundle/"
+          rm -f "dist/$bundle/.gitignore"
+          sed -i -E "s/^PIKSLOTS_VERSION=.*/PIKSLOTS_VERSION=$VERSION/" "dist/$bundle/.env"
+          sed -i -E "s/(PIKSLOTS_VERSION:-)[^}]+/\1$VERSION/g" "dist/$bundle/docker-compose.yml"
+          tar -czf "dist/$bundle.tar.gz" -C dist "$bundle"
+          cp "dist/$bundle/docker-compose.yml" dist/docker-compose.yml
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE: ${{ needs.prepare.outputs.candidate }}
+          LATEST: ${{ needs.prepare.outputs.latest }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file dist/NOTES.md)
+          if [ "$CANDIDATE" = true ]; then args+=(--prerelease); fi
+          if [ "$LATEST" != true ]; then args+=(--latest=false); fi # a patch for an older line isn't the newest release
+          gh release create "$TAG" "${args[@]}" "dist/pikslots-selfhost-$VERSION.tar.gz" dist/docker-compose.yml
