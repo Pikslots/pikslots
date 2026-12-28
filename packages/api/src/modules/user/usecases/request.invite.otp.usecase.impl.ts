@@ -11,6 +11,7 @@ import {
 import type {
   AuditLogJobDataShape,
   InviteAlreadyAcceptedError,
+  InviteLinkReplacedError,
   RequestInviteOtpCommand,
   RequestInviteOtpUseCase,
   UnauthorizedError,
@@ -33,6 +34,12 @@ const UNAUTHORIZED_ERROR: UnauthorizedError = {
   message: 'Otp Request in unauthorized',
   timestamp: new Date(),
 };
+
+const INVITE_LINK_REPLACED_ERROR = (): InviteLinkReplacedError => ({
+  kind: 'invite_link_replaced',
+  message: 'This invite link has been replaced by a newer one.',
+  timestamp: new Date(),
+});
 
 @Injectable()
 export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
@@ -58,6 +65,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
       | UnauthorizedError
       | UserNotFoundError
       | InviteAlreadyAcceptedError
+      | InviteLinkReplacedError
       | InfrastructureError
     >
   > {
@@ -66,7 +74,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
 
     if (!tokenResult.ok) return err(UNAUTHORIZED_ERROR);
 
-    const { userId } = tokenResult.value;
+    const { userId, jti } = tokenResult.value;
 
     const findResult = await this.userRepository.findById(userId);
 
@@ -92,6 +100,8 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
         timestamp: new Date(),
       });
     }
+
+    if (!user.isCurrentInvite(jti)) return err(INVITE_LINK_REPLACED_ERROR());
 
     const otp = await this.otpService.generate(`invite:otp:${userId}`);
 

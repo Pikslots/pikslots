@@ -30,6 +30,10 @@
 
 	let { token }: { token: string | null } = $props();
 	let linkExpired = $state<boolean>(false);
+	let linkReplaced = $state<boolean>(false); // a newer invite email was sent, so the API refuses this link
+	const linkUnusable = $derived(linkExpired || linkReplaced);
+
+	const LINK_REPLACED_STATUS = 410; // the API's answer to a link that a resend has replaced
 
 	$effect(() => {
 		if (!token) goto(resolve('/login'));
@@ -48,6 +52,10 @@
 			step = 2;
 		}
 		if (requestOtpMutation.isError) {
+			if (requestOtpMutation.error?.response?.status === LINK_REPLACED_STATUS) {
+				linkReplaced = true;
+				return;
+			}
 			toast.error(requestOtpMutation.error?.response?.data?.message ?? m.invite_send_otp_failed());
 		}
 	});
@@ -57,6 +65,10 @@
 			step = 'success';
 		}
 		if (acceptInviteMutation.isError) {
+			if (acceptInviteMutation.error?.response?.status === LINK_REPLACED_STATUS) {
+				linkReplaced = true;
+				return;
+			}
 			toast.error(acceptInviteMutation.error?.response?.data?.message ?? m.invite_otp_invalid());
 		}
 	});
@@ -140,7 +152,7 @@
 	let expiredRedirectIn = $state(60);
 
 	$effect(() => {
-		if (!linkExpired) return;
+		if (!linkUnusable) return;
 		expiredRedirectIn = 60;
 		const timer = setInterval(() => {
 			expiredRedirectIn -= 1;
@@ -178,7 +190,7 @@
 
 		<div class="w-full">
 			<!-- Expired link -->
-			{#if linkExpired}
+			{#if linkUnusable}
 				<div class="flex flex-col items-center gap-5 text-center">
 					<div
 						class="flex size-16 items-center justify-center rounded-full bg-destructive/10 text-destructive"
@@ -198,9 +210,11 @@
 						</svg>
 					</div>
 					<div class="flex flex-col gap-1">
-						<h1 class="text-2xl font-bold">{m.invite_expired_title()}</h1>
+						<h1 class="text-2xl font-bold">
+							{linkReplaced ? m.invite_replaced_title() : m.invite_expired_title()}
+						</h1>
 						<p class="text-sm text-muted-foreground">
-							{m.invite_expired_description()}
+							{linkReplaced ? m.invite_replaced_description() : m.invite_expired_description()}
 						</p>
 					</div>
 				</div>
@@ -208,7 +222,7 @@
 
 			<!-- Steps (only when link is valid) -->
 			<!-- Step 1: Set Password -->
-			{#if !linkExpired && step === 1}
+			{#if !linkUnusable && step === 1}
 				<form class={cn('flex flex-col gap-6')} use:passwordEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
@@ -247,7 +261,7 @@
 			{/if}
 
 			<!-- Step 2: OTP Verification -->
-			{#if !linkExpired && step === 2}
+			{#if !linkUnusable && step === 2}
 				<form class={cn('flex flex-col gap-6')} use:otpEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
@@ -318,7 +332,7 @@
 			{/if}
 
 			<!-- Success -->
-			{#if !linkExpired && step === 'success'}
+			{#if !linkUnusable && step === 'success'}
 				<div class="flex flex-col items-center gap-5 text-center">
 					<div
 						class="flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary"

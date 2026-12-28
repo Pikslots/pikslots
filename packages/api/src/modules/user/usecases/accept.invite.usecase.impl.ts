@@ -13,13 +13,18 @@ import type {
   AcceptInviteUseCase,
   AuditLogJobDataShape,
   InviteAlreadyAcceptedError,
+  InviteLinkReplacedError,
   InvalidOtpError,
+  UnauthorizedError,
   UserNotFoundError,
   UserRepository,
+  ValidationError,
 } from '@pikslots/domain';
+import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
@@ -33,6 +38,7 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
     private readonly passwordHashingService: PasswordHashingService,
+    private readonly jwtInviteService: JwtInviteService,
     @InjectQueue(AUDIT_LOG_QUEUE)
     private readonly auditLogQueue: Queue<
       AuditLogJobDataShape,
@@ -46,13 +52,22 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
   ): Promise<
     Result<
       { message: 'success' },
+      | UnauthorizedError
+      | ValidationError
       | UserNotFoundError
       | InviteAlreadyAcceptedError
+      | InviteLinkReplacedError
       | InvalidOtpError
       | InfrastructureError
     >
   > {
-    const findResult = await this.userRepository.findById(command.userId);
+    const tokenResult =
+      this.jwtInviteService.verifyInviteToken<InviteJwtPayload>(command.token);
+    if (!tokenResult.ok) return err(tokenResult.error);
+
+    const { userId, jti } = tokenResult.value;
+
+    const findResult = await this.userRepository.findById(userId);
 
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
 
@@ -61,8 +76,8 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
       return err<UserNotFoundError>({
         kind: 'user_not_found',
         by: 'id',
-        value: command.userId,
-        message: `User not found: ${command.userId}`,
+        value: userId,
+        message: `User not found: ${userId}`,
         timestamp: new Date(),
       });
     }
@@ -76,8 +91,16 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
       });
     }
 
+    if (!user.isCurrentInvite(jti)) {
+      return err<InviteLinkReplacedError>({
+        kind: 'invite_link_replaced',
+        message: 'This invite link has been replaced by a newer one.',
+        timestamp: new Date(),
+      });
+    }
+
     const otpValid = await this.otpService.verify(
-      `invite:otp:${command.userId}`,
+      `invite:otp:${userId}`,
       command.otp,
     );
 
@@ -93,7 +116,7 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
       command.newPassword,
     );
 
-    const activated = user.acceptInvite(hashedPassword, command.userId);
+    const activated = user.acceptInvite(hashedPassword, userId);
 
     const updateResult = await this.userRepository.update(activated);
 

@@ -221,7 +221,8 @@ Feature-specific kinds you will meet often:
 | `user_already_exists`, `business_already_exists`, `customer_already_exists` | A unique value is taken |
 | `user_invited`, `user_inactive`, `user_suspended`, `user_no_access` | Sign-in is refused for the account's state |
 | `inviter_not_authorized` | The caller may not invite that role |
-| `invite_already_accepted`, `invite_not_expired` | An invitation step is out of order |
+| `invite_already_accepted` | An invitation step is out of order |
+| `invite_link_replaced` | An older invite link was used after a newer one was sent |
 | `invalid_otp`, `too_many_otp_attempts`, `invalid_reset_token` | A one-time code or reset token is wrong or used up |
 | `break_conflict` | A break overlaps another on the same day |
 | `booking_page_not_found` | No business has that slug |

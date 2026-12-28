@@ -210,6 +210,7 @@ describe('InviteUserUsecaseImpl', () => {
   describe('invite emails', () => {
     const createUseCaseWithEmailSpy = async () => {
       const sendEmail = jest.fn().mockResolvedValue({ ok: true });
+      const signInviteToken = jest.fn().mockReturnValue('token');
       const moduleRef: TestingModule = await Test.createTestingModule({
         providers: [
           InviteUserUsecaseImpl,
@@ -224,7 +225,7 @@ describe('InviteUserUsecaseImpl', () => {
           { provide: PikslotEmailService, useValue: { sendEmail } },
           {
             provide: JwtInviteService,
-            useValue: { signInviteToken: jest.fn().mockReturnValue('token') },
+            useValue: { signInviteToken },
           },
           {
             provide: ConfigService,
@@ -239,7 +240,12 @@ describe('InviteUserUsecaseImpl', () => {
         ],
       }).compile();
 
-      return { useCase: moduleRef.get(InviteUserUsecaseImpl), sendEmail };
+      return {
+        useCase: moduleRef.get(InviteUserUsecaseImpl),
+        sendEmail,
+        signInviteToken,
+        repo: moduleRef.get<UserRepositoryTestImpl>(IUserRepository),
+      };
     };
 
     it('sends the welcome email with an accept link to an invited Business Owner', async () => {
@@ -261,6 +267,22 @@ describe('InviteUserUsecaseImpl', () => {
           acceptUrl: 'http://frontend/user-invite?jid=token',
         },
       });
+    });
+
+    it("signs the link with the new user's invite link id", async () => {
+      const { useCase, signInviteToken, repo } =
+        await createUseCaseWithEmailSpy();
+
+      const result = await useCase.execute(buildCommand('Standard'));
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const find = await repo.findById(result.value.id);
+      if (!find.ok || !find.value) throw new Error('invited user not saved');
+      expect(find.value.inviteTokenId).toEqual(expect.any(String));
+      expect(signInviteToken).toHaveBeenCalledWith(
+        expect.objectContaining({ jti: find.value.inviteTokenId }),
+      );
     });
 
     it.each(['Admin', 'Enhanced', 'Standard'] as UserRole[])(

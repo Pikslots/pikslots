@@ -116,5 +116,5 @@ export type InviteAlreadyAcceptedError = ErrorShape & {
   status: UserStatus;
 };
 
-/** A resend was requested but the latest invite link (see User.invitedAt) is still valid. */
-export type InviteNotExpiredError = ErrorShape & { kind: 'invite_not_expired' };
+/** The invite link was replaced by a newer one (see User.inviteTokenId), so only the newest email works. */
+export type InviteLinkReplacedError = ErrorShape & { kind: 'invite_link_replaced' };

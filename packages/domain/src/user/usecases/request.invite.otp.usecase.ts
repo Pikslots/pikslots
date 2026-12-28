@@ -1,5 +1,9 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
-import type { InviteAlreadyAcceptedError, UserNotFoundError } from '../errors';
+import type {
+  InviteAlreadyAcceptedError,
+  InviteLinkReplacedError,
+  UserNotFoundError,
+} from '../errors';
 
 export interface RequestInviteOtpCommand {
   token: string; // contains {userId : string, businessId : string}
@@ -13,7 +17,11 @@ export interface RequestInviteOtpUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      UnauthorizedError | UserNotFoundError | InviteAlreadyAcceptedError | InfrastructureError
+      | UnauthorizedError
+      | UserNotFoundError
+      | InviteAlreadyAcceptedError
+      | InviteLinkReplacedError
+      | InfrastructureError
     >
   >;
 }
