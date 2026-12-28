@@ -23,6 +23,7 @@
 	import { GetOnboardingStatusQueryOptions } from '../api/onboarding/get.onboarding.status.query';
 	import { m } from '$lib/paraglide/messages';
 	import { currentLanguage } from '$lib/i18n/languages';
+	import { browserTimezone } from '$lib/timezone';
 
 	let isComplete = $state(false);
 	let onboardingKey = $state<string | null>(null); // set once the key screen accepts it; sent again with the form
@@ -36,7 +37,7 @@
 		name: '',
 		slug: '',
 		industry: '' as OnboardingFormValues['industry'],
-		default_time_zone: '',
+		default_time_zone: browserTimezone(),
 		language: currentLanguage()
 	};
 

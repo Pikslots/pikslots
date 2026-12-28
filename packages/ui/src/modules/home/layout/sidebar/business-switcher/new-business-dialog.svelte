@@ -5,6 +5,8 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
+	import TimezoneSelect from '$lib/components/timezone-select.svelte';
+	import { browserTimezone } from '$lib/timezone';
 	import { createMutation } from '@tanstack/svelte-query';
 	import type { BusinessIndustry } from '@pikslots/shared';
 	import { toast } from 'svelte-sonner';
@@ -37,7 +39,7 @@
 		businessName: '',
 		slug: '',
 		industry: '' as BusinessIndustry,
-		defaultTimeZone: '',
+		defaultTimeZone: browserTimezone(),
 		language: currentLanguage()
 	};
 
@@ -60,7 +62,7 @@
 						name: form.data.businessName,
 						industry: form.data.industry,
 						language: form.data.language,
-						...(form.data.defaultTimeZone ? { defaultTimeZone: form.data.defaultTimeZone } : {})
+						defaultTimeZone: form.data.defaultTimeZone
 					});
 				}
 			}
@@ -139,11 +141,8 @@
 				</Field>
 
 				<Field>
-					<FieldLabel>
-						{m.new_business_timezone_label()}
-						<span class="ml-1 text-xs text-muted-foreground">{m.common_optional()}</span>
-					</FieldLabel>
-					<Input bind:value={$businessForm.defaultTimeZone} placeholder="America/New_York" />
+					<FieldLabel for="new-business-timezone">{m.new_business_timezone_label()}</FieldLabel>
+					<TimezoneSelect id="new-business-timezone" bind:value={$businessForm.defaultTimeZone} />
 					<FieldError errors={$businessErrors.defaultTimeZone?.map((e) => ({ message: e }))} />
 				</Field>
 
