@@ -38,10 +38,11 @@ export interface UserRepository {
     startDateTime: string,
     endDateTime: string,
   ): Promise<Result<Slot[], InfrastructureError>>;
+  /** The team member's breaks on one weekday, or on every weekday without `day`. */
   findUserBreaks(
     userId: string,
     busniessId: string,
-    day: WeekDay,
+    day?: WeekDay,
   ): Promise<Result<UserBreak[], InfrastructureError>>;
   findBookingTimePolicies(
     businessId: string,

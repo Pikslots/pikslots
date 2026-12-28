@@ -228,6 +228,8 @@ export type GetFreeSlotsForUserResponse = SlotResponse[];
 export interface GetAvailableDatesForBookingInput {
   businessId: string;
   serviceId: string;
+  durationInMins: number; // length of the appointment, as sent for the free slots
+  bufferTimeInMins: number; // gap to keep after it, as sent for the free slots
   businessTimezone: string; // IANA timezone, e.g. 'America/New_York' — needed to convert HH:mm working hours to UTC
 }
 

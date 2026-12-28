@@ -5,6 +5,8 @@ export interface GetAvailableDatesCommand {
   userId: string;
   businessId: string;
   serviceId: string;
+  durationInMins: number;
+  bufferTimeInMins: number;
   businessTimezone: string;
 }
 export const IGetAvailableDatesForBookingUseCase = Symbol('IGetAvailableDatesForBookingUseCase');

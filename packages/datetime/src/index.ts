@@ -165,3 +165,113 @@ export function bookingWindowRange(
     .plus({ [window.unit]: window.value });
   return { start: start.toUTC().toISO()!, end: end.toUTC().toISO()! };
 }
+
+export interface TimeRange {
+  startTime: string; // ISO 8601 UTC
+  endTime: string; // ISO 8601 UTC
+}
+
+export interface BlockedTime {
+  startMs: number;
+  endMs: number;
+}
+
+export interface FreeSlotsInput {
+  date: string; // 'YYYY-MM-DD' in `timezone`
+  timezone: string; // IANA timezone, e.g. 'America/New_York'
+  dayHours: { enabled: boolean; openTime: string; closeTime: string }; // local 'HH:mm'
+  durationInMins: number;
+  bufferTimeInMins: number;
+  earliestStartMs: number; // no slot starts before this
+  blocked: BlockedTime[]; // bookings, classes and time off; may cover other days too
+  breaks: { day: string; startTime: string; endTime: string }[]; // of any weekday, in local 'HH:mm'
+}
+
+/**
+ * Converts UTC ISO 8601 time ranges to milliseconds, so they are quick to compare.
+ *
+ * @param ranges - e.g. [{ startTime: "2025-06-16T09:00:00.000Z", endTime: "2025-06-16T10:00:00.000Z" }]
+ * @returns the same ranges as Unix timestamps in milliseconds
+ */
+export function toBlockedTimes(ranges: TimeRange[]): BlockedTime[] {
+  return ranges.map((range) => ({
+    startMs: isoToMillis(range.startTime),
+    endMs: isoToMillis(range.endTime),
+  }));
+}
+
+/**
+ * Returns the working hours of a date as UTC ISO 8601 strings.
+ *
+ * @param date             - 'YYYY-MM-DD'
+ * @param dayHours         - local opening and closing time, 'HH:mm' (24-hour)
+ * @param timezone         - IANA timezone, e.g. 'America/New_York'
+ * @param bufferTimeInMins - gap to keep after an appointment
+ * @returns `lookupEnd` is one buffer past closing: whatever starts before it
+ *   still blocks the last slot of the day
+ */
+export function workingWindow(
+  date: string,
+  dayHours: { openTime: string; closeTime: string },
+  timezone: string,
+  bufferTimeInMins: number,
+): { start: string; end: string; lookupEnd: string } {
+  const end = workingHourToUTC(date, dayHours.closeTime, timezone);
+  return {
+    start: workingHourToUTC(date, dayHours.openTime, timezone),
+    end,
+    lookupEnd: millisToIso(isoToMillis(end) + bufferTimeInMins * 60_000),
+  };
+}
+
+/**
+ * The free slots of one day. Both the free slots and the available dates come
+ * from here, so a date is offered exactly when it has a slot to pick.
+ *
+ * Slots are consecutive blocks of duration plus buffer from the start of the
+ * working hours. The buffer is kept after a slot, before whatever comes next.
+ */
+export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
+  const { date, timezone, dayHours, bufferTimeInMins } = input;
+  if (!dayHours.enabled) return [];
+
+  const window = workingWindow(date, dayHours, timezone, bufferTimeInMins);
+  const openMs = isoToMillis(window.start);
+  const closeMs = isoToMillis(window.end);
+  const lookupEndMs = isoToMillis(window.lookupEnd);
+  const durationMs = input.durationInMins * 60_000;
+  const bufferMs = bufferTimeInMins * 60_000;
+
+  const weekDay = getWeekDay(date);
+  const breaks = input.breaks
+    .filter((brk) => brk.day === weekDay)
+    .map((brk) => ({
+      startTime: workingHourToUTC(date, brk.startTime, timezone),
+      endTime: workingHourToUTC(date, brk.endTime, timezone),
+    }));
+  const blocked = [...input.blocked, ...toBlockedTimes(breaks)].filter(
+    ({ startMs, endMs }) => startMs < lookupEndMs && endMs > openMs,
+  );
+
+  // Today starts on a clean 5-minute mark; later days start when work does.
+  const fiveMinMs = 5 * 60_000;
+  const earliestMs = Math.ceil(input.earliestStartMs / fiveMinMs) * fiveMinMs;
+
+  const slots: TimeRange[] = [];
+  let startMs = Math.max(openMs, earliestMs);
+  while (startMs + durationMs <= closeMs) {
+    const slotStart = startMs;
+    const slotEnd = startMs + durationMs;
+    // Strict, so a slot may touch a blocked time: a 10:00 break allows 9:30–10:00.
+    const isBlocked = blocked.some(
+      (time) => slotStart < time.endMs && slotEnd + bufferMs > time.startMs,
+    );
+    if (!isBlocked)
+      slots.push({
+        startTime: millisToIso(slotStart),
+        endTime: millisToIso(slotEnd),
+      });
+    startMs += durationMs + bufferMs;
+  }
+  return slots;
+}

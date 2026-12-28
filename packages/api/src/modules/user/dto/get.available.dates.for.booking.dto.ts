@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { GetAvailableDatesForBookingInput } from '@pikslots/shared';
+import { IsInt, Min } from 'class-validator';
 import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
 
 export class GetAvailableDatesDto implements GetAvailableDatesForBookingInput {
@@ -16,6 +17,22 @@ export class GetAvailableDatesDto implements GetAvailableDatesForBookingInput {
   })
   @PikSlotsStringValidation(1, 100)
   serviceId: string;
+
+  @ApiProperty({
+    description: 'Duration of the appointment in minutes',
+    example: 30,
+  })
+  @IsInt()
+  @Min(1)
+  durationInMins: number;
+
+  @ApiProperty({
+    description: 'Buffer time after the appointment in minutes',
+    example: 10,
+  })
+  @IsInt()
+  @Min(0)
+  bufferTimeInMins: number;
 
   @ApiProperty({
     description: 'business time zones',

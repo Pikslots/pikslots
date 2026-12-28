@@ -126,7 +126,7 @@ The date step makes two calls. Both take the **business's** time zone.
 
 | Call | Purpose |
 | --- | --- |
-| `POST /users/available-dates/:userId` with `{ businessId, serviceId, businessTimezone }` | Which days to enable in the calendar |
+| `POST /users/available-dates/:userId` with `{ businessId, serviceId, durationInMins, bufferTimeInMins, businessTimezone }` | Which days to enable in the calendar |
 | `GET /users/free-slots/:userId` with `businessId`, `date`, `durationInMins`, `bufferTimeInMins`, `businessTimezone` | The times for the selected day |
 
 A day is disabled when it isn't in the returned dates or when the business is closed on that weekday. While the slots for a newly selected day load, the previous day's slots stay on screen (`placeholderData`).

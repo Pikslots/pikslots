@@ -8,9 +8,15 @@ import {
   createStaffUser,
   setUserStatus,
   registerServiceForBusiness,
+  registerCustomerForBusiness,
+  insertBooking,
+  insertBreak,
+  insertClassSession,
   insertTimeoff,
+  getFreeSlotsForUser,
   getAvailableDatesForBooking,
   futureDateOnWeekday,
+  type GetFreeSlotsOverrides,
 } from './support/user-fixtures';
 
 describe(`POST ${USER_ENDPOINTS.AVAILABLE_DATES}`, () => {
@@ -141,21 +147,117 @@ describe(`POST ${USER_ENDPOINTS.AVAILABLE_DATES}`, () => {
     expect(response.status).toBe(400);
   });
 
-  describe('note: serviceId is required by the DTO but never used', () => {
-    // GetAvailableDatesDto requires serviceId (@PikSlotsStringValidation),
-    // and the controller passes it through as
-    // GetAvailableDatesCommand.serviceId -- but
-    // GetAvailableDatesForBookingUseCaseImpl never reads it. Availability
-    // is computed purely from working hours + all-day timeoffs, with no
-    // regard for the requested service's actual duration. This means two
-    // services with very different durations on the same user/business
-    // currently produce IDENTICAL available-dates results, which may or
-    // may not be intended (a short service might fit on a day too full for
-    // a long one, but this endpoint can't currently tell the difference).
-    // Documented rather than asserted, since "should serviceId affect the
-    // result" is a product decision, not an obvious bug.
-    it('is not itself a failing test — see the comment above', () => {
-      expect(true).toBe(true);
+  it('returns 400 without a valid duration', async () => {
+    const response = await getAvailableDatesForBooking(
+      ctx,
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+      { durationInMins: 0 },
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  describe('days without a free slot', () => {
+    // Close enough to fall inside the default 10-day scheduling window.
+    const monday = futureDateOnWeekday(1, 2);
+
+    async function setup() {
+      const { id: businessId } = await createBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+      const { id: serviceId } = await registerServiceForBusiness(
+        ctx,
+        businessId,
+      );
+      const { id: customerId } = await registerCustomerForBusiness(
+        ctx,
+        businessId,
+      );
+      const book = (start: string, end: string) =>
+        insertBooking(ctx, {
+          businessId,
+          serviceId,
+          customerId,
+          userId,
+          startTimeIso: `${monday}T${start}:00.000Z`,
+          endTimeIso: `${monday}T${end}:00.000Z`,
+        });
+      const dates = async (overrides: GetFreeSlotsOverrides = {}) => {
+        const response = await getAvailableDatesForBooking(
+          ctx,
+          userId,
+          businessId,
+          serviceId,
+          overrides,
+        );
+        expect(response.status).toBe(200);
+        return successBody<{ dates: string[] }>(response).data.dates;
+      };
+      const slots = async (
+        date: string,
+        overrides: GetFreeSlotsOverrides = {},
+      ) =>
+        successBody<unknown[]>(
+          await getFreeSlotsForUser(ctx, userId, businessId, date, overrides),
+        ).data;
+      return { businessId, userId, book, dates, slots };
+    }
+
+    it('leaves out a fully booked day and keeps the others', async () => {
+      const { book, dates } = await setup();
+      const before = await dates();
+      expect(before).toContain(monday);
+      await book('09:00', '17:00');
+
+      expect(await dates()).toEqual(before.filter((date) => date !== monday));
+    });
+
+    it('goes by the length of the appointment', async () => {
+      const { book, dates } = await setup();
+      await book('09:30', '17:00'); // leaves 30 minutes
+
+      expect(await dates({ durationInMins: 30 })).toContain(monday);
+      expect(await dates({ durationInMins: 60 })).not.toContain(monday);
+    });
+
+    it('leaves out a day filled by a booking, a break and a class together', async () => {
+      const { businessId, userId, book, dates } = await setup();
+      await book('09:00', '12:00');
+      await insertBreak(ctx, {
+        businessId,
+        userId,
+        day: 'monday',
+        startTime: '12:00',
+        endTime: '13:00',
+      });
+      expect(await dates()).toContain(monday);
+      await insertClassSession(ctx, {
+        businessId,
+        userId,
+        startTimeIso: `${monday}T13:00:00.000Z`,
+        endTimeIso: `${monday}T17:00:00.000Z`,
+      });
+
+      expect(await dates()).not.toContain(monday);
+    });
+
+    it('agrees with the free slots, also for a class right at closing time', async () => {
+      const { businessId, userId, dates, slots } = await setup();
+      await insertClassSession(ctx, {
+        businessId,
+        userId,
+        startTimeIso: `${monday}T17:00:00.000Z`,
+        endTimeIso: `${monday}T18:00:00.000Z`,
+      });
+      const wholeDay = { durationInMins: 480, bufferTimeInMins: 15 };
+
+      expect(await slots(monday, wholeDay)).toEqual([]); // the buffer runs into the class
+      const offered = await dates(wholeDay);
+      expect(offered).not.toContain(monday);
+      expect(offered.length).toBeGreaterThan(0);
+      for (const date of offered)
+        expect(await slots(date, wholeDay)).not.toEqual([]);
     });
   });
 });
