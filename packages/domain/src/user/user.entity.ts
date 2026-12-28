@@ -243,9 +243,7 @@ export class User {
    * so on a single-business install the owner hears about bookings like a Business Owner. */
   get isNotifiable(): boolean {
     return (
-      !this.props.isDeleted &&
-      this.props.status === 'active' &&
-      this.props.role !== 'No Access'
+      !this.props.isDeleted && this.props.status === 'active' && this.props.role !== 'No Access'
     );
   }
 
