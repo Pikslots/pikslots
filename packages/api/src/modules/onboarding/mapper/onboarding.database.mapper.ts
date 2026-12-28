@@ -28,6 +28,7 @@ export class OnboardingPresistenceMapper {
       last_login_at: user.lastLoginAt,
       suspended_reason: user.suspendedReason,
       invited_at: user.invitedAt,
+      invite_token_id: user.inviteTokenId,
       user_working_hours: user.userWorkingHours,
       ...domainAuditToPersistence(user),
     };

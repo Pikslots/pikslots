@@ -297,3 +297,50 @@ describe('User.suspend and User.softDelete', () => {
     expect(user.isDeleted).toBe(false);
   });
 });
+
+describe('User invite links: resendInvite and isCurrentInvite', () => {
+  const base = {
+    id: 'u-2',
+    username: 'sam',
+    password: '',
+    businessId: 'b-1',
+    name: { firstName: 'Sam', lastName: 'Lee' },
+    email: 'sam@example.com',
+    role: 'Standard' as const,
+    bookingUrl: 'sam-lee',
+    createdBy: 'owner-1',
+  };
+
+  it('keeps the link id of a new invited user', () => {
+    const user = User.create({ ...base, inviteTokenId: 'link-1' });
+
+    expect(user.inviteTokenId).toBe('link-1');
+    expect(user.isCurrentInvite('link-1')).toBe(true);
+  });
+
+  it('stores no link id for a user who does not start out invited', () => {
+    const user = User.create({ ...base, status: 'active', inviteTokenId: 'link-1' });
+
+    expect(user.inviteTokenId).toBeNull();
+  });
+
+  it('resendInvite replaces the link id, so the older link is refused', () => {
+    const user = User.create({ ...base, inviteTokenId: 'link-1' });
+
+    const resent = user.resendInvite('link-2', 'owner-1');
+
+    expect(resent.inviteTokenId).toBe('link-2');
+    expect(resent.isCurrentInvite('link-1')).toBe(false);
+    expect(resent.isCurrentInvite('link-2')).toBe(true);
+    expect(resent.isCurrentInvite(undefined)).toBe(false);
+    expect(user.inviteTokenId).toBe('link-1');
+  });
+
+  it('accepts any link for a user invited before link ids were tracked', () => {
+    const legacy = User.create(base);
+
+    expect(legacy.inviteTokenId).toBeNull();
+    expect(legacy.isCurrentInvite(undefined)).toBe(true);
+    expect(legacy.isCurrentInvite('anything')).toBe(true);
+  });
+});

@@ -351,8 +351,8 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end" class="w-44">
-								<!-- only once the latest invite link has expired; No Access users never get one -->
-								{#if selected.inviteExpired && selected.role !== 'No Access'}
+								<!-- pending or expired, each resend replaces the previous link; No Access users never get one -->
+								{#if selected.status === 'invited' && selected.role !== 'No Access'}
 									<DropdownMenu.Item
 										class="cursor-pointer"
 										disabled={resendInviteMutation.isPending}

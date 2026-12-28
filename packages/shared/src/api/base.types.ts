@@ -21,6 +21,7 @@ export interface LoginJwtPayload {
 export interface InviteJwtPayload {
   userId: string;
   businessId: string;
+  jti?: string; // the user's inviteTokenId when the link was sent. Missing on links sent before it was tracked
 }
 
 export interface SessionDeviceContext {

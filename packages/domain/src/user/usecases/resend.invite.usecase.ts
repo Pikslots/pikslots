@@ -1,7 +1,6 @@
 import type { InfrastructureError, Result } from '../../shared';
 import type {
   InviteAlreadyAcceptedError,
-  InviteNotExpiredError,
   UserManagementNotAuthorizedError,
   UserNoAccessError,
   UserNotFoundError,
@@ -23,7 +22,6 @@ export interface ResendInviteUseCase {
       | UserManagementNotAuthorizedError
       | UserNoAccessError
       | InviteAlreadyAcceptedError
-      | InviteNotExpiredError
       | InfrastructureError
     >
   >;

@@ -114,4 +114,54 @@ describe('RequestInviteOtpUseCaseImpl', () => {
       expect(result.error.message).toBeDefined();
     }
   });
+
+  it('returns invite_link_replaced and sends no code for a link a resend replaced', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      ok<InviteJwtPayload>({
+        userId: 'user-invited-1',
+        businessId: 'business-1',
+        jti: 'invite-token-old',
+      }),
+    );
+
+    const result = await useCase.execute({ token: 'old-tok' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('invite_link_replaced');
+    expect(otpService.generate).not.toHaveBeenCalled();
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('returns invite_link_replaced for a link without a jti once the user has a link id', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      ok<InviteJwtPayload>({
+        userId: 'user-invited-1',
+        businessId: 'business-1',
+      }),
+    );
+
+    const result = await useCase.execute({ token: 'legacy-tok' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('invite_link_replaced');
+  });
+
+  it('sends a code for the latest link', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      ok<InviteJwtPayload>({
+        userId: 'user-invited-1',
+        businessId: 'business-1',
+        jti: 'invite-token-current',
+      }),
+    );
+    otpService.generate.mockResolvedValue('123456');
+    (emailService.sendEmail as jest.Mock).mockResolvedValue({ ok: true });
+
+    const result = await useCase.execute({ token: 'new-tok' });
+
+    expect(result.ok).toBe(true);
+    expect(otpService.generate).toHaveBeenCalledWith(
+      'invite:otp:user-invited-1',
+    );
+  });
 });

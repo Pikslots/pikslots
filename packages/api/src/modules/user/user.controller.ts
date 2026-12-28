@@ -91,7 +91,6 @@ import { ResetPasswordDto } from './dto/reset.password.dto';
 import { GetFreeSlotsForUserDto } from './dto/get.free.slots.for.user.dto';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import { InviteJwtPayload } from '@pikslots/shared';
 import { ConfigService } from '@nestjs/config';
 import { Env } from 'src/shared/config/env';
 import { RolesGuard } from 'src/shared/security/guards/roles.guard';
@@ -601,17 +600,8 @@ export class UserController {
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<AcceptInviteResponse>
   > {
-    const tokenResult =
-      this.jwtInviteService.verifyInviteToken<InviteJwtPayload>(dto.token);
-    if (!tokenResult.ok) {
-      const errorResponse = mapUserError(tokenResult.error);
-      res.status(errorResponse.statusCode);
-      return errorResponse;
-    }
-
     const result = await this.userUseCaseFactory.acceptInviteUseCase.execute({
-      userId: tokenResult.value.userId,
-      businessId: tokenResult.value.businessId,
+      token: dto.token,
       otp: dto.otp,
       newPassword: dto.newPassword,
     });

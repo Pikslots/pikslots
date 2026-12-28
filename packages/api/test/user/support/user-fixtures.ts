@@ -196,9 +196,9 @@ function findCapturedEmail<T extends keyof EmailTemplateContextMap>(
   const calls = ctx.sentEmails.mock.calls as Array<
     Array<SendEmailOptions<keyof EmailTemplateContextMap>>
   >;
-  const call = calls.find(
-    (c) => c[0]?.template === template && c[0]?.to === recipientEmail,
-  );
+  const call = [...calls]
+    .reverse() // the latest email wins, since a resend replaces the earlier one
+    .find((c) => c[0]?.template === template && c[0]?.to === recipientEmail);
   if (!call) {
     throw new Error(
       `findCapturedEmail: no '${template}' email found for ${recipientEmail}`,
@@ -226,6 +226,16 @@ export function extractInviteToken(
     );
   }
   return token;
+}
+
+export async function resendInvite(
+  ctx: UserTestContext,
+  userId: string,
+  actorToken: string,
+): Promise<SupertestResponse> {
+  return request(ctx.app.getHttpServer())
+    .post(endpointForParams(USER_ENDPOINTS.RESEND_INVITE, { userId }))
+    .set(authHeader(actorToken));
 }
 
 export async function requestInviteOtp(

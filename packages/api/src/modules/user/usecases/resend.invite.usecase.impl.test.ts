@@ -11,10 +11,16 @@ import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl'
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { ResendInviteUseCaseImpl } from './resend.invite.usecase.impl';
+import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
 import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+
+// Mock uuid to avoid ESM parsing issues
+jest.mock('uuid', () => ({
+  v7: jest.fn(() => crypto.randomUUID()),
+}));
 
 type SentEmail = {
   to: string;
@@ -26,6 +32,7 @@ describe('ResendInviteUseCaseImpl', () => {
   let useCase: ResendInviteUseCaseImpl;
   let jwtService: jest.Mocked<JwtInviteService>;
   let emailService: jest.Mocked<PikslotEmailService>;
+  let otpService: { delete: jest.Mock };
   let auditLogQueue: { add: jest.Mock };
   let securityContext: SecurityContext;
   let repo: UserRepositoryTestImpl;
@@ -37,6 +44,7 @@ describe('ResendInviteUseCaseImpl', () => {
     USER_TEST_DATA.push(...originalUsers);
 
     auditLogQueue = { add: jest.fn().mockResolvedValue(undefined) };
+    otpService = { delete: jest.fn().mockResolvedValue(undefined) };
     securityContext = {
       userId: 'user-admin-1',
       role: 'Admin',
@@ -56,10 +64,10 @@ describe('ResendInviteUseCaseImpl', () => {
         {
           provide: JwtInviteService,
           useValue: {
-            isInviteExpired: jest.fn().mockReturnValue(true),
             signInviteToken: jest.fn().mockReturnValue('new-token'),
           },
         },
+        { provide: OtpService, useValue: otpService },
         {
           provide: ConfigService,
           useValue: { getOrThrow: jest.fn().mockReturnValue('http://app') },
@@ -74,13 +82,15 @@ describe('ResendInviteUseCaseImpl', () => {
     repo = moduleRef.get(IUserRepository);
   });
 
-  const invitedAtOf = async (userId: string): Promise<Date | null> => {
+  const userOf = async (userId: string): Promise<User> => {
     const find = await repo.findById(userId);
     if (!find.ok || !find.value) throw new Error('user not found in fixture');
-    return find.value.invitedAt;
+    return find.value;
   };
+  const invitedAtOf = async (userId: string): Promise<Date | null> =>
+    (await userOf(userId)).invitedAt;
 
-  it('sends a fresh invite link and restarts invitedAt when the invite has expired', async () => {
+  it('sends a fresh invite link and restarts invitedAt', async () => {
     const before = await invitedAtOf('user-standard-1');
 
     const result = await useCase.execute({ userId: 'user-standard-1' });
@@ -108,14 +118,47 @@ describe('ResendInviteUseCaseImpl', () => {
     expect(sent.template).toBe('welcome');
   });
 
-  it('returns invite_not_expired when the latest invite is still valid', async () => {
-    jwtService.isInviteExpired.mockReturnValue(false);
+  it('resends an invite whose link has not expired yet, under a new link id', async () => {
+    const before = await userOf('user-invited-1'); // invited just now, link still valid
 
-    const result = await useCase.execute({ userId: 'user-standard-1' });
+    const result = await useCase.execute({ userId: 'user-invited-1' });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('invite_not_expired');
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    const after = await userOf('user-invited-1');
+    expect(after.inviteTokenId).not.toBeNull();
+    expect(after.inviteTokenId).not.toBe(before.inviteTokenId);
+    expect(after.isCurrentInvite(before.inviteTokenId ?? undefined)).toBe(
+      false,
+    );
+    expect(after.isCurrentInvite(after.inviteTokenId!)).toBe(true);
+    expect(jwtService.signInviteToken).toHaveBeenCalledWith({
+      userId: 'user-invited-1',
+      businessId: 'business-1',
+      jti: after.inviteTokenId,
+    });
+  });
+
+  it('saves the new link id before sending the email', async () => {
+    let savedIdWhenSent: string | null = null;
+    emailService.sendEmail.mockImplementation(async () => {
+      savedIdWhenSent = (await userOf('user-standard-1')).inviteTokenId;
+      return { ok: true } as never;
+    });
+
+    await useCase.execute({ userId: 'user-standard-1' });
+
+    const signed = jwtService.signInviteToken.mock.calls[0][0] as {
+      jti: string;
+    };
+    expect(savedIdWhenSent).toBe(signed.jti);
+  });
+
+  it('drops a code requested with an older link', async () => {
+    await useCase.execute({ userId: 'user-standard-1' });
+
+    expect(otpService.delete).toHaveBeenCalledWith(
+      'invite:otp:user-standard-1',
+    );
   });
 
   it('returns user_not_found when user missing', async () => {
@@ -159,8 +202,7 @@ describe('ResendInviteUseCaseImpl', () => {
     expect(emailService.sendEmail).not.toHaveBeenCalled();
   });
 
-  it('returns infrastructure error and keeps invitedAt when the email fails', async () => {
-    const before = await invitedAtOf('user-standard-1');
+  it('returns infrastructure error when the email fails', async () => {
     emailService.sendEmail.mockResolvedValue({
       ok: false,
       error: {
@@ -174,6 +216,5 @@ describe('ResendInviteUseCaseImpl', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('infrastructure');
-    expect(await invitedAtOf('user-standard-1')).toBe(before);
   });
 });

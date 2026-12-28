@@ -37,6 +37,7 @@ export class UserPersistenceMapper {
       lastLoginAt: row.last_login_at,
       suspendedReason: row.suspended_reason,
       invitedAt: row.invited_at,
+      inviteTokenId: row.invite_token_id,
       ...persistenceAuditToDomain(row),
     });
   }
@@ -64,6 +65,7 @@ export class UserPersistenceMapper {
       last_login_at: user.lastLoginAt,
       suspended_reason: user.suspendedReason,
       invited_at: user.invitedAt,
+      invite_token_id: user.inviteTokenId,
       user_working_hours: user.userWorkingHours,
       ...domainAuditToPersistence(user),
     };

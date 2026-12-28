@@ -12,7 +12,6 @@ import {
 import type {
   BusinessRepository,
   InviteAlreadyAcceptedError,
-  InviteNotExpiredError,
   ResendInviteCommand,
   ResendInviteUseCase,
   UserManagementNotAuthorizedError,
@@ -21,6 +20,8 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
+import { v7 as uuidv7 } from 'uuid';
+import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { Env } from 'src/shared/config/env';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -43,6 +44,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     private readonly securityContext: SecurityContext,
     private readonly emailService: PikslotEmailService,
     private readonly jwtInviteService: JwtInviteService,
+    private readonly otpService: OtpService,
     private readonly configService: ConfigService<Env, true>,
   ) {}
 
@@ -55,7 +57,6 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
       | UserManagementNotAuthorizedError
       | UserNoAccessError
       | InviteAlreadyAcceptedError
-      | InviteNotExpiredError
       | InfrastructureError
     >
   > {
@@ -109,25 +110,20 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
       });
     }
 
-    // invitedAt is null for users invited before it was tracked — treat their link as expired
-    if (
-      target.invitedAt &&
-      !this.jwtInviteService.isInviteExpired(target.invitedAt)
-    ) {
-      return err<InviteNotExpiredError>({
-        kind: 'invite_not_expired',
-        message:
-          'The current invite link has not expired yet. You can resend it once it expires.',
-        timestamp: new Date(),
-      });
-    }
-
-    const sent = await this.sendInviteEmail(target);
-    if (!sent.ok) return sent;
-
-    const reinvited = target.resendInvite(this.securityContext.userId);
+    // A new link id makes every link sent before it stop working. Save it before
+    // emailing, so a link that reaches the inbox is always one the API accepts.
+    const reinvited = target.resendInvite(
+      uuidv7(),
+      this.securityContext.userId,
+    );
     const updateResult = await this.userRepository.update(reinvited);
     if (!updateResult.ok) return err(updateResult.error as InfrastructureError);
+
+    // A code requested through an older link must not finish the invite either
+    await this.otpService.delete(`invite:otp:${reinvited.id}`);
+
+    const sent = await this.sendInviteEmail(reinvited);
+    if (!sent.ok) return sent;
 
     return ok({ message: 'success' });
   }
@@ -135,7 +131,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
   private async sendInviteEmail(
     user: User,
   ): Promise<Result<void, InfrastructureError>> {
-    const acceptUrl = this.buildInviteUrl(user.id, user.businessId);
+    const acceptUrl = this.buildInviteUrl(user);
 
     if (user.role === 'Business Owner') {
       const result = await this.emailService.sendEmail({
@@ -181,10 +177,11 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     return result.ok ? ok(undefined) : err(EMAIL_FAILED_ERROR());
   }
 
-  private buildInviteUrl(userId: string, businessId: string): string {
+  private buildInviteUrl(user: User): string {
     const token = this.jwtInviteService.signInviteToken<InviteJwtPayload>({
-      userId,
-      businessId,
+      userId: user.id,
+      businessId: user.businessId,
+      jti: user.inviteTokenId ?? undefined,
     });
 
     const frontendUrl = this.configService.getOrThrow('FRONTEND_PUBLIC_URL', {

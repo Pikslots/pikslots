@@ -1,9 +1,13 @@
-import type { InfrastructureError, Result } from '../../shared';
-import type { InviteAlreadyAcceptedError, InvalidOtpError, UserNotFoundError } from '../errors';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
+import type {
+  InviteAlreadyAcceptedError,
+  InviteLinkReplacedError,
+  InvalidOtpError,
+  UserNotFoundError,
+} from '../errors';
 
 export interface AcceptInviteCommand {
-  userId: string;
-  businessId: string;
+  token: string; // the invite link's token, contains {userId : string, businessId : string}
   otp: string;
   newPassword: string;
 }
@@ -16,7 +20,13 @@ export interface AcceptInviteUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      UserNotFoundError | InviteAlreadyAcceptedError | InvalidOtpError | InfrastructureError
+      | UnauthorizedError
+      | ValidationError
+      | UserNotFoundError
+      | InviteAlreadyAcceptedError
+      | InviteLinkReplacedError
+      | InvalidOtpError
+      | InfrastructureError
     >
   >;
 }

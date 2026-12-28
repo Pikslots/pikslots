@@ -23,6 +23,7 @@ export interface UserProps {
   readonly lastLoginAt: Date | null;
   readonly suspendedReason: string | null;
   readonly invitedAt: Date | null; // when the latest invite link was sent
+  readonly inviteTokenId: string | null; // jti of the latest invite link; older links are refused. Null for invites sent before it was tracked
 
   readonly businessId: string; // platform owner -> last business they switched to
   // audit
@@ -48,6 +49,7 @@ export interface CreateUserInput {
   status?: UserStatus;
   role: UserRole;
   bookingUrl: string;
+  inviteTokenId?: string; // jti to put in the invite link, when the user starts out invited
   createdBy: string;
 }
 
@@ -98,6 +100,7 @@ export class User {
       lastLoginAt: null,
       suspendedReason: null,
       invitedAt: status === 'invited' ? now : null,
+      inviteTokenId: status === 'invited' ? (input.inviteTokenId ?? null) : null,
       createdAt: now,
       createdBy: input.createdBy,
       updatedAt: now,
@@ -325,6 +328,9 @@ export class User {
   get invitedAt(): Date | null {
     return this.props.invitedAt;
   }
+  get inviteTokenId(): string | null {
+    return this.props.inviteTokenId;
+  }
   get userWorkingHours(): UserWorkingHours {
     return this.props.userWorkingHours;
   }
@@ -364,10 +370,22 @@ export class User {
     });
   }
 
-  /** Records that a fresh invite link was sent, restarting the invite expiry window. */
-  resendInvite(updatedBy: string): User {
+  /**
+   * Records that a fresh invite link was sent, restarting the invite expiry window.
+   * `inviteTokenId` becomes the only link id accepted, so every older link stops working.
+   */
+  resendInvite(inviteTokenId: string, updatedBy: string): User {
     const now = new Date();
-    return new User({ ...this.props, invitedAt: now, updatedAt: now, updatedBy });
+    return new User({ ...this.props, invitedAt: now, inviteTokenId, updatedAt: now, updatedBy });
+  }
+
+  /**
+   * Whether an invite link carrying `tokenId` (its jti) is the latest one sent.
+   * Users invited before link ids were tracked accept any link, as they did before.
+   */
+  isCurrentInvite(tokenId: string | undefined): boolean {
+    if (this.props.inviteTokenId === null) return true;
+    return tokenId === this.props.inviteTokenId;
   }
 
   changePassword(hashedPassword: string, updatedBy: string): User {

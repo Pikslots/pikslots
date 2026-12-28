@@ -215,6 +215,8 @@
 	"invite_otp_invalid": "Invalid or expired OTP. Try again.",
 	"invite_expired_title": "Invite link expired",
 	"invite_expired_description": "This invite link is no longer valid. Please contact support to request a new one.",
+	"invite_replaced_title": "Invite link replaced",
+	"invite_replaced_description": "A newer invite was sent to your email. Open the link in the latest invite email instead.",
 	"invite_set_password_title": "Set your password",
 	"invite_set_password_description": "Enter the temporary password from your invite email, then choose a new one.",
 	"invite_continue": "Continue",

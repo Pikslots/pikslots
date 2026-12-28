@@ -85,6 +85,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
       role: command.role,
       businessId: command.businessId,
       bookingUrl: '', // contruct the booking url later
+      inviteTokenId: uuidv7(), // put in the invite link as its jti
       createdBy: this.securityContext.userId, // the id of the logged in user acting as inviter
     });
 
@@ -102,7 +103,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           firstName: user.name.firstName,
           email: user.email,
           role: user.role,
-          acceptUrl: this.buildInviteUrl(user.id, command.businessId),
+          acceptUrl: this.buildInviteUrl(user, command.businessId),
         },
       });
 
@@ -121,7 +122,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
         context: {
           firstName: user.name.firstName,
           businessName: command.businessName,
-          acceptUrl: this.buildInviteUrl(user.id, command.businessId),
+          acceptUrl: this.buildInviteUrl(user, command.businessId),
         },
       });
 
@@ -131,10 +132,11 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
     return ok({ message: 'success', id: user.id });
   }
 
-  private buildInviteUrl(userId: string, businessId: string): string {
+  private buildInviteUrl(user: User, businessId: string): string {
     const token = this.jwtInviteService.signInviteToken<InviteJwtPayload>({
-      userId,
+      userId: user.id,
       businessId,
+      jti: user.inviteTokenId ?? undefined,
     });
 
     const frontendUrl = this.configService.getOrThrow('FRONTEND_PUBLIC_URL', {

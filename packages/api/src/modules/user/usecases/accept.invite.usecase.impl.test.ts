@@ -1,11 +1,17 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
-import { IUserRepository } from '@pikslots/domain';
+import { IUserRepository, err, ok } from '@pikslots/domain';
+import { InviteJwtPayload } from '@pikslots/shared';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { AcceptInviteUseCaseImpl } from './accept.invite.usecase.impl';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
 import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+
+// The fake JwtInviteService reads the payload straight from the token
+const tokenFor = (userId: string, jti?: string): string =>
+  JSON.stringify({ userId, businessId: 'business-1', jti });
 
 describe('AcceptInviteUseCaseImpl', () => {
   let useCase: AcceptInviteUseCaseImpl;
@@ -22,6 +28,20 @@ describe('AcceptInviteUseCaseImpl', () => {
           useValue: { verify: jest.fn() },
         },
         {
+          provide: JwtInviteService,
+          useValue: {
+            verifyInviteToken: jest.fn((token: string) =>
+              token === 'bad'
+                ? err({
+                    kind: 'unauthorized',
+                    message: 'Invite link has expired',
+                    timestamp: new Date(),
+                  })
+                : ok(JSON.parse(token) as InviteJwtPayload),
+            ),
+          },
+        },
+        {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
         },
@@ -36,8 +56,7 @@ describe('AcceptInviteUseCaseImpl', () => {
     otpService.verify.mockResolvedValue(true);
 
     const result = await useCase.execute({
-      userId: 'user-standard-1',
-      businessId: 'business-1',
+      token: tokenFor('user-standard-1'),
       otp: '123456',
       newPassword: 'NewPassword123!',
     });
@@ -50,8 +69,7 @@ describe('AcceptInviteUseCaseImpl', () => {
 
   it('returns user_not_found when the userId does not exist', async () => {
     const result = await useCase.execute({
-      userId: 'non-existent-id',
-      businessId: 'business-1',
+      token: tokenFor('non-existent-id'),
       otp: '123456',
       newPassword: 'NewPassword123!',
     });
@@ -67,16 +85,14 @@ describe('AcceptInviteUseCaseImpl', () => {
     otpService.verify.mockResolvedValue(true);
 
     await useCase.execute({
-      userId: 'user-enhanced-1',
-      businessId: 'business-1',
+      token: tokenFor('user-enhanced-1'),
       otp: '123456',
       newPassword: 'NewPassword123!',
     });
 
     // Try to accept again — user is now active
     const result = await useCase.execute({
-      userId: 'user-enhanced-1',
-      businessId: 'business-1',
+      token: tokenFor('user-enhanced-1'),
       otp: '123456',
       newPassword: 'AnotherPassword123!',
     });
@@ -91,8 +107,7 @@ describe('AcceptInviteUseCaseImpl', () => {
     otpService.verify.mockResolvedValue(false);
 
     const result = await useCase.execute({
-      userId: 'user-admin-1',
-      businessId: 'business-1',
+      token: tokenFor('user-admin-1'),
       otp: '000000',
       newPassword: 'NewPassword123!',
     });
@@ -107,8 +122,7 @@ describe('AcceptInviteUseCaseImpl', () => {
     otpService.verify.mockResolvedValue(false);
 
     await useCase.execute({
-      userId: 'user-no-access-1',
-      businessId: 'business-1',
+      token: tokenFor('user-no-access-1'),
       otp: '654321',
       newPassword: 'NewPassword123!',
     });
@@ -116,6 +130,48 @@ describe('AcceptInviteUseCaseImpl', () => {
     expect(otpService.verify).toHaveBeenCalledWith(
       'invite:otp:user-no-access-1',
       '654321',
+    );
+  });
+
+  it('returns unauthorized and checks no code when the token is invalid', async () => {
+    const result = await useCase.execute({
+      token: 'bad',
+      otp: '123456',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    expect(otpService.verify).not.toHaveBeenCalled();
+  });
+
+  it('returns invite_link_replaced and checks no code for a link a resend replaced', async () => {
+    otpService.verify.mockResolvedValue(true);
+
+    const result = await useCase.execute({
+      token: tokenFor('user-invited-1', 'invite-token-old'),
+      otp: '123456',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('invite_link_replaced');
+    expect(otpService.verify).not.toHaveBeenCalled();
+  });
+
+  it('accepts the latest link', async () => {
+    otpService.verify.mockResolvedValue(true);
+
+    const result = await useCase.execute({
+      token: tokenFor('user-invited-1', 'invite-token-current'),
+      otp: '123456',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(result.ok).toBe(true);
+    expect(otpService.verify).toHaveBeenCalledWith(
+      'invite:otp:user-invited-1',
+      '123456',
     );
   });
 });

@@ -9,6 +9,7 @@ import {
   inviteUserPayload,
   inviteUser,
   extractInviteToken,
+  resendInvite,
   requestInviteOtp,
   extractOtp,
   acceptInvite,
@@ -127,6 +128,51 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
     const response = await requestInviteOtp(ctx, token);
 
     expect(response.status).toBe(409);
+  });
+
+  it('replaces the earlier link when an unexpired invite is resent', async () => {
+    const { id: businessId, ownerId } = await createBusiness(ctx);
+    const ownerToken = await tokenForRole(
+      ctx,
+      'Business Owner',
+      businessId,
+      ownerId,
+    );
+    const payload = inviteUserPayload({
+      businessId,
+      businessName: 'E2E Business',
+    });
+    const invited = await inviteUser(ctx, payload, ownerToken);
+    expect(invited.status).toBe(201);
+    const userId = successBody<{ id: string }>(invited).data.id;
+    const oldToken = extractInviteToken(ctx, payload.email);
+
+    const resent = await resendInvite(ctx, userId, ownerToken);
+    expect(resent.status).toBe(200);
+    const newToken = extractInviteToken(ctx, payload.email);
+    expect(newToken).not.toBe(oldToken);
+
+    const oldOtpRequest = await requestInviteOtp(ctx, oldToken);
+    expect(oldOtpRequest.status).toBe(410);
+
+    await requestInviteOtp(ctx, newToken).then((res) =>
+      expect(res.status).toBe(200),
+    );
+    const otp = extractOtp(ctx, payload.email);
+
+    const oldAccept = await acceptInvite(ctx, {
+      token: oldToken,
+      otp,
+      newPassword: 'SomePassword123!',
+    });
+    expect(oldAccept.status).toBe(410);
+
+    const newAccept = await acceptInvite(ctx, {
+      token: newToken,
+      otp,
+      newPassword: 'SomePassword123!',
+    });
+    expect(newAccept.status).toBe(200);
   });
 
   it('returns 401 from request-otp for a garbage/invalid invite token', async () => {
