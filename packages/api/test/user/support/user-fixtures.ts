@@ -650,6 +650,46 @@ export async function insertTimeoff(
     .execute();
 }
 
+/** Direct insert, like insertBooking: here a class is only a blocked time. */
+export async function insertClassSession(
+  ctx: UserTestContext,
+  params: {
+    businessId: string;
+    userId: string;
+    startTimeIso: string;
+    endTimeIso: string;
+  },
+): Promise<void> {
+  const id = randomUUID();
+  await ctx.db
+    .insertInto('class_sessions')
+    .values({
+      id,
+      session_ref: `CS${id.slice(0, 8)}`,
+      business_id: params.businessId,
+      class_id: null,
+      user_id: params.userId,
+      title: 'E2E Class Session',
+      color_code: '#111111',
+      cost: 2500,
+      duration_in_mins: 60,
+      seats: 10,
+      start_time: new Date(params.startTimeIso),
+      end_time: new Date(params.endTimeIso),
+      label: null,
+      notes: null,
+      video_link: null,
+      created_at: new Date(),
+      created_by: params.userId,
+      updated_at: new Date(),
+      updated_by: params.userId,
+      deleted_at: null,
+      deleted_by: null,
+      is_deleted: false,
+    })
+    .execute();
+}
+
 export interface GetFreeSlotsOverrides {
   durationInMins?: number;
   bufferTimeInMins?: number;
@@ -682,13 +722,19 @@ export async function getAvailableDatesForBooking(
   userId: string,
   businessId: string,
   serviceId: string,
-  businessTimezone = 'UTC',
+  overrides: GetFreeSlotsOverrides = {},
   actorToken?: string,
 ): Promise<SupertestResponse> {
   const url = USER_ENDPOINTS.AVAILABLE_DATES.replace(':userId', userId);
   const req = request(ctx.app.getHttpServer())
     .post(url)
-    .send({ businessId, serviceId, businessTimezone });
+    .send({
+      businessId,
+      serviceId,
+      durationInMins: overrides.durationInMins ?? 30,
+      bufferTimeInMins: overrides.bufferTimeInMins ?? 0,
+      businessTimezone: overrides.businessTimezone ?? 'UTC',
+    });
   if (actorToken) req.set(authHeader(actorToken));
   return req;
 }

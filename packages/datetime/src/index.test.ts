@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   bookingWindowRange,
   diffInCalendarDays,
+  findFreeSlots,
   formatIsoInTimezone,
   getCurrentTimeInUTC,
   getWeekDay,
   isoToMillis,
   millisToIso,
+  toBlockedTimes,
   utcIsoToTimezone,
   workingHourToUTC,
+  workingWindow,
 } from './index';
 
 describe('getCurrentTimeInUTC', () => {
@@ -191,5 +194,76 @@ describe('bookingWindowRange', () => {
       '2026-12-19T20:00:00.000Z', // 01:00 on Dec 20 in Karachi
     );
     expect(range.end).toBe('2026-12-20T19:00:00.000Z'); // midnight Dec 21 Karachi
+  });
+});
+
+describe('toBlockedTimes', () => {
+  it('converts ranges to milliseconds', () => {
+    expect(
+      toBlockedTimes([
+        { startTime: '1970-01-01T00:00:01.000Z', endTime: '1970-01-01T00:00:02.000Z' },
+      ]),
+    ).toEqual([{ startMs: 1000, endMs: 2000 }]);
+  });
+});
+
+describe('workingWindow', () => {
+  it('returns the hours in UTC and one buffer past closing', () => {
+    const hours = { openTime: '09:00', closeTime: '17:00' };
+    expect(workingWindow('2026-12-23', hours, 'Asia/Karachi', 15)).toEqual({
+      start: '2026-12-23T04:00:00.000Z',
+      end: '2026-12-23T12:00:00.000Z',
+      lookupEnd: '2026-12-23T12:15:00.000Z',
+    });
+  });
+});
+
+describe('findFreeSlots', () => {
+  const at = (time: string) => `2026-12-23T${time}:00.000Z`; // a Wednesday
+  const starts = (overrides: Partial<Parameters<typeof findFreeSlots>[0]> = {}) =>
+    findFreeSlots({
+      date: '2026-12-23',
+      timezone: 'UTC',
+      dayHours: { enabled: true, openTime: '09:00', closeTime: '12:00' },
+      durationInMins: 60,
+      bufferTimeInMins: 0,
+      earliestStartMs: 0,
+      blocked: [],
+      breaks: [],
+      ...overrides,
+    }).map((slot) => slot.startTime);
+  const blocked = (start: string, end: string) =>
+    toBlockedTimes([{ startTime: at(start), endTime: at(end) }]);
+
+  it('fills the working hours when nothing is blocked', () => {
+    expect(starts()).toEqual([at('09:00'), at('10:00'), at('11:00')]);
+  });
+
+  it('returns nothing on a day off', () => {
+    const dayHours = { enabled: false, openTime: '09:00', closeTime: '12:00' };
+    expect(starts({ dayHours })).toEqual([]);
+  });
+
+  it('skips blocked times but allows a slot to touch them', () => {
+    expect(starts({ blocked: blocked('10:00', '11:00') })).toEqual([at('09:00'), at('11:00')]);
+  });
+
+  it('keeps the buffer before something that starts at closing time', () => {
+    const lastSlot = { durationInMins: 180, blocked: blocked('12:00', '13:00') };
+    expect(starts({ ...lastSlot, bufferTimeInMins: 0 })).toEqual([at('09:00')]);
+    expect(starts({ ...lastSlot, bufferTimeInMins: 15 })).toEqual([]);
+  });
+
+  it('applies a break only on its own weekday', () => {
+    const lunch = { startTime: '10:00', endTime: '11:00' };
+    expect(starts({ breaks: [{ day: 'wednesday', ...lunch }] })).toHaveLength(2);
+    expect(starts({ breaks: [{ day: 'monday', ...lunch }] })).toHaveLength(3);
+  });
+
+  it('starts at the next 5-minute mark after the earliest start', () => {
+    expect(starts({ earliestStartMs: isoToMillis(at('09:31')) })).toEqual([
+      at('09:35'),
+      at('10:35'),
+    ]);
   });
 });

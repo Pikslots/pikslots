@@ -15,11 +15,14 @@ import type {
 import {
   bookingWindowRange,
   createDatesWithinShedulingWindow,
-  formatIsoInTimezone,
+  findFreeSlots,
   getWeekDay,
   isoToMillis,
+  millisToIso,
+  toBlockedTimes,
   workingHourToUTC,
 } from '@pikslots/datetime';
+import { expandTimeoff } from 'src/modules/timeoff/helpers/expand.timeoff';
 
 const USER_SUSPENDED_ERR: UserSuspendedError = {
   kind: 'user_suspended',
@@ -89,68 +92,76 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
         .start,
     );
 
-    const timeoffsResult =
-      await this.userRepository.findUserTimeoffsWithinShedulingWindow(
-        command.userId,
-        command.businessId,
-        candidateDates[0],
-        candidateDates[candidateDates.length - 1],
-      );
+    if (candidateDates.length === 0) return ok({ dates: [] });
 
+    const firstDate = candidateDates[0];
+    const lastDate = candidateDates[candidateDates.length - 1];
+    const rangeStart = workingHourToUTC(
+      firstDate,
+      '00:00',
+      command.businessTimezone,
+    );
+    // One buffer past the last day, because whatever starts in it still blocks
+    // that day's last slot.
+    const rangeEnd = millisToIso(
+      isoToMillis(
+        workingHourToUTC(lastDate, '23:59', command.businessTimezone),
+      ) +
+        command.bufferTimeInMins * 60_000,
+    );
+
+    // Read once for the whole range, then worked out per day in memory.
+    const [bookedResult, classSessionsResult, breaksResult, timeoffsResult] =
+      await Promise.all([
+        this.userRepository.findBookedSlotsForUser(
+          command.userId,
+          command.businessId,
+          rangeStart,
+          rangeEnd,
+        ),
+        this.userRepository.findClassSessionSlotsForUser(
+          command.userId,
+          command.businessId,
+          rangeStart,
+          rangeEnd,
+        ),
+        this.userRepository.findUserBreaks(command.userId, command.businessId),
+        this.userRepository.findUserTimeoffsWithinShedulingWindow(
+          command.userId,
+          command.businessId,
+          firstDate,
+          lastDate,
+        ),
+      ]);
+
+    if (!bookedResult.ok) return err(bookedResult.error);
+    if (!classSessionsResult.ok) return err(classSessionsResult.error);
+    if (!breaksResult.ok) return err(breaksResult.error);
     if (!timeoffsResult.ok) return err(timeoffsResult.error);
 
-    const allDayBlock = new Set<string>();
+    const blocked = toBlockedTimes([
+      ...bookedResult.value,
+      ...classSessionsResult.value,
+      ...timeoffsResult.value.map((timeoff) =>
+        expandTimeoff(timeoff, command.businessTimezone),
+      ),
+    ]);
+    const { userWorkingHours } = userResult.value;
 
-    for (const timeoff of timeoffsResult.value) {
-      const timeoffStartDate = `${timeoff.startDateTime.slice(0, 10)}T00:00:00.000Z`;
-      const timeoffEndDate = `${timeoff.endDateTime.slice(0, 10)}T00:00:00.000Z`;
-
-      const timezoneCurrentDate = formatIsoInTimezone(
-        timeoffStartDate,
-        command.businessTimezone,
-        'yyyy-MM-dd',
-      );
-
-      const timezoneEndDate = formatIsoInTimezone(
-        timeoffEndDate,
-        command.businessTimezone,
-        'yyyy-MM-dd',
-      );
-
-      const current = new Date(timezoneCurrentDate);
-      const end = new Date(timezoneEndDate);
-
-      if (timeoff.allDay) {
-        allDayBlock.add(current.toISOString().slice(0, 10));
-      }
-
-      while (current < end) {
-        allDayBlock.add(current.toISOString().slice(0, 10));
-        current.setUTCDate(current.getUTCDate() + 1);
-      }
-    }
-    const dates: string[] = [];
-
-    //   check: user working hours is not off on that day
-    //   check:  an all day timeoff blocks the whole day hence  should be not pushed on dates array
-    for (const date of candidateDates) {
-      const weekDay = getWeekDay(date) as WeekDay;
-      const dayHours = userResult.value.userWorkingHours[weekDay];
-
-      // Working day is off, e.g. monday is off.
-      if (!dayHours.enabled) continue;
-
-      // The whole working day is inside the lead time.
-      const closesAtMs = isoToMillis(
-        workingHourToUTC(date, dayHours.closeTime, command.businessTimezone),
-      );
-      if (closesAtMs <= earliestStartMs) continue;
-
-      // An all-day timeoff blocks the whole day.
-      if (allDayBlock.has(date)) continue;
-
-      dates.push(date);
-    }
+    // Offer a date only when it has at least one free slot.
+    const dates = candidateDates.filter(
+      (date) =>
+        findFreeSlots({
+          date,
+          timezone: command.businessTimezone,
+          dayHours: userWorkingHours[getWeekDay(date) as WeekDay],
+          durationInMins: command.durationInMins,
+          bufferTimeInMins: command.bufferTimeInMins,
+          earliestStartMs,
+          blocked,
+          breaks: breaksResult.value,
+        }).length > 0,
+    );
 
     return ok({ dates });
   }

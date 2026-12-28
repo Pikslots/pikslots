@@ -795,6 +795,8 @@ export class UserController {
         userId,
         businessId: query.businessId,
         serviceId: query.serviceId,
+        durationInMins: query.durationInMins,
+        bufferTimeInMins: query.bufferTimeInMins,
         businessTimezone: query.businessTimezone,
       });
 

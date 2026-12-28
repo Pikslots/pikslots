@@ -51,6 +51,8 @@
 			userId,
 			businessId: business.id,
 			serviceId,
+			durationInMins,
+			bufferTimeInMins,
 			businessTimezone: timeZone
 		}),
 		enabled: !!business && !!userId && !!serviceId

@@ -94,6 +94,8 @@ function buildCommand(
     userId: string;
     businessId: string;
     serviceId: string;
+    durationInMins: number;
+    bufferTimeInMins: number;
     businessTimezone: string;
   }> = {},
 ) {
@@ -101,6 +103,8 @@ function buildCommand(
     userId: 'user-under-test',
     businessId: 'business-1',
     serviceId: 'service-1',
+    durationInMins: 60,
+    bufferTimeInMins: 0,
     businessTimezone: TEST_TIMEZONE,
     ...overrides,
   };
@@ -307,7 +311,7 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
             {
               title: 'Vacation',
               startDateTime: '2026-08-13T00:00:00.000Z',
-              endDateTime: '2026-08-14T00:00:00.000Z',
+              endDateTime: '2026-08-13T00:00:00.000Z', // saved as midnight of the last day
               allDay: true,
               timeZone: TEST_TIMEZONE,
             },
@@ -342,7 +346,7 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
             {
               title: 'Conference',
               startDateTime: '2026-08-12T00:00:00.000Z',
-              endDateTime: '2026-08-15T00:00:00.000Z',
+              endDateTime: '2026-08-14T00:00:00.000Z', // saved as midnight of the last day
               allDay: true,
               timeZone: TEST_TIMEZONE,
             },
@@ -432,6 +436,111 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
         '2026-08-15',
         '2026-08-16',
       ]);
+    });
+  });
+
+  describe('days without a free slot', () => {
+    const slot = (start: string, end: string) => ({
+      startTime: `2026-08-12T${start}:00.000Z`,
+      endTime: `2026-08-12T${end}:00.000Z`,
+    });
+    const datesFor = async (overrides = {}) => {
+      const result = await useCase.execute(buildCommand(overrides));
+      if (!result.ok) throw new Error(result.error.message);
+      return result.value.dates;
+    };
+
+    it('leaves out a day filled by bookings and classes', async () => {
+      jest
+        .spyOn(repository, 'findBookedSlotsForUser')
+        .mockResolvedValueOnce(ok([slot('09:00', '13:00')]));
+      jest
+        .spyOn(repository, 'findClassSessionSlotsForUser')
+        .mockResolvedValueOnce(ok([slot('13:00', '17:00')]));
+
+      const dates = await datesFor();
+
+      expect(dates).toHaveLength(9);
+      expect(dates).not.toContain('2026-08-12');
+    });
+
+    it('keeps a day with one slot left', async () => {
+      jest
+        .spyOn(repository, 'findBookedSlotsForUser')
+        .mockResolvedValueOnce(ok([slot('09:00', '16:00')]));
+
+      expect(await datesFor()).toContain('2026-08-12');
+    });
+
+    it('applies a break only to its own weekday', async () => {
+      jest.spyOn(repository, 'findUserBreaks').mockResolvedValueOnce(
+        ok([{ day: 'wednesday', startTime: '09:00', endTime: '17:00' }]), // 12 and 19 August
+      );
+
+      const dates = await datesFor();
+
+      expect(dates).toHaveLength(8);
+      expect(dates).not.toContain('2026-08-12');
+      expect(dates).not.toContain('2026-08-19');
+    });
+
+    it('hides only the full days of a part-day time off over several days', async () => {
+      jest
+        .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
+        .mockResolvedValueOnce(
+          ok([
+            {
+              title: 'Trip',
+              startDateTime: '2026-08-12T14:00:00.000Z',
+              endDateTime: '2026-08-14T11:00:00.000Z',
+              allDay: false,
+              timeZone: TEST_TIMEZONE,
+            },
+          ]),
+        );
+
+      const dates = await datesFor();
+
+      expect(dates).toContain('2026-08-12'); // free until 14:00
+      expect(dates).not.toContain('2026-08-13');
+      expect(dates).toContain('2026-08-14'); // free from 11:00
+    });
+
+    it('leaves out today when the rest of the day is too short', async () => {
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(new Date('2026-08-10T16:30:00.000Z').getTime());
+
+      expect(await datesFor({ durationInMins: 60 })).not.toContain(
+        '2026-08-10',
+      );
+      expect(await datesFor({ durationInMins: 30 })).toContain('2026-08-10');
+    });
+
+    it('looks one buffer past the last day', async () => {
+      const classSpy = jest.spyOn(repository, 'findClassSessionSlotsForUser');
+
+      await datesFor({ bufferTimeInMins: 15 });
+
+      expect(classSpy).toHaveBeenCalledWith(
+        'user-under-test',
+        'business-1',
+        '2026-08-10T00:00:00.000Z',
+        '2026-08-20T00:14:00.000Z',
+      );
+    });
+
+    it.each([
+      'findBookedSlotsForUser',
+      'findClassSessionSlotsForUser',
+      'findUserBreaks',
+    ] as const)('propagates an InfrastructureError from %s', async (method) => {
+      jest.spyOn(repository, method).mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
   });
 
