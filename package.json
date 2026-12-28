@@ -32,6 +32,11 @@
     "pnpm": "please-use-bun"
   },
   "license": "MIT",
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "handlebars": "^4.7.10",
+    "proxy-addr": "^2.0.8"
+  },
   "packageManager": "bun@1.5.0",
   "private": true,
   "scripts": {

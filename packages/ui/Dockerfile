@@ -27,7 +27,12 @@ COPY . .
 RUN bunx nx build ui
 
 # nginx as uid 101 instead of root, listening on 8080 because it can't bind ports below 1024.
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Mainline, which nginx recommends for production: security fixes ship there first, often weeks before stable.
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
+# Alpine's security fixes reach its package mirror before the next base image, so take them at build time.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY packages/ui/nginx.conf /etc/nginx/conf.d/default.conf
 COPY packages/ui/docker/security-headers.conf /etc/nginx/snippets/pikslots-security-headers.conf
 COPY --from=build /app/packages/ui/build /usr/share/nginx/html
