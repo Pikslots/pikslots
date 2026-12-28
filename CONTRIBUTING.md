@@ -1,6 +1,17 @@
-# Contributing to Pikslots
+# Contributing to pikslots
 
 Thanks for helping. The full guide, covering the workflow, coding standards, tests and what CI checks, is in the docs: [Contributing](https://docs.pikslots.com/docs/guides/contributing).
+
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Issues
+
+- **Bugs and feature ideas:** open an issue with the bug report or feature request form.
+- **Security problems:** don't open an issue. Report them privately, as [SECURITY.md](SECURITY.md) describes.
+
+## Pull requests
+
+Open them against `main`. The pull request template has a short checklist: breaking changes, migrations, environment variables and docs.
 
 ## Commit messages
 
