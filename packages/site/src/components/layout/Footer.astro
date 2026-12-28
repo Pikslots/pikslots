@@ -1,7 +1,8 @@
 ---
 import Logo from './Logo.astro';
 import GithubIcon from '@/components/ui/GithubIcon.astro';
-import { site } from '@/config/site';
+import SocialIcon from '@/components/ui/SocialIcon.astro';
+import { site, socialLinks } from '@/config/site';
 import {
   comparisonHref,
   featureHref,
@@ -65,15 +66,35 @@ const year = new Date().getFullYear();
       <div>
         <Logo inverted class="-ml-2" />
         <p class="mt-4 max-w-sm text-sm leading-6 text-white/60">{t('site.tagline')}</p>
-        <a
-          href={site.links.github}
-          target="_blank"
-          rel="noopener"
-          class="mt-6 inline-flex items-center gap-2 border border-white/15 px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
-        >
-          <GithubIcon />
-          {t('common.starOnGithub')}
-        </a>
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+          <a
+            href={site.links.github}
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-2 border border-white/15 px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:border-white/40 hover:text-white"
+          >
+            <GithubIcon />
+            {t('common.starOnGithub')}
+          </a>
+          {socialLinks.length > 0 && (
+            <ul class="flex items-center gap-1">
+              {socialLinks.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener"
+                    aria-label={t('footer.followOn', { name: site.name, network: link.label })}
+                    title={link.label}
+                    class="inline-flex size-8 items-center justify-center text-white/60 transition-colors hover:text-white"
+                  >
+                    <SocialIcon name={link.network} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-8 sm:grid-cols-4">

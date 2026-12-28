@@ -3,7 +3,7 @@
  * learn what Pikslots is, so every page passes the relevant objects to <BaseLayout schema={...}>.
  * Builders that contain text take `t`, so the data is in the same language as the page.
  */
-import { absoluteUrl, site } from '@/config/site';
+import { absoluteUrl, site, socialLinks } from '@/config/site';
 import { defaultLocale, localizePath, type Locale, type T } from '@/i18n';
 
 type JsonLd = Record<string, unknown>;
@@ -20,7 +20,7 @@ export function organizationSchema(t: T): JsonLd {
     url: absoluteUrl('/'),
     logo: absoluteUrl('/favicon.svg'),
     description: t('site.definition'),
-    sameAs: [site.links.github],
+    sameAs: [site.links.github, ...socialLinks.map((link) => link.href)],
   };
 }
 

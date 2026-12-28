@@ -13,6 +13,7 @@
     "project": "Project",
     "documentation": "Documentation",
     "reportIssue": "Report an issue",
+    "followOn": "{{name}} on {{network}}",
     "motto": "Open source, self-hosted, yours.",
     "copyright": "© {{year}} {{name}}. Released under the {{license}} License."
   },

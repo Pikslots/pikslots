@@ -13,6 +13,8 @@ export const site = {
   license: 'MIT',
   links: {
     github: GITHUB_REPO,
+    facebook: 'https://www.facebook.com/people/pikslots/61598124441218/', // leave empty to hide it
+    linkedin: 'https://www.linkedin.com/company/pikslots', // leave empty to hide it
     docs: DOCS_URL,
     docsArchitecture: `${DOCS_URL}/docs/architecture/overview`,
     docsDeployment: `${DOCS_URL}/docs/self-hosting/overview`,
@@ -42,6 +44,20 @@ export const site = {
     domains: 'pikslots.com', // Umami ignores visits on any other host, such as a production build previewed on localhost.
   },
 } as const;
+
+export interface SocialLink {
+  network: 'linkedin' | 'facebook'; // picks the icon in SocialIcon.astro
+  label: string;
+  href: string;
+}
+
+const SOCIAL_LINKS: SocialLink[] = [
+  { network: 'linkedin', label: 'LinkedIn', href: site.links.linkedin },
+  { network: 'facebook', label: 'Facebook', href: site.links.facebook },
+];
+
+/** Social profiles shown as icons in the footer, in this order. Empty links are left out. */
+export const socialLinks = SOCIAL_LINKS.filter((link) => link.href !== '');
 
 export interface NavItem {
   /** Translation key of the label, e.g. "nav.features". */
