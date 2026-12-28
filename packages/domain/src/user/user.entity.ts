@@ -239,13 +239,13 @@ export class User {
   }
 
   /** Active team members who can log in — the only ones who receive team notifications.
-   * Platform Owners are excluded: their businessId only tracks the last business they switched to. */
+   * A Platform Owner counts as part of the business they're currently in (their businessId),
+   * so on a single-business install the owner hears about bookings like a Business Owner. */
   get isNotifiable(): boolean {
     return (
       !this.props.isDeleted &&
       this.props.status === 'active' &&
-      this.props.role !== 'No Access' &&
-      this.props.role !== 'Platform Owner'
+      this.props.role !== 'No Access'
     );
   }
 
