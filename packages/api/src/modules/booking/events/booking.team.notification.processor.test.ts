@@ -220,6 +220,17 @@ describe('BookingTeamNotificationProcessor', () => {
       ]);
     });
 
+    it('notifies a Platform Owner about bookings in the business they are in, like a Business Owner', async () => {
+      findTeam.mockResolvedValue(
+        ok([buildUser('platform-owner', 'Platform Owner', 'all')]),
+      );
+
+      await processor.process(buildJob({ actorUserId: null }));
+
+      expect(dispatchedTo()).toEqual(['platform-owner']);
+      expect(emailedTo()).toEqual(['platform-owner@acme.com']);
+    });
+
     it('notifies everyone eligible when the booking came from the public page (no actor)', async () => {
       await processor.process(buildJob({ actorUserId: null }));
 

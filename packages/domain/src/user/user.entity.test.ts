@@ -185,8 +185,8 @@ describe('User.isNotifiable', () => {
     expect(buildUser({ role: 'No Access' }).isNotifiable).toBe(false);
   });
 
-  it('is false for Platform Owners', () => {
-    expect(buildUser({ role: 'Platform Owner' }).isNotifiable).toBe(false);
+  it('is true for Platform Owners, in the business they are currently in', () => {
+    expect(buildUser({ role: 'Platform Owner' }).isNotifiable).toBe(true);
   });
 });
 
