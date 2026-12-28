@@ -33,7 +33,7 @@ packages/docs/apps/web/
 ├── app/[lang]/                 Routes. Every URL starts with a language code.
 └── scripts/sync-openapi.mjs    Refreshes the API reference
 
-packages/docs/Dockerfile        Builds the static image; see Deployment
+packages/docs/Dockerfile        Builds the static image; see Building images from source
 ```
 
 ## Adding a page
@@ -100,6 +100,18 @@ const app = await NestFactory.create(PikslotsAppModule);
 ````
 
 Give the language after the backticks and, for anything from the repository, a `title` with the path. Every block gets a copy button.
+
+## The release version
+
+Write `!@VERSION@` wherever a page names the current pikslots release, such as an image tag. It works in text, inline code, code blocks and link URLs, and the build replaces it with `release` from `lib/site.ts` (`lib/remark-release.ts`), so a release changes one line. Keep it out of titles and headings: those are read before the replacement, for search and the sidebar.
+
+```bash
+docker pull pikslots/pikslots-api:!@VERSION@
+# becomes
+docker pull pikslots/pikslots-api:@VERSION@
+```
+
+To show the placeholder itself, as this page does, put an exclamation mark in front of it. `PIKSLOTS_RELEASE` overrides the version at build time.
 
 ## Components
 

@@ -13,7 +13,7 @@ You give it a version, like `0.2.0`. It then:
 3. scans them with Trivy: results go to the Security tab, and a critical vulnerability with a fix available stops the release
 4. smoke-tests them: starts `deployment/selfhost` with the new version and checks `/health` and the UI's `/config.js`
 5. moves `X.Y` and `latest` to the new version
-6. creates the tag `vX.Y.Z` and the GitHub Release, with notes from the commits (by [git-cliff](https://git-cliff.org), configured in `cliff.toml`), `docker-compose.yml` and the whole self-host bundle (`pikslots-selfhost-X.Y.Z.tar.gz`) with the version filled in
+6. creates the tag `vX.Y.Z` and the GitHub Release, with notes from the commits (by [git-cliff](https://git-cliff.org), configured in `cliff.toml`), `docker-compose.yml` and the whole self-host bundle (`pikslots-selfhost.tar.gz`, unpacking to `pikslots/`) with the version filled in. The bundle's name has no version, so `https://github.com/Pikslots/pikslots/releases/latest/download/pikslots-selfhost.tar.gz` is always the latest release, as the self-hosting docs use it
 
 If the scan or the smoke test fails, nothing is tagged and `X.Y` and `latest` stay where they were. Only the `X.Y.Z` images exist, and the next run for that version replaces them. Fix the problem and run it again.
 
@@ -46,8 +46,9 @@ If the scan or the smoke test fails, nothing is tagged and `X.Y` and `latest` st
    docker buildx imagetools inspect ghcr.io/pikslots/pikslots-api:X.Y.Z
    ```
 
-7. **Deploy** production to the new version.
-8. **Announce** the release.
+7. **Update the docs' version**: set `release` in `packages/docs/apps/web/lib/site.ts` to the new version, in a PR. Pages write `@VERSION@` for it, so the image tags in code samples follow. Skip this for a release candidate or a patch to an older version.
+8. **Deploy** production to the new version.
+9. **Announce** the release.
 
 ## A patch for an older version
 

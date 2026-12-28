@@ -1,0 +1,94 @@
+---
+title: Overview and requirements
+description: What a pikslots install is made of, and what you need before you start.
+---
+
+pikslots runs from two published images, the API and the UI, next to PostgreSQL, Redis and S3-compatible storage. The [Docker Compose bundle](/docs/self-hosting/install) runs all of them on one server; you add a reverse proxy for your domain and an SMTP server for email.
+
+<Diagram title="A pikslots install" caption="The UI container serves the dashboard and every booking page, so the proxy sends all of those hostnames to it. Browsers upload and download files straight from storage.">
+  <Tiers>
+    <Tier label="DNS" columns="4">
+      <Node title="app.example.com" meta="dashboard" icon="dashboard" />
+      <Node title="*.example.com" meta="booking pages (wildcard)" icon="globe" />
+      <Node title="api.example.com" meta="API and websocket" icon="server" />
+      <Node title="storage.example.com" meta="uploads and images" icon="storage" />
+    </Tier>
+    <Wires>
+      <Wire label="HTTPS" />
+    </Wires>
+    <Tier label="Reverse proxy" meta="TLS, with a wildcard certificate" columns="1">
+      <Node title="nginx, Caddy or Traefik" meta="forwards websocket upgrades to the API" icon="network" />
+    </Tier>
+    <Wires>
+      <Wire label="app + wildcard → :8080" />
+      <Wire label="api → :3000" />
+      <Wire label="storage → :9000" />
+    </Wires>
+    <Tier label="pikslots images" tone="brand" columns="2">
+      <Node title="pikslots-ui" meta="nginx serving the app" icon="monitor" tone="brand" />
+      <Node title="pikslots-api" meta="NestJS on Bun" icon="server" tone="brand" />
+    </Tier>
+    <Wires>
+      <Wire />
+    </Wires>
+    <Tier label="Services" tone="amber" columns="4">
+      <Node title="PostgreSQL 18" meta="bundled" icon="database" />
+      <Node title="Redis 8" meta="bundled" icon="zap" />
+      <Node title="S3 storage" meta="bundled RustFS, or your own" icon="storage" />
+      <Node title="SMTP" meta="yours" icon="mail" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+## Requirements
+
+| | |
+| --- | --- |
+| **Server** | Linux on amd64 or arm64, with Docker and the Compose plugin (v2). |
+| **CPU and memory** | 1 vCPU and 1 GB of RAM to start, 2 vCPU and 2 GB for a busy install. Idle, the whole stack uses about 300 MB. |
+| **Disk** | About 2 GB for the images, plus your database and uploaded files. |
+| **A domain** | With DNS you control: records for `app.`, `api.` and `storage.`, and a **wildcard record** (`*.example.com`) for booking pages. |
+| **TLS** | A **wildcard certificate** for `*.example.com`. Certificate authorities issue wildcards only through a DNS challenge, so your DNS provider needs an API your proxy can use. |
+| **SMTP** | Any SMTP server on port 587 or 25, for invitations, password resets and booking emails. |
+| **Storage** | The bundled RustFS, or any S3-compatible service such as AWS S3 or Cloudflare R2. |
+
+Try it on your own machine first: the bundle runs on `localhost` with no domain, certificate or SMTP. [Install with Docker Compose](/docs/self-hosting/install) starts there.
+
+## What runs where
+
+| Container | Image | Port | Holds |
+| --- | --- | --- | --- |
+| `api` | `pikslots/pikslots-api` | 3000 | Nothing on disk. Runs pending database migrations every time it starts. |
+| `ui` | `pikslots/pikslots-ui` | 8080 | Nothing. Its settings are environment variables read at start. |
+| `postgres` | `postgres:18` | not published | Everything durable. |
+| `redis` | `redis:8` | not published | Sessions, background jobs and cache. |
+| `storage` | `rustfs/rustfs` | 9000 | Uploaded logos, photos, avatars and imports. Optional. |
+
+The images are on Docker Hub (`pikslots/pikslots-api`, `pikslots/pikslots-ui`) and GHCR (`ghcr.io/pikslots/pikslots-api`, `ghcr.io/pikslots/pikslots-ui`), for amd64 and arm64. [Releases and versioning](/docs/self-hosting/releases) lists the tags.
+
+## Health checks
+
+Both images have a Docker `HEALTHCHECK`, so `docker compose ps` shows `healthy` once each is ready. Point a load balancer or uptime monitor at the API's health endpoint, which needs no session:
+
+```bash
+curl https://api.example.com/health
+# {"status":"up","version":"@VERSION@"}
+```
+
+It answers once the API is serving, which is after migrations have run, and `version` tells you which release is running.
+
+## Running more than one API instance
+
+The bundle runs one of each container, which is enough for most installs. The API can run as several instances behind a load balancer:
+
+- **Websockets** work across instances through the Redis adapter, and the client uses the websocket transport only, so no sticky sessions are needed.
+- **Background jobs** run in every instance; each job goes to one worker.
+- **Migrations** take a Postgres lock first, so instances can start at the same time.
+- **Booking reminders** are sent once per instance for now. Run reminders in one instance until this is fixed.
+
+## Next steps
+
+<Cards>
+  <Card title="Install with Docker Compose" href="/docs/self-hosting/install" icon="rocket">Start pikslots on your server.</Card>
+  <Card title="Domains, reverse proxy and TLS" href="/docs/self-hosting/reverse-proxy" icon="network">Put it on your domain with HTTPS.</Card>
+</Cards>

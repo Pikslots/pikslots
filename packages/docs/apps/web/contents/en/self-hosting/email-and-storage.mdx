@@ -1,0 +1,100 @@
+---
+title: Email and file storage
+description: Connect an SMTP server, and use the bundled storage, AWS S3 or Cloudflare R2 for uploads.
+---
+
+## Email (SMTP)
+
+pikslots sends invitations, password resets, one-time codes and booking emails through any SMTP server. Until mail is set up, everything else works but no email is sent.
+
+```bash title="env/api.env"
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USER=your-smtp-user
+MAIL_PASS=your-smtp-password
+MAIL_FROM='"pikslots" <noreply@example.com>'
+```
+
+- **Use port 587 or 25.** The API connects in plain text and upgrades with STARTTLS. It doesn't support implicit TLS on port 465; most providers offer 587 too.
+- **Use a domain you can send from.** Set up SPF and DKIM for the domain in `MAIL_FROM`, as your provider describes, or booking emails land in spam.
+- **No login?** Leave `MAIL_USER` and `MAIL_PASS` empty, for a relay that trusts your server's address.
+
+Any transactional email provider works: Amazon SES, Postmark, Mailgun, Brevo, or your own mail server. Restart the API after changing these (`docker compose up -d`), then check by inviting a team member.
+
+## File storage
+
+Logos, banners, gallery photos, avatars and customer imports are stored in S3-compatible storage. Files don't pass through the API: the browser uploads and downloads them **directly** from `S3_HOST`, with short-lived signed URLs. So `S3_HOST` must be a URL the browser can reach, and the API reaches storage through the same URL.
+
+<Tabs items="Bundled storage, AWS S3, Cloudflare R2">
+  <Tab value="Bundled storage">
+
+The bundle runs [RustFS](https://rustfs.com), an S3-compatible server, while `COMPOSE_PROFILES=storage` is set in `.env`. Its files live in the `storage_data` volume.
+
+On `localhost` it works as it is, at `http://storage.localhost:9000`. On a domain, proxy `storage.example.com` to port 9000 ([Domains, reverse proxy and TLS](/docs/self-hosting/reverse-proxy)) and set:
+
+```bash title="env/api.env"
+S3_ENABLED=true
+S3_HOST=https://storage.example.com
+S3_ACCESS_KEY=…                  # same as RUSTFS_ACCESS_KEY in env/storage.env
+S3_SECRET_KEY=…                  # same as RUSTFS_SECRET_KEY in env/storage.env
+S3_BUCKET_NAME=pikslots
+S3_REGION=us-east-1
+S3_FORCED_PATH_STYLE=true
+```
+
+  </Tab>
+  <Tab value="AWS S3">
+
+Create the bucket and an IAM user whose policy allows `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on `arn:aws:s3:::<bucket>/*`. Keep the bucket's public access blocked: every file is served through a signed URL.
+
+```bash title="env/api.env"
+S3_ENABLED=true
+S3_HOST=https://s3.eu-central-1.amazonaws.com
+S3_ACCESS_KEY=…
+S3_SECRET_KEY=…
+S3_BUCKET_NAME=your-bucket
+S3_REGION=eu-central-1
+S3_FORCED_PATH_STYLE=false
+```
+
+Then add the bucket's CORS rule (below), and empty `COMPOSE_PROFILES` in `.env` so the bundled storage doesn't run.
+
+  </Tab>
+  <Tab value="Cloudflare R2">
+
+Create the bucket and an R2 API token with **Object Read & Write** access to it.
+
+```bash title="env/api.env"
+S3_ENABLED=true
+S3_HOST=https://<account id>.r2.cloudflarestorage.com
+S3_ACCESS_KEY=…
+S3_SECRET_KEY=…
+S3_BUCKET_NAME=your-bucket
+S3_REGION=auto
+S3_FORCED_PATH_STYLE=true
+```
+
+Then add the bucket's CORS rule (below), and empty `COMPOSE_PROFILES` in `.env` so the bundled storage doesn't run.
+
+  </Tab>
+</Tabs>
+
+### The bucket's CORS rule
+
+Browsers only upload to a bucket that allows it. When the API **creates** the bucket on its first start, as with the bundled storage, it adds this rule itself. A bucket you created yourself needs it added:
+
+```json title="CORS rule"
+[
+  {
+    "AllowedOrigins": ["https://app.example.com", "https://*.example.com"],
+    "AllowedMethods": ["GET", "PUT", "DELETE", "HEAD"],
+    "AllowedHeaders": ["*"]
+  }
+]
+```
+
+On AWS it's under the bucket's **Permissions → Cross-origin resource sharing (CORS)**; on R2 under the bucket's **Settings → CORS Policy**. Without it, uploads fail in the browser with a CORS error while everything else works.
+
+### Without storage
+
+Set `S3_ENABLED=false` and empty `COMPOSE_PROFILES`. pikslots runs, but nothing can be uploaded: no logos, photos, avatars or customer imports.

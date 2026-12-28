@@ -225,14 +225,13 @@ jobs:
 
       - name: Self-host bundle
         run: |
-          bundle="pikslots-selfhost-$VERSION"
-          mkdir -p "dist/$bundle"
-          cp -R deployment/selfhost/. "dist/$bundle/"
-          rm -f "dist/$bundle/.gitignore"
-          sed -i -E "s/^PIKSLOTS_VERSION=.*/PIKSLOTS_VERSION=$VERSION/" "dist/$bundle/.env"
-          sed -i -E "s/(PIKSLOTS_VERSION:-)[^}]+/\1$VERSION/g" "dist/$bundle/docker-compose.yml"
-          tar -czf "dist/$bundle.tar.gz" -C dist "$bundle"
-          cp "dist/$bundle/docker-compose.yml" dist/docker-compose.yml
+          mkdir -p dist/pikslots # the folder the archive unpacks to
+          cp -R deployment/selfhost/. dist/pikslots/
+          rm -f dist/pikslots/.gitignore
+          sed -i -E "s/^PIKSLOTS_VERSION=.*/PIKSLOTS_VERSION=$VERSION/" dist/pikslots/.env
+          sed -i -E "s/(PIKSLOTS_VERSION:-)[^}]+/\1$VERSION/g" dist/pikslots/docker-compose.yml
+          tar -czf dist/pikslots-selfhost.tar.gz -C dist pikslots # no version in the name, so releases/latest/download/pikslots-selfhost.tar.gz always works
+          cp dist/pikslots/docker-compose.yml dist/docker-compose.yml
 
       - name: Create the release
         env:
@@ -243,4 +242,4 @@ jobs:
           args=(--repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes-file dist/NOTES.md)
           if [ "$CANDIDATE" = true ]; then args+=(--prerelease); fi
           if [ "$LATEST" != true ]; then args+=(--latest=false); fi # a patch for an older line isn't the newest release
-          gh release create "$TAG" "${args[@]}" "dist/pikslots-selfhost-$VERSION.tar.gz" dist/docker-compose.yml
+          gh release create "$TAG" "${args[@]}" dist/pikslots-selfhost.tar.gz dist/docker-compose.yml

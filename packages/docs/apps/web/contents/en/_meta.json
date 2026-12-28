@@ -1,6 +1,7 @@
 [
   { "slug": "index", "title": "Introduction" },
   { "slug": "get-started", "title": "Get started" },
+  { "slug": "self-hosting", "title": "Self-hosting" },
   { "slug": "architecture", "title": "Architecture" },
   { "slug": "backend", "title": "Backend" },
   { "slug": "frontend", "title": "Frontend" },

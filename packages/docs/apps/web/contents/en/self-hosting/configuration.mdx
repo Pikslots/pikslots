@@ -1,0 +1,108 @@
+---
+title: Configuration reference
+description: Every setting in the self-host bundle, with its default and what it does.
+---
+
+The bundle keeps its settings in plain files. `.env` is read by Docker Compose itself; each file in `env/` is read by one container. After changing one, run `docker compose up -d` to recreate the containers it affects.
+
+Both pikslots images check their settings when they start. The API stops with a message naming every variable that's missing or malformed; the UI stops and names the one that's wrong. Read it with `docker compose logs api` or `docker compose logs ui`.
+
+## `.env`: Docker Compose
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PIKSLOTS_VERSION` | the bundle's release | The image tag to run, for both the API and the UI. Change it to [upgrade](/docs/self-hosting/upgrading). `edge` follows `main` and isn't a release. |
+| `PIKSLOTS_BIND_ADDRESS` | `127.0.0.1` | Where the published ports (API 3000, UI 8080, storage 9000) listen on the host. `127.0.0.1` keeps them on this machine, for a reverse proxy on the same server; `0.0.0.0` opens them to the network. |
+| `COMPOSE_PROFILES` | `storage` | `storage` runs the bundled RustFS. Leave it empty when `env/api.env` points at your own S3 or R2. |
+
+## `env/api.env`: the API
+
+Required variables have no default: the API doesn't start without them.
+
+### App and public URLs
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `NODE_ENV` | yes | | `production` in the bundle. It marks the session cookie `Secure`, so the dashboard must be served over HTTPS on a domain. |
+| `PORT` | no | `3000` | The port inside the container. The bundle publishes 3000; change both together, if at all. |
+| `BACKEND_PUBLIC_URL` | yes | | The API's public URL, like `https://api.example.com`. Payment webhook and OAuth callback URLs are built from it. |
+| `FRONTEND_PUBLIC_URL` | yes | | The dashboard's public URL, like `https://app.example.com`. Invitation links are built from it. |
+| `CORS_ORIGINS` | yes | | Comma-separated origins that may call the API with a session: the dashboard and every booking page, like `https://app.example.com,https://*.example.com`. `*` matches any subdomain. |
+| `ENABLE_API_DOCS` | no | `false` | Serves Swagger UI at `/api` and the OpenAPI document at `/api-json`. Leave it off on a public server. |
+| `TRUSTED_PROXY_IPS` | no | | Comma-separated IPs or CIDRs of your reverse proxy. `X-Forwarded-For` is only read from these, so set it behind a proxy, or every request seems to come from the proxy. See [Domains, reverse proxy and TLS](/docs/self-hosting/reverse-proxy#the-api-behind-the-proxy). |
+
+The dashboard, the API and the booking pages must share one registrable domain: the session cookie is `SameSite=Strict`. `app.example.com` with `api.example.com` works; `app.example.com` with `api.other.com` doesn't.
+
+### Database and Redis
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `DATABASE_URL` | yes | | PostgreSQL connection string. The bundle's points at the `postgres` service with the user, password and database in `env/postgres.env`. Point it elsewhere to use your own PostgreSQL 18. |
+| `REDIS_HOST` | yes | | `redis` in the bundle. |
+| `REDIS_PORT` | yes | | `6379`. |
+| `REDIS_PASSWORD` | yes | | Must match `env/redis.env`. |
+| `REDIS_DB` | no | `0` | The Redis database number. |
+
+### Security
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `TOKEN_SIGNING_SECRET` | yes | | Signs invitation, review and "Manage booking" links. At least 32 characters: `openssl rand -hex 32`. Anyone who knows it can forge those links. Changing it ends every link already sent; sign-in isn't affected. |
+| `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link stays valid. |
+| `ENCRYPTION_KEY` | to take payments | | Encrypts payment providers' keys and tokens (AES-256-GCM). 32 bytes as 64 hex characters or base64: `openssl rand -hex 32`. Without it, no business can connect a payment provider. **Back it up**: losing it means every business has to connect its shop again. |
+| `UMAMI_SCRIPT_HOSTS` | no | `cloud.umami.is` | Comma-separated hosts a business may load its Umami analytics script from on its booking page. Any other script host is refused. |
+
+### Mail
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `MAIL_HOST` | yes | | Your SMTP server. |
+| `MAIL_PORT` | yes | | `587` or `25`. The API upgrades with STARTTLS and doesn't support port 465. |
+| `MAIL_USER` | yes | | Leave it empty if the server needs no login. |
+| `MAIL_PASS` | yes | | Leave it empty if the server needs no login. |
+| `MAIL_FROM` | yes | | The From header, like `'"pikslots" <noreply@example.com>'`. A business can change the display name. |
+
+### File storage
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `S3_ENABLED` | no | `false` | `true` in the bundle. With `false`, uploads are unavailable and the other `S3_*` variables aren't needed. |
+| `S3_HOST` | if enabled | | The storage endpoint **as the browser reaches it**: browsers upload and download files from it directly. |
+| `S3_ACCESS_KEY` | if enabled | | |
+| `S3_SECRET_KEY` | if enabled | | |
+| `S3_BUCKET_NAME` | if enabled | | Created when the API starts, if it doesn't exist. |
+| `S3_REGION` | if enabled | | Any value for RustFS, `auto` for R2, the bucket's region for AWS. |
+| `S3_FORCED_PATH_STYLE` | no | `false` | `true` for RustFS, MinIO and R2 (`<host>/<bucket>/<key>`), `false` for AWS (`<bucket>.<host>/<key>`). |
+
+[Email and file storage](/docs/self-hosting/email-and-storage) has working settings for each service.
+
+### Online payments
+
+pikslots takes online payments through YooKassa. A business connects its shop with its shopId and secret key; nothing needs to be set for that apart from `ENCRYPTION_KEY`. See [Accepting payments with YooKassa](/docs/integrations/yookassa).
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `YOOKASSA_OAUTH_CLIENT_ID` | no | | Your YooKassa partner OAuth app. With both set, businesses get a **Connect YooKassa** button. |
+| `YOOKASSA_OAUTH_CLIENT_SECRET` | no | | |
+| `YOOKASSA_WEBHOOK_IP_ALLOWLIST` | no | YooKassa's published ranges | Comma-separated IPs and CIDRs webhooks are accepted from. |
+
+YooKassa sends webhooks only over HTTPS on port 443 or 8443, so `BACKEND_PUBLIC_URL` must be a public `https://` URL, and behind a proxy `TRUSTED_PROXY_IPS` must be set, or every webhook seems to come from the proxy and is refused. If webhooks never arrive, payments still settle through a reconciliation job every 5 minutes, only later.
+
+## `env/ui.env`: the UI
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `PIKSLOTS_API_URL` | yes | The API's URL as the browser reaches it, used for requests and the websocket. Same as `BACKEND_PUBLIC_URL`. |
+| `PIKSLOTS_ROOT_DOMAIN` | yes | Your domain without scheme or port, like `example.com`. The dashboard is `app.<domain>`, a booking page `<slug>.<domain>`. On `localhost`, the dashboard is `localhost` itself. |
+| `PIKSLOTS_HTTPS_ENABLED` | no | `true` or `false`: whether booking-page links use `https`. Empty means `true` when `PIKSLOTS_API_URL` starts with `https://`. |
+| `PIKSLOTS_FACEBOOK_APP_ID` | no | A Facebook app id, for the Messenger option in **Share your Booking Page**. Empty hides that option. |
+
+The UI writes them to `/config.js` when it starts, so changing one needs a restart, not a rebuild.
+
+## `env/postgres.env`, `env/redis.env`, `env/storage.env`
+
+| File | Variables | Notes |
+| --- | --- | --- |
+| `postgres.env` | `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Read only when the database is first created. `DATABASE_URL` in `env/api.env` must use the same values. |
+| `redis.env` | `REDIS_PASSWORD` | Redis refuses to start without one. Must match `env/api.env`. |
+| `storage.env` | `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | The bundled storage's keys. Must match `S3_ACCESS_KEY` and `S3_SECRET_KEY` in `env/api.env`. |

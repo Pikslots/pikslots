@@ -1,0 +1,11 @@
+[
+  { "slug": "overview", "title": "Overview and requirements" },
+  { "slug": "install", "title": "Install with Docker Compose" },
+  { "slug": "configuration", "title": "Configuration reference" },
+  { "slug": "reverse-proxy", "title": "Domains, reverse proxy and TLS" },
+  { "slug": "email-and-storage", "title": "Email and file storage" },
+  { "slug": "upgrading", "title": "Upgrading" },
+  { "slug": "backup-and-restore", "title": "Backup and restore" },
+  { "slug": "troubleshooting", "title": "Troubleshooting" },
+  { "slug": "releases", "title": "Releases and versioning" }
+]

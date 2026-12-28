@@ -1,0 +1,294 @@
+---
+title: Domains, reverse proxy and TLS
+description: Put pikslots on your domain behind nginx, Caddy or Traefik, with a wildcard certificate.
+---
+
+On a domain, pikslots uses four kinds of hostname. The bundle publishes its ports on `127.0.0.1` only, so a reverse proxy on the same server terminates TLS and forwards each one:
+
+| Hostname | What | Forward to |
+| --- | --- | --- |
+| `app.example.com` | The dashboard | `127.0.0.1:8080` (UI) |
+| `<slug>.example.com` | Every business's booking page | `127.0.0.1:8080` (UI) |
+| `api.example.com` | The API, including its websocket | `127.0.0.1:3000` (API) |
+| `storage.example.com` | Uploads and images, with the bundled storage | `127.0.0.1:9000` (storage) |
+
+The UI decides what to show from the hostname, so the proxy just sends the dashboard and the wildcard to the same place. The examples below use `example.com`; replace it with your domain.
+
+## 1. DNS
+
+Point a wildcard record at your server. It covers `app.`, `api.`, `storage.` and every booking page:
+
+```txt
+*.example.com.   A      203.0.113.10
+*.example.com.   AAAA   2001:db8::10     (if the server has IPv6)
+```
+
+## 2. Settings
+
+Set the public URLs in the bundle, then run `docker compose up -d`:
+
+```bash title="env/api.env"
+BACKEND_PUBLIC_URL=https://api.example.com
+FRONTEND_PUBLIC_URL=https://app.example.com
+CORS_ORIGINS=https://app.example.com,https://*.example.com
+S3_HOST=https://storage.example.com      # with the bundled storage
+```
+
+```bash title="env/ui.env"
+PIKSLOTS_API_URL=https://api.example.com
+PIKSLOTS_ROOT_DOMAIN=example.com
+```
+
+Everything must be HTTPS and on one registrable domain: the session cookie is `Secure` and `SameSite=Strict`.
+
+## 3. A wildcard certificate
+
+Booking pages need a certificate for `*.example.com`. Let's Encrypt and other authorities issue wildcards only through a **DNS challenge**: your proxy proves it controls the domain by creating a DNS record through your DNS provider's API. Create an API token at your DNS provider first. The examples use Cloudflare; every proxy below supports many other providers.
+
+## 4. The proxy
+
+<Tabs items="nginx, Caddy, Traefik">
+  <Tab value="nginx">
+
+Get the certificate with Certbot and its plugin for your DNS provider. For Cloudflare, put the token in `/root/.secrets/cloudflare.ini` as `dns_cloudflare_api_token = …`, with `chmod 600`:
+
+```bash
+sudo apt install certbot python3-certbot-dns-cloudflare
+sudo certbot certonly --dns-cloudflare \
+  --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
+  -d example.com -d '*.example.com'
+```
+
+Certbot renews it on its own; add `--deploy-hook "systemctl reload nginx"` so nginx picks up each renewal.
+
+```nginx title="/etc/nginx/conf.d/pikslots.conf"
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+server {
+  listen 80;
+  server_name example.com *.example.com;
+  return 301 https://$host$request_uri;
+}
+
+# API and websocket
+server {
+  listen 443 ssl;
+  server_name api.example.com;
+  ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+  location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+  }
+}
+
+# Bundled storage: browsers upload and download files here
+server {
+  listen 443 ssl;
+  server_name storage.example.com;
+  ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+  client_max_body_size 100m;
+  proxy_request_buffering off;
+
+  location / {
+    proxy_pass http://127.0.0.1:9000;
+    proxy_set_header Host $host;
+  }
+}
+
+# Dashboard and every booking page
+server {
+  listen 443 ssl;
+  server_name app.example.com *.example.com;
+  ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+
+  location / {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+nginx matches exact names before wildcards, so `api.example.com` and `storage.example.com` reach their own blocks even though `*.example.com` matches them too.
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+  </Tab>
+  <Tab value="Caddy">
+
+Caddy gets and renews the certificate itself, sets the forwarding headers and passes websockets through. For a DNS challenge it needs the module for your DNS provider, which the standard download doesn't include. Build it with [xcaddy](https://github.com/caddyserver/xcaddy), or pick the module on [caddyserver.com/download](https://caddyserver.com/download):
+
+```bash
+xcaddy build --with github.com/caddy-dns/cloudflare
+```
+
+```txt title="/etc/caddy/Caddyfile"
+*.example.com {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+
+	@api host api.example.com
+	handle @api {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	@storage host storage.example.com
+	handle @storage {
+		reverse_proxy 127.0.0.1:9000
+	}
+
+	# Dashboard and every booking page
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
+}
+```
+
+Give Caddy the token as `CLOUDFLARE_API_TOKEN`, for example with `Environment=CLOUDFLARE_API_TOKEN=…` in a systemd override (`systemctl edit caddy`), then `systemctl reload caddy`.
+
+  </Tab>
+  <Tab value="Traefik">
+
+Traefik gets and renews the certificate itself, sets the forwarding headers and passes websockets through. Run it next to the bundle, on the host network so it reaches the ports on `127.0.0.1`:
+
+```yaml title="traefik/docker-compose.yml"
+services:
+  traefik:
+    image: traefik:v3
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN} # from traefik/.env
+    volumes:
+      - ./traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - ./acme:/acme
+```
+
+```yaml title="traefik/traefik.yml"
+entryPoints:
+  web:
+    address: ':80'
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+  websecure:
+    address: ':443'
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: you@example.com
+      storage: /acme/acme.json
+      dnsChallenge:
+        provider: cloudflare
+
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+```
+
+```yaml title="traefik/dynamic/pikslots.yml"
+http:
+  routers:
+    pikslots-api:
+      rule: Host(`api.example.com`)
+      priority: 100
+      entryPoints: [websecure]
+      service: pikslots-api
+      tls: &tls
+        certResolver: letsencrypt
+        domains:
+          - main: example.com
+            sans: ['*.example.com']
+    pikslots-storage:
+      rule: Host(`storage.example.com`)
+      priority: 100
+      entryPoints: [websecure]
+      service: pikslots-storage
+      tls: *tls
+    pikslots-ui: # the dashboard and every booking page
+      rule: HostRegexp(`^[a-z0-9-]+\.example\.com$`)
+      priority: 10
+      entryPoints: [websecure]
+      service: pikslots-ui
+      tls: *tls
+
+  services:
+    pikslots-api:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:3000
+    pikslots-storage:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9000
+    pikslots-ui:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+```
+
+The priorities matter: Traefik otherwise prefers the longest rule, which is the wildcard one.
+
+```bash
+cd traefik
+mkdir -p acme && touch acme/acme.json && chmod 600 acme/acme.json
+echo "CF_DNS_API_TOKEN=…" > .env
+docker compose up -d
+```
+
+  </Tab>
+</Tabs>
+
+<Callout type="warning" title="Keep the Host header">
+Storage URLs are signed for `storage.example.com`, so the proxy must pass the original `Host` header to the storage, or every upload and image fails with a signature error. All three examples do.
+</Callout>
+
+## The API behind the proxy
+
+The API sees every request coming from the proxy. To read the visitor's address from `X-Forwarded-For`, it must trust the proxy's address, which for a proxy on the host is the gateway of the bundle's Docker network:
+
+```bash
+docker network inspect pikslots_default --format '{{(index .IPAM.Config 0).Gateway}}'
+# 172.18.0.1
+```
+
+```bash title="env/api.env"
+TRUSTED_PROXY_IPS=172.18.0.1
+```
+
+Without it pikslots works, but online-payment webhooks are refused, because they seem to come from the proxy instead of the payment provider. Only list addresses you control: a trusted address can claim to be anyone.
+
+## Check it
+
+```bash
+curl https://api.example.com/health
+# {"status":"up","version":"@VERSION@"}
+
+curl -s -o /dev/null -w '%{http_code}\n' --http1.1 \
+  -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  'https://api.example.com/socket.io/?EIO=4&transport=websocket'
+# 101: websockets get through the proxy
+```
+
+Then open `https://app.example.com`, sign in, upload a logo in the business settings, and open the business's booking page at `https://<slug>.example.com`. If something doesn't work, see [Troubleshooting](/docs/self-hosting/troubleshooting).

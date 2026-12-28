@@ -14,6 +14,11 @@ export const site = {
   editBase: `${GITHUB_REPO}/blob/main/packages/docs/apps/web`,
   license: "MIT",
   /**
+   * The current pikslots release, without the v. Pages write `@VERSION@` and get this (lib/remark-release.ts).
+   * Bump it after each release (see RELEASING.md), or override it with PIKSLOTS_RELEASE at build time.
+   */
+  release: process.env.PIKSLOTS_RELEASE ?? "0.1.0",
+  /**
    * Umami analytics. The script is only added to production builds. The events it records are
    * listed in lib/analytics.ts. Leave `websiteId` empty to switch analytics off.
    */

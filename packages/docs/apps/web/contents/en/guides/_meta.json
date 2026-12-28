@@ -1,7 +1,7 @@
 [
   { "slug": "adding-a-feature", "title": "Adding a feature" },
   { "slug": "testing", "title": "Testing" },
-  { "slug": "deployment", "title": "Deployment" },
+  { "slug": "building-images", "title": "Building images from source" },
   { "slug": "contributing", "title": "Contributing" },
   { "slug": "writing-docs", "title": "Writing docs" },
   { "slug": "translating-the-docs", "title": "Translating the docs" }

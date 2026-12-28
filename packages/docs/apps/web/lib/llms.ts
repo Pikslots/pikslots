@@ -4,6 +4,7 @@ import { getDictionary } from "./dictionary"
 import { defaultLocale } from "./i18n"
 import { flattenLinks, getSidebar } from "./navigation"
 import { DOCS_BASE, getDocs, openapi, REFERENCE_BASE } from "./source"
+import { applyRelease } from "./remark-release"
 import { site } from "./site"
 
 /* Plain-text versions of the docs for LLMs: /llms.txt (index) and /llms-full.txt (everything). English only. */
@@ -37,7 +38,7 @@ async function toPage(item: NavItem, operations: Map<string, APIOperation>, with
   if (slug !== undefined) {
     const source = getDocs(locale)
     const frontmatter = await source.getFrontmatter<{ title?: string; description?: string }>({ slug })
-    const body = withBody ? stripFrontmatter(await source.read({ slug })) : undefined
+    const body = withBody ? applyRelease(stripFrontmatter(await source.read({ slug }))) : undefined
     return { title: frontmatter.title ?? item.title, href: item.href, description: frontmatter.description, body }
   }
   const operation = operations.get(item.href)

@@ -1,0 +1,111 @@
+---
+title: Install with Docker Compose
+description: Download the bundle, start pikslots and create the first account.
+---
+
+The self-host bundle is a Docker Compose file and its settings. It runs the published images with PostgreSQL, Redis and RustFS storage, builds nothing, and works on `localhost` as it is. Start there, then move it to your domain.
+
+<Steps>
+  <Step title="Download the bundle">
+
+```bash
+curl -fsSL https://github.com/Pikslots/pikslots/releases/latest/download/pikslots-selfhost.tar.gz | tar -xz
+cd pikslots
+```
+
+Every [release](https://github.com/Pikslots/pikslots/releases) attaches the bundle with its version filled in. The folder holds:
+
+```txt
+pikslots/
+├── docker-compose.yml   The services
+├── .env                 The image version, where ports listen, and whether bundled storage runs
+└── env/
+    ├── api.env          API settings: public URLs, database, Redis, secrets, mail, storage
+    ├── ui.env           UI settings: the API's URL and your domain
+    ├── postgres.env     Database user and password
+    ├── redis.env        Redis password
+    └── storage.env      Bundled storage keys
+```
+
+Each container reads only its own file, so it sees only the secrets it needs.
+
+  </Step>
+  <Step title="Start it">
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+The first start pulls the images, creates the database and the storage bucket, and runs the migrations. It takes a minute; wait until every service shows `healthy`.
+
+  </Step>
+  <Step title="Get the onboarding key">
+
+The first account is created through onboarding, which asks for a one-time key. The API prints it in its log while no account exists:
+
+```bash
+docker compose logs api | grep -A4 "not set up"
+```
+
+```txt
+WARN [Onboarding] Pikslots is not set up yet. To create the first account, open
+WARN [Onboarding]     http://localhost:8080/onboarding
+WARN [Onboarding] and enter this onboarding key:
+WARN [Onboarding]     ABCD-EFGH-JKLM-NPQR-STUV-WXYZ
+```
+
+The key stays the same across restarts. It stops working once onboarding is done, and onboarding can't run again: everyone else joins by invitation.
+
+  </Step>
+  <Step title="Create the owner account and a business">
+
+Open [http://localhost:8080](http://localhost:8080), enter the key, and create the platform owner and the first business.
+
+| What | URL |
+| --- | --- |
+| Dashboard | [http://localhost:8080](http://localhost:8080) |
+| A business's booking page | `http://<slug>.localhost:8080` |
+| API | [http://localhost:3000](http://localhost:3000) |
+| Bundled storage | `http://storage.localhost:9000` |
+
+Browsers resolve `*.localhost` to your machine, so booking pages work without any DNS.
+
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Email isn't sent until you set up SMTP">
+Out of the box `env/api.env` points mail at `smtp.example.com`, so pikslots runs but invitations, password resets and booking emails go nowhere. See [Email and file storage](/docs/self-hosting/email-and-storage).
+</Callout>
+
+## Before you go public
+
+The bundle's passwords and keys are the same on every install, and its URLs are `localhost`. Before putting it on a domain:
+
+1. **Replace every secret.** Generate new ones and put each in both places that use it:
+
+   | Setting | Generate | Must match |
+   | --- | --- | --- |
+   | `TOKEN_SIGNING_SECRET` in `env/api.env` | `openssl rand -hex 32` | |
+   | `POSTGRES_PASSWORD` in `env/postgres.env` | `openssl rand -hex 24` | the password in `DATABASE_URL` in `env/api.env` |
+   | `REDIS_PASSWORD` in `env/redis.env` | `openssl rand -hex 24` | `REDIS_PASSWORD` in `env/api.env` |
+   | `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` in `env/storage.env` | `openssl rand -hex 16`, `openssl rand -hex 32` | `S3_ACCESS_KEY`, `S3_SECRET_KEY` in `env/api.env` |
+
+   Postgres reads its password only when it creates the database. If you already started the stack, either change the password inside Postgres too, or start over with `docker compose down -v`, which **deletes all data**.
+
+2. **Set your domain** in `env/api.env` and `env/ui.env`, and put a reverse proxy with TLS in front: [Domains, reverse proxy and TLS](/docs/self-hosting/reverse-proxy).
+3. **Set up email**, and your own storage if you don't want the bundled one: [Email and file storage](/docs/self-hosting/email-and-storage).
+4. **Set up backups**: [Backup and restore](/docs/self-hosting/backup-and-restore).
+
+Apply changes to the `env/` files with `docker compose up -d`, which recreates the containers whose settings changed.
+
+## Useful commands
+
+```bash
+docker compose ps                    # what's running and whether it's healthy
+docker compose logs -f api           # follow the API's log
+docker compose restart api           # restart one service
+docker compose down                  # stop everything; data stays in the volumes
+```
+
+[Configuration reference](/docs/self-hosting/configuration) lists every setting.

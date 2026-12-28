@@ -12,6 +12,7 @@ import {
 import { createOpenAPI } from "@ariadocs/openapi"
 import { getMdxComponents } from "@/components/mdx"
 import type { Locale } from "./i18n"
+import { remarkRelease } from "./remark-release"
 
 /** URL prefix of the MDX pages, after the language code: `/en/docs/...`. */
 export const DOCS_BASE = "/docs"
@@ -36,7 +37,7 @@ export function getDocs(locale: Locale): DocsInstance {
   if (instance === undefined) {
     instance = createDocs({
       contentDir: contentDir(locale),
-      remarkPlugins: [remarkGfm],
+      remarkPlugins: [remarkGfm, remarkRelease],
       rehypePlugins: [
         rehypeSlug,
         [rehypeAutolinkHeadings, { behavior: "wrap" }],

@@ -1,0 +1,86 @@
+---
+title: Backup and restore
+description: What to back up, how to do it with the bundle, and how to restore.
+---
+
+| What | Holds | Losing it means |
+| --- | --- | --- |
+| **PostgreSQL** | Everything durable: businesses, bookings, customers, team, settings | Everything. Back it up. |
+| **File storage** | Uploaded logos, photos, avatars and imports | Broken images: the database points at files that aren't there |
+| **`env/` and `.env`** | Your secrets, including `ENCRYPTION_KEY` and `TOKEN_SIGNING_SECRET` | With `ENCRYPTION_KEY`, every business has to connect its payment provider again. With `TOKEN_SIGNING_SECRET`, every link already sent stops working. |
+| Redis | Sessions, queued jobs and cache | Nothing to back up. Everyone is signed out, and jobs not yet run are lost. |
+
+Run the commands below from the bundle's folder. Keep backups off the server, and try a restore now and then: a backup you've never restored is a hope, not a backup.
+
+## Back up
+
+### The database
+
+```bash
+docker compose exec -T postgres pg_dump -U pikslots -d pikslots -Fc > pikslots-$(date +%F).dump
+```
+
+`pg_dump` takes a consistent snapshot while pikslots keeps running. `-Fc` is PostgreSQL's compressed format, for `pg_restore`. To run it every night, add a cron job:
+
+```bash title="crontab -e"
+0 3 * * * cd /opt/pikslots && docker compose exec -T postgres pg_dump -U pikslots -d pikslots -Fc > backups/pikslots-$(date +\%F).dump
+```
+
+### The bundled storage
+
+The bundled storage keeps its files in the `pikslots_storage_data` volume. Stop it briefly so no upload is half-written, archive the volume, and start it again:
+
+```bash
+docker compose stop storage
+docker run --rm -v pikslots_storage_data:/data:ro -v "$PWD":/backup alpine \
+  tar -czf /backup/storage-$(date +%F).tar.gz -C /data .
+docker compose start storage
+```
+
+With AWS S3 or R2, use the provider's own tools instead: bucket versioning or replication, or `aws s3 sync` to another bucket.
+
+### Your settings
+
+Copy `.env` and `env/` somewhere safe, such as a password manager or an encrypted backup. They change rarely, but there's no way to recreate `ENCRYPTION_KEY`.
+
+## Restore
+
+<Steps>
+  <Step title="Stop the API">
+
+```bash
+docker compose stop api
+```
+
+  </Step>
+  <Step title="Restore the database">
+
+```bash
+docker compose exec -T postgres pg_restore -U pikslots -d pikslots --clean --if-exists --no-owner < pikslots-2026-01-31.dump
+```
+
+`--clean --if-exists` drops what's there first, so the database ends up exactly as it was in the backup. On a new server, start the stack once (`docker compose up -d`) so the empty database exists, then restore into it.
+
+  </Step>
+  <Step title="Restore the bundled storage">
+
+```bash
+docker compose stop storage
+docker run --rm -v pikslots_storage_data:/data -v "$PWD":/backup alpine \
+  tar -xzf /backup/storage-2026-01-31.tar.gz -C /data
+docker compose start storage
+```
+
+This puts back every file from the backup. Files uploaded after it stay too; nothing points at them once the database is restored.
+
+  </Step>
+  <Step title="Start the API">
+
+```bash
+docker compose up -d
+```
+
+The API runs migrations as it starts, so a backup from an older release is brought up to date. A backup from a **newer** release than the one you run doesn't work: run the version the backup came from, or a newer one.
+
+  </Step>
+</Steps>

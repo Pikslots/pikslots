@@ -193,7 +193,7 @@ To try an expired token, wait for the hold on a test booking to run out, or set 
 ## Troubleshooting
 
 - **"Online payments with YooKassa need the business currency to be RUB".** Change the business's currency in its location settings first.
-- **Waiting for first webhook never clears.** Check the URL in YooKassa is exactly the one Pikslots shows and the four events are ticked. On a self-hosted install, check the API is reachable on HTTPS from the internet and `TRUSTED_PROXY_IPS` is set if it is behind a proxy. See [Deployment](/docs/guides/deployment#online-payments).
+- **Waiting for first webhook never clears.** Check the URL in YooKassa is exactly the one Pikslots shows and the four events are ticked. On a self-hosted install, check the API is reachable on HTTPS from the internet and `TRUSTED_PROXY_IPS` is set if it is behind a proxy. See [Online payments](/docs/self-hosting/configuration#online-payments).
 - **The widget says the token expired.** The page creates a new payment automatically. If it keeps happening, the hold may be longer than the token lasts; lower the payment time limit.
 - **No Connect YooKassa button.** The install has no OAuth app configured. Use the API key instead.
 

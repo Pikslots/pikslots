@@ -1,0 +1,73 @@
+---
+title: Upgrading
+description: Move an install to a new release, and what to do if an upgrade goes wrong.
+---
+
+An upgrade is a new image tag. The API applies any new database migrations when it starts, so there's no separate migration step.
+
+<Steps>
+  <Step title="Read the release notes">
+
+Every [release](https://github.com/Pikslots/pikslots/releases) lists what changed. Read the notes of **every release between yours and the new one**, and look for:
+
+- **Breaking changes**, with the steps they need. While pikslots is on `0.x`, these come with a new minor version, like `0.1` to `0.2`.
+- **New or changed settings** in `env/` or `.env`. Each release attaches its bundle, so you can compare your files with the new ones.
+
+[Releases and versioning](/docs/self-hosting/releases) explains the version numbers.
+
+  </Step>
+  <Step title="Back up">
+
+Take a database backup right before upgrading. Migrations change the schema, and there's no way back without one:
+
+```bash
+docker compose exec -T postgres pg_dump -U pikslots -d pikslots -Fc > pikslots-before-upgrade.dump
+```
+
+[Backup and restore](/docs/self-hosting/backup-and-restore) covers the rest.
+
+  </Step>
+  <Step title="Change the version">
+
+```bash title=".env"
+PIKSLOTS_VERSION=@VERSION@
+```
+
+Add any new settings from the release notes to `env/` now.
+
+  </Step>
+  <Step title="Pull and restart">
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+Wait until every service is `healthy`, then check the running version:
+
+```bash
+curl -s http://127.0.0.1:3000/health
+# {"status":"up","version":"@VERSION@"}
+```
+
+  </Step>
+</Steps>
+
+Signed-in users stay signed in, and browsers pick up the new dashboard on their next page load.
+
+## If something goes wrong
+
+Read the API's log first: `docker compose logs api`. A failed migration shows as `Migration Failed` with its name. The new migrations run in one transaction, so a failure rolls them all back and the database stays as it was; the API then exits, and Docker keeps restarting it until the problem is fixed.
+
+**Downgrades aren't supported.** An older API doesn't know the newer schema, so setting `PIKSLOTS_VERSION` back isn't enough. To go back, restore the backup you took and run the old version:
+
+1. Set `PIKSLOTS_VERSION` back to the version you came from.
+2. Restore the database, as in [Backup and restore](/docs/self-hosting/backup-and-restore#restore).
+3. `docker compose up -d`.
+
+Then [open an issue](https://github.com/Pikslots/pikslots/issues) with the API's log.
+
+## Staying up to date
+
+Watch the repository's releases on GitHub (**Watch → Custom → Releases**) to hear about each one. While pikslots is on `0.x`, only the latest minor version gets fixes, security fixes included, so plan to keep up.
