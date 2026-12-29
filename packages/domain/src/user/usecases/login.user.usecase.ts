@@ -17,11 +17,9 @@ export interface LoginUserCommand {
 export const ILoginUserUseCase = Symbol('ILoginUserUseCase');
 
 export interface LoginUserUseCase {
-  execute(
-    command: LoginUserCommand,
-  ): Promise<
+  execute(command: LoginUserCommand): Promise<
     Result<
-      { sessionId: string },
+      { sessionToken: string }, // The value for the `jid` cookie. Only its hash is stored.
       | UnauthorizedError
       | UserSuspendedError
       | UserInactiveError

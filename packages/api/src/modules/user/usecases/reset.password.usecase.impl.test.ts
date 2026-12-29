@@ -88,8 +88,8 @@ describe('ResetPasswordUseCaseImpl', () => {
     const [updated] = userRepository.update.mock.calls[0] as [User];
     expect(updated.password).toBe('new-hash');
     expect(sessionCacheService.removeMany).toHaveBeenCalledWith([
-      'session-1',
-      'session-2',
+      { id: 'session-1' },
+      { id: 'session-2' },
     ]);
     expect(sessionRepository.deleteAllByUserId).toHaveBeenCalledWith('user-1');
   });

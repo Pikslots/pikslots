@@ -15,7 +15,7 @@ Here is one authenticated write, a team member saving a service, from the browse
     <Actor id="infra" label="Postgres / Redis" />
     <Phase title="Authenticate" />
     <Message from="ui" to="mw" label="PATCH with the jid cookie" />
-    <Message from="mw" to="infra" label="Look up the session" detail="GET session:<jid>" />
+    <Message from="mw" to="infra" label="Look up the session" detail="GET session-token:<SHA-256 of jid>" />
     <Message from="infra" to="mw" kind="reply" label="userId, role, businessId" />
     <Message from="mw" to="mw" label="Fill the SecurityContext" />
     <Phase title="Authorise and validate" />
@@ -43,7 +43,7 @@ The Axios client is created with `withCredentials: true`, so the browser attache
 
 ### 2. Session middleware
 
-`SessionVerifcationMiddleware` runs on every route. It lets a fixed list of public routes through, and for everything else it reads `jid`, looks the session up in Redis, and copies three values into the request-scoped `SecurityContext`:
+`SessionVerifcationMiddleware` runs on every route. It lets a fixed list of public routes through, and for everything else it reads `jid`, looks the session up in Redis by the hash of that value, and copies what it found into the request-scoped `SecurityContext`:
 
 ```ts title="packages/api/src/shared/security/context/security.context.ts"
 @Injectable({ scope: Scope.REQUEST })
@@ -51,6 +51,7 @@ export class SecurityContext {
   userId: string;
   role: UserRole;
   businessId: string | null;
+  sessionId?: string; // The caller's own session, so a response can mark it as the current one.
 }
 ```
 

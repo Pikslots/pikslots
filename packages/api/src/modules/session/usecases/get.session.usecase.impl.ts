@@ -4,19 +4,20 @@ import {
   GetSessionUseCase,
   InfrastructureError,
   ISessionRepository,
+  IUserRepository,
   ok,
   Result,
   Session,
   SessionNotFound,
+  UnauthorizedError,
 } from '@pikslots/domain';
-import type { SessionRepository } from '@pikslots/domain';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import type { SessionRepository, UserRepository } from '@pikslots/domain';
+import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
-const SESSION_NOT_FOUND = (id: string): SessionNotFound => ({
-  kind: 'session_not_found',
-  message: 'failed to find session',
-  by: 'id',
-  value: id,
+const UNAUTHORIZED_ERROR = (): UnauthorizedError => ({
+  kind: 'unauthorized',
+  message: 'You are not allowed to view this session',
   timestamp: new Date(),
 });
 
@@ -25,22 +26,38 @@ export class GetSessionUseCaseImpl implements GetSessionUseCase {
   constructor(
     @Inject(ISessionRepository)
     private readonly sessionRepository: SessionRepository,
-    private readonly sessionCacheService: SessionCacheService,
+    @Inject(IUserRepository) private readonly userRepository: UserRepository,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   async execute(
     id: string,
-  ): Promise<Result<Session, SessionNotFound | InfrastructureError>> {
-    const cached = await this.sessionCacheService.get(id);
-
-    if (cached) return ok(cached);
-
+  ): Promise<
+    Result<Session, SessionNotFound | UnauthorizedError | InfrastructureError>
+  > {
     const found = await this.sessionRepository.findById(id);
 
     if (!found.ok) return err(found.error);
-    if (found.value.isExpired()) return err(SESSION_NOT_FOUND(id));
 
-    await this.sessionCacheService.save(found.value);
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      found.value.userId,
+    );
+
+    if (!access.ok) return err(access.error);
+
+    if (
+      !access.value ||
+      !Session.canViewSessionsForUser(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    ) {
+      return err(UNAUTHORIZED_ERROR());
+    }
 
     return ok(found.value);
   }

@@ -1141,6 +1141,7 @@
 	"sessions_removed": "Сеанс завершён",
 	"sessions_remove_failed": "Не удалось завершить сеанс",
 	"sessions_load_failed": "Не удалось загрузить сеансы.",
+	"sessions_not_allowed": "Вы можете видеть сеансы только тех участников команды, чья роль ниже вашей.",
 	"sessions_none": "У этого пользователя нет сеансов.",
 	"sessions_current": "Текущий сеанс",
 	"timeoff_removed": "Отгул удалён",

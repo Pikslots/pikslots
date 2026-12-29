@@ -51,7 +51,7 @@ describe(`POST ${USER_ENDPOINTS.SWITCH_BUSINESS}`, () => {
     expect(session.businessId).toBe(secondBusinessId);
 
     const cookieC = extractSessionCookie(response);
-    expect(cookieC).toBe(`jid=${session.id}`);
+    expect(cookieC).not.toBe(`jid=${session.id}`); // the cookie is a token, never the session id
     expect(cookieC).not.toBe(cookieA);
     expect(cookieC).not.toBe(cookieB);
 

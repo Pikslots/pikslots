@@ -375,7 +375,7 @@ export class UserController {
 
     res.cookie(
       'jid',
-      result.value.sessionId,
+      result.value.sessionToken,
       jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
     );
 
@@ -820,10 +820,10 @@ export class UserController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<PikslotsBaseResponse<LogoutUserResponse>> {
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (sessionId) {
-      await this.userUseCaseFactory.logoutUserUseCase.execute({ sessionId });
+    if (sessionToken) {
+      await this.userUseCaseFactory.logoutUserUseCase.execute({ sessionToken });
     }
 
     res.clearCookie('jid', { path: '/' });
@@ -847,9 +847,9 @@ export class UserController {
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
   > {
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (!sessionId) {
+    if (!sessionToken) {
       res.status(HttpStatus.UNAUTHORIZED);
       return new PikslotsBaseErrorResponse(
         SESSION_EXPIRED_MESSAGE,
@@ -858,7 +858,7 @@ export class UserController {
     }
 
     const result = await this.userUseCaseFactory.switchBusinessUseCase.execute({
-      sessionId,
+      sessionToken,
       businessId: switchBusinessDto.businessId,
     });
 
@@ -870,20 +870,23 @@ export class UserController {
 
     res.cookie(
       'jid',
-      result.value.id,
+      result.value.sessionToken,
       jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
     );
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
-      SessionResponseMapper.toResponse(result.value),
+      SessionResponseMapper.toResponse(
+        result.value.session,
+        result.value.session.id,
+      ),
       HttpStatus.OK,
     );
   }
 
   @GetSessionsByUserIdDocs()
   @UseGuards(RolesGuard)
-  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
   @Get(SESSION_ENDPOINTS.FIND_BY_USER)
   async findByUserId(
     @Res({ passthrough: true }) res: Response,
@@ -903,7 +906,12 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionsByUserIdResponse>(
-      result.value.map((session) => SessionResponseMapper.toResponse(session)),
+      result.value.map((session) =>
+        SessionResponseMapper.toResponse(
+          session,
+          this.securityContext.sessionId,
+        ),
+      ),
       HttpStatus.OK,
     );
   }

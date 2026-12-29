@@ -1153,6 +1153,7 @@
 	"sessions_removed": "Session removed",
 	"sessions_remove_failed": "Failed to remove session",
 	"sessions_load_failed": "Failed to load sessions.",
+	"sessions_not_allowed": "You can only see the sessions of team members below your role.",
 	"sessions_none": "No sessions found for this user.",
 	"sessions_current": "Current session",
 	"timeoff_removed": "Time off removed",

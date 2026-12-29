@@ -40,7 +40,7 @@ async deleteBooking(/* … */) {}
 if (!Booking.canDeleteBooking(role, isPartOfSameBusiness)) return err(UNAUTHORIZED_ERROR);
 ```
 
-The guard is sometimes wider than the rule. `DELETE /sessions/:id`, for example, lets Enhanced and Standard through the guard, and the entity rule then refuses them. The entity rule is always the one that counts.
+The guard is sometimes wider than the rule. `DELETE /sessions/:id`, for example, lets Enhanced and Standard through the guard, and the entity rule then allows them only their own sessions. The entity rule is always the one that counts.
 
 ## The ladder in code
 
@@ -92,7 +92,7 @@ Two consequences of these rules:
 | Business settings: change (brand, booking preferences, notifications, links, analytics, …) | Any | Own business | No | No |
 | Business settings: view | Any | Own business | Own business | Own business |
 | Audit log | Any | Own business | No | No |
-| A member's active sessions | Any | Own business | No | No |
+| A member's active sessions: view, end | Own and below | Own and below, own business | Own only | Own only |
 | Register a business, list all businesses, switch business | Yes | No | No | No |
 
 `No Access` members cannot sign in, so they appear in no column. Their schedule is managed by the people above them.

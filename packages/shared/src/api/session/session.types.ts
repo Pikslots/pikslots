@@ -16,6 +16,7 @@ export interface SessionResponse extends SessionSecurityContext, SessionDeviceCo
   issuedAt: string;
   expiresAt: string;
   isExpired: boolean;
+  isCurrent: boolean; // True for the session that made the request.
 }
 
 export type GetSessionResponse = SessionResponse;

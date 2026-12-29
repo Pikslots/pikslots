@@ -23,6 +23,7 @@ export const GetCurrentSessionDocs = () =>
             issuedAt: '2026-10-27T12:00:00.000Z',
             expiresAt: '2026-11-03T12:00:00.000Z',
             isExpired: false,
+            isCurrent: true,
           },
           statusCode: 200,
           timestamp: '2026-10-27T12:00:00.000Z',
@@ -43,7 +44,10 @@ export const GetCurrentSessionDocs = () =>
 
 export const GetSessionDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get a session by ID' }),
+    ApiOperation({
+      summary:
+        'Get a session by ID. Allowed for your own sessions, and for sessions of users below your role in your business (Platform Owner: any business).',
+    }),
     ApiParam({
       name: 'id',
       description: 'Session ID',
@@ -65,11 +69,17 @@ export const GetSessionDocs = () =>
             issuedAt: '2026-10-27T12:00:00.000Z',
             expiresAt: '2026-11-03T12:00:00.000Z',
             isExpired: false,
+            isCurrent: false,
           },
           statusCode: 200,
           timestamp: '2026-10-27T12:00:00.000Z',
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller is not allowed to view this session',
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
@@ -85,7 +95,10 @@ export const GetSessionDocs = () =>
 
 export const DeleteSessionDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Delete a session by ID' }),
+    ApiOperation({
+      summary:
+        'End a session by ID. Allowed for your own sessions, and for sessions of users below your role in your business (Platform Owner: any business).',
+    }),
     ApiParam({
       name: 'id',
       description: 'Session ID',
@@ -101,6 +114,11 @@ export const DeleteSessionDocs = () =>
           timestamp: '2026-10-27T12:00:00.000Z',
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller is not allowed to end this session',
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,

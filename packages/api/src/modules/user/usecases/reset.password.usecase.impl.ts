@@ -98,9 +98,7 @@ export class ResetPasswordUseCaseImpl implements ResetPasswordUseCase {
       user.id,
     );
     if (sessionsResult.ok) {
-      await this.sessionCacheService.removeMany(
-        sessionsResult.value.map((s) => s.id),
-      );
+      await this.sessionCacheService.removeMany(sessionsResult.value);
     }
 
     const deleteResult = await this.sessionRepository.deleteAllByUserId(
