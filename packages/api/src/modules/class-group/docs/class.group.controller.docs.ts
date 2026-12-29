@@ -29,7 +29,13 @@ export const CreateClassGroupDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.BAD_REQUEST,
-      description: 'Validation error',
+      description:
+        'Validation error, or a listed class is not part of the same business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -73,6 +79,17 @@ export const EditClassGroupDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'Validation error, or a listed class is not part of the same business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,
@@ -101,6 +118,11 @@ export const DeleteClassGroupDocs = () =>
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description: 'Class group not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

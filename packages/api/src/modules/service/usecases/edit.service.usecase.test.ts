@@ -4,7 +4,10 @@ import { Queue } from 'bullmq';
 import {
   EditServiceCommand,
   err,
+  IServiceGroupRepository,
   IServiceRepository,
+  IUserRepository,
+  ok,
   InfrastructureError,
   Service,
   ServiceNotFoundError,
@@ -47,11 +50,18 @@ describe('EditServiceUseCaseImpl', () => {
   let userAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Service[];
+  let teamBusinessId: string; // business the stubbed team members belong to
+  let groupsBelongToBusiness: boolean; // answer of the stubbed service group check
+  let groupsCheckSpy: jest.Mock;
 
   beforeEach(async () => {
     if (!originalData) originalData = [...SERVICE_TEST_DATA];
     SERVICE_TEST_DATA.length = 0;
     SERVICE_TEST_DATA.push(...originalData);
+
+    teamBusinessId = 'business-1';
+    groupsBelongToBusiness = true;
+    groupsCheckSpy = jest.fn(() => Promise.resolve(ok(groupsBelongToBusiness)));
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -75,6 +85,26 @@ describe('EditServiceUseCaseImpl', () => {
             PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
           ),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: IUserRepository,
+          useValue: {
+            findAllByIds: jest.fn((ids: string[]) =>
+              Promise.resolve(
+                ok(
+                  ids.map((id) => ({
+                    id,
+                    businessId: teamBusinessId,
+                    isDeleted: false,
+                  })),
+                ),
+              ),
+            ),
+          },
+        },
+        {
+          provide: IServiceGroupRepository,
+          useValue: { allBelongToBusiness: groupsCheckSpy },
         },
         {
           provide: IPikslotS3Service,
@@ -157,6 +187,7 @@ describe('EditServiceUseCaseImpl', () => {
         role: 'Platform Owner',
         businessId: 'business-999', // different business, shouldn't matter
       });
+      teamBusinessId = 'business-2';
 
       const result = await useCase.execute(
         buildCommand({
@@ -202,7 +233,7 @@ describe('EditServiceUseCaseImpl', () => {
         role: 'Business Owner',
         businessId: 'business-1',
       });
-      const findByIdSpy = jest.spyOn(repository, 'findById');
+      const updateSpy = jest.spyOn(repository, 'update');
 
       const result = await useCase.execute(
         buildCommand({
@@ -215,7 +246,7 @@ describe('EditServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
-      expect(findByIdSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('denies an Admin acting outside their own business', async () => {
@@ -224,7 +255,7 @@ describe('EditServiceUseCaseImpl', () => {
         role: 'Admin',
         businessId: 'business-1',
       });
-      const findByIdSpy = jest.spyOn(repository, 'findById');
+      const updateSpy = jest.spyOn(repository, 'update');
 
       const result = await useCase.execute(
         buildCommand({
@@ -237,7 +268,7 @@ describe('EditServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
-      expect(findByIdSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('denies an Enhanced user even within their own business', async () => {
@@ -276,6 +307,80 @@ describe('EditServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(findByIdSpy).not.toHaveBeenCalled();
+    });
+    it("denies an Admin editing another business's service while naming their own business in the request", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'service-business-2-1',
+          businessId: 'business-1', // the caller's own business, not the service's
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('references to other records', () => {
+    it('refuses team members from another business', async () => {
+      teamBusinessId = 'business-2';
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses service groups from another business', async () => {
+      groupsBelongToBusiness = false;
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(groupAddSpy).not.toHaveBeenCalled();
+    });
+
+    it("checks the groups against the service's own business and syncs under it", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+      teamBusinessId = 'business-2';
+
+      const command = buildCommand({
+        id: 'service-business-2-1',
+        businessId: 'business-999', // ignored: the stored business is used
+      });
+      const result = await useCase.execute(command);
+
+      expect(result.ok).toBe(true);
+      expect(groupsCheckSpy).toHaveBeenCalledWith(
+        command.associatedServiceGroups,
+        'business-2',
+      );
+      expect(userAddSpy).toHaveBeenCalledWith(
+        PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
+        expect.objectContaining({ businessId: 'business-2' }),
+      );
     });
   });
 

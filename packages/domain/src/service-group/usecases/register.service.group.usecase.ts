@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ServiceGroupAlreadyExistsInBusinessError } from '../errors';
 
 export interface RegisterServiceGroupCommand {
@@ -14,6 +14,12 @@ export interface RegisterServiceGroupUseCase {
   execute(
     command: RegisterServiceGroupCommand,
   ): Promise<
-    Result<{ message: 'success' }, ServiceGroupAlreadyExistsInBusinessError | InfrastructureError>
+    Result<
+      { message: 'success' },
+      | ServiceGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
+    >
   >;
 }

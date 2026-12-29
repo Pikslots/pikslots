@@ -4,7 +4,9 @@ import { Queue } from 'bullmq';
 import {
   Class,
   err,
+  IClassGroupRepository,
   IClassRepository,
+  ok,
   InfrastructureError,
   RegisterClassCommand,
   UnauthorizedError,
@@ -44,11 +46,14 @@ describe('RegisterClassUseCaseImpl', () => {
   let addSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Class[];
+  let groupsBelongToBusiness: boolean; // answer of the stubbed class group check
 
   beforeEach(async () => {
     if (!originalData) originalData = [...CLASS_TEST_DATA];
     CLASS_TEST_DATA.length = 0;
     CLASS_TEST_DATA.push(...originalData);
+
+    groupsBelongToBusiness = true;
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -61,6 +66,14 @@ describe('RegisterClassUseCaseImpl', () => {
         RegisterClassUseCaseImpl,
         { provide: IClassRepository, useClass: ClassRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IClassGroupRepository,
+          useValue: {
+            allBelongToBusiness: jest.fn(() =>
+              Promise.resolve(ok(groupsBelongToBusiness)),
+            ),
+          },
+        },
         {
           provide: getQueueToken(
             PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
@@ -203,6 +216,22 @@ describe('RegisterClassUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('references to other records', () => {
+    it('refuses class groups from another business', async () => {
+      groupsBelongToBusiness = false;
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ associatedClassGroupIds: ['class-group-other'] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(addSpy).not.toHaveBeenCalled();
     });
   });
 

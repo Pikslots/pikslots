@@ -1,10 +1,16 @@
 import request from 'supertest';
+import { randomUUID } from 'node:crypto';
 import {
   SERVICE_ENDPOINTS,
+  SERVICE_GROUP_ENDPOINTS,
   type RegisterServiceResponse,
 } from '@pikslots/shared';
 import { setupServiceTestContext } from './support/service.test.context';
-import { createBusiness, registerPayload } from './support/service.fixtures';
+import {
+  createBusiness,
+  createTeamMember,
+  registerPayload,
+} from './support/service.fixtures';
 import { authHeader, tokenFor } from '../common/auth';
 import { successBody, errorBody } from '../common/http-envelope';
 
@@ -185,5 +191,80 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
       )
       .send(payload)
       .expect(401);
+  });
+
+  it('returns 400 when an assigned team member belongs to another business', async () => {
+    const businessId = await createBusiness(ctx);
+    const otherBusinessId = await createBusiness(ctx);
+    const outsider = await createTeamMember(ctx, otherBusinessId);
+    const payload = await registerPayload(ctx, {
+      businessId,
+      title: 'Service With Outsider',
+      associatedUsers: [outsider],
+    });
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
+
+    const row = await ctx.db
+      .selectFrom('services')
+      .select('id')
+      .where('business_id', '=', businessId)
+      .where('title', '=', payload.title)
+      .executeTakeFirst();
+    expect(row).toBeUndefined();
+  });
+
+  it('returns 400 when a service group belongs to another business', async () => {
+    const businessId = await createBusiness(ctx);
+    const otherBusinessId = await createBusiness(ctx);
+    const groupName = `Other Business Group ${randomUUID().slice(0, 8)}`;
+
+    await request(ctx.app.getHttpServer())
+      .post(SERVICE_GROUP_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', otherBusinessId),
+        ),
+      )
+      .send({
+        name: groupName,
+        businessId: otherBusinessId,
+        associatedServices: [],
+      })
+      .expect(201);
+
+    const group = await ctx.db
+      .selectFrom('service_groups')
+      .select('id')
+      .where('business_id', '=', otherBusinessId)
+      .where('name', '=', groupName)
+      .executeTakeFirstOrThrow();
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(
+        await registerPayload(ctx, {
+          businessId,
+          associatedServiceGroups: [group.id],
+        }),
+      )
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
   });
 });

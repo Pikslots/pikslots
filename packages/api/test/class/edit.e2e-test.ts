@@ -73,6 +73,31 @@ describe(`PATCH ${CLASS_ENDPOINTS.UPDATE}`, () => {
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 
+  it("denies an Admin editing another business's class while naming their own business in the body", async () => {
+    const cls = await createClass(ctx, businessId, {
+      title: 'Admin-Cross-Business-Edit',
+    });
+    const otherBusinessId = await createOwningBusiness(ctx);
+
+    const response = await editClass(
+      ctx,
+      cls.id,
+      otherBusinessId, // the body names the caller's own business
+      { title: 'Taken-Over' },
+      'Admin',
+      otherBusinessId,
+    );
+
+    expect(response.status).toBe(401);
+
+    const row = await ctx.db
+      .selectFrom('classes')
+      .select('title')
+      .where('id', '=', cls.id)
+      .executeTakeFirstOrThrow();
+    expect(row.title).toBe('Admin-Cross-Business-Edit');
+  });
+
   it('forbids an Enhanced user from calling edit at all (route-level role guard)', async () => {
     const cls = await createClass(ctx, businessId, {
       title: 'Enhanced-Blocked-Edit',

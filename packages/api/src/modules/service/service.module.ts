@@ -3,7 +3,13 @@ import { ServiceController } from './service.controller';
 import { ServiceUseCasesFactory } from './factory/service.usecases.factory';
 import { SERVICE_USECASES } from './usecases';
 import { ServiceRepositoryImpl } from './repository/service.repository.impl';
-import { IServiceRepository } from '@pikslots/domain';
+import {
+  IServiceGroupRepository,
+  IServiceRepository,
+  IUserRepository,
+} from '@pikslots/domain';
+import { ServiceGroupRepositoryImpl } from '../service-group/repository/service.group.repository.impl';
+import { UserRepositoryImpl } from '../user/repository/user.repository.impl';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
@@ -13,6 +19,8 @@ import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor'
     ServiceUseCasesFactory,
     ...SERVICE_USECASES,
     { useClass: ServiceRepositoryImpl, provide: IServiceRepository },
+    { useClass: ServiceGroupRepositoryImpl, provide: IServiceGroupRepository }, // to check that referenced groups are in the service's business
+    { useClass: UserRepositoryImpl, provide: IUserRepository }, // to check that assigned team members are in the service's business
     AuditLogInterceptor,
   ],
   exports: [IServiceRepository],

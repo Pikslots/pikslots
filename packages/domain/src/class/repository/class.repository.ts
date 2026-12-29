@@ -9,6 +9,10 @@ export interface ClassRepository {
   findAllByBusiness(businessId: string): Promise<Result<Class[], InfrastructureError>>;
   update(cls: Class): Promise<Result<void, ClassNotFoundError | InfrastructureError>>;
   existsByTitle(title: string, businessId: string): Promise<Result<boolean, InfrastructureError>>;
+  allBelongToBusiness(
+    ids: string[],
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>>; // true when every id is a live record of that business
   delete(id: string): Promise<Result<void, ClassNotFoundError | InfrastructureError>>;
 }
 

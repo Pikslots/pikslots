@@ -3,10 +3,15 @@ import type {
   ClassNotFoundError,
   InfrastructureError,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
-type ClassError = ClassNotFoundError | UnauthorizedError | InfrastructureError;
+type ClassError =
+  | ClassNotFoundError
+  | UnauthorizedError
+  | ValidationError
+  | InfrastructureError;
 
 const classErrorMap: Record<
   ClassError['kind'],
@@ -16,6 +21,8 @@ const classErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

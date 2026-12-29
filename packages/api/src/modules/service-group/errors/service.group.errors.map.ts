@@ -1,6 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
 import {
   type InfrastructureError,
+  type UnauthorizedError,
+  type ValidationError,
   type ServiceGroupAlreadyExistsInBusinessError,
   type ServiceGroupNotFoundError,
 } from '@pikslots/domain';
@@ -9,6 +11,8 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 type ServiceGroupError =
   | ServiceGroupAlreadyExistsInBusinessError
   | ServiceGroupNotFoundError
+  | UnauthorizedError
+  | ValidationError
   | InfrastructureError;
 
 const serviceGroupErrorMap: Record<
@@ -19,6 +23,10 @@ const serviceGroupErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   service_group_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  unauthorized: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

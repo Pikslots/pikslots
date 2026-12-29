@@ -96,4 +96,36 @@ describe(`PATCH ${SERVICE_GROUP_ENDPOINTS.EDIT}`, () => {
 
     expect(errorBody(response).statusCode).toBe(400);
   });
+
+  it('returns 401 for an Admin editing a group of another business, even when the body names their own business', async () => {
+    const { id: ownBusinessId } = await createBusiness(ctx);
+    const { id: otherBusinessId } = await createBusiness(ctx);
+    const { id, name } = await registerServiceGroup(ctx, otherBusinessId);
+
+    await request(ctx.app.getHttpServer())
+      .patch(editServiceGroupPath(id))
+      .set(authHeader(await tokenForRole(ctx, 'Admin', ownBusinessId)))
+      .send({ name: 'Taken Over', businessId: ownBusinessId, serviceIds: [] })
+      .expect(401);
+
+    const row = await ctx.db
+      .selectFrom('service_groups')
+      .select('name')
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+    expect(row.name).toBe(name);
+  });
+
+  it('returns 400 when a listed service is not part of the business', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id, name } = await registerServiceGroup(ctx, businessId);
+
+    const response = await request(ctx.app.getHttpServer())
+      .patch(editServiceGroupPath(id))
+      .set(authHeader(await tokenForRole(ctx, 'Admin', businessId)))
+      .send({ name, businessId, serviceIds: [randomUUID()] })
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
+  });
 });
