@@ -26,7 +26,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
     const credentials = await inviteAndAcceptRealUser(
       ctx,
       businessId,
-      'E2E Business',
       await tokenForRole(ctx, 'Business Owner', businessId, ownerId),
     );
 
@@ -48,7 +47,7 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
 
     const response = await inviteUser(
       ctx,
-      inviteUserPayload({ email, businessId, businessName: 'E2E Business' }),
+      inviteUserPayload({ email, businessId }),
       await tokenForRole(ctx, 'Business Owner', businessId, ownerId),
     );
 
@@ -65,7 +64,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
       inviteUserPayload({
         username,
         businessId,
-        businessName: 'E2E Business',
       }),
       await tokenForRole(ctx, 'Business Owner', businessId, ownerId),
     );
@@ -78,7 +76,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
     const { id: businessId, ownerId } = await createBusiness(ctx);
     const payload = inviteUserPayload({
       businessId,
-      businessName: 'E2E Business',
     });
     await inviteUser(
       ctx,
@@ -103,7 +100,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
     const { id: businessId, ownerId } = await createBusiness(ctx);
     const payload = inviteUserPayload({
       businessId,
-      businessName: 'E2E Business',
     });
     await inviteUser(
       ctx,
@@ -140,7 +136,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
     );
     const payload = inviteUserPayload({
       businessId,
-      businessName: 'E2E Business',
     });
     const invited = await inviteUser(ctx, payload, ownerToken);
     expect(invited.status).toBe(201);
@@ -190,7 +185,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
         inviteUserPayload({
           role: 'Business Owner',
           businessId,
-          businessName: 'E2E Business',
         }),
         await tokenForRole(ctx, 'Platform Owner'),
       );
@@ -206,7 +200,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
         inviteUserPayload({
           role: 'Platform Owner',
           businessId,
-          businessName: 'E2E Business',
         }),
         await tokenForRole(ctx, 'Business Owner', businessId, ownerId),
       );
@@ -223,7 +216,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
         inviteUserPayload({
           role: 'Business Owner',
           businessId,
-          businessName: 'E2E Business',
         }),
         await tokenForRole(ctx, 'Admin', businessId, admin.id),
       );
@@ -240,7 +232,6 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
         inviteUserPayload({
           role: 'Standard',
           businessId,
-          businessName: 'E2E Business',
         }),
         await tokenForRole(ctx, 'Admin', businessId, admin.id),
       );
@@ -257,12 +248,50 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
         inviteUserPayload({
           role: 'Standard',
           businessId,
-          businessName: 'E2E Business',
         }),
         await tokenForRole(ctx, 'Standard', businessId, standard.id),
       );
 
       expect(response.status).toBe(403);
+    });
+  });
+
+  describe('business check', () => {
+    it('blocks an Admin from inviting into another business', async () => {
+      const { id: ownBusinessId } = await createBusiness(ctx);
+      const { id: otherBusinessId } = await createBusiness(ctx);
+      const admin = await createStaffUser(ctx, ownBusinessId, 'Admin');
+      const payload = inviteUserPayload({
+        role: 'Standard',
+        businessId: otherBusinessId,
+      });
+
+      const response = await inviteUser(
+        ctx,
+        payload,
+        await tokenForRole(ctx, 'Admin', ownBusinessId, admin.id),
+      );
+
+      expect(response.status).toBe(403);
+      const row = await ctx.db
+        .selectFrom('users')
+        .select('id')
+        .where('email', '=', payload.email)
+        .executeTakeFirst();
+      expect(row).toBeUndefined();
+    });
+
+    it('returns 404 when a Platform Owner invites into a business that does not exist', async () => {
+      const response = await inviteUser(
+        ctx,
+        inviteUserPayload({
+          role: 'Admin',
+          businessId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
+        }),
+        await tokenForRole(ctx, 'Platform Owner'),
+      );
+
+      expect(response.status).toBe(404);
     });
   });
 

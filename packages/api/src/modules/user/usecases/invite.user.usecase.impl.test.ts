@@ -1,7 +1,12 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { IUserRepository, UserRole } from '@pikslots/domain';
+import {
+  IBusinessRepository,
+  IUserRepository,
+  UserRole,
+} from '@pikslots/domain';
+import { BusinessRepositoryTestImpl } from 'src/modules/business/repository/business.repository.fake.impl';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 
 // Mock uuid to avoid ESM parsing issues
@@ -19,6 +24,7 @@ describe('InviteUserUsecaseImpl', () => {
   const createUseCase = async (
     role: UserRole,
     userId: string,
+    businessId: string | null = role === 'Platform Owner' ? null : 'business-1', // the caller's own business
   ): Promise<InviteUserUsecaseImpl> => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
@@ -27,11 +33,13 @@ describe('InviteUserUsecaseImpl', () => {
           provide: IUserRepository,
           useClass: UserRepositoryTestImpl,
         },
+        { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         {
           provide: SecurityContext,
           useValue: {
             role,
             userId,
+            businessId,
           },
         },
         {
@@ -75,7 +83,6 @@ describe('InviteUserUsecaseImpl', () => {
       phone: '+1000000000',
       role,
       businessId: 'business-1',
-      businessName: 'Acme',
     };
   };
 
@@ -169,6 +176,69 @@ describe('InviteUserUsecaseImpl', () => {
     );
   });
 
+  describe('business check', () => {
+    it.each([
+      ['Business Owner', 'user-business-owner-1'],
+      ['Admin', 'user-admin-1'],
+    ] as [UserRole, string][])(
+      '%s cannot invite into another business',
+      async (callerRole, userId) => {
+        const useCase = await createUseCase(callerRole, userId, 'business-2');
+        const command = buildCommand('Standard'); // targets business-1
+
+        const result = await useCase.execute(command);
+
+        expect(result.ok).toBe(false);
+        if (result.ok) return;
+        expect(result.error.kind).toBe('inviter_not_authorized');
+
+        const repo = new UserRepositoryTestImpl();
+        const saved = await repo.existsByEmail(command.email);
+        expect(saved.ok && saved.value).toBe(false);
+      },
+    );
+
+    it('lets an Admin invite into their own business', async () => {
+      const useCase = await createUseCase(
+        'Admin',
+        'user-admin-1',
+        'business-1',
+      );
+
+      const result = await useCase.execute(buildCommand('Standard'));
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('lets a Platform Owner invite into any business', async () => {
+      const useCase = await createUseCase(
+        'Platform Owner',
+        'user-platform-owner-1',
+        'business-2',
+      );
+
+      const result = await useCase.execute(buildCommand('Admin')); // targets business-1
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('returns business_not_found when the business does not exist', async () => {
+      const useCase = await createUseCase(
+        'Platform Owner',
+        'user-platform-owner-1',
+      );
+
+      const result = await useCase.execute({
+        ...buildCommand('Admin'),
+        businessId: 'business-missing',
+      });
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.kind).toBe('business_not_found');
+    });
+  });
+
   describe('Duplicate user validation', () => {
     it('returns user_already_exists when email exists', async () => {
       const useCase = await createUseCase(
@@ -216,10 +286,15 @@ describe('InviteUserUsecaseImpl', () => {
           InviteUserUsecaseImpl,
           { provide: IUserRepository, useClass: UserRepositoryTestImpl },
           {
+            provide: IBusinessRepository,
+            useClass: BusinessRepositoryTestImpl,
+          },
+          {
             provide: SecurityContext,
             useValue: {
               role: 'Platform Owner',
               userId: 'user-platform-owner-1',
+              businessId: null,
             },
           },
           { provide: PikslotEmailService, useValue: { sendEmail } },
@@ -294,8 +369,11 @@ describe('InviteUserUsecaseImpl', () => {
 
         expect(result.ok).toBe(true);
         expect(sendEmail).toHaveBeenCalledTimes(1);
-        const [options] = sendEmail.mock.calls[0] as [{ template: string }];
+        const [options] = sendEmail.mock.calls[0] as [
+          { template: string; context: { businessName: string } },
+        ];
         expect(options.template).toBe('user-invite');
+        expect(options.context.businessName).toBe("Alice's Salon & Spa"); // read from the business record
       },
     );
 
