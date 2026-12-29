@@ -50,26 +50,21 @@ describe(`GET ${CLASS_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
     expect(successBody<Array<unknown>>(response).data).toEqual([]);
   });
 
-  /**
-   * FLAGGED, not an endorsement -- see register.e2e-test.ts for the full
-   * explanation. Same shape of gap as Class's FIND_ALL_BY_BUSINESS.
-   */
-  it('[FLAGGED] currently allows a Standard user to list class groups for a business that is not theirs', async () => {
-    const businessId = await createOwningBusiness(ctx);
-    const otherBusinessId = await createOwningBusiness(ctx);
-    const group = await createClassGroup(ctx, businessId, {
-      name: 'Visible-Cross-Business-Today',
-    });
+  it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+    'refuses a %s listing the class groups of a business that is not theirs',
+    async (role) => {
+      const businessId = await createOwningBusiness(ctx);
+      const otherBusinessId = await createOwningBusiness(ctx);
+      await createClassGroup(ctx, businessId, { name: 'Not-For-Outsiders' });
 
-    const response = await findAllClassGroupsByBusiness(
-      ctx,
-      businessId,
-      'Standard',
-      otherBusinessId,
-    );
+      const response = await findAllClassGroupsByBusiness(
+        ctx,
+        businessId,
+        role,
+        otherBusinessId,
+      );
 
-    expect(response.status).toBe(200);
-    const body = successBody<Array<Record<string, unknown>>>(response);
-    expect(body.data.map((g) => g.id)).toContain(group.id);
-  });
+      expect(response.status).toBe(401);
+    },
+  );
 });

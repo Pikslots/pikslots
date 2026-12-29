@@ -1,4 +1,4 @@
-import type { FullName, InfrastructureError, Result } from '../../shared';
+import type { FullName, InfrastructureError, Result, UnauthorizedError } from '../../shared';
 
 export const IDebounceCustomerSearchByBusinessIdUseCase = Symbol(
   'DebounceCustomerSearchByBusinessIdUseCase',
@@ -11,7 +11,7 @@ export interface DebounceCustomerSearchByBusinessIdUseCase {
   ): Promise<
     Result<
       { id: string; fullName: FullName; profileImageUrl: string | null; email: string | null }[],
-      InfrastructureError
+      InfrastructureError | UnauthorizedError
     >
   >;
 }

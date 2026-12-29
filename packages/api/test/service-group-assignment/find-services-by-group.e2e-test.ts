@@ -132,25 +132,15 @@ describe(`GET ${SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP}`, () => {
       .expect(401);
   });
 
-  describe('known bug: no tenant isolation on lookup', () => {
-    // Mirrors the FIND_GROUPS_BY_SERVICE bug documented in
-    // find-groups-by-service.e2e-test.ts: FindServicesByGroupUseCaseImpl
-    // never touches SecurityContext, and
-    // ServiceGroupAssignmentRepositoryImpl.findServicesByGroup never
-    // filters by business_id — it joins purely on
-    // sga.service_group_id, scoped only by sga.is_deleted.
-    //
-    // Net effect: any authenticated user, from ANY business, can pass a
-    // service group ID from a DIFFERENT business and read that business's
-    // service names back.
-    it("leaks another business's service names when given their serviceGroupId", async () => {
+  describe('business scope', () => {
+    it('returns nothing for a group of another business', async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: serviceGroupIdInB } = await registerServiceGroup(
         ctx,
         businessB,
       );
-      const svcB = await registerService(ctx, businessB, {
+      await registerService(ctx, businessB, {
         associatedServiceGroups: [serviceGroupIdInB],
       });
       await waitForActiveAssignmentCountByGroup(ctx, serviceGroupIdInB, 1);
@@ -166,12 +156,7 @@ describe(`GET ${SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP}`, () => {
         .set(authHeader(await tokenForRole(ctx, 'Admin', businessA)))
         .expect(200);
 
-      // Documents the leak: business A's Admin sees business B's service.
-      expect(successBody(response).data).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ id: svcB.id, name: svcB.title }),
-        ]),
-      );
+      expect(successBody(response).data).toEqual([]); // reads the same as an id that does not exist
     });
   });
 });

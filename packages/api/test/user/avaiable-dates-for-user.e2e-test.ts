@@ -86,6 +86,22 @@ describe(`POST ${USER_ENDPOINTS.AVAILABLE_DATES}`, () => {
     expect(response.status).toBe(404);
   });
 
+  it("returns 404 for a real user asked about under another business's id", async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: otherBusinessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const { id: serviceId } = await registerServiceForBusiness(ctx, businessId);
+
+    const response = await getAvailableDatesForBooking(
+      ctx,
+      userId,
+      otherBusinessId,
+      serviceId,
+    );
+
+    expect(response.status).toBe(404);
+  });
+
   it('returns 403 for a suspended user', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');

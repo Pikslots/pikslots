@@ -8,13 +8,21 @@ import {
 import { FindGroupsByServiceUseCaseImpl } from './find.groups.by.service.usecase.impl';
 import { ServiceGroupAssignmentRepositoryTestImpl } from '../repository/service.group.assignment.respository.fake.impl';
 import { SERVICE_GROUP_ASSIGNMENT_TEST_DATA } from '../repository/service.group.assignment.fake.data';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 describe('FindGroupsByServiceUseCaseImpl', () => {
+  let securityContext: SecurityContext;
   let useCase: FindGroupsByServiceUseCaseImpl;
   let repository: ServiceGroupAssignmentRepositoryTestImpl;
   let originalData: typeof SERVICE_GROUP_ASSIGNMENT_TEST_DATA;
 
   beforeEach(async () => {
+    securityContext = {
+      userId: 'user-platform-owner',
+      role: 'Platform Owner',
+      businessId: null,
+    }; // a Platform Owner reads every business, so the lookups below are not scoped
+
     if (!originalData) originalData = [...SERVICE_GROUP_ASSIGNMENT_TEST_DATA];
     SERVICE_GROUP_ASSIGNMENT_TEST_DATA.length = 0;
     SERVICE_GROUP_ASSIGNMENT_TEST_DATA.push(...originalData);
@@ -22,6 +30,7 @@ describe('FindGroupsByServiceUseCaseImpl', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         FindGroupsByServiceUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
         {
           provide: IServiceGroupAssignmentRepository,
           useClass: ServiceGroupAssignmentRepositoryTestImpl,
@@ -108,7 +117,7 @@ describe('FindGroupsByServiceUseCaseImpl', () => {
       await useCase.execute('service-haircut-1');
 
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith('service-haircut-1');
+      expect(spy).toHaveBeenCalledWith('service-haircut-1', null);
     });
   });
 
@@ -131,5 +140,47 @@ describe('FindGroupsByServiceUseCaseImpl', () => {
         expect(result.error).toEqual(infraError);
       }
     });
+  });
+
+  describe('business scope', () => {
+    it("limits the lookup to the caller's business", async () => {
+      securityContext.role = 'Standard';
+      securityContext.businessId = 'business-1';
+      const spy = jest.spyOn(repository, 'findGroupsByService');
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(spy).toHaveBeenCalledWith('service-haircut-1', 'business-1');
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.length).toBeGreaterThan(0);
+    });
+
+    it('returns nothing for a record of another business', async () => {
+      securityContext.role = 'Admin';
+      securityContext.businessId = 'business-other';
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value).toEqual([]);
+    });
+
+    it.each([
+      ['Admin', null],
+      ['No Access', 'business-1'],
+    ] as const)(
+      'returns nothing to a %s with business %s, without a lookup',
+      async (role, businessId) => {
+        securityContext.role = role;
+        securityContext.businessId = businessId;
+        const spy = jest.spyOn(repository, 'findGroupsByService');
+
+        const result = await useCase.execute('service-haircut-1');
+
+        expect(result.ok).toBe(true);
+        if (result.ok) expect(result.value).toEqual([]);
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
   });
 });

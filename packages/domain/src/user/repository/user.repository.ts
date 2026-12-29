@@ -20,7 +20,7 @@ export interface UserRepository {
   findByUsername(
     username: string,
   ): Promise<Result<User | null, UserNotFoundError | InfrastructureError>>;
-  findAllByRole(role: UserRole): Promise<Result<User[], InfrastructureError>>;
+  findAllByRole(role: UserRole, businessId?: string): Promise<Result<User[], InfrastructureError>>; // businessId limits the list to one business
   update(user: User): Promise<Result<void, UserNotFoundError | InfrastructureError>>;
   existsByEmail(email: string): Promise<Result<boolean, InfrastructureError>>;
   existsByUsername(username: string): Promise<Result<boolean, InfrastructureError>>;

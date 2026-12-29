@@ -170,13 +170,8 @@ describe(`GET ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_SERVICES_BY_USER}`, () =>
       .expect(401);
   });
 
-  describe('known bug: no tenant isolation on lookup', () => {
-    // Mirrors find-users-by-service.e2e-test.ts's read-leak bug:
-    // FindServicesByUserUseCaseImpl never touches SecurityContext, and
-    // ServiceUserAssignmentRepositoryImpl.findServicesByUser never filters
-    // by business_id -- it joins purely on sua.user_id, scoped only by
-    // sua.is_deleted.
-    it("leaks another business's assigned service when given their userId", async () => {
+  describe('business scope', () => {
+    it('returns nothing for a user of another business', async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: userIdInB } = await createStaffUser(
@@ -184,14 +179,7 @@ describe(`GET ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_SERVICES_BY_USER}`, () =>
         businessB,
         'Standard',
       );
-      const {
-        id: serviceIdInB,
-        title,
-        durationInMins,
-        bufferTimeInMins,
-        cost,
-        colorCode,
-      } = await registerService(ctx, businessB, {
+      await registerService(ctx, businessB, {
         associatedUsers: [userIdInB],
       });
       await waitForActiveAssignmentCountByUser(ctx, userIdInB, 1);
@@ -205,17 +193,7 @@ describe(`GET ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_SERVICES_BY_USER}`, () =>
       );
 
       expect(response.status).toBe(200);
-      // Documents the leak: business A's Admin sees business B's service.
-      expect(successBody(response).data).toEqual([
-        {
-          id: serviceIdInB,
-          title,
-          durationInMins,
-          bufferTimeInMins,
-          cost,
-          colorCode,
-        },
-      ]);
+      expect(successBody(response).data).toEqual([]); // reads the same as an id that does not exist
     });
   });
 });

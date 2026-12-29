@@ -7,13 +7,21 @@ import {
 import { ClassGroupRepositoryTestImpl } from '../repository/class.group.repository.fake.impl';
 import { CLASS_GROUP_TEST_DATA } from '../repository/class.group.test.data';
 import { FindAllClassGroupsByBusinessUseCaseImpl } from './find.all.class.groups.by.business.usecase.impl';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 describe('FindAllClassGroupsByBusinessUseCaseImpl', () => {
+  let securityContext: SecurityContext;
   let useCase: FindAllClassGroupsByBusinessUseCaseImpl;
   let repository: ClassGroupRepositoryTestImpl;
   let originalData: typeof CLASS_GROUP_TEST_DATA;
 
   beforeEach(async () => {
+    securityContext = {
+      userId: 'user-platform-owner',
+      role: 'Platform Owner',
+      businessId: null,
+    }; // a Platform Owner reads every business, so the lookups below are not scoped
+
     if (!originalData) originalData = [...CLASS_GROUP_TEST_DATA];
     CLASS_GROUP_TEST_DATA.length = 0;
     CLASS_GROUP_TEST_DATA.push(...originalData);
@@ -23,6 +31,7 @@ describe('FindAllClassGroupsByBusinessUseCaseImpl', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FindAllClassGroupsByBusinessUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
         { provide: IClassGroupRepository, useValue: repository },
       ],
     }).compile();
@@ -120,6 +129,58 @@ describe('FindAllClassGroupsByBusinessUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toBe(infraError);
       }
+    });
+  });
+
+  describe('business check', () => {
+    it('lets a Standard member read their own business', async () => {
+      securityContext.role = 'Standard';
+      securityContext.businessId = 'business-1';
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(true);
+    });
+
+    it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+      'refuses a %s of another business without touching the repository',
+      async (role) => {
+        securityContext.role = role;
+        securityContext.businessId = 'business-2';
+        const spy = jest.spyOn(repository, 'findAllByBusiness');
+
+        const result = await useCase.execute('business-1');
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses a caller with no business', async () => {
+      securityContext.role = 'Admin';
+      securityContext.businessId = null;
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    });
+
+    it('refuses No Access even inside their own business', async () => {
+      securityContext.role = 'No Access';
+      securityContext.businessId = 'business-1';
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    });
+
+    it('lets a Platform Owner read any business', async () => {
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(true);
     });
   });
 });
