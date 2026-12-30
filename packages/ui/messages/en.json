@@ -219,7 +219,7 @@
 	"invite_replaced_title": "Invite link replaced",
 	"invite_replaced_description": "A newer invite was sent to your email. Open the link in the latest invite email instead.",
 	"invite_set_password_title": "Set your password",
-	"invite_set_password_description": "Enter the temporary password from your invite email, then choose a new one.",
+	"invite_set_password_description": "Choose a password for your account. We'll email you a code to confirm it.",
 	"invite_continue": "Continue",
 	"invite_verify_title": "Verify your identity",
 	"invite_verify_description": "We sent a 6-digit code to your email. Enter it below to complete setup.",
