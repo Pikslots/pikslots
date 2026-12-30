@@ -20,10 +20,15 @@ export interface BookingRepository {
     businessId: string,
     customerId: string,
   ): Promise<Result<Booking[], InfrastructureError>>;
-  /** Cross-business lookup of confirmed, non-deleted bookings whose
-   * bookingStartTime falls within [windowStartIso, windowEndIso). Used by the
-   * reminder scheduler to scan for bookings starting soon. */
-  findStartingBetween(
+  /**
+   * Claims the reminders that are due and returns their bookings: confirmed,
+   * not deleted, assigned to a team member, starting within
+   * [windowStartIso, windowEndIso), across all businesses, and not yet
+   * reminded for that start time. Picking a booking and marking it reminded is
+   * one step, so each booking is returned to one caller only, however many API
+   * instances ask at once. A booking moved to another time is returned again.
+   */
+  claimRemindersDueBetween(
     windowStartIso: string,
     windowEndIso: string,
   ): Promise<Result<Booking[], InfrastructureError>>;

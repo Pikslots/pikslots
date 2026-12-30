@@ -9,7 +9,7 @@ import {
   ok,
   Result,
 } from '@pikslots/domain';
-import { Kysely } from 'kysely';
+import { Kysely, sql } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import { BookingPersistenceMapper } from '../mappers/booking.database.mapper';
@@ -156,24 +156,31 @@ export class BookingRepositoryImpl implements BookingRepository {
     }
   }
 
-  async findStartingBetween(
+  async claimRemindersDueBetween(
     windowStartIso: string,
     windowEndIso: string,
   ): Promise<Result<Booking[], InfrastructureError>> {
     try {
+      // One UPDATE picks and marks the rows. A second instance running the
+      // same statement waits on the row locks, then re-checks `reminded_for`
+      // and skips what the first one took.
       const rows = await this.db
-        .selectFrom('bookings')
-        .selectAll()
+        .updateTable('bookings')
+        .set({ reminded_for: sql.ref('booking_start_time') })
         .where('is_deleted', '=', false)
+        .where('user_id', 'is not', null)
         .where('booking_start_time', '>=', new Date(windowStartIso))
         .where('booking_start_time', '<', new Date(windowEndIso))
+        .where(sql<boolean>`lower(label) = 'confirmed'`)
+        .where(sql<boolean>`reminded_for is distinct from booking_start_time`)
+        .returningAll()
         .execute();
 
       return ok(rows.map((row) => this.mapper.persistenceToDomain(row)));
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',
-        message: 'Failed to find bookings starting between window',
+        message: 'Failed to claim the booking reminders that are due',
         timestamp: new Date(),
         cause,
       });

@@ -118,7 +118,9 @@ socket.on('notification', (payload) => {
 
 ## Appointment reminders
 
-`BookingReminderScheduler` runs every minute. It finds bookings that start between 10 and 11 minutes from now and are labelled `confirmed`, and sends the assigned member an "Upcoming appointment" notification. It is in-app only: no email is sent.
+`BookingReminderScheduler` runs every minute. It claims the bookings that start between 10 and 11 minutes from now and are labelled `confirmed`, and sends the assigned member an "Upcoming appointment" notification. It is in-app only: no email is sent.
+
+The task runs in every API instance, so it claims in Postgres: one `UPDATE … RETURNING` picks the due bookings and writes their start time to `bookings.reminded_for` in the same step. An instance that runs the same statement a moment later finds them already marked, so each reminder is sent once. A booking moved to another time no longer matches its `reminded_for` and is reminded again.
 
 ## Emails to customers
 
@@ -146,4 +148,3 @@ Call it from a queue worker rather than a request handler if the recipient list 
 
 - The reminder lead time is fixed at 10 minutes. The per-member reminder preference and the business's reminder setting are stored but not consulted.
 - A notification's read state is one flag on the row, so it isn't tracked per person for business-wide notifications.
-- The reminder scheduler has no cross-instance lock. Running several API instances sends each reminder once per instance.
