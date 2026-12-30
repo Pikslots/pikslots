@@ -338,7 +338,7 @@ Indexes: `(user_id, day)`, `idx_break_user_id`, `idx_break_business_id`.
 | `start_date_time`, `end_date_time` | `timestamptz` | UTC |
 | `all_day` | `boolean` | |
 | `time_zone` | `varchar` | The zone it was entered in |
-| `recurrence` | `varchar`, nullable | An RRULE string such as `FREQ=WEEKLY;BYDAY=MO,WE,FR`. Stored, not yet expanded. |
+| `recurrence` | `varchar`, nullable | An RRULE string such as `FREQ=WEEKLY;BYDAY=MO,WE,FR`. Daily to yearly, with `INTERVAL`, `BYDAY`, and `COUNT` or `UNTIL`; repeats follow `time_zone`. |
 
 ## Online payments
 

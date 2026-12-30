@@ -75,6 +75,36 @@ describe(`POST ${USER_ENDPOINTS.AVAILABLE_DATES}`, () => {
     expect(data.dates).not.toContain(nearWeekday);
   });
 
+  it('excludes a later repeat of a weekly all-day timeoff', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const { id: serviceId } = await registerServiceForBusiness(ctx, businessId);
+    const nearMonday = futureDateOnWeekday(1, 2);
+    const firstMonday = new Date(`${nearMonday}T00:00:00.000Z`);
+    firstMonday.setUTCDate(firstMonday.getUTCDate() - 21);
+
+    await insertTimeoff(ctx, {
+      businessId,
+      userId,
+      startDateTimeIso: firstMonday.toISOString(),
+      endDateTimeIso: firstMonday.toISOString(),
+      allDay: true,
+      recurrence: 'FREQ=WEEKLY',
+    });
+
+    const response = await getAvailableDatesForBooking(
+      ctx,
+      userId,
+      businessId,
+      serviceId,
+    );
+
+    expect(response.status).toBe(200);
+    const data = successBody<{ dates: string[] }>(response).data;
+    expect(data.dates.length).toBeGreaterThan(0);
+    expect(data.dates).not.toContain(nearMonday);
+  });
+
   it('returns 404 for a user that does not exist', async () => {
     const response = await getAvailableDatesForBooking(
       ctx,

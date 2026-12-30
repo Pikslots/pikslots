@@ -221,7 +221,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
       const bookedSpy = jest.spyOn(repository, 'findBookedSlotsForUser');
       const breaksSpy = jest.spyOn(repository, 'findUserBreaks');
-      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsBetween');
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsForRange');
 
       const result = await useCase.execute(buildCommand());
 
@@ -235,8 +235,8 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
   });
 
   describe('time off lookup', () => {
-    it("asks for the business's local day as UTC instants", async () => {
-      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsBetween');
+    it("asks for the working hours of the business's local day as UTC instants", async () => {
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsForRange');
 
       await useCase.execute(
         buildCommand({ date: '2027-01-04', businessTimezone: 'Asia/Karachi' }),
@@ -245,8 +245,8 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       expect(timeoffsSpy).toHaveBeenCalledWith(
         'user-under-test',
         'business-1',
-        '2027-01-03T19:00:00.000Z', // 00:00 on 4 Jan in UTC+5
-        '2027-01-04T19:00:00.000Z',
+        '2027-01-04T04:00:00.000Z', // 09:00 on 4 Jan in UTC+5
+        '2027-01-04T12:00:00.000Z',
       );
     });
   });
@@ -285,9 +285,9 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
 
-    it('propagates an InfrastructureError from findUserTimeoffsBetween', async () => {
+    it('propagates an InfrastructureError from findUserTimeoffsForRange', async () => {
       jest
-        .spyOn(repository, 'findUserTimeoffsBetween')
+        .spyOn(repository, 'findUserTimeoffsForRange')
         .mockResolvedValueOnce(err(INFRA_ERROR));
 
       const result = await useCase.execute(buildCommand());
@@ -299,7 +299,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
   describe('all-day timeoff', () => {
     it('returns an empty array when an all-day timeoff exists, ignoring its stored start/end', async () => {
-      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
         ok([
           {
             title: 'Vacation',
@@ -307,6 +307,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
             endDateTime: toUtc('09:15'), // deliberately narrow — should still block the whole day
             allDay: true,
             timeZone: TEST_TIMEZONE,
+            recurrence: null,
           },
         ]),
       );
@@ -323,7 +324,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
         .mockResolvedValueOnce(
           ok([{ startTime: toUtc('10:00'), endTime: toUtc('11:00') }]),
         );
-      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
         ok([
           {
             title: 'Sick day',
@@ -331,6 +332,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
             endDateTime: toUtc('17:00'),
             allDay: true,
             timeZone: TEST_TIMEZONE,
+            recurrence: null,
           },
         ]),
       );
@@ -339,6 +341,54 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) expect(result.value).toEqual([]);
+    });
+  });
+
+  describe('repeating timeoff', () => {
+    // TEST_DATE is Monday 10 August 2026
+    it.each([
+      ['daily', '2026-08-01', 'FREQ=DAILY'],
+      ['weekly', '2026-07-27', 'FREQ=WEEKLY'],
+      ['monthly', '2026-05-10', 'FREQ=MONTHLY'],
+      ['yearly', '2024-08-10', 'FREQ=YEARLY'],
+    ])('blocks a later %s repeat', async (_name, firstDate, recurrence) => {
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
+        ok([
+          {
+            title: 'Afternoon off',
+            startDateTime: `${firstDate}T14:00:00.000Z`,
+            endDateTime: `${firstDate}T17:00:00.000Z`,
+            allDay: false,
+            timeZone: TEST_TIMEZONE,
+            recurrence,
+          },
+        ]),
+      );
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok && result.value.map((slot) => slot.startTime)).toEqual(
+        ['09:00', '10:00', '11:00', '12:00', '13:00'].map(toUtc),
+      );
+    });
+
+    it('leaves a day the rule does not reach free', async () => {
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
+        ok([
+          {
+            title: 'Tuesdays off',
+            startDateTime: '2026-07-28T00:00:00.000Z',
+            endDateTime: '2026-07-28T00:00:00.000Z',
+            allDay: true,
+            timeZone: TEST_TIMEZONE,
+            recurrence: 'FREQ=WEEKLY',
+          },
+        ]),
+      );
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok && result.value).toHaveLength(8);
     });
   });
 
@@ -456,7 +506,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
     });
 
     it('excludes a slot that overlaps a non-all-day timeoff', async () => {
-      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
         ok([
           {
             title: 'Appointment',
@@ -464,6 +514,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
             endDateTime: toUtc('16:00'),
             allDay: false,
             timeZone: TEST_TIMEZONE,
+            recurrence: null,
           },
         ]),
       );

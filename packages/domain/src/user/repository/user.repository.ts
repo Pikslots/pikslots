@@ -4,6 +4,7 @@ import type {
   InfrastructureError,
   Slot,
   UserBreak,
+  UserTimeoff,
   WeekDay,
 } from '../../shared';
 import type { UserAlreadyExistsError, UserNotFoundError } from '../errors';
@@ -45,45 +46,15 @@ export interface UserRepository {
     businessId: string,
   ): Promise<Result<BookingTimePolicies, InfrastructureError>>;
   /**
-   * Time off that touches [startUtc, endUtc), both ISO 8601 UTC. Compared in
-   * UTC only: the caller turns the business's local day into these instants.
-   * An all-day entry ending exactly at `startUtc` is included, since that
-   * instant is the start of its last day.
+   * Time off that may fall inside [rangeStart, rangeEnd). Repeating time off that
+   * began earlier is included, so expand each one before using its times.
    */
-  findUserTimeoffsBetween(
+  findUserTimeoffsForRange(
     userId: string,
     businessId: string,
-    startUtc: string,
-    endUtc: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  >;
-  findUserTimeoffsWithinShedulingWindow(
-    userId: string,
-    businessId: string,
-    windowStartDate: string,
-    windowEndDate: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  >;
+    rangeStart: string,
+    rangeEnd: string,
+  ): Promise<Result<UserTimeoff[], InfrastructureError>>;
 }
 
 export const IUserRepository = Symbol('IUserRepository');

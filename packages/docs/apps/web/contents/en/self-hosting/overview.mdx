@@ -84,7 +84,7 @@ The bundle runs one of each container, which is enough for most installs. The AP
 - **Websockets** work across instances through the Redis adapter, and the client uses the websocket transport only, so no sticky sessions are needed.
 - **Background jobs** run in every instance; each job goes to one worker.
 - **Migrations** take a Postgres lock first, so instances can start at the same time.
-- **Booking reminders** are sent once per instance for now. Run reminders in one instance until this is fixed.
+- **Booking reminders** are sent once: the reminder task runs in every instance, and each booking is claimed in Postgres by one of them.
 
 ## Next steps
 

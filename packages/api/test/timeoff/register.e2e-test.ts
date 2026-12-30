@@ -50,6 +50,22 @@ describe(`POST ${TIMEOFF_ENDPOINTS.REGISTER}`, () => {
     expect(row.is_deleted).toBe(false);
   });
 
+  it('rejects a repeat rule that availability cannot apply', async () => {
+    await request(ctx.app.getHttpServer())
+      .post(TIMEOFF_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(
+        registerTimeoffPayload(standardUserId, businessId, {
+          recurrence: 'FREQ=HOURLY',
+        }),
+      )
+      .expect(400);
+  });
+
   it('allows a Business Owner to create a timeoff for someone else within their own business', async () => {
     const payload = registerTimeoffPayload(anotherUserId, businessId, {
       title: 'BO-For-Someone-Else',

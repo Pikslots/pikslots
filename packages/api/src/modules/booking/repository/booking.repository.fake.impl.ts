@@ -135,7 +135,9 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     return true;
   }
 
-  async findStartingBetween(
+  private readonly remindedFor = new Map<string, string>(); // booking id -> the start time its reminder was sent for
+
+  async claimRemindersDueBetween(
     windowStartIso: string,
     windowEndIso: string,
   ): Promise<Result<Booking[], InfrastructureError>> {
@@ -144,13 +146,16 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     const start = new Date(windowStartIso).getTime();
     const end = new Date(windowEndIso).getTime();
 
-    return ok(
-      BOOKING_TEST_DATA.filter((b) => {
-        if (b.isDeleted) return false;
-        const startTime = new Date(b.bookingStartTime).getTime();
-        return startTime >= start && startTime < end;
-      }),
-    );
+    const due = BOOKING_TEST_DATA.filter((b) => {
+      if (b.isDeleted || !b.userId) return false;
+      if (b.label?.toLowerCase() !== 'confirmed') return false;
+      if (this.remindedFor.get(b.id) === b.bookingStartTime) return false;
+      const startTime = new Date(b.bookingStartTime).getTime();
+      return startTime >= start && startTime < end;
+    });
+    due.forEach((b) => this.remindedFor.set(b.id, b.bookingStartTime));
+
+    return ok(due);
   }
 
   async updateIfFree(

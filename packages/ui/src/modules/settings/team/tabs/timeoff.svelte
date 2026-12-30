@@ -10,6 +10,7 @@
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
 	import { diffInCalendarDays } from '@pikslots/datetime';
+	import { recurrenceToRepeat, repeatLabel } from '../../timeoff-repeat';
 	import type { FindTimeoffByIdResponse } from '@pikslots/shared';
 	import { getTimeoffsByUserQueryOptions } from '../../../api/timeoff/get.timeoffs.by.user.query';
 	import { deleteTimeoffMutationOptions } from '../../../api/timeoff/delete.timeoff.mutation';
@@ -123,6 +124,9 @@
 						<span class="text-xs font-medium">{entry.title}</span>
 						<span class="text-xs text-muted-foreground">
 							{formatDateRange(entry)}
+							{#if entry.recurrence}
+								· {repeatLabel(recurrenceToRepeat(entry.recurrence))}
+							{/if}
 						</span>
 					</div>
 
