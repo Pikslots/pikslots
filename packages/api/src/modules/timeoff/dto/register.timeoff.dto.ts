@@ -1,13 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { RegisterTimeoffInput } from '@pikslots/shared';
+import { IsBoolean, IsDateString, IsNotEmpty, IsString } from 'class-validator';
 import {
-  IsBoolean,
-  IsDateString,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-} from 'class-validator';
-import {
+  PikSlotsOptionalRecurrenceValidation,
   PikSlotsStringValidation,
   PikSlotsUUIDValidation,
 } from 'src/shared/decorators/validations';
@@ -64,11 +59,11 @@ export class RegisterTimeoffDto implements RegisterTimeoffInput {
 
   @ApiProperty({
     example: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
-    description: 'Optional rrule recurrence string',
+    description:
+      'Optional RRULE. Supports FREQ (DAILY, WEEKLY, MONTHLY, YEARLY), INTERVAL, BYDAY, and COUNT or UNTIL.',
     required: false,
     nullable: true,
   })
-  @IsOptional()
-  @PikSlotsStringValidation(1, 255)
+  @PikSlotsOptionalRecurrenceValidation()
   recurrence: string | null;
 }

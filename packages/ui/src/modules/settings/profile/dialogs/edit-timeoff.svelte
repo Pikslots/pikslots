@@ -17,15 +17,18 @@
 	import { formatIsoInTimezone, workingHourToUTC } from '@pikslots/datetime';
 	import { businessStore } from '$stores/business.svelte';
 	import type { FindTimeoffByIdResponse } from '@pikslots/shared';
+	import {
+		TIMEOFF_REPEATS,
+		neverEnds,
+		recurrenceToRepeat,
+		recurrenceToRepeatEnd,
+		repeatLabel,
+		repeatToRecurrence,
+		type TimeoffRepeat,
+		type TimeoffRepeatEnd
+	} from '../../timeoff-repeat';
+	import TimeoffRepeatEndFields from '../../timeoff-repeat-end.svelte';
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
-
-	const REPEAT_OPTIONS = [
-		{ value: 'none', label: m.timeoff_repeat_none() },
-		{ value: 'daily', label: m.timeoff_repeat_daily() },
-		{ value: 'weekly', label: m.timeoff_repeat_weekly() },
-		{ value: 'monthly', label: m.timeoff_repeat_monthly() },
-		{ value: 'yearly', label: m.timeoff_repeat_yearly() }
-	] as const;
 
 	let {
 		open = $bindable(false),
@@ -48,29 +51,40 @@
 	let endDate = $state<DateValue>(today(getLocalTimeZone()));
 	let endTime = $state('17:00');
 	let allDay = $state(false);
-	let repeat = $state<(typeof REPEAT_OPTIONS)[number]['value']>('none');
+	let repeat = $state<TimeoffRepeat>('none');
+	let repeatEnd = $state<TimeoffRepeatEnd>(neverEnds());
 	let startDateOpen = $state(false);
 	let endDateOpen = $state(false);
 
-	const repeatLabel = $derived(
-		REPEAT_OPTIONS.find((option) => option.value === repeat)?.label ?? m.timeoff_repeat_none()
+	const repeatOptions = $derived<TimeoffRepeat[]>(
+		timeoff && savedRepeat(timeoff) === 'custom' ? [...TIMEOFF_REPEATS, 'custom'] : TIMEOFF_REPEATS
 	);
+
+	// a repeat is usually one day long; a longer one keeps its end date in view
+	const showEndDate = $derived(repeat === 'none' || endDate.compare(startDate) !== 0);
 
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails.timeZone || getLocalTimeZone()
 	);
 
+	function savedStartDate(saved: FindTimeoffByIdResponse) {
+		return parseDate(formatIsoInTimezone(saved.startDateTime, businessTimezone, 'yyyy-MM-dd'));
+	}
+
+	function savedRepeat(saved: FindTimeoffByIdResponse) {
+		return recurrenceToRepeat(saved.recurrence, savedStartDate(saved));
+	}
+
 	function loadFromTimeoff() {
 		if (!timeoff) return;
 		title = timeoff.title;
-		startDate = parseDate(
-			formatIsoInTimezone(timeoff.startDateTime, businessTimezone, 'yyyy-MM-dd')
-		);
+		startDate = savedStartDate(timeoff);
 		endDate = parseDate(formatIsoInTimezone(timeoff.endDateTime, businessTimezone, 'yyyy-MM-dd'));
 		startTime = formatIsoInTimezone(timeoff.startDateTime, businessTimezone, 'HH:mm');
 		endTime = formatIsoInTimezone(timeoff.endDateTime, businessTimezone, 'HH:mm');
 		allDay = timeoff.allDay;
-		repeat = 'none';
+		repeat = savedRepeat(timeoff);
+		repeatEnd = recurrenceToRepeatEnd(timeoff.recurrence);
 	}
 
 	$effect(() => {
@@ -101,7 +115,7 @@
 			endDateTime: toIsoDateTime(endDate, allDay ? '00:00' : endTime),
 			allDay,
 			timeZone: businessTimezone,
-			recurrence: null
+			recurrence: repeatToRecurrence(repeat, repeatEnd, startDate, timeoff.recurrence)
 		});
 	}
 
@@ -155,8 +169,9 @@
 								captionLayout="dropdown"
 								onValueChange={(value) => {
 									if (!value) return;
+									const sameDay = !showEndDate;
 									startDate = value;
-									if (endDate.compare(startDate) < 0) endDate = startDate;
+									if (sameDay || endDate.compare(startDate) < 0) endDate = startDate;
 									startDateOpen = false;
 								}}
 							/>
@@ -169,34 +184,36 @@
 						<Input type="time" bind:value={startTime} />
 					</Field>
 				{/if}
-				<Field>
-					<FieldLabel>{m.timeoff_end_date()}</FieldLabel>
-					<Popover.Root bind:open={endDateOpen}>
-						<Popover.Trigger class="w-full">
-							{#snippet child({ props })}
-								<Button {...props} variant="outline" class="w-full justify-between font-normal">
-									{formatDate(endDate)}
-									<CalendarIcon class="text-muted-foreground" />
-								</Button>
-							{/snippet}
-						</Popover.Trigger>
-						<Popover.Content class="w-auto p-0" align="start">
-							<Calendar
-								type="single"
-								value={endDate}
-								captionLayout="dropdown"
-								minValue={startDate}
-								onValueChange={(value) => {
-									if (!value) return;
-									endDate = value;
-									endDateOpen = false;
-								}}
-							/>
-						</Popover.Content>
-					</Popover.Root>
-				</Field>
-				{#if !allDay}
+				{#if showEndDate}
 					<Field>
+						<FieldLabel>{m.timeoff_end_date()}</FieldLabel>
+						<Popover.Root bind:open={endDateOpen}>
+							<Popover.Trigger class="w-full">
+								{#snippet child({ props })}
+									<Button {...props} variant="outline" class="w-full justify-between font-normal">
+										{formatDate(endDate)}
+										<CalendarIcon class="text-muted-foreground" />
+									</Button>
+								{/snippet}
+							</Popover.Trigger>
+							<Popover.Content class="w-auto p-0" align="start">
+								<Calendar
+									type="single"
+									value={endDate}
+									captionLayout="dropdown"
+									minValue={startDate}
+									onValueChange={(value) => {
+										if (!value) return;
+										endDate = value;
+										endDateOpen = false;
+									}}
+								/>
+							</Popover.Content>
+						</Popover.Root>
+					</Field>
+				{/if}
+				{#if !allDay}
+					<Field class="col-start-2">
 						<FieldLabel>{m.timeoff_end_time()}</FieldLabel>
 						<Input type="time" bind:value={endTime} />
 					</Field>
@@ -210,16 +227,20 @@
 				</Label>
 
 				<Select.Root type="single" bind:value={repeat}>
-					<Select.Trigger class="w-[120px]">
-						{repeatLabel}
+					<Select.Trigger class="min-w-[120px]">
+						{repeatLabel(repeat, startDate)}
 					</Select.Trigger>
 					<Select.Content>
-						{#each REPEAT_OPTIONS as option (option.value)}
-							<Select.Item value={option.value}>{option.label}</Select.Item>
+						{#each repeatOptions as option (option)}
+							<Select.Item value={option}>{repeatLabel(option, startDate)}</Select.Item>
 						{/each}
 					</Select.Content>
 				</Select.Root>
 			</div>
+
+			{#if repeat !== 'none' && repeat !== 'custom'}
+				<TimeoffRepeatEndFields bind:end={repeatEnd} {startDate} />
+			{/if}
 		</FieldGroup>
 
 		<Dialog.Footer>

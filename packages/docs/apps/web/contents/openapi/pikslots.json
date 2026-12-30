@@ -12324,7 +12324,7 @@
           "recurrence": {
             "type": "object",
             "example": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
-            "description": "Optional rrule recurrence string",
+            "description": "Optional RRULE. Supports FREQ (DAILY, WEEKLY, MONTHLY, YEARLY), INTERVAL, BYDAY, and COUNT or UNTIL.",
             "nullable": true
           }
         },
@@ -12383,7 +12383,7 @@
           "recurrence": {
             "type": "object",
             "example": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
-            "description": "Optional rrule recurrence string",
+            "description": "Optional RRULE. Supports FREQ (DAILY, WEEKLY, MONTHLY, YEARLY), INTERVAL, BYDAY, and COUNT or UNTIL.",
             "nullable": true
           }
         },

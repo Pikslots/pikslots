@@ -9,7 +9,7 @@ import {
   User,
   UserNotFoundError,
 } from '@pikslots/domain';
-import type { UserWorkingHours } from '@pikslots/domain';
+import type { UserTimeoff, UserWorkingHours } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { GetAvailableDatesForBookingUseCaseImpl } from './get.available.dates.for.booking.usecase.impl';
 
@@ -149,7 +149,7 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
       .spyOn(repository, 'findBookingTimePolicies')
       .mockResolvedValue(ok(policies()));
     jest
-      .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
+      .spyOn(repository, 'findUserTimeoffsForRange')
       .mockResolvedValue(ok([]));
   });
 
@@ -219,9 +219,9 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
 
-    it('propagates an InfrastructureError from findUserTimeoffsWithinShedulingWindow', async () => {
+    it('propagates an InfrastructureError from findUserTimeoffsForRange', async () => {
       jest
-        .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
+        .spyOn(repository, 'findUserTimeoffsForRange')
         .mockResolvedValueOnce(err(INFRA_ERROR));
 
       const result = await useCase.execute(buildCommand());
@@ -285,10 +285,7 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
     });
 
     it('queries timeoffs once for the whole scheduling window', async () => {
-      const timeoffsSpy = jest.spyOn(
-        repository,
-        'findUserTimeoffsWithinShedulingWindow',
-      );
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsForRange');
 
       const result = await useCase.execute(buildCommand());
 
@@ -299,25 +296,24 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
       expect(timeoffsSpy).toHaveBeenCalledWith(
         'user-under-test',
         'business-1',
-        '2026-08-10',
-        '2026-08-19',
+        '2026-08-10T00:00:00.000Z',
+        '2026-08-19T23:59:00.000Z',
       );
     });
 
     it('excludes a single day covered by an all-day timeoff', async () => {
-      jest
-        .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
-        .mockResolvedValueOnce(
-          ok([
-            {
-              title: 'Vacation',
-              startDateTime: '2026-08-13T00:00:00.000Z',
-              endDateTime: '2026-08-13T00:00:00.000Z', // saved as midnight of the last day
-              allDay: true,
-              timeZone: TEST_TIMEZONE,
-            },
-          ]),
-        );
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
+        ok([
+          {
+            title: 'Vacation',
+            startDateTime: '2026-08-13T00:00:00.000Z',
+            endDateTime: '2026-08-13T00:00:00.000Z', // saved as midnight of the last day
+            allDay: true,
+            timeZone: TEST_TIMEZONE,
+            recurrence: null,
+          },
+        ]),
+      );
 
       const result = await useCase.execute(buildCommand());
 
@@ -340,19 +336,18 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
     });
 
     it('blocks every day an all-day timeoff spans', async () => {
-      jest
-        .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
-        .mockResolvedValueOnce(
-          ok([
-            {
-              title: 'Conference',
-              startDateTime: '2026-08-12T00:00:00.000Z',
-              endDateTime: '2026-08-14T00:00:00.000Z', // saved as midnight of the last day
-              allDay: true,
-              timeZone: TEST_TIMEZONE,
-            },
-          ]),
-        );
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
+        ok([
+          {
+            title: 'Conference',
+            startDateTime: '2026-08-12T00:00:00.000Z',
+            endDateTime: '2026-08-14T00:00:00.000Z', // saved as midnight of the last day
+            allDay: true,
+            timeZone: TEST_TIMEZONE,
+            recurrence: null,
+          },
+        ]),
+      );
 
       const result = await useCase.execute(buildCommand());
 
@@ -370,6 +365,72 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
           '2026-08-19',
         ],
       });
+    });
+
+    const timeoff = (overrides: Partial<UserTimeoff>): UserTimeoff => ({
+      title: 'Off',
+      startDateTime: '2026-08-03T00:00:00.000Z', // the Monday a week before today
+      endDateTime: '2026-08-03T00:00:00.000Z',
+      allDay: true,
+      timeZone: TEST_TIMEZONE,
+      recurrence: null,
+      ...overrides,
+    });
+
+    const datesWith = async (
+      overrides: Partial<UserTimeoff>,
+      businessTimezone = TEST_TIMEZONE,
+    ) => {
+      jest
+        .spyOn(repository, 'findUserTimeoffsForRange')
+        .mockResolvedValueOnce(ok([timeoff(overrides)]));
+      const result = await useCase.execute(buildCommand({ businessTimezone }));
+      return result.ok ? result.value.dates : [];
+    };
+
+    it('excludes every later repeat of an all-day timeoff', async () => {
+      const dates = await datesWith({ recurrence: 'FREQ=WEEKLY' });
+
+      expect(dates).not.toContain('2026-08-10');
+      expect(dates).not.toContain('2026-08-17');
+      expect(dates).toHaveLength(8);
+    });
+
+    it('keeps a day when a repeat covers only part of it', async () => {
+      const dates = await datesWith({
+        startDateTime: '2026-08-03T14:00:00.000Z',
+        endDateTime: '2026-08-03T17:00:00.000Z',
+        allDay: false,
+        recurrence: 'FREQ=DAILY',
+      });
+
+      expect(dates).toHaveLength(10);
+    });
+
+    it('excludes a day when a timed timeoff covers all its working hours', async () => {
+      const dates = await datesWith({
+        startDateTime: '2026-08-12T09:00:00.000Z',
+        endDateTime: '2026-08-12T17:00:00.000Z',
+        allDay: false,
+      });
+
+      expect(dates).not.toContain('2026-08-12');
+      expect(dates).toHaveLength(9);
+    });
+
+    it('blocks the local day of an all-day timeoff, not the UTC one', async () => {
+      const dates = await datesWith(
+        {
+          startDateTime: '2026-08-12T19:00:00.000Z', // midnight on the 13th in Karachi
+          endDateTime: '2026-08-12T19:00:00.000Z',
+          timeZone: 'Asia/Karachi',
+        },
+        'Asia/Karachi',
+      );
+
+      expect(dates).toContain('2026-08-12');
+      expect(dates).not.toContain('2026-08-13');
+      expect(dates).toContain('2026-08-14');
     });
 
     it('returns an empty list when every working day is disabled', async () => {
@@ -486,19 +547,18 @@ describe('GetAvailableDatesForBookingUseCaseImpl', () => {
     });
 
     it('hides only the full days of a part-day time off over several days', async () => {
-      jest
-        .spyOn(repository, 'findUserTimeoffsWithinShedulingWindow')
-        .mockResolvedValueOnce(
-          ok([
-            {
-              title: 'Trip',
-              startDateTime: '2026-08-12T14:00:00.000Z',
-              endDateTime: '2026-08-14T11:00:00.000Z',
-              allDay: false,
-              timeZone: TEST_TIMEZONE,
-            },
-          ]),
-        );
+      jest.spyOn(repository, 'findUserTimeoffsForRange').mockResolvedValueOnce(
+        ok([
+          {
+            title: 'Trip',
+            startDateTime: '2026-08-12T14:00:00.000Z',
+            endDateTime: '2026-08-14T11:00:00.000Z',
+            allDay: false,
+            timeZone: TEST_TIMEZONE,
+            recurrence: null,
+          },
+        ]),
+      );
 
       const dates = await datesFor();
 

@@ -126,11 +126,11 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
           rangeEnd,
         ),
         this.userRepository.findUserBreaks(command.userId, command.businessId),
-        this.userRepository.findUserTimeoffsWithinShedulingWindow(
+        this.userRepository.findUserTimeoffsForRange(
           command.userId,
           command.businessId,
-          firstDate,
-          lastDate,
+          rangeStart,
+          rangeEnd,
         ),
       ]);
 
@@ -142,8 +142,8 @@ export class GetAvailableDatesForBookingUseCaseImpl implements GetAvailableDates
     const blocked = toBlockedTimes([
       ...bookedResult.value,
       ...classSessionsResult.value,
-      ...timeoffsResult.value.map((timeoff) =>
-        expandTimeoff(timeoff, command.businessTimezone),
+      ...timeoffsResult.value.flatMap((timeoff) =>
+        expandTimeoff(timeoff, rangeStart, rangeEnd),
       ),
     ]);
     const { userWorkingHours } = userResult.value;

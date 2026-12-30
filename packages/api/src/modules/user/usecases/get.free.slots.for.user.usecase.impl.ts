@@ -123,10 +123,11 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
     if (!breaksResult.ok) return err(breaksResult.error);
 
     // user timeoffs
-    const timeoffsResult = await this.userRepository.findUserTimeoffsByDate(
+    const timeoffsResult = await this.userRepository.findUserTimeoffsForRange(
       command.userId,
       command.businessId,
-      command.date,
+      window.start,
+      window.lookupEnd,
     );
 
     if (!timeoffsResult.ok) return err(timeoffsResult.error);
@@ -160,8 +161,8 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
         blocked: toBlockedTimes([
           ...bookedResult.value,
           ...classSessionsResult.value,
-          ...timeoffsResult.value.map((timeoff) =>
-            expandTimeoff(timeoff, command.businessTimezone),
+          ...timeoffsResult.value.flatMap((timeoff) =>
+            expandTimeoff(timeoff, window.start, window.lookupEnd),
           ),
         ]),
         breaks: breaksResult.value,
