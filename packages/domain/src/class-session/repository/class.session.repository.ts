@@ -64,6 +64,18 @@ export interface ClassSessionRepository {
       | InfrastructureError
     >
   >;
+  /**
+   * True when the team member already has a booking or runs another class
+   * session overlapping [startTime, endTime), both ISO 8601 UTC. Pass
+   * `excludeSessionId` when editing, so a session doesn't conflict with itself.
+   */
+  hasProviderConflict(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+    excludeSessionId?: string,
+  ): Promise<Result<boolean, InfrastructureError>>;
   /** Of the given customer ids, the ones that exist (not deleted) in the business. */
   findExistingCustomerIds(
     customerIds: string[],

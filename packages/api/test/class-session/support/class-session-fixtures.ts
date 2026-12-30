@@ -119,7 +119,21 @@ export async function registerClassSession(
     .send(payload);
 }
 
-/** Registers as a real Admin of the business and returns the new session id. */
+let sessionsCreated = 0;
+
+/** A different day for each call: a provider can't run two sessions at once. */
+function nextFreeHour(): { startTime: string; endTime: string } {
+  const day = new Date(Date.UTC(2027, 1, 1 + sessionsCreated++, 15));
+  return {
+    startTime: day.toISOString(),
+    endTime: new Date(day.getTime() + 60 * 60_000).toISOString(),
+  };
+}
+
+/**
+ * Registers as a real Admin of the business and returns the new session id.
+ * Each session gets its own day unless the test gives a time.
+ */
 export async function createClassSession(
   ctx: ClassSessionTestContext,
   world: ClassSessionWorld,
@@ -127,7 +141,7 @@ export async function createClassSession(
 ): Promise<string> {
   const response = await registerClassSession(
     ctx,
-    registerPayload(world, overrides),
+    registerPayload(world, { ...nextFreeHour(), ...overrides }),
     await tokenAs(ctx, 'Admin', world.businessId, world.otherStaffId),
   );
   if (response.status !== 201) {

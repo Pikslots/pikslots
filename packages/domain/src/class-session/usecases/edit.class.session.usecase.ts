@@ -1,7 +1,11 @@
 import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { CustomerNotFoundError } from '../../customer';
 import type { UserNotFoundError } from '../../user';
-import type { ClassSessionNotFoundError, SeatsExceededError } from '../errors';
+import type {
+  ClassSessionConflictError,
+  ClassSessionNotFoundError,
+  SeatsExceededError,
+} from '../errors';
 import type { ClassSession } from '../class.session.entity';
 
 /** The class can't be changed on an existing session, so there is no classId here. */
@@ -26,6 +30,7 @@ export type EditClassSessionError =
   | UserNotFoundError
   | CustomerNotFoundError
   | SeatsExceededError
+  | ClassSessionConflictError
   | ValidationError
   | InfrastructureError;
 
