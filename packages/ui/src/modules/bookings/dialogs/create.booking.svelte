@@ -36,7 +36,8 @@
 	import { untrack, tick } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import { getUsersByServiceQueryOptions } from '../../api/service-user-assignment/get.users.by.service.query';
-	import SlotPicker, { type Slot } from '../components/slot-picker.svelte';
+	import SlotPicker from '../components/slot-picker.svelte';
+	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import ClassSessionForm, {
