@@ -42,6 +42,12 @@
 	import { getClassesByGroupQueryOptions } from '../api/class-group-assignment/get.classes.by.group.query';
 	import { deleteClassGroupMutationOptions } from '../api/class-group/delete.class.group.mutation';
 	import { deleteClassMutationOptions } from '../api/class/delete.class.mutation';
+	import { registerServiceMutationOptions } from '../api/service/register.service.mutation';
+	import { registerClassMutationOptions } from '../api/class/register.class.mutation';
+	import { getGroupsByServiceQueryOptions } from '../api/service-group/get.groups.by.service.query';
+	import { getGroupsByClassQueryOptions } from '../api/class-group-assignment/get.groups.by.class.query';
+	import { copyTitle } from './utils/copy-title';
+	import type { ClassResponse, ServiceResponse } from '@pikslots/shared';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
 	import { toast } from 'svelte-sonner';
 	import { businessStore } from '$stores/business.svelte';
@@ -201,6 +207,78 @@
 			toast.error(error.response?.data?.message ?? m.services_delete_service_failed());
 		}
 	}));
+
+	const duplicateServiceMutation = createMutation(() => ({
+		...registerServiceMutationOptions(),
+		onSuccess: (_data, input) => {
+			queryClient.invalidateQueries({ queryKey: ['services'] });
+			queryClient.invalidateQueries({ queryKey: ['service-group-assignments'] });
+			toast.success(m.services_duplicated({ name: input.title }));
+		},
+		onError: (error) => {
+			toast.error(error.response?.data?.message ?? m.services_duplicate_failed());
+		}
+	}));
+
+	const duplicateClassMutation = createMutation(() => ({
+		...registerClassMutationOptions(),
+		onSuccess: (_data, input) => {
+			queryClient.invalidateQueries({ queryKey: ['classes'] });
+			queryClient.invalidateQueries({ queryKey: ['class-group-assignments'] });
+			toast.success(m.services_duplicated({ name: input.title }));
+		},
+		onError: (error) => {
+			toast.error(error.response?.data?.message ?? m.services_duplicate_failed());
+		}
+	}));
+
+	// A copy keeps the team members and groups of the original. Its image is not copied:
+	// the API only stores an image that was uploaded for that record.
+	async function duplicateService(service: ServiceResponse) {
+		if (duplicateServiceMutation.isPending) return;
+		try {
+			const [members, groups] = await Promise.all([
+				queryClient.fetchQuery(getUsersByServiceQueryOptions(service.id)),
+				queryClient.fetchQuery(getGroupsByServiceQueryOptions(service.id))
+			]);
+			duplicateServiceMutation.mutate({
+				title: copyTitle(service.title, (title) => m.services_copy_title({ title })),
+				description: service.description,
+				serviceAvatar: '',
+				durationInMins: service.durationInMins,
+				bufferTimeInMins: service.bufferTimeInMins,
+				cost: service.cost,
+				businessId: service.businessId,
+				isHiddenFromBookingPage: service.isHiddenFromBookingPage,
+				associatedUsers: members.map((member) => member.id),
+				associatedServiceGroups: groups.map((group) => group.id),
+				colorCode: service.colorCode
+			});
+		} catch {
+			toast.error(m.services_duplicate_failed());
+		}
+	}
+
+	async function duplicateClass(cls: ClassResponse) {
+		if (duplicateClassMutation.isPending) return;
+		try {
+			const groups = await queryClient.fetchQuery(getGroupsByClassQueryOptions(cls.id));
+			duplicateClassMutation.mutate({
+				title: copyTitle(cls.title, (title) => m.services_copy_title({ title })),
+				description: cls.description,
+				imagesUrls: [],
+				durationInMins: cls.durationInMins,
+				seats: cls.seats,
+				cost: cls.cost,
+				businessId: cls.businessId,
+				isHiddenFromBookingPage: cls.isHiddenFromBookingPage,
+				colorCode: cls.colorCode,
+				associatedClassGroupIds: groups.map((group) => group.id)
+			});
+		} catch {
+			toast.error(m.services_duplicate_failed());
+		}
+	}
 
 	const deleteClassGroupMutation = createMutation(() => ({
 		...deleteClassGroupMutationOptions(),
@@ -879,7 +957,13 @@
 												onclick={(e: MouseEvent) => e.stopPropagation()}
 											/>
 										</DropdownMenu.Item>
-										<DropdownMenu.Item class="cursor-pointer gap-2">
+										<DropdownMenu.Item
+											class="cursor-pointer gap-2"
+											onclick={(e) => {
+												e.stopPropagation();
+												duplicateService(service);
+											}}
+										>
 											<Copy size={14} class="text-muted-foreground" />
 											{m.common_duplicate()}
 										</DropdownMenu.Item>
@@ -1026,7 +1110,13 @@
 												onclick={(e: MouseEvent) => e.stopPropagation()}
 											/>
 										</DropdownMenu.Item>
-										<DropdownMenu.Item class="cursor-pointer gap-2">
+										<DropdownMenu.Item
+											class="cursor-pointer gap-2"
+											onclick={(e) => {
+												e.stopPropagation();
+												duplicateClass(cls);
+											}}
+										>
 											<Copy size={14} class="text-muted-foreground" />
 											{m.common_duplicate()}
 										</DropdownMenu.Item>
