@@ -6,21 +6,18 @@
 	import { page } from '$app/stores';
 	import { settingsStore } from '$stores/settings.svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { activeNavUrl } from '../../nav-menu/active-nav';
 
 	let { items }: { items: { name: string; url: ResolvedPathname; icon: Icon }[] } = $props();
 
 	// const sidebar = Sidebar.useSidebar();
 
-	function matches(url: string): boolean {
-		return $page.url.pathname === url || $page.url.pathname.startsWith(url + '/');
-	}
-
-	// Only the most specific match is active, so /home doesn't light up on /home/bookings
+	// Pages with no item of their own, such as Settings and Notifications, highlight nothing here
 	const activeUrl = $derived(
-		items
-			.map((item) => item.url)
-			.filter(matches)
-			.sort((a, b) => b.length - a.length)[0]
+		activeNavUrl(
+			$page.url.pathname,
+			items.map((item) => item.url)
+		)
 	);
 
 	function isActive(url: string): boolean {
