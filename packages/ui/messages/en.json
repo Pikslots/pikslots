@@ -1447,6 +1447,7 @@
 	"public_write_review_send": "Email me a link",
 	"public_write_review_sent_title": "Check your inbox",
 	"public_write_review_sent_description": "If {email} has a completed booking with us, a review link is on its way.",
+	"public_too_many_attempts": "Too many attempts. Please try again later.",
 	"public_write_review_failed": "Couldn't send the link. Please try again.",
 	"review_page_title": "How was your visit?",
 	"review_page_greeting": "Hi {name},",

@@ -280,7 +280,7 @@ docker network inspect pikslots_default --format '{{(index .IPAM.Config 0).Gatew
 TRUSTED_PROXY_IPS=172.18.0.1
 ```
 
-Without it pikslots works, but online-payment webhooks are refused, because they seem to come from the proxy instead of the payment provider. Only list addresses you control: a trusted address can claim to be anyone.
+Without it pikslots works, but online-payment webhooks are refused, because they seem to come from the proxy instead of the payment provider, and every visitor shares one [rate limit](/docs/self-hosting/configuration#rate-limits), because they all seem to be the proxy. Only list addresses you control: a trusted address can claim to be anyone.
 
 ## Check it
 

@@ -227,6 +227,26 @@ export class Env {
     '2a02:5180::/32',
   ];
 
+  @IsOptional()
+  @IsBoolean()
+  @Transform(toBoolean)
+  RATE_LIMIT_ENABLED: boolean = true; // limits on the public routes; see shared/rate-limit
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_PUBLIC_PER_MINUTE: number = 60; // per caller, per public route
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_EMAIL_PER_IP_PER_HOUR: number = 5; // per caller, on public routes that send an email
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR: number = 30; // per business, on public routes that send an email
+
   /**
    * Reverse proxies in front of the API, as IPs or CIDRs. X-Forwarded-For is
    * read only when the request comes straight from one of these.

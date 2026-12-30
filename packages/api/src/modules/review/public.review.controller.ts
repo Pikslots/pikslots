@@ -7,6 +7,7 @@ import {
   Post,
   Query,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
@@ -17,6 +18,8 @@ import type {
   ReviewLinkResponse,
   SubmitReviewResponse,
 } from '@pikslots/shared';
+import { EmailRateLimit } from 'src/shared/rate-limit/rate.limit.decorators';
+import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import {
@@ -39,6 +42,7 @@ import { ReviewResponseMapper } from './mappers/review.response.mapper';
  * routes are listed as public in SessionVerifcationMiddleware.
  */
 @ApiTags('PublicReviews')
+@UseGuards(RateLimitGuard)
 @Controller('')
 export class PublicReviewController {
   constructor(private readonly reviewUseCasesFactory: ReviewUseCasesFactory) {}
@@ -81,6 +85,7 @@ export class PublicReviewController {
   }
 
   @RequestReviewLinkDocs()
+  @EmailRateLimit()
   @Post(REVIEW_ENDPOINTS.REQUEST_LINK)
   async requestReviewLink(
     @Res({ passthrough: true }) res: Response,

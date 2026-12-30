@@ -58,6 +58,10 @@ export class PrintLoadedEnv {
     'YOOKASSA_API_URL',
     'YOOKASSA_WEBHOOK_IP_ALLOWLIST',
     'TRUSTED_PROXY_IPS',
+    'RATE_LIMIT_ENABLED',
+    'RATE_LIMIT_PUBLIC_PER_MINUTE',
+    'RATE_LIMIT_EMAIL_PER_IP_PER_HOUR',
+    'RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR',
   ];
 
   constructor(private readonly configService: ConfigService<Env, true>) {}

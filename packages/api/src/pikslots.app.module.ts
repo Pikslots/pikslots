@@ -8,6 +8,7 @@ import { BusinessModule } from './modules/business/business.module';
 import { PikslotsQueueModule } from './shared/queue/pikslots.queue.module';
 import { PikslotEmailModule } from './shared/email/pikslot.email.module';
 import { PikslotCacheModule } from './shared/cache/pikslot.cache.module';
+import { PikslotsRateLimitModule } from './shared/rate-limit/rate.limit.module';
 import { ServiceModule } from './modules/service/service.module';
 import { ServiceGroupModule } from './modules/service-group/service.group.module';
 import { ServiceGroupAssignmentModule } from './modules/service-group-assignment/service.group.assignment.module';
@@ -44,6 +45,7 @@ import { PaymentTransactionsModule } from './modules/payment-transactions/paymen
     PikslotsQueueModule,
     PikslotEmailModule,
     PikslotCacheModule,
+    PikslotsRateLimitModule,
     PikslotS3Module,
     PaymentProvidersSharedModule,
     PikslotsRealtimeModule,
