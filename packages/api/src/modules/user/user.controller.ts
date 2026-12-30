@@ -15,6 +15,8 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { InviteResendRateLimit } from 'src/shared/rate-limit/rate.limit.decorators';
+import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
@@ -621,7 +623,8 @@ export class UserController {
     );
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(RolesGuard, RateLimitGuard) // roles first, so a refused caller uses up none of the invitee's limit
+  @InviteResendRateLimit()
   @Roles('Platform Owner', 'Business Owner', 'Admin')
   @HttpCode(HttpStatus.OK)
   @AuditLog({

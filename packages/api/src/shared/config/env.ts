@@ -247,6 +247,16 @@ export class Env {
   @Min(1)
   RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR: number = 30; // per business, on public routes that send an email
 
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_INVITE_RESEND_PER_MINUTE: number = 1; // resends of one user's invite
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_INVITE_RESEND_PER_HOUR: number = 5; // resends of one user's invite
+
   /**
    * Reverse proxies in front of the API, as IPs or CIDRs. X-Forwarded-For is
    * read only when the request comes straight from one of these.

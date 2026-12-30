@@ -38,7 +38,7 @@ The API validates the file at startup against a class in `packages/api/src/share
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `TOKEN_SIGNING_SECRET` | yes | | Signs invitation, review and "Manage booking" links. At least 32 bytes; generate one with `openssl rand -hex 32`. The API won't start without it, and with `NODE_ENV=production` it also won't start with the example value from `.env.example`. |
-| `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. A resend is only allowed after this has passed. |
+| `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. |
 | `INVITE_JWT_SECRET` | no | | Old secret for invitation links. If set, it is used instead of the derived key. Will be removed. |
 | `REVIEW_TOKEN_SECRET` | no | | Old secret for review links. If set, it is used instead of the derived key. Will be removed. |
 | `MANAGE_BOOKING_TOKEN_SECRET` | no | | Old secret for "Manage booking" links. If set, it is used instead of the derived key. Will be removed. |
@@ -101,7 +101,7 @@ Losing or changing `ENCRYPTION_KEY` makes everything encrypted with it unreadabl
 
 ### Rate limits
 
-The public routes of the booking page and of reviews are limited per caller, counted in Redis so a limit holds across API instances. Over a limit the API answers `429`. Behind a reverse proxy set `TRUSTED_PROXY_IPS`, or every visitor counts as the proxy and shares one limit.
+The public routes of the booking page and of reviews are limited per caller, and resending an invite is limited per invited user. Counts are kept in Redis, so a limit holds across API instances. Over a limit the API answers `429`. Behind a reverse proxy set `TRUSTED_PROXY_IPS`, or every visitor counts as the proxy and shares one limit.
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -109,6 +109,8 @@ The public routes of the booking page and of reviews are limited per caller, cou
 | `RATE_LIMIT_PUBLIC_PER_MINUTE` | no | `60` | Requests one caller may make to one public route per minute. |
 | `RATE_LIMIT_EMAIL_PER_IP_PER_HOUR` | no | `5` | Times one caller may ask for a review link per hour. Each request can send an email. |
 | `RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR` | no | `30` | Review link requests one business's booking page accepts per hour, from all callers together. |
+| `RATE_LIMIT_INVITE_RESEND_PER_MINUTE` | no | `1` | Times one user's invite may be resent per minute, whoever resends it. |
+| `RATE_LIMIT_INVITE_RESEND_PER_HOUR` | no | `5` | Times one user's invite may be resent per hour. |
 
 ## Frontend
 
