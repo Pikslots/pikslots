@@ -427,6 +427,7 @@
 								id="cost"
 								type="number"
 								min="0"
+								step="0.01"
 								bind:value={$form.cost}
 								placeholder={m.services_cost_placeholder()}
 								class="[appearance:textfield] pl-10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
