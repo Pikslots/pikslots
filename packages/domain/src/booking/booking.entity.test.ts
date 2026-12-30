@@ -65,15 +65,14 @@ describe('Booking.isReviewable', () => {
   const afterEnd = new Date('2026-06-16T16:00:00.000Z');
   const withLabel = (label: string | null) => edit(buildBooking(), { label });
 
-  it('is true for an ended booking labelled Completed', () => {
-    expect(withLabel('Completed').isReviewable(afterEnd)).toBe(true);
-  });
+  it.each(['Completed', 'Confirmed', 'Pending', 'a label of our own', null])(
+    'is true for an ended booking labelled %s',
+    (label) => {
+      expect(withLabel(label).isReviewable(afterEnd)).toBe(true);
+    },
+  );
 
-  it('ignores case and surrounding spaces in the label', () => {
-    expect(withLabel('  completed ').isReviewable(afterEnd)).toBe(true);
-  });
-
-  it.each(['Confirmed', 'Pending', 'Cancelled', 'No Show', null])(
+  it.each(['Cancelled', ' cancelled ', 'Canceled', 'No Show', 'no-show', 'no_show'])(
     'is false when the label is %s',
     (label) => {
       expect(withLabel(label).isReviewable(afterEnd)).toBe(false);

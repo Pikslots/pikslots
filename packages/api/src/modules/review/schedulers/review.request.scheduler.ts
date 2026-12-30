@@ -13,7 +13,7 @@ import {
 
 /**
  * A booking whose send time passed longer ago than this isn't emailed on its
- * own. A booking labelled Completed a few days late still gets its email, but
+ * own. A booking found a few days late still gets its email, but
  * turning review emails on doesn't email every past customer ("Request
  * reviews" does).
  */
@@ -21,7 +21,7 @@ export const REVIEW_EMAIL_MAX_LATE_DAYS = 7;
 const BATCH_SIZE = 500;
 
 /**
- * Every 5 minutes, queues a review email for each booking labelled Completed
+ * Every 5 minutes, queues a review email for each ended booking (not Cancelled or No Show)
  * at businesses with review emails on, once the business's chosen wait after
  * the booking (Settings → Reviews, 1 hour by default) has passed. A
  * booking already in the queue isn't added twice, and the worker's claim stops

@@ -131,6 +131,25 @@ describe('ReviewRequestProcessor', () => {
       expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 
+    it('sends once when the customer asks moments after another request', async () => {
+      await send('business');
+      await send('customer');
+
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks about a past booking whatever its label, unless the visit did not happen', async () => {
+      restores.push(
+        useBookings(
+          completedBooking({ id: 'booking-review-2', label: 'Confirmed' }),
+        ),
+      );
+
+      await send('schedule', 'booking-review-2');
+
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+    });
+
     it('skips a booking that already has a review', async () => {
       reviewRepository.reviews.push(buildReview());
 
@@ -139,7 +158,7 @@ describe('ReviewRequestProcessor', () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
 
-    it('skips a booking no longer labelled Completed', async () => {
+    it('skips a booking labelled No Show', async () => {
       restores.push(
         useBookings(
           completedBooking({ id: 'booking-review-2', label: 'No Show' }),
