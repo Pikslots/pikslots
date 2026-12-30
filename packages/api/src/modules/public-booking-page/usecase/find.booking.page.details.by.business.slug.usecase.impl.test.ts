@@ -500,6 +500,12 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
     });
 
     it('appends multiple assigned serviceIds for the same team member', async () => {
+      repository.findAllServiceDetailsByBusinessId.mockResolvedValueOnce(
+        ok([
+          buildService({ id: 'service-haircut-1' }),
+          buildService({ id: 'service-color-1' }),
+        ]),
+      );
       repository.findAllTeamMembersByBusinessId.mockResolvedValueOnce(
         ok([buildTeamMember({ id: 'user-stylist-1', serviceIds: null })]),
       );
@@ -545,19 +551,85 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
       const result = await useCase.execute('glow-hair-studio');
 
       expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.teamMembers).toEqual([]);
+    });
+
+    it('leaves out a team member with no services', async () => {
+      repository.findAllTeamMembersByBusinessId.mockResolvedValueOnce(
+        ok([
+          buildTeamMember({ id: 'user-stylist-1' }),
+          buildTeamMember({ id: 'user-owner-1' }),
+        ]),
+      );
+      repository.findAllServiceUserAssignmentByBusinessId.mockResolvedValueOnce(
+        ok([
+          {
+            id: 'sua-1',
+            serviceId: 'service-haircut-1',
+            userId: 'user-stylist-1',
+          },
+        ]),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
       if (result.ok) {
-        const member = result.value.teamMembers.find(
-          (m) => m.id === 'user-stylist-1',
-        );
-        expect(member?.serviceIds).toBeNull();
+        expect(result.value.teamMembers.map((m) => m.id)).toEqual([
+          'user-stylist-1',
+        ]);
       }
     });
 
-    it('DESIGN QUESTION: duplicates a serviceId if the team member already has it and an assignment also references it', async () => {
-      // Locked in as current behavior — flagged for confirmation on whether
-      // findAllTeamMembersByBusinessId can ever return non-null serviceIds
-      // independent of this assignment loop, and if so whether de-duping
-      // is expected.
+    it('leaves out a team member whose only services are hidden from the booking page', async () => {
+      repository.findAllServiceDetailsByBusinessId.mockResolvedValueOnce(
+        ok([
+          buildService({ id: 'service-haircut-1' }),
+          buildService({
+            id: 'service-private-1',
+            isHiddenFromBookingPage: true,
+          }),
+        ]),
+      );
+      repository.findAllTeamMembersByBusinessId.mockResolvedValueOnce(
+        ok([
+          buildTeamMember({ id: 'user-stylist-1' }),
+          buildTeamMember({ id: 'user-private-1' }),
+        ]),
+      );
+      repository.findAllServiceUserAssignmentByBusinessId.mockResolvedValueOnce(
+        ok([
+          {
+            id: 'sua-1',
+            serviceId: 'service-haircut-1',
+            userId: 'user-stylist-1',
+          },
+          {
+            id: 'sua-2',
+            serviceId: 'service-private-1',
+            userId: 'user-stylist-1',
+          },
+          {
+            id: 'sua-3',
+            serviceId: 'service-private-1',
+            userId: 'user-private-1',
+          },
+        ]),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.teamMembers).toHaveLength(1);
+        expect(result.value.teamMembers[0].id).toBe('user-stylist-1');
+        expect(result.value.teamMembers[0].serviceIds).toEqual([
+          'service-haircut-1',
+        ]);
+      }
+    });
+
+    it('lists a serviceId once when it is assigned more than once', async () => {
       repository.findAllTeamMembersByBusinessId.mockResolvedValueOnce(
         ok([
           buildTeamMember({
@@ -583,10 +655,7 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
         const member = result.value.teamMembers.find(
           (m) => m.id === 'user-stylist-1',
         );
-        expect(member?.serviceIds).toEqual([
-          'service-haircut-1',
-          'service-haircut-1',
-        ]);
+        expect(member?.serviceIds).toEqual(['service-haircut-1']);
       }
     });
   });
