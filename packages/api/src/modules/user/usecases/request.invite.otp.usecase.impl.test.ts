@@ -4,6 +4,7 @@ import { IUserRepository, ok, err, UserNotFoundError } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { RequestInviteOtpUseCaseImpl } from './request.invite.otp.usecase.impl';
+import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -12,6 +13,7 @@ import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 describe('RequestInviteOtpUseCaseImpl', () => {
   let useCase: RequestInviteOtpUseCaseImpl;
   let otpService: jest.Mocked<OtpService>;
+  const resetAttempts = jest.fn().mockResolvedValue(undefined);
   let jwtService: jest.Mocked<JwtInviteService>;
   let emailService: jest.Mocked<PikslotEmailService>;
   let repo: UserRepositoryTestImpl;
@@ -22,6 +24,13 @@ describe('RequestInviteOtpUseCaseImpl', () => {
         RequestInviteOtpUseCaseImpl,
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: OtpService, useValue: { generate: jest.fn() } },
+        {
+          provide: InviteOtpCacheService,
+          useValue: {
+            otpKey: (userId: string) => `invite:otp:${userId}`,
+            resetAttempts,
+          },
+        },
         { provide: PikslotEmailService, useValue: { sendEmail: jest.fn() } },
         {
           provide: JwtInviteService,
@@ -54,6 +63,21 @@ describe('RequestInviteOtpUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.message).toBe('success');
+  });
+
+  it('starts a new code with a clean wrong-guess count', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      ok<InviteJwtPayload>({
+        userId: 'user-standard-1',
+        businessId: 'business-1',
+      }),
+    );
+    otpService.generate.mockResolvedValue('123456');
+    (emailService.sendEmail as jest.Mock).mockResolvedValue({ ok: true });
+
+    await useCase.execute({ token: 'tok' });
+
+    expect(resetAttempts).toHaveBeenCalledWith('user-standard-1');
   });
 
   it('says the link has expired when the token is expired', async () => {

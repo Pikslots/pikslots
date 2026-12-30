@@ -15,7 +15,7 @@ import {
 import {
   PikSlotsEmailValidation,
   PikSlotsEnumValidation,
-  PikSlotsPasswordValidation,
+  PikSlotsNewPasswordValidation,
   PikSlotsSlugValidation,
   PikSlotsStringValidation,
   PikSlotsTimezoneValidation,
@@ -51,7 +51,7 @@ export class OnboardingUserDto {
   username: string;
 
   @ApiProperty({ example: 'password123', minLength: 8 })
-  @PikSlotsPasswordValidation()
+  @PikSlotsNewPasswordValidation()
   password: string;
 
   @ApiProperty({ type: FullNameDto })

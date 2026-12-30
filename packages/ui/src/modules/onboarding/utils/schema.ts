@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { BusinessIndustry } from '@pikslots/shared';
-import { SUPPORTED_LANGUAGES } from '@pikslots/shared';
+import { SUPPORTED_LANGUAGES, isTooSimplePassword } from '@pikslots/shared';
 import { phoneDigits } from '$lib/phone';
 import { m } from '$lib/paraglide/messages';
 
@@ -13,7 +13,10 @@ export const ownerSchema = z.object({
 	password: z
 		.string()
 		.min(8, { error: () => m.auth_password_min() })
-		.max(100, { error: () => m.onboarding_password_max() }),
+		.max(100, { error: () => m.onboarding_password_max() })
+		.refine((value) => !isTooSimplePassword(value), {
+			error: () => m.auth_password_too_simple()
+		}),
 	first_name: z
 		.string()
 		.min(1, { error: () => m.onboarding_first_name_required() })

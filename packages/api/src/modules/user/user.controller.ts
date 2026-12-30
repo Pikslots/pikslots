@@ -15,7 +15,11 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { InviteResendRateLimit } from 'src/shared/rate-limit/rate.limit.decorators';
+import {
+  AuthRateLimit,
+  InviteResendRateLimit,
+  LoginRateLimit,
+} from 'src/shared/rate-limit/rate.limit.decorators';
 import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
@@ -360,6 +364,9 @@ export class UserController {
   }
 
   @LoginUserDocs()
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
+  @LoginRateLimit()
   @Post(USER_ENDPOINTS.LOGIN)
   async loginUser(
     @Res({ passthrough: true }) res: Response,
@@ -572,6 +579,8 @@ export class UserController {
     );
   }
 
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.REQUEST_INVITE_OTP)
   async requestInviteOtp(
     @Res({ passthrough: true }) res: Response,
@@ -597,6 +606,8 @@ export class UserController {
     );
   }
 
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.ACCEPT_INVITE)
   async acceptInvite(
     @Res({ passthrough: true }) res: Response,
@@ -660,6 +671,8 @@ export class UserController {
 
   @ForgotPasswordDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.FORGOT_PASSWORD)
   async forgotPassword(
     @Res({ passthrough: true }) res: Response,
@@ -687,6 +700,8 @@ export class UserController {
 
   @VerifyPasswordResetOtpDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.VERIFY_PASSWORD_RESET_OTP)
   async verifyPasswordResetOtp(
     @Res({ passthrough: true }) res: Response,
@@ -716,6 +731,8 @@ export class UserController {
 
   @ResetPasswordDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.RESET_PASSWORD)
   async resetPassword(
     @Res({ passthrough: true }) res: Response,

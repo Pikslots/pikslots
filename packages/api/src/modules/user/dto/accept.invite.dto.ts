@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AcceptInviteInput } from '@pikslots/shared';
 import { IsString, Length } from 'class-validator';
-import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
+import { PikSlotsNewPasswordValidation } from 'src/shared/decorators/validations';
 
 export class AcceptInviteDto implements AcceptInviteInput {
   @ApiProperty({ description: 'Signed invite JWT from the invite URL' })
@@ -17,6 +17,6 @@ export class AcceptInviteDto implements AcceptInviteInput {
   otp: string;
 
   @ApiProperty({ description: 'New password (min 8 characters)', minLength: 8 })
-  @PikSlotsStringValidation(8, 100)
+  @PikSlotsNewPasswordValidation()
   newPassword: string;
 }

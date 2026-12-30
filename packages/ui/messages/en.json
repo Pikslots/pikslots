@@ -165,6 +165,7 @@
 	"auth_resend": "Resend",
 	"auth_verifying": "Verifying…",
 	"auth_password_min": "Password must be at least 8 characters",
+	"auth_password_too_simple": "Password is too simple. Use at least 4 different characters.",
 	"auth_confirm_password_required": "Please confirm your password",
 	"auth_passwords_mismatch": "Passwords do not match",
 	"auth_otp_length": "Please enter the 6-digit code",

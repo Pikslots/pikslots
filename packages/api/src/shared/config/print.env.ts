@@ -64,6 +64,8 @@ export class PrintLoadedEnv {
     'RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR',
     'RATE_LIMIT_INVITE_RESEND_PER_MINUTE',
     'RATE_LIMIT_INVITE_RESEND_PER_HOUR',
+    'RATE_LIMIT_AUTH_PER_IP_PER_MINUTE',
+    'RATE_LIMIT_LOGIN_PER_ACCOUNT_PER_HOUR',
   ];
 
   constructor(private readonly configService: ConfigService<Env, true>) {}
