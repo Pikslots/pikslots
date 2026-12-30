@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tenantHostSuffix } from '$utils/tenant-host';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { onboardingSchema, industries, type OnboardingFormValues } from '../utils/schema';
@@ -250,7 +251,7 @@
 						placeholder="acme-studio"
 					/>
 					<InputGroup.Addon align="inline-end">
-						<InputGroup.Text>.pikslots.com</InputGroup.Text>
+						<InputGroup.Text>{tenantHostSuffix()}</InputGroup.Text>
 					</InputGroup.Addon>
 				</InputGroup.Root>
 				<FieldError errors={$errors.slug?.map((e) => ({ message: e }))} />
