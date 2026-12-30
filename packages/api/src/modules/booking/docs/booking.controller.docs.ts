@@ -26,6 +26,12 @@ export const RegisterBookingDocs = () =>
       },
     }),
     ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description:
+        'The customer, service or team member is not part of this business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.CONFLICT,
       description: 'A booking already exists for this time slot',
       type: PikslotsBaseErrorResponse,
@@ -249,7 +255,8 @@ export const EditBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
-      description: 'Booking not found',
+      description:
+        'Booking not found, or the new customer, service or team member is not part of its business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

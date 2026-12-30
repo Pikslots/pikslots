@@ -1,6 +1,9 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BookingConflictError } from '../errors';
 import type { Booking, ServiceSnapshot } from '../booking.entity';
+import type { CustomerNotFoundError } from '../../customer';
+import type { ServiceNotFoundError } from '../../service';
+import type { UserNotFoundError } from '../../user';
 
 export interface RegisterBookingCommand {
   bookingStartTime: string;
@@ -20,5 +23,15 @@ export const IRegisterBookingUseCase = Symbol('IRegisterBookingUseCase');
 export interface RegisterBookingUseCase {
   execute(
     command: RegisterBookingCommand,
-  ): Promise<Result<Booking, BookingConflictError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<
+      Booking,
+      | BookingConflictError
+      | CustomerNotFoundError
+      | ServiceNotFoundError
+      | UserNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+    >
+  >;
 }
