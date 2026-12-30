@@ -24,6 +24,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { currentLanguage } from '$lib/i18n/languages';
 	import { browserTimezone } from '$lib/timezone';
+	import { DEFAULT_COUNTRY_CODE, joinPhone } from '$lib/phone';
 
 	let isComplete = $state(false);
 	let onboardingKey = $state<string | null>(null); // set once the key screen accepts it; sent again with the form
@@ -34,6 +35,8 @@
 		first_name: '',
 		last_name: '',
 		email: '',
+		phone_country_code: DEFAULT_COUNTRY_CODE,
+		phone: '',
 		name: '',
 		slug: '',
 		industry: '' as OnboardingFormValues['industry'],
@@ -81,7 +84,7 @@
 				password: values.password,
 				name: { firstName: values.first_name, lastName: values.last_name },
 				email: values.email,
-				phone: values.phone ? values.phone.toString() : ''
+				phone: joinPhone(values.phone_country_code, values.phone)
 			},
 			business: {
 				slug: values.slug,
