@@ -3,7 +3,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Queue } from 'bullmq';
 import {
   err,
+  IServiceGroupRepository,
   IServiceRepository,
+  IUserRepository,
+  ok,
   InfrastructureError,
   RegisterServiceCommand,
   Service,
@@ -14,6 +17,8 @@ import { RegisterServiceUseCaseImpl } from './register.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -26,6 +31,7 @@ function buildCommand(
     title: 'New Facial Treatment',
     description: 'A brand-new facial service.',
     imagesUrls: ['https://cdn.example.com/services/new-facial.jpg'],
+    serviceAvatar: '', // no avatar unless a test passes a key from uploadedKey()
     durationInMins: 40,
     bufferTimeInMins: 15,
     cost: 55,
@@ -48,11 +54,16 @@ describe('RegisterServiceUseCaseImpl', () => {
   let userAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Service[];
+  let teamBusinessId: string; // business the stubbed team members belong to
+  let groupsBelongToBusiness: boolean; // answer of the stubbed service group check
 
   beforeEach(async () => {
     if (!originalData) originalData = [...SERVICE_TEST_DATA];
     SERVICE_TEST_DATA.length = 0;
     SERVICE_TEST_DATA.push(...originalData);
+
+    teamBusinessId = 'business-1';
+    groupsBelongToBusiness = true;
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -66,6 +77,30 @@ describe('RegisterServiceUseCaseImpl', () => {
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
+          provide: IUserRepository,
+          useValue: {
+            findAllByIds: jest.fn((ids: string[]) =>
+              Promise.resolve(
+                ok(
+                  ids.map((id) => ({
+                    id,
+                    businessId: teamBusinessId,
+                    isDeleted: false,
+                  })),
+                ),
+              ),
+            ),
+          },
+        },
+        {
+          provide: IServiceGroupRepository,
+          useValue: {
+            allBelongToBusiness: jest.fn(() =>
+              Promise.resolve(ok(groupsBelongToBusiness)),
+            ),
+          },
+        },
+        {
           provide: getQueueToken(
             PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
           ),
@@ -76,6 +111,13 @@ describe('RegisterServiceUseCaseImpl', () => {
             PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
           ),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: IPikslotS3Service,
+          useValue: {
+            extractKeyFromUrl: jest.fn((value: string) => value),
+            deleteFile: jest.fn(),
+          },
         },
       ],
     }).compile();
@@ -95,6 +137,15 @@ describe('RegisterServiceUseCaseImpl', () => {
     groupAddSpy = jest.spyOn(groupQueue, 'add');
     userAddSpy = jest.spyOn(userQueue, 'add');
   });
+
+  const uploadedKey = (
+    businessId: string,
+    uploaderId: string = securityContext.userId,
+  ): string =>
+    buildImageUploadKey(
+      { businessId, purpose: 'service_avatar', uploaderId },
+      'image/png',
+    ); // a key as the upload URL endpoint issues it; call it after the test has set the caller
 
   describe('authorization', () => {
     it('allows a Platform Owner to register a service for any business', async () => {
@@ -217,6 +268,34 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('references to other records', () => {
+    it('refuses team members from another business', async () => {
+      teamBusinessId = 'business-2';
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses service groups from another business', async () => {
+      groupsBelongToBusiness = false;
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ associatedServiceGroups: ['service-group-other'] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(groupAddSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -388,6 +467,118 @@ describe('RegisterServiceUseCaseImpl', () => {
           assignedBy: command.createdBy,
         },
       );
+    });
+  });
+
+  describe('image key', () => {
+    const rejectedKeys: [string, () => string][] = [
+      [
+        "a key under another business's folder",
+        () => uploadedKey('business-2'),
+      ],
+      [
+        'a key issued to a different uploader',
+        () => uploadedKey('business-1', 'user-admin-1'),
+      ],
+      [
+        'a key with the wrong purpose',
+        () =>
+          buildImageUploadKey(
+            {
+              businessId: 'business-1',
+              purpose: 'avatar',
+              uploaderId: securityContext.userId,
+            },
+            'image/png',
+          ),
+      ],
+      ['an arbitrary key', () => 'businesses/x/evil.png'],
+      [
+        'a key that climbs out of the granted folder',
+        () =>
+          `businesses/business-1/images/service_avatar/${securityContext.userId}/../../../../business-2/evil.png`,
+      ],
+    ];
+
+    it.each(rejectedKeys)('rejects %s', async (_name, key) => {
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          serviceAvatar: key(),
+          associatedServiceGroups: ['service-group-1'],
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(
+        SERVICE_TEST_DATA.find((s) => s.id === 'mock-generated-id'),
+      ).toBeUndefined();
+    });
+
+    it("rejects a Platform Owner's key issued for their own business rather than the new service's", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          serviceAvatar: uploadedKey('business-999'),
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('stores a key issued to the caller for the business of the new service', async () => {
+      const serviceAvatar = uploadedKey('business-1');
+
+      const result = await useCase.execute(buildCommand({ serviceAvatar }));
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.serviceAvatar).toBe(serviceAvatar);
+      expect(
+        SERVICE_TEST_DATA.find((s) => s.id === 'mock-generated-id')
+          ?.serviceAvatar,
+      ).toBe(serviceAvatar);
+    });
+
+    it("stores a Platform Owner's key issued for the business of the new service", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+      const serviceAvatar = uploadedKey('business-1');
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-1', serviceAvatar }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.serviceAvatar).toBe(serviceAvatar);
+    });
+
+    it('still accepts an empty serviceAvatar', async () => {
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(buildCommand({ serviceAvatar: '' }));
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.serviceAvatar).toBe('');
+      expect(saveSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

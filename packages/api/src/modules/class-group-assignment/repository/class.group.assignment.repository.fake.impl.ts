@@ -104,10 +104,14 @@ export class ClassGroupAssignmentRepositoryTestImpl implements ClassGroupAssignm
 
   async findClassesByGroup(
     classGroupId: string,
+    businessId: string | null,
   ): Promise<Result<ClassSummary[], InfrastructureError>> {
     await Promise.resolve('');
     const classes = CLASS_GROUP_ASSIGNMENT_TEST_DATA.filter(
-      (a) => a.classGroupId === classGroupId && !a.isDeleted,
+      (a) =>
+        a.classGroupId === classGroupId &&
+        !a.isDeleted &&
+        (businessId === null || a.businessId === businessId),
     ).map((a) => ({
       id: a.classId,
       title: CLASS_TITLE_LOOKUP[a.classId] ?? '',
@@ -145,10 +149,14 @@ export class ClassGroupAssignmentRepositoryTestImpl implements ClassGroupAssignm
 
   async findGroupsByClass(
     classId: string,
+    businessId: string | null,
   ): Promise<Result<ClassGroupSummary[], InfrastructureError>> {
     await Promise.resolve('');
     const groups = CLASS_GROUP_ASSIGNMENT_TEST_DATA.filter(
-      (a) => a.classId === classId && !a.isDeleted,
+      (a) =>
+        a.classId === classId &&
+        !a.isDeleted &&
+        (businessId === null || a.businessId === businessId),
     ).map((a) => ({
       id: a.classGroupId,
       name: CLASS_GROUP_NAME_LOOKUP[a.classGroupId] ?? '',

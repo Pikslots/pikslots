@@ -31,6 +31,9 @@ jobs:
 
       ENABLE_API_DOCS: 'false'
 
+      # Every test signs in from one address, far more often than a person would
+      RATE_LIMIT_ENABLED: 'false'
+
       REDIS_HOST: localhost
       REDIS_PORT: '6379'
       REDIS_PASSWORD: ''

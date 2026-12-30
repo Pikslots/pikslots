@@ -47,31 +47,37 @@ describe('business/role user queries', () => {
       expect(data).toEqual([expect.objectContaining({ id: userId })]);
     });
 
-    describe('known bug: no tenant isolation for elevated roles', () => {
-      // FindAllUsersInsideBusinessUseCaseImpl only special-cases 'Standard'
-      // (self-filter). Every other role (Business Owner, Admin, Enhanced,
-      // Platform Owner) gets back the FULL roster of whatever businessId is
-      // in the URL, without any check that it's the caller's OWN business —
-      // RolesGuard here only confirms the caller holds an allowed role, not
-      // that businessId belongs to them.
-      it("lets an Admin from business A read business B's full roster", async () => {
+    it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+      "refuses a %s of business A asking for business B's team",
+      async (role) => {
         const { id: businessA } = await createBusiness(ctx);
-        const { id: businessB, ownerId: ownerOfB } = await createBusiness(ctx);
-        const adminOfA = await createStaffUser(ctx, businessA, 'Admin');
+        const { id: businessB } = await createBusiness(ctx);
+        const callerOfA = await createStaffUser(ctx, businessA, 'Admin');
 
         const response = await getBusinessUsers(
           ctx,
           businessB,
-          await tokenForRole(ctx, 'Admin', businessA, adminOfA.id),
+          await tokenForRole(ctx, role, businessA, callerOfA.id),
         );
 
-        expect(response.status).toBe(200);
-        const data = successBody<Record<string, unknown>[]>(response).data;
-        // Documents the leak: business A's Admin sees business B's owner.
-        expect(data).toEqual(
-          expect.arrayContaining([expect.objectContaining({ id: ownerOfB })]),
-        );
-      });
+        expect(response.status).toBe(401);
+      },
+    );
+
+    it('lets a Platform Owner read the team of a business they are not in', async () => {
+      const { id: businessB, ownerId: ownerOfB } = await createBusiness(ctx);
+
+      const response = await getBusinessUsers(
+        ctx,
+        businessB,
+        await tokenForRole(ctx, 'Platform Owner'),
+      );
+
+      expect(response.status).toBe(200);
+      const data = successBody<Record<string, unknown>[]>(response).data;
+      expect(data).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: ownerOfB })]),
+      );
     });
   });
 
@@ -132,39 +138,24 @@ describe('business/role user queries', () => {
       expect(response.status).toBe(403);
     });
 
-    describe('known bug: platform-wide leak for a business-scoped query', () => {
-      // GetAllUsersByRoleUseCaseImpl's authorization (User.canQueryRole)
-      // only checks ROLE HIERARCHY (e.g. "can a Business Owner query
-      // Admins at all?"), never the caller's own business. And
-      // UserRepositoryImpl.findAllByRole queries `WHERE role = $1` with NO
-      // business_id filter whatsoever. So once a Business Owner or Admin
-      // clears the role-hierarchy check, they get back EVERY user with
-      // that role across the ENTIRE PLATFORM — not just their own
-      // business. This is a materially worse version of the
-      // BUSINESS_USERS leak above: it doesn't even require knowing another
-      // business's id, and it returns full UserSummary rows (name, email,
-      // phone) for every competing business's staff.
-      it('lets a Business Owner see Admins belonging to OTHER businesses via BY_ROLE', async () => {
-        const { id: businessA, ownerId } = await createBusiness(ctx);
-        const { id: businessB } = await createBusiness(ctx);
-        const adminOfB = await createStaffUser(ctx, businessB, 'Admin');
+    it("only returns users of the caller's own business", async () => {
+      const { id: businessA, ownerId } = await createBusiness(ctx);
+      const { id: businessB } = await createBusiness(ctx);
+      const adminOfA = await createStaffUser(ctx, businessA, 'Admin');
+      const adminOfB = await createStaffUser(ctx, businessB, 'Admin');
 
-        const response = await getUsersByRole(
-          ctx,
-          'Admin',
-          await tokenForRole(ctx, 'Business Owner', businessA, ownerId),
-        );
+      const response = await getUsersByRole(
+        ctx,
+        'Admin',
+        await tokenForRole(ctx, 'Business Owner', businessA, ownerId),
+      );
 
-        expect(response.status).toBe(200);
-        const data = successBody<Record<string, unknown>[]>(response).data;
-        // Documents the leak: business A's Owner, who only asked "show me
-        // Admins", sees a completely unrelated business B's Admin too.
-        expect(data).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({ id: adminOfB.id }),
-          ]),
-        );
-      });
+      expect(response.status).toBe(200);
+      const ids = successBody<Record<string, unknown>[]>(response).data.map(
+        (u) => u.id,
+      );
+      expect(ids).toEqual([adminOfA.id]);
+      expect(ids).not.toContain(adminOfB.id);
     });
   });
 

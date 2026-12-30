@@ -27,6 +27,7 @@ import {
 } from './docs/session.controller.docs';
 import { SessionUsecasesFactory } from './factory/session.usecases.factory';
 import { mapSessionError } from './errors/session.error.map';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
 
 @ApiTags('Sessions')
@@ -34,6 +35,7 @@ import { SessionResponseMapper } from 'src/shared/security/session.response.mapp
 export class SessionController {
   constructor(
     private readonly sessionUsecasesFactory: SessionUsecasesFactory,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   @GetCurrentSessionDocs()
@@ -45,9 +47,9 @@ export class SessionController {
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
   > {
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (!sessionId) {
+    if (!sessionToken) {
       res.status(HttpStatus.UNAUTHORIZED);
       return new PikslotsBaseErrorResponse(
         SESSION_EXPIRED_MESSAGE,
@@ -56,7 +58,9 @@ export class SessionController {
     }
 
     const result =
-      await this.sessionUsecasesFactory.getSessionUsecase.execute(sessionId);
+      await this.sessionUsecasesFactory.getCurrentSessionUsecase.execute(
+        sessionToken,
+      );
 
     if (!result.ok) {
       if (result.error.kind === 'session_not_found') {
@@ -74,7 +78,10 @@ export class SessionController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
-      SessionResponseMapper.toResponse(result.value),
+      SessionResponseMapper.toResponse(
+        result.value,
+        this.securityContext.sessionId,
+      ),
       HttpStatus.OK,
     );
   }
@@ -100,7 +107,10 @@ export class SessionController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
-      SessionResponseMapper.toResponse(result.value),
+      SessionResponseMapper.toResponse(
+        result.value,
+        this.securityContext.sessionId,
+      ),
       HttpStatus.OK,
     );
   }

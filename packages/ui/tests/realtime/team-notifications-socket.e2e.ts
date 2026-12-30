@@ -12,7 +12,8 @@ const SESSION: SessionResponse = {
 	country: 'US',
 	issuedAt: new Date().toISOString(),
 	expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-	isExpired: false
+	isExpired: false,
+	isCurrent: true
 };
 
 /** Answers the session lookup as a signed-in team member, whichever origin the page is on. */

@@ -14,7 +14,7 @@ export class ClassPersistenceMapper {
       id: row.id,
       title: row.title,
       description: row.description,
-      images: row.images,
+      images: Array.isArray(row.images) ? row.images : [], // rows written before the list was sent as JSON hold `{}`
       durationInMins: row.duration_in_mins,
       seats: row.seats,
       cost: row.cost,
@@ -30,7 +30,7 @@ export class ClassPersistenceMapper {
       id: cls.id,
       title: cls.title,
       description: cls.description,
-      images: cls.images,
+      images: JSON.stringify(cls.images), // a bare array would be sent as a Postgres array, which is not valid JSON
       duration_in_mins: cls.durationInMins,
       seats: cls.seats,
       cost: cls.cost,

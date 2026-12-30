@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
   InfrastructureError,
+  IServiceGroupRepository,
   IServiceRepository,
+  IUserRepository,
   ok,
   EditServiceCommand,
   EditServiceUseCase,
@@ -12,12 +14,15 @@ import {
 import type {
   SyncServiceServiceGroupsEvent,
   SyncServiceToUsersEvent,
+  ServiceGroupRepository,
   ServiceRepository,
   ServiceNotFoundError,
+  UserRepository,
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
@@ -25,6 +30,7 @@ import {
   IPikslotS3Service,
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
+import { checkServiceReferences } from '../service.references';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -60,6 +66,10 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
       typeof PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS
     >,
     @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
+    @Inject(IServiceGroupRepository)
+    private readonly serviceGroupRepository: ServiceGroupRepository,
   ) {}
 
   async execute(
@@ -74,11 +84,9 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
     >
   > {
     const callerRole = this.securityContext.role;
-    const callerBusinessId = this.securityContext.businessId;
-    const isPartOfSameBusiness = callerBusinessId === command.businessId;
 
-    if (!Service.canEditService(callerRole, isPartOfSameBusiness))
-      return err(UNAUTHORIZED_ERROR);
+    if (!Service.canEditService(callerRole, true))
+      return err(UNAUTHORIZED_ERROR); // a role that can never edit is refused before the lookup, so it learns nothing about which ids exist
 
     const found = await this.serviceRepository.findById(command.id);
 
@@ -94,12 +102,41 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
       } satisfies ServiceNotFoundError);
     }
 
+    const businessId = found.value.businessId; // the stored business decides access, never the one in the request
+    const isPartOfSameBusiness = this.securityContext.businessId === businessId;
+
+    if (!Service.canEditService(callerRole, isPartOfSameBusiness))
+      return err(UNAUTHORIZED_ERROR);
+
     if (command.associatedUsers.length === 0) return err(NO_TEAM_MEMBER_ERROR);
+
+    const references = await checkServiceReferences(
+      businessId,
+      command.associatedUsers,
+      command.associatedServiceGroups,
+      this.userRepository,
+      this.serviceGroupRepository,
+    );
+
+    if (!references.ok) return err(references.error);
+
+    const serviceAvatar = acceptImageKey(
+      command.serviceAvatar,
+      found.value.serviceAvatar,
+      {
+        businessId: businessId,
+        purpose: 'service_avatar',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!serviceAvatar.ok) return err(serviceAvatar.error);
 
     const updated = found.value.update({
       title: command.title,
       description: command.description,
-      serviceAvatar: this.s3Service.extractKeyFromUrl(command.serviceAvatar),
+      serviceAvatar: serviceAvatar.value,
       durationInMins: command.durationInMins,
       bufferTimeInMins: command.bufferTimeInMins,
       cost: command.cost,
@@ -118,7 +155,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
       {
         serviceId: command.id,
         serviceGroupIds: command.associatedServiceGroups,
-        businessId: command.businessId,
+        businessId,
         assignedBy: command.updatedBy,
       },
     );
@@ -129,7 +166,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
       {
         serviceId: command.id,
         userIds: command.associatedUsers,
-        businessId: command.businessId,
+        businessId,
         assignedBy: command.updatedBy,
       },
     );

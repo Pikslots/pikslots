@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { BusinessIndustry } from '@pikslots/shared';
-import { SUPPORTED_LANGUAGES } from '@pikslots/shared';
+import { SUPPORTED_LANGUAGES, isTooSimplePassword } from '@pikslots/shared';
+import { phoneDigits } from '$lib/phone';
 import { m } from '$lib/paraglide/messages';
 
 export const ownerSchema = z.object({
@@ -12,7 +13,10 @@ export const ownerSchema = z.object({
 	password: z
 		.string()
 		.min(8, { error: () => m.auth_password_min() })
-		.max(100, { error: () => m.onboarding_password_max() }),
+		.max(100, { error: () => m.onboarding_password_max() })
+		.refine((value) => !isTooSimplePassword(value), {
+			error: () => m.auth_password_too_simple()
+		}),
 	first_name: z
 		.string()
 		.min(1, { error: () => m.onboarding_first_name_required() })
@@ -22,18 +26,21 @@ export const ownerSchema = z.object({
 		.min(1, { error: () => m.onboarding_last_name_required() })
 		.max(50),
 	email: z.string().email({ error: () => m.auth_email_invalid() }),
-	phone: z.preprocess(
-		(value) => (value === null || value === '' ? undefined : value),
-		z
-			.number()
-			.refine((value) => value.toString().length >= 10, {
-				error: () => m.onboarding_phone_min()
-			})
-			.refine((value) => value.toString().length <= 15, {
-				error: () => m.onboarding_phone_max()
-			})
-			.optional()
-	)
+	phone_country_code: z.string(),
+	// The number without its calling code. Optional, so an empty field passes.
+	phone: z
+		.string()
+		.transform(phoneDigits)
+		.pipe(
+			z.union([
+				z.literal(''),
+				z
+					.string()
+					.regex(/^\d+$/, { error: () => m.onboarding_phone_invalid() })
+					.min(6, { error: () => m.onboarding_phone_min() })
+					.max(14, { error: () => m.onboarding_phone_max() })
+			])
+		)
 });
 
 export type OwnerFormValues = z.infer<typeof ownerSchema>;
@@ -61,7 +68,7 @@ export const businessSchema = z.object({
 		.min(3, { error: () => m.onboarding_slug_min() })
 		.max(50, { error: () => m.onboarding_slug_max() })
 		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { error: () => m.onboarding_slug_invalid() }),
-	industry: z.enum(BUSINESS_INDUSTRIES),
+	industry: z.enum(BUSINESS_INDUSTRIES, { error: () => m.new_business_industry_required() }),
 	default_time_zone: z.string().min(1, { error: () => m.timezone_required() }),
 	language: z.enum(SUPPORTED_LANGUAGES)
 });

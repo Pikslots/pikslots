@@ -44,6 +44,27 @@ export class SessionRepositoryTestImpl implements SessionRepository {
     return ok(found);
   }
 
+  async findByTokenHash(
+    tokenHash: string,
+  ): Promise<Result<Session, SessionNotFound | InfrastructureError>> {
+    await Promise.resolve('');
+    const found = SESSION_TEST_DATA.find(
+      (session) => session.tokenHash === tokenHash,
+    );
+
+    if (!found || found.isExpired()) {
+      return err<SessionNotFound>({
+        kind: 'session_not_found',
+        message: 'Session not found',
+        by: 'token',
+        value: null,
+        timestamp: new Date(),
+      });
+    }
+
+    return ok(found);
+  }
+
   async findAllByUserId(
     userId: string,
   ): Promise<Result<Session[], InfrastructureError>> {

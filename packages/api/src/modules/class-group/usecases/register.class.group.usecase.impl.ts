@@ -1,23 +1,40 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  err,
+  ok,
+  IClassGroupRepository,
+  IClassRepository,
+  InfrastructureError,
+  Result,
   ClassGroup,
   ClassGroupAlreadyExistsInBusinessError,
-  err,
-  IClassGroupRepository,
-  InfrastructureError,
-  ok,
-  Result,
 } from '@pikslots/domain';
 import type {
   SyncClassGroupClassesEvent,
   RegisterClassGroupCommand,
   RegisterClassGroupUseCase,
   ClassGroupRepository,
+  ClassRepository,
+  UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import { v7 as uuidv7 } from 'uuid';
+
+const UNAUTHORIZED_ERROR: UnauthorizedError = {
+  kind: 'unauthorized',
+  message: 'Can not register class group : unauthorized!!!',
+  timestamp: new Date(),
+};
+
+const CLASS_NOT_IN_BUSINESS_ERROR: ValidationError = {
+  kind: 'validation',
+  message: 'Every class in the group must belong to the same business',
+  timestamp: new Date(),
+};
 
 @Injectable()
 export class RegisterClassGroupUseCaseImpl implements RegisterClassGroupUseCase {
@@ -30,6 +47,9 @@ export class RegisterClassGroupUseCaseImpl implements RegisterClassGroupUseCase 
       void,
       typeof PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_GROUP_CLASSES
     >,
+    private readonly securityContext: SecurityContext,
+    @Inject(IClassRepository)
+    private readonly classRepository: ClassRepository,
   ) {}
 
   async execute(
@@ -37,9 +57,30 @@ export class RegisterClassGroupUseCaseImpl implements RegisterClassGroupUseCase 
   ): Promise<
     Result<
       { message: 'success' },
-      ClassGroupAlreadyExistsInBusinessError | InfrastructureError
+      | ClassGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
     >
   > {
+    const isPartOfSameBusiness =
+      this.securityContext.businessId === command.businessId;
+
+    if (
+      !ClassGroup.canCreateNewClassGroup(
+        this.securityContext.role,
+        isPartOfSameBusiness,
+      )
+    )
+      return err(UNAUTHORIZED_ERROR);
+
+    const classesBelong = await this.classRepository.allBelongToBusiness(
+      command.associatedClasses,
+      command.businessId,
+    );
+    if (!classesBelong.ok) return err(classesBelong.error);
+    if (!classesBelong.value) return err(CLASS_NOT_IN_BUSINESS_ERROR);
+
     const nameExists = await this.classGroupRepository.existsByName(
       command.name,
       command.businessId,

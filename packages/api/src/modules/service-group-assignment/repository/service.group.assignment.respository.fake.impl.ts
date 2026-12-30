@@ -105,10 +105,14 @@ export class ServiceGroupAssignmentRepositoryTestImpl implements ServiceGroupAss
 
   async findGroupsByService(
     serviceId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceGroupSummary[], InfrastructureError>> {
     await Promise.resolve('');
     const groups = SERVICE_GROUP_ASSIGNMENT_TEST_DATA.filter(
-      (a) => a.serviceId === serviceId && !a.isDeleted,
+      (a) =>
+        a.serviceId === serviceId &&
+        !a.isDeleted &&
+        (businessId === null || a.businessId === businessId),
     ).map((a) => ({
       id: a.serviceGroupId,
       name: SERVICE_GROUP_NAME_LOOKUP[a.serviceGroupId] ?? '',
@@ -118,10 +122,14 @@ export class ServiceGroupAssignmentRepositoryTestImpl implements ServiceGroupAss
 
   async findServicesByGroup(
     serviceGroupId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceSummary[], InfrastructureError>> {
     await Promise.resolve('');
     const services = SERVICE_GROUP_ASSIGNMENT_TEST_DATA.filter(
-      (a) => a.serviceGroupId === serviceGroupId && !a.isDeleted,
+      (a) =>
+        a.serviceGroupId === serviceGroupId &&
+        !a.isDeleted &&
+        (businessId === null || a.businessId === businessId),
     ).map((a) => ({
       id: a.serviceId,
       title: SERVICE_TITLE_LOOKUP[a.serviceId] ?? '',

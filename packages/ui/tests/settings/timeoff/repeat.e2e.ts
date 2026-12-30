@@ -5,7 +5,7 @@ import { USER } from '../../common/user-data';
 test('a time off keeps its repeat when it is saved and edited', async ({ page }) => {
 	const loginPage = new LoginPage(page);
 	await loginPage.goto();
-	await loginPage.login(USER.PLATFORM_OWNER.username, USER.PLATFORM_OWNER.password);
+	await loginPage.login(USER.PLATFORM_OWNER.email, USER.PLATFORM_OWNER.password);
 	await page.goto('/home/settings/team');
 	await page.getByRole('tab', { name: 'Time off' }).click();
 

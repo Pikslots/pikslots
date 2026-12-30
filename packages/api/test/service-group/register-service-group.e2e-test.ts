@@ -29,16 +29,40 @@ describe(`POST ${SERVICE_GROUP_ENDPOINTS.REGISTER}`, () => {
     expect(row.is_deleted).toBe(false);
   });
 
-  it('accepts a list of service ids to assign at creation time (enqueues the real sync job)', async () => {
+  it('returns 400 when a listed service is not part of the business', async () => {
     const { id: businessId } = await createBusiness(ctx);
 
-    // Fabricated ids: this suite only asserts the registration endpoint
-    // itself accepts and returns for a non-empty associatedServices list.
-    // Whether the assignment rows actually land is covered by the
-    // service-group-assignment e2e suite (mirrors class-group-assignment).
-    await registerServiceGroup(ctx, businessId, {
-      associatedServices: [randomUUID(), randomUUID()],
-    });
+    const response = await request(ctx.app.getHttpServer())
+      .post(SERVICE_GROUP_ENDPOINTS.REGISTER)
+      .set(authHeader(await tokenForRole(ctx, 'Admin', businessId)))
+      .send({
+        name: `Unknown Services ${randomUUID().slice(0, 8)}`,
+        businessId,
+        associatedServices: [randomUUID(), randomUUID()], // real uuid shapes, not services of this business
+      })
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
+  });
+
+  it('returns 401 for an Admin registering a group under another business', async () => {
+    const { id: ownBusinessId } = await createBusiness(ctx);
+    const { id: otherBusinessId } = await createBusiness(ctx);
+    const name = `Cross Business ${randomUUID().slice(0, 8)}`;
+
+    await request(ctx.app.getHttpServer())
+      .post(SERVICE_GROUP_ENDPOINTS.REGISTER)
+      .set(authHeader(await tokenForRole(ctx, 'Admin', ownBusinessId)))
+      .send({ name, businessId: otherBusinessId, associatedServices: [] })
+      .expect(401);
+
+    const row = await ctx.db
+      .selectFrom('service_groups')
+      .select('id')
+      .where('business_id', '=', otherBusinessId)
+      .where('name', '=', name)
+      .executeTakeFirst();
+    expect(row).toBeUndefined();
   });
 
   it('returns 409 when registering a second group with the same name in the same business', async () => {

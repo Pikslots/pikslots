@@ -20,7 +20,7 @@ return new Cacheable({ secondary, ttl: '4h' });
 
 | Service | Key | Value | Lifetime |
 | --- | --- | --- | --- |
-| `SessionCacheService` | `session:<sessionId>` | The session: user, role, business, device | Until the session expires (7 days) |
+| `SessionCacheService` | `session-token:<SHA-256 of the cookie token>` | The session: user, role, business, device | Until the session expires (7 days) |
 | `OtpService` | `invite:otp:<userId>` | A 6-digit invitation code | 5 minutes |
 | `OtpService` | `password-reset:otp:<userId>` | A 6-digit reset code | 5 minutes |
 | `PasswordResetCacheService` | `password-reset:cooldown:<userId>` | A marker that blocks re-sending | 60 seconds |
@@ -31,11 +31,11 @@ That is the whole list. Business, service and booking data is always read from P
 
 ## The session cache is load-bearing
 
-Every authenticated request, and every websocket connection, calls `SessionCacheService.get(sessionId)`. If the key is missing the request is rejected, even though the session row still exists in PostgreSQL.
+Every authenticated request, and every websocket connection, calls `SessionCacheService.getByToken(token)`, which hashes the `jid` cookie value and reads that key. If the key is missing the request is rejected, even though the session row still exists in PostgreSQL.
 
 `SessionCacheService` is written to fail safe:
 
-- `get` returns `null` on any Redis error, and deletes and returns `null` for an expired session.
+- `getByToken` returns `null` on any Redis error, and deletes and returns `null` for an expired session.
 - `save` and `remove` log failures and carry on, so a Redis hiccup during sign-in doesn't lose the session row.
 
 ## One-time codes

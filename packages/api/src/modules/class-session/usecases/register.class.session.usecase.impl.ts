@@ -23,6 +23,7 @@ import { v7 as uuidv7 } from 'uuid';
 import {
   validateGuests,
   validateProvider,
+  validateProviderIsFree,
   validateTimeRange,
 } from './class.session.validation';
 
@@ -60,7 +61,11 @@ export class RegisterClassSessionUseCaseImpl implements RegisterClassSessionUseC
     )
       return err(UNAUTHORIZED_ERROR);
 
-    const timeRange = validateTimeRange(command.startTime, command.endTime);
+    const timeRange = validateTimeRange(
+      command.startTime,
+      command.endTime,
+      command.durationInMins,
+    );
     if (!timeRange.ok) return timeRange;
 
     const classFound = await this.classRepository.findById(command.classId);
@@ -111,6 +116,15 @@ export class RegisterClassSessionUseCaseImpl implements RegisterClassSessionUseC
       createdBy: command.createdBy,
     });
     if (!created.ok) return created;
+
+    // checked last, so a problem with the guests or seats is reported first
+    const free = await validateProviderIsFree(this.classSessionRepository, {
+      businessId: command.businessId,
+      userId: command.userId,
+      startTime: command.startTime,
+      endTime: command.endTime,
+    });
+    if (!free.ok) return free;
 
     const saved = await this.classSessionRepository.save(created.value);
     if (!saved.ok) return err(saved.error);

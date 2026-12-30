@@ -7,7 +7,7 @@ Customers review a booking from a link in an email. They have no account, so the
 
 ## Which bookings can be reviewed
 
-A booking can be reviewed when it is labelled `Completed` (case and spaces ignored), it has ended, and it isn't deleted. `Booking.isReviewable()` holds the rule. Each booking gets one review: `reviews.booking_id` is unique.
+A booking can be reviewed when it has ended, it isn't deleted, and it isn't labelled `Cancelled` or `No Show` (case, spaces and punctuation ignored, so `no-show` counts too). Nothing sets `Completed` on its own, so a past booking counts as completed whatever else its label says. `Booking.isReviewable()` holds the rule. Each booking gets one review: `reviews.booking_id` is unique.
 
 ## How customers are asked
 
@@ -25,7 +25,7 @@ There are three ways a review email is sent. All of them queue a `review.request
 
 The business picks how long after a booking ends its review email goes out: a whole number of minutes, hours or days, from 0 up to 30 days. It is stored as `review_settings.sendAfter`, `{ value: 1, unit: 'hours' }` by default, and checked by `validateReviewSendAfter()` in the domain.
 
-The scheduler reads each business's wait in SQL, as `(value || ' ' || unit)::interval`, so one query covers every business. A booking is still emailed up to 7 days after its send time, for bookings labelled Completed a few days late. **Request reviews** and **Write a review** don't wait: they send straight away.
+The scheduler reads each business's wait in SQL, as `(value || ' ' || unit)::interval`, so one query covers every business. A booking is still emailed up to 7 days after its send time, so a short outage doesn't lose it. **Request reviews** and **Write a review** don't wait: they send straight away.
 
 ## The link
 
@@ -52,5 +52,7 @@ A new review is `pending`, or `published` straight away when the business turned
 | `GET /public-booking-page/:businessSlug/reviews` | Public |
 | `POST /public-booking-page/:businessSlug/reviews/request-link` | Public |
 | `GET`, `POST /public-reviews/:token` | Public, with the link |
+
+The public routes are rate limited per caller, and `request-link` more strictly because it can send an email: 5 an hour per caller and 30 an hour per business by default. Over a limit the answer is `429`. See [Rate limits](/docs/get-started/configuration#rate-limits).
 
 Lists are newest first and paged with a cursor on `(created_at, id)`.

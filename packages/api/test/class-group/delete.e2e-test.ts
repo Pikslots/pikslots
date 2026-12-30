@@ -77,12 +77,7 @@ describe(`DELETE ${CLASS_GROUP_ENDPOINTS.DELETE}`, () => {
     expect(response.status).toBe(404);
   });
 
-  /**
-   * FLAGGED, not an endorsement -- see register.e2e-test.ts for the full
-   * explanation. DeleteClassGroupUseCaseImpl only checks existence, never
-   * the caller's business against the group's business.
-   */
-  it('[FLAGGED] currently allows a Business Owner to delete a class group belonging to a business that is not theirs', async () => {
+  it('refuses a Business Owner deleting a class group that belongs to another business', async () => {
     const group = await createClassGroup(ctx, businessId, {
       name: 'Cross-Tenant-Delete-Target',
     });
@@ -95,9 +90,13 @@ describe(`DELETE ${CLASS_GROUP_ENDPOINTS.DELETE}`, () => {
       otherBusinessId,
     );
 
-    expect(response.status).toBe(200);
-    ctx.createdClassGroupIds = ctx.createdClassGroupIds.filter(
-      (id) => id !== group.id,
-    );
+    expect(response.status).toBe(401);
+
+    const row = await ctx.db
+      .selectFrom('class_groups')
+      .select('id')
+      .where('id', '=', group.id)
+      .executeTakeFirst();
+    expect(row).toBeDefined();
   });
 });

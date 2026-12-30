@@ -2,7 +2,7 @@ import type { InfrastructureError, Result } from '../../shared';
 import type { SessionNotFound } from '../../session/errors';
 
 export interface LogoutUserCommand {
-  sessionId: string;
+  sessionToken: string; // The value of the caller's `jid` cookie.
 }
 
 export const ILogoutUserUseCase = Symbol('ILogoutUserUseCase');

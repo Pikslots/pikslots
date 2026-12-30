@@ -72,8 +72,8 @@ Everyone who can be assigned work or sign in.
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | `uuid` | Primary key |
-| `username` | `varchar(30)` | Unique |
-| `email` | `varchar(100)` | Unique |
+| `username` | `varchar(30)` | Unique. Public: it is the last part of the member's booking link. Not used to sign in. |
+| `email` | `varchar(100)` | Unique. What the member signs in with. |
 | `password` | `varchar` | bcrypt hash. Empty until an invitation is accepted. |
 | `first_name`, `last_name` | `varchar` | |
 | `phone` | `varchar`, nullable | |

@@ -3,17 +3,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BookingConflictError,
   BookingNotFoundError,
+  CustomerNotFoundError,
   EditBookingUseCaseCommand,
   err,
   IBookingRepository,
+  IBusinessRepository,
   InfrastructureError,
   IServiceRepository,
   ServiceNotFoundError,
   UnauthorizedError,
+  UserNotFoundError,
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
+import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { EditBookingUseCaseImpl } from './edit.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import type {
@@ -50,6 +54,7 @@ describe('EditBookingUseCaseImpl', () => {
   let useCase: EditBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
   let serviceRepository: ServiceRepositoryTestImpl;
+  let businessRepository: BusinessRepositoryTestImpl;
   let securityContext: SecurityContext;
   let originalData: typeof BOOKING_TEST_DATA;
 
@@ -72,6 +77,7 @@ describe('EditBookingUseCaseImpl', () => {
         EditBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
+        { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -87,6 +93,7 @@ describe('EditBookingUseCaseImpl', () => {
     useCase = moduleRef.get(EditBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
     serviceRepository = moduleRef.get(IServiceRepository);
+    businessRepository = moduleRef.get(IBusinessRepository);
   });
 
   describe('authorization', () => {
@@ -485,7 +492,7 @@ describe('EditBookingUseCaseImpl', () => {
         bookingStartTime: '2024-08-13T09:00:00.000Z',
         bookingEndTime: '2024-08-13T09:45:00.000Z',
         serviceId: 'service-massage-1',
-        customerId: 'customer-9',
+        customerId: 'customer-3',
         userId: 'user-standard-1',
         updatedBy: 'user-standard-1',
       });
@@ -514,7 +521,7 @@ describe('EditBookingUseCaseImpl', () => {
         bookingStartTime: '2024-08-14T13:00:00.000Z',
         bookingEndTime: '2024-08-14T13:30:00.000Z',
         serviceId: 'service-massage-1',
-        customerId: 'customer-9',
+        customerId: 'customer-3',
         userId: 'user-standard-1',
         updatedBy: 'user-standard-1',
       });
@@ -878,6 +885,108 @@ describe('EditBookingUseCaseImpl', () => {
       );
 
       expect(customerJob().event).toBe('booking_updated');
+    });
+  });
+
+  describe('records of the booking', () => {
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+    });
+
+    it.each([
+      ['belongs to another business', 'customer-business-2-1'],
+      ['was deleted', 'customer-deleted-1'],
+      ['does not exist', 'customer-missing'],
+    ])(
+      'returns CustomerNotFoundError and saves nothing when the new customer %s',
+      async (_, customerId) => {
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(buildCommand({ customerId }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as CustomerNotFoundError;
+          expect(error.kind).toBe('customer_not_found');
+          expect(error.value).toBe(customerId);
+        }
+        expect(updateSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['belongs to another business', 'user-business-owner-2'],
+      ['does not exist', 'user-missing'],
+    ])(
+      'returns UserNotFoundError and saves nothing when the new team member %s',
+      async (_, userId) => {
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(buildCommand({ userId }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as UserNotFoundError;
+          expect(error.kind).toBe('user_not_found');
+          expect(error.value).toBe(userId);
+        }
+        expect(updateSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not check the customer or team member when neither changes', async () => {
+      const customerSpy = jest.spyOn(
+        businessRepository,
+        'doesCustomerBelongToBusiness',
+      );
+      const teamMemberSpy = jest.spyOn(
+        businessRepository,
+        'doesTeamMemberBelongToBusiness',
+      );
+
+      const result = await useCase.execute(
+        buildCommand({ notes: 'Bring the form' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerSpy).not.toHaveBeenCalled();
+      expect(teamMemberSpy).not.toHaveBeenCalled();
+    });
+
+    it('still edits a booking whose customer has since been deleted', async () => {
+      jest
+        .spyOn(businessRepository, 'doesCustomerBelongToBusiness')
+        .mockResolvedValue({ ok: true, value: false });
+
+      const result = await useCase.execute(
+        buildCommand({ notes: 'Bring the form' }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('propagates an InfrastructureError from checking the new customer', async () => {
+      const infraError: InfrastructureError = {
+        kind: 'infrastructure',
+        message: 'db down',
+        timestamp: new Date(),
+        cause: new Error('db down'),
+      };
+      jest
+        .spyOn(businessRepository, 'doesCustomerBelongToBusiness')
+        .mockResolvedValueOnce(err(infraError));
+
+      const result = await useCase.execute(
+        buildCommand({ customerId: 'customer-2' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(infraError);
     });
   });
 });

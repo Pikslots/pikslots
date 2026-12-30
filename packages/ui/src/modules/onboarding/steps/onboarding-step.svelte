@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tenantHostSuffix } from '$utils/tenant-host';
 	import { superForm } from 'sveltekit-superforms';
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { onboardingSchema, industries, type OnboardingFormValues } from '../utils/schema';
@@ -13,6 +14,7 @@
 	import SelectContent from '$lib/components/ui/select/select-content.svelte';
 	import SelectItem from '$lib/components/ui/select/select-item.svelte';
 	import TimezoneSelect from '$lib/components/timezone-select.svelte';
+	import { COUNTRY_CODES } from '$lib/phone';
 	import {
 		ArrowRight,
 		AtSign,
@@ -147,16 +149,29 @@
 					>{m.onboarding_phone()}
 					<span class="font-normal text-muted-foreground">{m.common_optional()}</span></FieldLabel
 				>
-				<InputGroup.Root>
-					<InputGroup.Addon><Phone /></InputGroup.Addon>
-					<InputGroup.Input
-						id="phone"
-						name="phone"
-						type="number"
-						bind:value={$formData.phone}
-						placeholder="+1 555 000 0000"
-					/>
-				</InputGroup.Root>
+				<div class="flex gap-2">
+					<Select type="single" bind:value={$formData.phone_country_code}>
+						<SelectTrigger aria-label={m.onboarding_phone_country_code()}>
+							{$formData.phone_country_code}
+						</SelectTrigger>
+						<SelectContent class="max-h-60 overflow-y-auto">
+							{#each COUNTRY_CODES as cc (cc.code)}
+								<SelectItem value={cc.code}>{cc.code} {cc.country}</SelectItem>
+							{/each}
+						</SelectContent>
+					</Select>
+					<InputGroup.Root class="flex-1">
+						<InputGroup.Addon><Phone /></InputGroup.Addon>
+						<InputGroup.Input
+							id="phone"
+							name="phone"
+							type="tel"
+							autocomplete="tel-national"
+							bind:value={$formData.phone}
+							placeholder="555 000 0000"
+						/>
+					</InputGroup.Root>
+				</div>
 				<FieldError errors={$errors.phone?.map((e) => ({ message: e }))} />
 			</Field>
 		</div>
@@ -236,7 +251,7 @@
 						placeholder="acme-studio"
 					/>
 					<InputGroup.Addon align="inline-end">
-						<InputGroup.Text>.pikslots.com</InputGroup.Text>
+						<InputGroup.Text>{tenantHostSuffix()}</InputGroup.Text>
 					</InputGroup.Addon>
 				</InputGroup.Root>
 				<FieldError errors={$errors.slug?.map((e) => ({ message: e }))} />

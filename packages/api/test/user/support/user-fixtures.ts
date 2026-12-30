@@ -160,7 +160,6 @@ export interface InviteUserPayload {
   role: UserRole;
   phone?: string;
   businessId?: string;
-  businessName?: string;
 }
 
 export function inviteUserPayload(
@@ -275,14 +274,12 @@ export async function acceptInvite(
 export async function inviteAndAcceptRealUser(
   ctx: UserTestContext,
   businessId: string,
-  businessName: string,
   actorToken: string,
   overrides: Partial<InviteUserPayload> = {},
   newPassword = 'NewPassword123!',
 ): Promise<{ username: string; email: string; password: string }> {
   const payload = inviteUserPayload({
     businessId,
-    businessName,
     ...overrides,
   });
 
@@ -364,11 +361,11 @@ export async function resetPassword(
 
 export async function login(
   ctx: UserTestContext,
-  usernameOrEmail: string,
+  email: string,
   password: string,
 ): Promise<SupertestResponse> {
   return request(ctx.app.getHttpServer()).post(USER_ENDPOINTS.LOGIN).send({
-    usernameOrEmail,
+    email,
     password,
     os: 'macOS',
     browser: 'Chrome',
@@ -635,6 +632,7 @@ export async function insertTimeoff(
     endDateTimeIso: string;
     allDay: boolean;
     recurrence?: string;
+    timeZone?: string; // the zone it was entered in, UTC by default
   },
 ): Promise<void> {
   const id = randomUUID();
@@ -648,7 +646,7 @@ export async function insertTimeoff(
       start_date_time: new Date(params.startDateTimeIso),
       end_date_time: new Date(params.endDateTimeIso),
       all_day: params.allDay,
-      time_zone: 'UTC',
+      time_zone: params.timeZone ?? 'UTC',
       recurrence: params.recurrence ?? null,
       created_at: new Date(),
       created_by: params.userId,

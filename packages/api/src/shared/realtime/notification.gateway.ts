@@ -30,9 +30,9 @@ export class NotificationGateway implements OnGatewayConnection {
   constructor(private readonly sessionCacheService: SessionCacheService) {}
 
   async handleConnection(socket: NotificationSocket): Promise<void> {
-    const sessionId = parseJidCookie(socket.handshake.headers.cookie);
-    const session = sessionId
-      ? await this.sessionCacheService.get(sessionId)
+    const sessionToken = parseJidCookie(socket.handshake.headers.cookie);
+    const session = sessionToken
+      ? await this.sessionCacheService.getByToken(sessionToken)
       : null;
 
     if (!session) {

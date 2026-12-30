@@ -3,6 +3,7 @@ import type {
   InviteAlreadyAcceptedError,
   InviteLinkReplacedError,
   InvalidOtpError,
+  TooManyOtpAttemptsError,
   UserNotFoundError,
 } from '../errors';
 
@@ -26,6 +27,7 @@ export interface AcceptInviteUseCase {
       | InviteAlreadyAcceptedError
       | InviteLinkReplacedError
       | InvalidOtpError
+      | TooManyOtpAttemptsError
       | InfrastructureError
     >
   >;

@@ -26,7 +26,14 @@ export class FindAllUsersInsideBusinessUseCaseImpl implements FindAllUsersInside
   async execute(
     businessId: string,
   ): Promise<Result<User[], InfrastructureError | UnauthorizedError>> {
-    if (this.securityContext.role === 'No Access')
+    const isPartOfSameBusiness = this.securityContext.businessId === businessId;
+
+    if (
+      !User.canViewBusinessUsers(
+        this.securityContext.role,
+        isPartOfSameBusiness,
+      )
+    )
       return err(UNAUTHORIZED_ERROR);
 
     const result = await this.userRepository.findAllByBusiness(businessId);

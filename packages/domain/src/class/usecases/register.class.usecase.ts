@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { Class } from '../class.entity';
 
 export interface RegisterClassCommand {
@@ -20,5 +20,5 @@ export const IRegisterClassUseCase = Symbol('IRegisterClassUseCase');
 export interface RegisterClassUseCase {
   execute(
     command: RegisterClassCommand,
-  ): Promise<Result<Class, UnauthorizedError | InfrastructureError>>;
+  ): Promise<Result<Class, UnauthorizedError | ValidationError | InfrastructureError>>;
 }

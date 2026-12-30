@@ -101,19 +101,23 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
       (s) => !s.isHiddenFromBookingPage,
     );
 
-    const teamMembers = teamMembersResult.value;
+    const visibleServiceIds = new Set(visibleServices.map((s) => s.id));
+    const serviceIdsByUserId = new Map<string, Set<string>>();
     for (const assignment of serviceUserAssignment.value) {
-      const user = teamMembers.find(
-        (result) => result.id === assignment.userId,
-      );
-
-      if (user) {
-        if (!user.serviceIds) {
-          user.serviceIds = [];
-        }
-        user.serviceIds.push(assignment.serviceId);
+      if (!visibleServiceIds.has(assignment.serviceId)) continue; // a hidden or deleted service can't be booked here
+      if (!serviceIdsByUserId.has(assignment.userId)) {
+        serviceIdsByUserId.set(assignment.userId, new Set());
       }
+      serviceIdsByUserId.get(assignment.userId)!.add(assignment.serviceId);
     }
+
+    // Only members a customer can book: those offering at least one service shown on the page
+    const teamMembers = teamMembersResult.value
+      .map((member) => ({
+        ...member,
+        serviceIds: [...(serviceIdsByUserId.get(member.id) ?? [])],
+      }))
+      .filter((member) => member.serviceIds.length > 0);
 
     // if  serviceGroup is not exist just return servicesGroups
     if (serviceGroupResult.value.length === 0) {

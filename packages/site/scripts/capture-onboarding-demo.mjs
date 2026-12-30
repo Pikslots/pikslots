@@ -12,7 +12,7 @@
  */
 import { api, recordDemo } from './lib/demo-recorder.mjs';
 
-const user = process.env.PIKSLOTS_USER ?? 'afaqjaved';
+const user = process.env.PIKSLOTS_USER ?? 'owner@pikslots.com';
 const password = process.env.PIKSLOTS_PASSWORD ?? 'admin12345';
 
 let created = false; // Set once the workspace is "created"; the login page checks the status too.
@@ -40,7 +40,7 @@ await recordDemo({
     await firstName.fill('Sara');
     await main.getByRole('textbox', { name: 'Last name' }).fill('Ahmed');
     await main.getByRole('textbox', { name: 'Work email' }).fill('sara@acmestudio.com');
-    await main.getByRole('textbox', { name: 'Username' }).fill('sara');
+    await main.getByRole('textbox', { name: 'Booking link slug' }).fill('sara');
     await main.getByRole('textbox', { name: 'Password' }).fill('demo-password-1');
     const businessName = main.getByRole('textbox', { name: 'Business name' });
     await businessName.scrollIntoViewIfNeeded();
@@ -77,13 +77,13 @@ await recordDemo({
 
     await page.waitForURL('**/login', { timeout: 15000 });
     await page.waitForLoadState('networkidle');
-    await page.locator('input[name="userNameOrEmail"]').fill(user);
+    await page.locator('input[name="email"]').fill(user);
     await page.locator('input[name="password"]').fill(password);
     const signIn = page.locator('button[type="submit"]');
     await frame({ phase: 3, caption: 'Sign in', click: signIn });
 
     // The frame shows the demo name in the field; sign in with the real one.
-    await page.locator('input[name="userNameOrEmail"]').fill(user);
+    await page.locator('input[name="email"]').fill(user);
     await signIn.click();
     await page.waitForURL('**/home**');
     await page.waitForLoadState('networkidle');

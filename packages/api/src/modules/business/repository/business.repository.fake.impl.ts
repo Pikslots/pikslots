@@ -9,6 +9,9 @@ import {
   Result,
 } from '@pikslots/domain';
 import { BUSINESS_TEST_DATA } from './business.fake.data';
+import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
+import { SERVICE_TEST_DATA } from '../../service/repository/service.test.data';
+import { USER_TEST_DATA } from '../../user/repository/user.test.data';
 
 export class BusinessRepositoryTestImpl implements BusinessRepository {
   async save(
@@ -141,5 +144,50 @@ export class BusinessRepositoryTestImpl implements BusinessRepository {
     );
 
     return ok(businesses);
+  }
+
+  async doesCustomerBelongToBusiness(
+    customerId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+
+    return ok(
+      CUSTOMER_TEST_DATA.some(
+        (item) =>
+          item.id === customerId &&
+          item.businessId === businessId &&
+          item.isDeleted === false,
+      ),
+    );
+  }
+
+  async doesServiceBelongToBusiness(
+    serviceId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+
+    return ok(
+      SERVICE_TEST_DATA.some(
+        (item) =>
+          item.id === serviceId &&
+          item.businessId === businessId &&
+          item.isDeleted === false,
+      ),
+    );
+  }
+
+  async doesTeamMemberBelongToBusiness(
+    userId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+
+    return ok(
+      USER_TEST_DATA.some(
+        (item) => item.id === userId && item.businessId === businessId,
+      ),
+    );
   }
 }

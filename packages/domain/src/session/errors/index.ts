@@ -6,6 +6,6 @@ import type { ErrorShape } from '../../shared';
  */
 export type SessionNotFound = ErrorShape & {
   kind: 'session_not_found';
-  by: 'id';
+  by: 'id' | 'token';
   value: string | null;
 };

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import {
   ServiceGroupNotFoundError,
   IServiceGroupRepository,
@@ -12,6 +13,7 @@ import { DeleteServiceGroupUseCaseImpl } from './delete.service.group.usecase.im
 describe('DeleteServiceGroupUseCaseImpl', () => {
   let useCase: DeleteServiceGroupUseCaseImpl;
   let repository: ServiceGroupRepositoryTestImpl;
+  let securityContext: SecurityContext;
 
   let originalData: typeof SERVICE_GROUP_TEST_DATA;
 
@@ -22,9 +24,16 @@ describe('DeleteServiceGroupUseCaseImpl', () => {
 
     repository = new ServiceGroupRepositoryTestImpl(SERVICE_GROUP_TEST_DATA);
 
+    securityContext = {
+      userId: 'user-owner-1',
+      role: 'Business Owner',
+      businessId: 'business-1',
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DeleteServiceGroupUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
         { provide: IServiceGroupRepository, useValue: repository },
       ],
     }).compile();
@@ -166,5 +175,44 @@ describe('DeleteServiceGroupUseCaseImpl', () => {
     if (!result.ok) {
       expect(result.error).toBe(raceError);
     }
+  });
+
+  // ── Authorization ───────────────────────────────────────────────────────
+
+  it('refuses an Admin deleting a group of another business', async () => {
+    Object.assign(securityContext, { role: 'Admin', businessId: 'business-1' });
+    const deleteSpy = jest.spyOn(repository, 'delete');
+
+    const result = await useCase.execute('service-group-haircut-2');
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    expect(deleteSpy).not.toHaveBeenCalled();
+    expect(
+      SERVICE_GROUP_TEST_DATA.some((g) => g.id === 'service-group-haircut-2'),
+    ).toBe(true);
+  });
+
+  it('refuses a Standard user even in their own business', async () => {
+    Object.assign(securityContext, {
+      role: 'Standard',
+      businessId: 'business-1',
+    });
+
+    const result = await useCase.execute('service-group-haircut-1');
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+  });
+
+  it('lets a Platform Owner delete a group of any business', async () => {
+    Object.assign(securityContext, {
+      role: 'Platform Owner',
+      businessId: 'business-999',
+    });
+
+    const result = await useCase.execute('service-group-haircut-2');
+
+    expect(result.ok).toBe(true);
   });
 });

@@ -20,11 +20,11 @@ export interface ClassTestContext {
   sessionCacheService: SessionCacheService;
   sentEmails: jest.Mock;
   /**
-   * s3Client/s3Bucket/createdS3Keys exist purely so this context is
-   * structurally assignable to BusinessTestContext -- createOwningBusiness
-   * reuses the real createBusiness() from the Business suite's fixtures.
-   * Class itself never touches S3 (imagesUrls are plain externally-hosted
-   * URLs, validated with @IsUrl, not S3 keys).
+   * s3Client/s3Bucket/createdS3Keys make this context structurally
+   * assignable to BusinessTestContext -- createOwningBusiness reuses the
+   * real createBusiness() from the Business suite's fixtures. They also
+   * back the class image tests: imagesUrls holds storage keys from the
+   * upload URL endpoint, and createdS3Keys lists the uploads to clean up.
    */
   s3Client: S3Client;
   s3Bucket: string;

@@ -4,7 +4,11 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 
 export const FindClassesByGroupDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all classes belonging to a class group' }),
+    ApiOperation({
+      summary: 'Get all classes belonging to a class group',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({
       name: 'classGroupId',
       description: 'Class group ID',
@@ -30,7 +34,11 @@ export const FindClassesByGroupDocs = () =>
 
 export const FindGroupsByClassDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all class groups a class belongs to' }),
+    ApiOperation({
+      summary: 'Get all class groups a class belongs to',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({
       name: 'classId',
       description: 'Class ID',

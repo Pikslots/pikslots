@@ -6,6 +6,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 	import MailCheck from '@tabler/icons-svelte/icons/mail-check';
 	import { createMutation } from '@tanstack/svelte-query';
+	import type { AxiosError } from 'axios';
 	import { requestReviewLinkMutationOptions } from '../../api/review/public.reviews';
 
 	let { open = $bindable(), businessSlug }: { open: boolean; businessSlug: string } = $props();
@@ -19,6 +20,11 @@
 			sentTo = variables.email;
 		}
 	}));
+
+	// 429: the caller, or this booking page, has asked for too many links this hour
+	const tooManyAttempts = $derived(
+		(requestLink.error as AxiosError | null)?.response?.status === 429
+	);
 
 	$effect(() => {
 		if (!open) {
@@ -60,7 +66,9 @@
 					<Input id="review-email" type="email" autocomplete="email" required bind:value={email} />
 				</div>
 				{#if requestLink.isError}
-					<p class="text-sm text-destructive" role="alert">{m.public_write_review_failed()}</p>
+					<p class="text-sm text-destructive" role="alert">
+						{tooManyAttempts ? m.public_too_many_attempts() : m.public_write_review_failed()}
+					</p>
 				{/if}
 				<Button type="submit" disabled={requestLink.isPending || !email.trim()}>
 					{requestLink.isPending ? m.common_loading() : m.public_write_review_send()}

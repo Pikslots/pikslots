@@ -170,6 +170,18 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       }
     });
 
+    it('returns user_not_found when the user belongs to another business', async () => {
+      const lookupSpy = jest.spyOn(repository, 'findBookedSlotsForUser');
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-2' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('user_not_found');
+      expect(lookupSpy).not.toHaveBeenCalled();
+    });
+
     it('returns user_inactive when the user is inactive', async () => {
       jest
         .spyOn(repository, 'findById')
@@ -219,6 +231,23 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       expect(bookedSpy).not.toHaveBeenCalled();
       expect(breaksSpy).not.toHaveBeenCalled();
       expect(timeoffsSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('time off lookup', () => {
+    it("asks for the working hours of the business's local day as UTC instants", async () => {
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsForRange');
+
+      await useCase.execute(
+        buildCommand({ date: '2027-01-04', businessTimezone: 'Asia/Karachi' }),
+      );
+
+      expect(timeoffsSpy).toHaveBeenCalledWith(
+        'user-under-test',
+        'business-1',
+        '2027-01-04T04:00:00.000Z', // 09:00 on 4 Jan in UTC+5
+        '2027-01-04T12:00:00.000Z',
+      );
     });
   });
 

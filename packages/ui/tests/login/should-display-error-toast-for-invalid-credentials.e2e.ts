@@ -8,7 +8,7 @@ test('should display error toast when credentials are incorrect', async ({ page 
 	const password = page.getByTestId('password');
 	const loginBtn = page.getByTestId('login-btn');
 
-	await email.fill(USER.NO_ACCESS.username);
+	await email.fill(USER.NO_ACCESS.email);
 	await password.fill(USER.NO_ACCESS.password);
 
 	await loginBtn.click();

@@ -2,9 +2,10 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
-  InfrastructureError,
-  IServiceGroupRepository,
   ok,
+  IServiceGroupRepository,
+  IServiceRepository,
+  InfrastructureError,
   Result,
   ServiceGroup,
   ServiceGroupAlreadyExistsInBusinessError,
@@ -14,10 +15,26 @@ import type {
   RegisterServiceGroupCommand,
   RegisterServiceGroupUseCase,
   ServiceGroupRepository,
+  ServiceRepository,
+  UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import { v7 as uuidv7 } from 'uuid';
+
+const UNAUTHORIZED_ERROR: UnauthorizedError = {
+  kind: 'unauthorized',
+  message: 'Can not register service group : unauthorized!!!',
+  timestamp: new Date(),
+};
+
+const SERVICE_NOT_IN_BUSINESS_ERROR: ValidationError = {
+  kind: 'validation',
+  message: 'Every service in the group must belong to the same business',
+  timestamp: new Date(),
+};
 
 @Injectable()
 export class RegisterServiceGroupUseCaseImpl implements RegisterServiceGroupUseCase {
@@ -32,6 +49,9 @@ export class RegisterServiceGroupUseCaseImpl implements RegisterServiceGroupUseC
       void,
       typeof PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES
     >,
+    private readonly securityContext: SecurityContext,
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
   ) {}
 
   async execute(
@@ -39,9 +59,30 @@ export class RegisterServiceGroupUseCaseImpl implements RegisterServiceGroupUseC
   ): Promise<
     Result<
       { message: 'success' },
-      ServiceGroupAlreadyExistsInBusinessError | InfrastructureError
+      | ServiceGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
     >
   > {
+    const isPartOfSameBusiness =
+      this.securityContext.businessId === command.businessId;
+
+    if (
+      !ServiceGroup.canCreateNewServiceGroup(
+        this.securityContext.role,
+        isPartOfSameBusiness,
+      )
+    )
+      return err(UNAUTHORIZED_ERROR);
+
+    const servicesBelong = await this.serviceRepository.allBelongToBusiness(
+      command.associatedServices,
+      command.businessId,
+    );
+    if (!servicesBelong.ok) return err(servicesBelong.error);
+    if (!servicesBelong.value) return err(SERVICE_NOT_IN_BUSINESS_ERROR);
+
     const nameExists = await this.serviceGroupRepository.existsByName(
       command.name,
       command.businessId,
@@ -69,8 +110,7 @@ export class RegisterServiceGroupUseCaseImpl implements RegisterServiceGroupUseC
     if (!saved.ok) return err(saved.error);
 
     if (command.associatedServices.length > 0) {
-      // TODO fire event
-      // (single) service group --> assing to --> services(multiple)
+      // (single) service group --> assign to --> services (multiple)
       await this.serviceGroupAssignmentQueue.add(
         PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES,
         {
@@ -81,6 +121,7 @@ export class RegisterServiceGroupUseCaseImpl implements RegisterServiceGroupUseC
         },
       );
     }
+
     return ok({ message: 'success' });
   }
 }

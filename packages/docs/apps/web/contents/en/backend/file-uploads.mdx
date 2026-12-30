@@ -12,8 +12,8 @@ Images (logos, banners, gallery photos, avatars) are stored in S3-compatible obj
     <Actor id="s3" label="Object storage" meta="S3 / RustFS" />
     <Actor id="pg" label="PostgreSQL" />
     <Message from="ui" to="api" label="Ask for an upload URL" detail="POST /s3/presigned-upload" />
-    <Message from="api" to="ui" kind="reply" label="A presigned PUT URL, valid 1 hour" />
-    <Message from="ui" to="s3" label="PUT the file" detail="Content-Type must match" />
+    <Message from="api" to="ui" kind="reply" label="A presigned PUT URL (15 minutes) and the key" />
+    <Message from="ui" to="s3" label="PUT the file" detail="Content-Type and size must match" />
     <Message from="ui" to="api" label="Save the key" detail="PATCH /users/:userId/avatar { avatarKey }" />
     <Message from="api" to="pg" label="Store the key on the record" />
     <Message from="api" to="s3" label="Delete the previous object" />
@@ -29,17 +29,36 @@ Images (logos, banners, gallery photos, avatars) are stored in S3-compatible obj
 
 ```json title="Request"
 {
-  "filename": "avatar.png",
+  "businessId": "0197a3c2-…",
+  "purpose": "avatar",
   "contentType": "image/png",
-  "path": "glow-salon/users/0197a3c2-…/avatar"
+  "size": 204800
 }
 ```
 
 ```json title="Response"
-{ "data": { "url": "https://storage.example.com/pikslots/glow-salon/users/…/avatar/avatar.png?X-Amz-…" } }
+{
+  "data": {
+    "url": "https://storage.example.com/pikslots/businesses/0197a3c2-…/images/avatar/0197b1d4-…/7c1d1b0e-….png?X-Amz-…",
+    "key": "businesses/0197a3c2-…/images/avatar/0197b1d4-…/7c1d1b0e-….png"
+  }
+}
 ```
 
-The object key is `path` + `/` + `filename`. The content type is part of the signature, so the upload must send the same `Content-Type` header.
+The client never chooses the key. The server builds it and returns it with the URL:
+
+```txt
+businesses/<business id>/images/<purpose>/<caller's user id>/<random id>.<extension>
+```
+
+| Field | Rule |
+| --- | --- |
+| `businessId` | Must be the caller's own business. The Platform Owner may name any business. Otherwise `401`. |
+| `purpose` | One of `avatar`, `profile_image`, `service_avatar`, `brand_logo`, `banner_image`, `gallery_photo`, `class_image`. |
+| `contentType` | `image/png`, `image/jpeg` or `image/webp`. It decides the extension. |
+| `size` | The file's size in bytes, at most 10 MB. |
+
+The URL is valid for 15 minutes. The content type and the size are part of the signature, so storage refuses an upload that sends another `Content-Type` or a body of another size. The lists and the limit live in `@pikslots/shared` (`IMAGE_UPLOAD_PURPOSES`, `IMAGE_UPLOAD_CONTENT_TYPES`, `IMAGE_UPLOAD_MAX_BYTES`).
 
 ## Step 2: upload
 
@@ -57,7 +76,14 @@ Each kind of image has an endpoint that records the key:
 | Business gallery | `PATCH /business/:id/gallery-photos` | `{ galleryPhotosKeys: string[] }`, up to 10. The list replaces the gallery. |
 | A customer's photo | `PATCH /customer/:customerId/profile-image` | `{ profileImageKey }` |
 
-These use cases run the usual permission check, store the key, and **delete the object that was replaced** so storage doesn't fill up with orphans. For the gallery, anything no longer in the list is deleted.
+These use cases run the usual permission check and then check the key. A key is accepted only when it is:
+
+- the key already stored on that record (a form sending back what it loaded), or
+- a key from step 1 that was issued **to the same signed-in person**, for **the record's business** and for **the matching purpose** (`avatar` for a member, `service_avatar` for a service, and so on).
+
+Anything else is answered with `400` and nothing is saved or deleted. The same check runs where a key travels inside a larger request: `serviceAvatar` when registering or editing a service, `profileImageUrl` when registering or editing a customer, `imagesUrls` when registering or editing a class (purpose `class_image`), and the gallery list in the appearance settings.
+
+Once the key is accepted, the use case stores it and **deletes the object that was replaced** so storage doesn't fill up with orphans. For the gallery, anything no longer in the list is deleted.
 
 <Callout title="Singular paths">
 The image endpoints use singular nouns (`/service/…`, `/business/…`, `/customer/…`) while the rest of each resource is plural. Use the constants from `@pikslots/shared` (`SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR` and friends) rather than typing paths.
@@ -74,11 +100,7 @@ Two consequences for clients:
 
 ## In the frontend
 
-`modules/api/s3/upload.avatar.mutation.ts` wraps steps 1 and 2 and returns the key for step 3. Keys are organised by tenant:
-
-```txt
-<business slug>/<folder>/<record id>/<type>/<filename>
-```
+`modules/api/s3/upload.avatar.mutation.ts` wraps steps 1 and 2 and returns the key for step 3. It takes the business id, the purpose and the file, and sends the file's own type and size.
 
 Image pickers crop on the client first (`svelte-easy-crop`, then `getCroppedFile` draws the crop onto a canvas), so what is uploaded is already the final image.
 
@@ -104,4 +126,4 @@ For local development, `docker compose -f docker/rustfs.yml up -d` starts RustFS
 
 ## In production
 
-The general presigned-upload endpoint signs whatever path and content type it is asked for (customer imports don't use it). If you expose Pikslots publicly, add limits at the storage layer: a bucket policy restricting content types and object size, and a lifecycle rule for abandoned uploads.
+The API limits who can upload where, the content type and the size, but it never reads the uploaded bytes, so a file's content is not verified to be a real image. Images uploaded before these rules existed keep their old keys (`<business slug>/<folder>/…`) and keep working. A lifecycle rule for abandoned uploads is still worth adding at the storage layer.

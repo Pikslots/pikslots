@@ -206,7 +206,7 @@ await answerReviewRequests(context);
 const page = await context.newPage();
 
 await page.goto(`${app}/login`, { waitUntil: 'networkidle' });
-await page.locator('input[name="userNameOrEmail"]').fill(user);
+await page.locator('input[name="email"]').fill(user);
 await page.locator('input[name="password"]').fill(password);
 await page.locator('button[type="submit"]').click();
 await page.waitForURL('**/home**');

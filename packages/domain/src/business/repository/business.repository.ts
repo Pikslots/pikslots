@@ -21,6 +21,18 @@ export interface BusinessRepository {
   >;
   existsBySlug(slug: string): Promise<Result<boolean, InfrastructureError>>;
   findAll(): Promise<Result<Business[], InfrastructureError>>;
+  doesCustomerBelongToBusiness(
+    customerId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>>; // False for a deleted or unknown customer too.
+  doesServiceBelongToBusiness(
+    serviceId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>>; // False for a deleted or unknown service too.
+  doesTeamMemberBelongToBusiness(
+    userId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>>; // False for a deleted or unknown user too.
 }
 
 export const IBusinessRepository = Symbol('IBusinessRepository');

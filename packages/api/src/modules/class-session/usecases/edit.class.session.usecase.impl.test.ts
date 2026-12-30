@@ -56,6 +56,36 @@ const stored = (id: string) => CLASS_SESSION_TEST_DATA.find((s) => s.id === id);
 describe('EditClassSessionUseCaseImpl', () => {
   resetClassSessionTestDataBeforeEach();
 
+  it('refuses a move onto another session of the new provider', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    // class-session-pilates-1 runs 09:30–10:15 on 2026-12-16 for user-admin-1
+    const result = await useCase.execute(command({ userId: 'user-admin-1' }));
+
+    expect(!result.ok && result.error.kind).toBe('class_session_conflict');
+  });
+
+  it('does not count the session as a conflict with itself', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(
+      command({
+        startTime: '2026-12-16T09:30:00.000Z',
+        endTime: '2026-12-16T10:30:00.000Z',
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('rejects a duration that does not match the start and end', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(command({ durationInMins: 5 }));
+
+    expect(!result.ok && result.error.kind).toBe('validation');
+  });
+
   it('moves the session, swaps guests and keeps the class title', async () => {
     const useCase = await build('Admin', 'user-admin-1');
 

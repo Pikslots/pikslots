@@ -32,6 +32,7 @@ import {
 } from 'src/shared/queue/jobs/pikslot.events';
 import type { AuditLogJobName } from 'src/shared/queue/jobs';
 import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
+import { issueSessionToken } from 'src/shared/security/session.token';
 
 type LoginError =
   | UnauthorizedError
@@ -41,7 +42,7 @@ type LoginError =
   | UserInvitedError
   | UserNoAccessError;
 
-type LoginResult = Result<{ sessionId: string }, LoginError>;
+type LoginResult = Result<{ sessionToken: string }, LoginError>;
 
 const ACCESS_DENIED = (): UnauthorizedError => ({
   kind: 'unauthorized',
@@ -94,7 +95,7 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
   ) {}
 
   async execute(command: LoginUserCommand): Promise<LoginResult> {
-    const user = await this.findUser(command.usernameOrEmail);
+    const user = await this.findUser(command.email);
     if (!user.ok) return user;
 
     const passwordMatches = await this.passwordHashingService.compare(
@@ -115,18 +116,21 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
 
     await this.logUserLoginAudit(user.value);
 
-    return ok({ sessionId: session.value.id });
+    return ok({ sessionToken: session.value });
   }
 
   private async createSession(
     user: User,
     command: LoginUserCommand,
-  ): Promise<Result<Session, InfrastructureError>> {
+  ): Promise<Result<string, InfrastructureError>> {
     const issuedAt = new Date();
     const expiresAt = new Date(issuedAt.getTime() + SESSION_TTL_SECONDS * 1000);
 
+    const { token, tokenHash } = issueSessionToken();
+
     const session = Session.create({
       id: uuidv7(),
+      tokenHash,
       userId: user.id,
       role: user.role,
       businessId: user.businessId,
@@ -138,11 +142,12 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
     });
 
     const saved = await this.sessionRepository.save(session);
+
     if (!saved.ok) return err(saved.error);
 
     await this.sessionCacheService.save(session);
 
-    return ok(session);
+    return ok(token);
   }
 
   private async logUserLoginAudit(user: User): Promise<void> {
@@ -160,14 +165,9 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
     await this.auditLogQueue.add(PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGIN, payload);
   }
 
-  private async findUser(
-    usernameOrEmail: string,
-  ): Promise<Result<User, LoginError>> {
-    const isEmail = usernameOrEmail.includes('@');
-
-    const result = isEmail
-      ? await this.userRepository.findByEmail(usernameOrEmail)
-      : await this.userRepository.findByUsername(usernameOrEmail);
+  // The username is public (it is the team member's booking link), so only the email signs in.
+  private async findUser(email: string): Promise<Result<User, LoginError>> {
+    const result = await this.userRepository.findByEmail(email);
 
     // for security should be access denied rather user not found
     if (!result.ok) return err(ACCESS_DENIED());

@@ -190,10 +190,15 @@ export async function updateCustomerProfileImage(
   profileImageKey: string,
   role: UserRole = 'Platform Owner',
   businessId: string | null = null,
+  token?: string, // the session that uploaded the image; a fresh one is minted from role and businessId when left out
 ): Promise<SupertestResponse> {
   return request(ctx.app.getHttpServer())
     .patch(endpointFor(CUSTOMER_ENDPOINTS.UPDATE_PROFILE_IMAGE, { customerId }))
-    .set(authHeader(await tokenFor(ctx.sessionCacheService, role, businessId)))
+    .set(
+      authHeader(
+        token ?? (await tokenFor(ctx.sessionCacheService, role, businessId)),
+      ),
+    )
     .send({ profileImageKey });
 }
 

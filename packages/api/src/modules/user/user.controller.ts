@@ -15,6 +15,12 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import {
+  AuthRateLimit,
+  InviteResendRateLimit,
+  LoginRateLimit,
+} from 'src/shared/rate-limit/rate.limit.decorators';
+import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
@@ -127,6 +133,7 @@ export class UserController {
       await this.userUseCaseFactory.getAllUsersByRoleUseCase.execute(
         this.securityContext.role,
         'Business Owner',
+        this.securityContext.businessId,
       );
 
     if (!result.ok) {
@@ -162,6 +169,7 @@ export class UserController {
       await this.userUseCaseFactory.getAllUsersByRoleUseCase.execute(
         this.securityContext.role,
         query.role,
+        this.securityContext.businessId,
       );
 
     if (!result.ok) {
@@ -356,6 +364,9 @@ export class UserController {
   }
 
   @LoginUserDocs()
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
+  @LoginRateLimit()
   @Post(USER_ENDPOINTS.LOGIN)
   async loginUser(
     @Res({ passthrough: true }) res: Response,
@@ -375,7 +386,7 @@ export class UserController {
 
     res.cookie(
       'jid',
-      result.value.sessionId,
+      result.value.sessionToken,
       jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
     );
 
@@ -568,6 +579,8 @@ export class UserController {
     );
   }
 
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.REQUEST_INVITE_OTP)
   async requestInviteOtp(
     @Res({ passthrough: true }) res: Response,
@@ -593,6 +606,8 @@ export class UserController {
     );
   }
 
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.ACCEPT_INVITE)
   async acceptInvite(
     @Res({ passthrough: true }) res: Response,
@@ -619,7 +634,8 @@ export class UserController {
     );
   }
 
-  @UseGuards(RolesGuard)
+  @UseGuards(RolesGuard, RateLimitGuard) // roles first, so a refused caller uses up none of the invitee's limit
+  @InviteResendRateLimit()
   @Roles('Platform Owner', 'Business Owner', 'Admin')
   @HttpCode(HttpStatus.OK)
   @AuditLog({
@@ -655,6 +671,8 @@ export class UserController {
 
   @ForgotPasswordDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.FORGOT_PASSWORD)
   async forgotPassword(
     @Res({ passthrough: true }) res: Response,
@@ -682,6 +700,8 @@ export class UserController {
 
   @VerifyPasswordResetOtpDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.VERIFY_PASSWORD_RESET_OTP)
   async verifyPasswordResetOtp(
     @Res({ passthrough: true }) res: Response,
@@ -711,6 +731,8 @@ export class UserController {
 
   @ResetPasswordDocs()
   @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
   @Post(USER_ENDPOINTS.RESET_PASSWORD)
   async resetPassword(
     @Res({ passthrough: true }) res: Response,
@@ -820,10 +842,10 @@ export class UserController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<PikslotsBaseResponse<LogoutUserResponse>> {
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (sessionId) {
-      await this.userUseCaseFactory.logoutUserUseCase.execute({ sessionId });
+    if (sessionToken) {
+      await this.userUseCaseFactory.logoutUserUseCase.execute({ sessionToken });
     }
 
     res.clearCookie('jid', { path: '/' });
@@ -847,9 +869,9 @@ export class UserController {
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
   > {
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (!sessionId) {
+    if (!sessionToken) {
       res.status(HttpStatus.UNAUTHORIZED);
       return new PikslotsBaseErrorResponse(
         SESSION_EXPIRED_MESSAGE,
@@ -858,7 +880,7 @@ export class UserController {
     }
 
     const result = await this.userUseCaseFactory.switchBusinessUseCase.execute({
-      sessionId,
+      sessionToken,
       businessId: switchBusinessDto.businessId,
     });
 
@@ -870,20 +892,23 @@ export class UserController {
 
     res.cookie(
       'jid',
-      result.value.id,
+      result.value.sessionToken,
       jidCookieOptions(this.configService.get('NODE_ENV') === 'production'),
     );
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
-      SessionResponseMapper.toResponse(result.value),
+      SessionResponseMapper.toResponse(
+        result.value.session,
+        result.value.session.id,
+      ),
       HttpStatus.OK,
     );
   }
 
   @GetSessionsByUserIdDocs()
   @UseGuards(RolesGuard)
-  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
   @Get(SESSION_ENDPOINTS.FIND_BY_USER)
   async findByUserId(
     @Res({ passthrough: true }) res: Response,
@@ -903,7 +928,12 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionsByUserIdResponse>(
-      result.value.map((session) => SessionResponseMapper.toResponse(session)),
+      result.value.map((session) =>
+        SessionResponseMapper.toResponse(
+          session,
+          this.securityContext.sessionId,
+        ),
+      ),
       HttpStatus.OK,
     );
   }

@@ -1,10 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   ClassGroupAlreadyExistsInBusinessError,
   ClassGroupNotFoundError,
   err,
   IClassGroupRepository,
+  IClassRepository,
+  ok,
   InfrastructureError,
 } from '@pikslots/domain';
 import type { EditClassGroupCommand } from '@pikslots/domain';
@@ -29,6 +32,9 @@ function buildCommand(
 describe('EditClassGroupUseCaseImpl', () => {
   let useCase: EditClassGroupUseCaseImpl;
   let repository: ClassGroupRepositoryTestImpl;
+  let securityContext: SecurityContext;
+  let recordsBelongToBusiness: boolean; // answer of the stubbed class check
+  let recordsCheckSpy: jest.Mock;
   let queueAddMock: jest.Mock;
   let originalData: typeof CLASS_GROUP_TEST_DATA;
 
@@ -44,9 +50,24 @@ describe('EditClassGroupUseCaseImpl', () => {
     repository = new ClassGroupRepositoryTestImpl(CLASS_GROUP_TEST_DATA);
     queueAddMock = jest.fn().mockResolvedValue(undefined);
 
+    securityContext = {
+      userId: 'user-owner-1',
+      role: 'Business Owner',
+      businessId: 'business-1',
+    };
+    recordsBelongToBusiness = true;
+    recordsCheckSpy = jest.fn(() =>
+      Promise.resolve(ok(recordsBelongToBusiness)),
+    );
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EditClassGroupUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IClassRepository,
+          useValue: { allBelongToBusiness: recordsCheckSpy },
+        },
         { provide: IClassGroupRepository, useValue: repository },
         { provide: QUEUE_TOKEN, useValue: { add: queueAddMock } },
       ],
@@ -254,11 +275,11 @@ describe('EditClassGroupUseCaseImpl', () => {
       expect(findByIdSpy).toHaveBeenCalledWith('class-group-hair-1');
     });
 
-    it("calls existsByName with command.name and command.businessId, not the found group's businessId", async () => {
+    it("calls existsByName with command.name and the found group's businessId, not the one in the command", async () => {
       const existsByNameSpy = jest.spyOn(repository, 'existsByName');
 
-      // The group itself belongs to business-1; command declares a different
-      // businessId. Locking in current (unchecked-trust) behavior.
+      // The group itself belongs to business-1; the command declares a
+      // different businessId, which is ignored.
       await useCase.execute(
         buildCommand({
           classGroupId: 'class-group-hair-1',
@@ -267,7 +288,7 @@ describe('EditClassGroupUseCaseImpl', () => {
         }),
       );
 
-      expect(existsByNameSpy).toHaveBeenCalledWith('New Name', 'business-7');
+      expect(existsByNameSpy).toHaveBeenCalledWith('New Name', 'business-1');
     });
 
     it('fires the queue with classGroupId, classIds, businessId, and assignedBy from the command', async () => {
@@ -368,6 +389,92 @@ describe('EditClassGroupUseCaseImpl', () => {
 
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toBe(raceError);
+      expect(queueAddMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── Authorization ───────────────────────────────────────────────────────
+
+  describe('authorization', () => {
+    it('refuses an Admin editing a group of another business, even when the command names their own business', async () => {
+      Object.assign(securityContext, {
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          classGroupId: 'class-group-hair-2',
+          name: 'Taken Over',
+          businessId: 'business-1',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(queueAddMock).not.toHaveBeenCalled();
+    });
+
+    it('refuses a Standard user even in their own business', async () => {
+      Object.assign(securityContext, {
+        role: 'Standard',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(queueAddMock).not.toHaveBeenCalled();
+    });
+
+    it("lets a Platform Owner edit a group of any business and syncs under the group's business", async () => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({
+          classGroupId: 'class-group-hair-2',
+          name: 'Renamed By Platform',
+          businessId: 'business-999',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(queueAddMock).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ businessId: 'business-2' }),
+      );
+    });
+  });
+
+  // ── References ──────────────────────────────────────────────────────────
+
+  describe('classes from another business', () => {
+    it("checks the classes against the group's own business", async () => {
+      const command = buildCommand();
+
+      await useCase.execute(command);
+
+      expect(recordsCheckSpy).toHaveBeenCalledWith(
+        command.classIds,
+        'business-1',
+      );
+    });
+
+    it('returns a validation error and neither renames nor fires the queue', async () => {
+      recordsBelongToBusiness = false;
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand({ name: 'New Name' }));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
       expect(queueAddMock).not.toHaveBeenCalled();
     });
   });

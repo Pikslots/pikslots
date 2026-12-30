@@ -105,6 +105,13 @@ export class Service {
     return new Service({ ...this.props, serviceAvatar });
   }
 
+  /** Reading is open to every role that can sign in, but only inside their own business. */
+  static canViewService(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    if (callerRole === 'No Access') return false;
+    return isPartOfSameBusiness;
+  }
+
   static canRegisterService(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
     if (callerRole === 'Platform Owner') return true;
     if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)

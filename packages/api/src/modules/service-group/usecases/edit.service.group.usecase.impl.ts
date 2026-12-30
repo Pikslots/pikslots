@@ -3,9 +3,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
   ok,
-  InfrastructureError,
   IServiceGroupRepository,
+  IServiceRepository,
+  InfrastructureError,
   Result,
+  ServiceGroup,
   ServiceGroupAlreadyExistsInBusinessError,
   ServiceGroupNotFoundError,
 } from '@pikslots/domain';
@@ -14,9 +16,25 @@ import type {
   EditServiceGroupCommand,
   EditServiceGroupUseCase,
   ServiceGroupRepository,
+  ServiceRepository,
+  UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+
+const UNAUTHORIZED_ERROR: UnauthorizedError = {
+  kind: 'unauthorized',
+  message: 'Can not edit service group : unauthorized!!!',
+  timestamp: new Date(),
+};
+
+const SERVICE_NOT_IN_BUSINESS_ERROR: ValidationError = {
+  kind: 'validation',
+  message: 'Every service in the group must belong to the same business',
+  timestamp: new Date(),
+};
 
 @Injectable()
 export class EditServiceGroupUseCaseImpl implements EditServiceGroupUseCase {
@@ -31,6 +49,9 @@ export class EditServiceGroupUseCaseImpl implements EditServiceGroupUseCase {
       void,
       typeof PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES
     >,
+    private readonly securityContext: SecurityContext,
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
   ) {}
 
   async execute(
@@ -40,6 +61,8 @@ export class EditServiceGroupUseCaseImpl implements EditServiceGroupUseCase {
       void,
       | ServiceGroupNotFoundError
       | ServiceGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   > {
@@ -58,19 +81,38 @@ export class EditServiceGroupUseCaseImpl implements EditServiceGroupUseCase {
       });
     }
 
-    // 2. Rename if name changed — check uniqueness first
+    // 2. Authorise against the group's own business, never the one in the request
+    const businessId = found.value.businessId;
+    const isPartOfSameBusiness = this.securityContext.businessId === businessId;
+
+    if (
+      !ServiceGroup.canEditServiceGroup(
+        this.securityContext.role,
+        isPartOfSameBusiness,
+      )
+    )
+      return err(UNAUTHORIZED_ERROR);
+
+    const servicesBelong = await this.serviceRepository.allBelongToBusiness(
+      command.serviceIds,
+      businessId,
+    );
+    if (!servicesBelong.ok) return err(servicesBelong.error);
+    if (!servicesBelong.value) return err(SERVICE_NOT_IN_BUSINESS_ERROR);
+
+    // 3. Rename if name changed — check uniqueness first
     let group = found.value;
     if (group.name !== command.name) {
       const nameExists = await this.serviceGroupRepository.existsByName(
         command.name,
-        command.businessId,
+        businessId,
       );
       if (!nameExists.ok) return err(nameExists.error);
       if (nameExists.value) {
         return err<ServiceGroupAlreadyExistsInBusinessError>({
           kind: 'service_group_already_exists',
           name: command.name,
-          businessId: command.businessId,
+          businessId,
           message: `A service group named '${command.name}' already exists for this business`,
           timestamp: new Date(),
         });
@@ -80,13 +122,13 @@ export class EditServiceGroupUseCaseImpl implements EditServiceGroupUseCase {
       if (!updated.ok) return err(updated.error);
     }
 
-    // 3. Fire event to sync service assignments (always fire so removals are processed)
+    // 4. Fire event to sync service assignments (always fire so removals are processed)
     await this.serviceGroupAssignmentQueue.add(
       PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES,
       {
         serviceGroupId: command.serviceGroupId,
         serviceIds: command.serviceIds,
-        businessId: command.businessId,
+        businessId,
         assignedBy: command.updatedBy,
       },
     );

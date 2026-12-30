@@ -20,6 +20,7 @@ import type {
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
+import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -31,7 +32,7 @@ import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
-  message: 'Otp Request in unauthorized',
+  message: 'Invite link is not valid',
   timestamp: new Date(),
 };
 
@@ -47,6 +48,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
+    private readonly inviteOtpCache: InviteOtpCacheService,
     private readonly emailService: PikslotEmailService,
     private readonly jwtInviteService: JwtInviteService,
     @InjectQueue(AUDIT_LOG_QUEUE)
@@ -72,7 +74,12 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     const tokenResult =
       this.jwtInviteService.verifyInviteToken<InviteJwtPayload>(command.token);
 
-    if (!tokenResult.ok) return err(UNAUTHORIZED_ERROR);
+    if (!tokenResult.ok)
+      return err(
+        tokenResult.error.kind === 'unauthorized'
+          ? tokenResult.error // says why, e.g. "Invite link has expired", as accepting the invite does
+          : UNAUTHORIZED_ERROR,
+      );
 
     const { userId, jti } = tokenResult.value;
 
@@ -103,7 +110,10 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
 
     if (!user.isCurrentInvite(jti)) return err(INVITE_LINK_REPLACED_ERROR());
 
-    const otp = await this.otpService.generate(`invite:otp:${userId}`);
+    const otp = await this.otpService.generate(
+      this.inviteOtpCache.otpKey(userId),
+    );
+    await this.inviteOtpCache.resetAttempts(userId); // a new code starts with a clean count
 
     const emailResult = await this.emailService.sendEmail({
       to: user.email,

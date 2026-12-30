@@ -1,8 +1,9 @@
-import type { UserRole } from '../user';
+import { User, type UserRole } from '../user';
 
 // _________props___________________________________
 export interface SessionProps {
-  readonly id: string;
+  readonly id: string; // Public id, safe to list. It never signs a request.
+  readonly tokenHash: string; // SHA-256 of the token in the `jid` cookie. The token itself is never stored.
   readonly userId: string;
   readonly role: UserRole;
   readonly os: string;
@@ -16,6 +17,7 @@ export interface SessionProps {
 // ____createSessionInput____________________________________
 export interface CreateSessionInput {
   id: string;
+  tokenHash: string;
   userId: string;
   role: UserRole;
   os: string;
@@ -36,6 +38,7 @@ export class Session {
   static create(input: CreateSessionInput): Session {
     return new Session({
       id: input.id,
+      tokenHash: input.tokenHash,
       userId: input.userId,
       role: input.role,
       os: input.os,
@@ -53,24 +56,38 @@ export class Session {
 
   // ── Business rules ───────────────────────────────────────────────────────────
 
-  static canViewSessionsForUser(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
-    if (callerRole === 'Platform Owner') return true;
-    if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
-      return true;
+  /**
+   * Who may see or end a user's sessions.
+   *   Self   → always, so everyone can review and sign out their own devices
+   *   Others → only roles below the caller's own, inside the same business
+   *            (Platform Owner: any business, but never another Platform Owner)
+   */
+  private static canAccessSessionsOfUser(
+    callerRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    if (isSelf) return true;
+    return User.canManageUser(callerRole, targetRole, isSelf, isPartOfSameBusiness);
+  }
 
-    return false;
+  static canViewSessionsForUser(
+    callerRole: UserRole,
+    targetRole: UserRole,
+    isSelf: boolean,
+    isPartOfSameBusiness: boolean,
+  ): boolean {
+    return Session.canAccessSessionsOfUser(callerRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   static canRemoveSession(
     callerRole: UserRole,
+    targetRole: UserRole,
     isSelf: boolean,
     isPartOfSameBusiness: boolean,
   ): boolean {
-    if (isSelf) return false;
-    if (callerRole === 'Platform Owner') return true;
-    if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
-      return true;
-    return false;
+    return Session.canAccessSessionsOfUser(callerRole, targetRole, isSelf, isPartOfSameBusiness);
   }
 
   isExpired(now: Date = new Date()): boolean {
@@ -89,6 +106,9 @@ export class Session {
 
   // _______ core fields ___________________________________________________
 
+  get tokenHash(): string {
+    return this.props.tokenHash;
+  }
   get userId(): string {
     return this.props.userId;
   }

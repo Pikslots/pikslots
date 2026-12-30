@@ -33,7 +33,13 @@ export const CreateServiceGroupDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.BAD_REQUEST,
-      description: 'Validation error',
+      description:
+        'Validation error, or a listed service is not part of the same business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -77,6 +83,17 @@ export const EditServiceGroupDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'Validation error, or a listed service is not part of the same business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,
@@ -105,6 +122,11 @@ export const DeleteServiceGroupDocs = () =>
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description: 'Service group not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -138,6 +160,12 @@ export const FindAllServiceGroupsByBusinessDocs = () =>
           timestamp: '2026-01-01T00:00:00.000Z',
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description:
+        "The business is not the caller's own (a Platform Owner may read any business)",
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,

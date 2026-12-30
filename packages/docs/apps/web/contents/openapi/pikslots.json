@@ -875,7 +875,7 @@
             }
           }
         },
-        "summary": "Login with username/email and password",
+        "summary": "Login with email and password",
         "tags": [
           "Users"
         ],
@@ -10308,9 +10308,10 @@
       "LoginUserDto": {
         "type": "object",
         "properties": {
-          "usernameOrEmail": {
+          "email": {
             "type": "string",
-            "example": "afaqjaved"
+            "example": "owner@pikslots.com",
+            "maxLength": 100
           },
           "password": {
             "type": "string",
@@ -10331,7 +10332,7 @@
           }
         },
         "required": [
-          "usernameOrEmail",
+          "email",
           "password",
           "os",
           "browser",
@@ -11709,11 +11710,12 @@
           },
           "description": {
             "type": "string",
-            "example": "A beginner-friendly yoga class"
+            "example": "A beginner-friendly yoga class",
+            "description": "Optional. Saved as an empty string when left out."
           },
           "imagesUrls": {
             "example": [],
-            "description": "Up to 5 image URLs",
+            "description": "Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image",
             "type": "array",
             "items": {
               "type": "string"
@@ -11758,7 +11760,6 @@
         },
         "required": [
           "title",
-          "description",
           "imagesUrls",
           "durationInMins",
           "seats",
@@ -11778,11 +11779,12 @@
           },
           "description": {
             "type": "string",
-            "example": "A beginner-friendly yoga class"
+            "example": "A beginner-friendly yoga class",
+            "description": "Optional. Saved as an empty string when left out."
           },
           "imagesUrls": {
             "example": [],
-            "description": "Up to 5 image URLs",
+            "description": "Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image",
             "type": "array",
             "items": {
               "type": "string"
@@ -11827,7 +11829,6 @@
         },
         "required": [
           "title",
-          "description",
           "imagesUrls",
           "durationInMins",
           "seats",

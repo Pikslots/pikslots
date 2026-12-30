@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tenantHostSuffix } from '$utils/tenant-host';
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -173,20 +174,16 @@
 
 			if (logoFile) {
 				logoImageKey = await uploadMutation.mutateAsync({
-					id: business.id,
-					folder: 'brand_details',
-					businessSlug: business.slug,
-					file: logoFile,
-					type: 'brand_logo'
+					businessId: business.id,
+					purpose: 'brand_logo',
+					file: logoFile
 				});
 			}
 			if (bannerFile) {
 				bannerImageKey = await uploadMutation.mutateAsync({
-					id: business.id,
-					folder: 'brand_details',
-					businessSlug: business.slug,
-					file: bannerFile,
-					type: 'banner_image'
+					businessId: business.id,
+					purpose: 'banner_image',
+					file: bannerFile
 				});
 			}
 
@@ -406,7 +403,7 @@
 						<div
 							class="flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-xs text-muted-foreground"
 						>
-							.pikslots.com
+							{tenantHostSuffix()}
 						</div>
 					</div>
 				{/if}

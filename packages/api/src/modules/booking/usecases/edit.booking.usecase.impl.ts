@@ -7,10 +7,13 @@ import {
   type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
+  type BusinessRepository,
+  type CustomerNotFoundError,
   EditBookingUseCase,
   EditBookingUseCaseCommand,
   err,
   IBookingRepository,
+  IBusinessRepository,
   InfrastructureError,
   IServiceRepository,
   ok,
@@ -19,6 +22,7 @@ import {
   type ServiceRepository,
   type ServiceSnapshot,
   UnauthorizedError,
+  type UserNotFoundError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -32,6 +36,11 @@ import {
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
+import {
+  customerNotInBusiness,
+  serviceNotInBusiness,
+  teamMemberNotInBusiness,
+} from '../errors/booking.party.errors';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -55,6 +64,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     private readonly bookingRepository: BookingRepository,
     @Inject(IServiceRepository)
     private readonly serviceRepository: ServiceRepository,
+    @Inject(IBusinessRepository)
+    private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
@@ -78,6 +89,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       | BookingNotFoundError
       | BookingConflictError
       | ServiceNotFoundError
+      | CustomerNotFoundError
+      | UserNotFoundError
       | UnauthorizedError
       | InfrastructureError
     >
@@ -103,6 +116,30 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     if (!Booking.canEditBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    // Each is checked only when it changes, so a booking whose customer or
+    // team member has since been removed can still be edited.
+    if (command.userId !== found.value.userId) {
+      const teamMemberBelongs =
+        await this.businessRepository.doesTeamMemberBelongToBusiness(
+          command.userId,
+          found.value.businessId,
+        );
+      if (!teamMemberBelongs.ok) return err(teamMemberBelongs.error);
+      if (!teamMemberBelongs.value)
+        return err(teamMemberNotInBusiness(command.userId));
+    }
+
+    if (command.customerId !== found.value.customerId) {
+      const customerBelongs =
+        await this.businessRepository.doesCustomerBelongToBusiness(
+          command.customerId,
+          found.value.businessId,
+        );
+      if (!customerBelongs.ok) return err(customerBelongs.error);
+      if (!customerBelongs.value)
+        return err(customerNotInBusiness(command.customerId));
+    }
 
     let baseSnapshot = found.value.serviceSnapshot;
     if (command.serviceId !== found.value.serviceId) {
@@ -200,15 +237,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     if (!found.ok) return err(found.error);
 
     const service = found.value;
-    if (!service || service.businessId !== businessId) {
-      return err<ServiceNotFoundError>({
-        kind: 'service_not_found',
-        by: 'id',
-        value: serviceId,
-        message: `Service not found by id: ${serviceId}`,
-        timestamp: new Date(),
-      });
-    }
+    if (!service || service.businessId !== businessId)
+      return err(serviceNotInBusiness(serviceId));
 
     return ok({
       title: service.title,

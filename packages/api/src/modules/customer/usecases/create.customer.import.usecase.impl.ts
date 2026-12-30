@@ -97,9 +97,8 @@ export class CreateCustomerImportUseCaseImpl implements CreateCustomerImportUseC
     let uploadUrl: string;
     try {
       uploadUrl = await this.s3Service.getPresignedUploadUrl({
-        filename: `${id}.csv`,
+        key: `${folder}/${id}.csv`,
         contentType: CUSTOMER_IMPORT_CONTENT_TYPE,
-        path: folder,
       });
     } catch (cause) {
       return err(

@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { CustomerNotFoundError } from '../errors';
 import type { Customer } from '../customer.entity';
 
@@ -12,5 +12,10 @@ export const IUpdateCustomerProfileImageUseCase = Symbol('IUpdateCustomerProfile
 export interface UpdateCustomerProfileImageUseCase {
   execute(
     command: UpdateCustomerProfileImageCommand,
-  ): Promise<Result<Customer, CustomerNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<
+      Customer,
+      CustomerNotFoundError | UnauthorizedError | InfrastructureError | ValidationError
+    >
+  >;
 }

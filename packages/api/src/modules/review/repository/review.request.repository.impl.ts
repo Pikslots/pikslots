@@ -28,7 +28,8 @@ const infrastructure = (
   cause,
 });
 
-const REVIEWABLE_LABEL = Booking.REVIEWABLE_LABEL.toLowerCase();
+/** `Booking.labelKey` in SQL: the label in lower case with only its letters. */
+const LABEL_KEY = sql<string>`regexp_replace(lower(coalesce(bookings.label, '')), '[^a-z]', '', 'g')`;
 
 const { value: DEFAULT_VALUE, unit: DEFAULT_UNIT } =
   DEFAULT_BUSINESS_REVIEW_SETTINGS.sendAfter;
@@ -66,16 +67,23 @@ export class ReviewRequestRepositoryImpl implements ReviewRequestRepository {
     }
   }
 
-  async markRequested(
+  async claimAgain(
     bookingId: string,
-  ): Promise<Result<void, InfrastructureError>> {
+    notAskedSince: Date,
+  ): Promise<Result<boolean, InfrastructureError>> {
     try {
-      await this.db
+      const result = await this.db
         .updateTable('bookings')
         .set({ review_requested_at: new Date() })
         .where('id', '=', bookingId)
-        .execute();
-      return ok(undefined);
+        .where((eb) =>
+          eb.or([
+            eb('review_requested_at', 'is', null),
+            eb('review_requested_at', '<', notAskedSince),
+          ]),
+        )
+        .executeTakeFirst();
+      return ok(Number(result.numUpdatedRows ?? 0) > 0);
     } catch (cause) {
       return err(infrastructure('Failed to mark review request', cause));
     }
@@ -171,12 +179,12 @@ export class ReviewRequestRepositoryImpl implements ReviewRequestRepository {
     }
   }
 
-  /** Bookings labelled Completed, not deleted, and without a review. */
+  /** Bookings not deleted, not labelled Cancelled or No Show, and without a review. Mirrors Booking.isReviewable. */
   private reviewable() {
     return this.db
       .selectFrom('bookings')
       .where('bookings.is_deleted', '=', false)
-      .where(sql`lower(trim(bookings.label))`, '=', REVIEWABLE_LABEL)
+      .where(LABEL_KEY, 'not in', [...Booking.NOT_REVIEWABLE_LABEL_KEYS])
       .where((eb) =>
         eb.not(
           eb.exists(

@@ -211,9 +211,9 @@ describe('Customer reviews', () => {
     let token: string;
     let reviewId: string;
 
-    it('emails a review link an hour after a Completed booking, once', async () => {
+    it('emails a review link an hour after a booking, once', async () => {
       ({ id: bookingId } = await completedBooking(3));
-      await completedBooking(5, 'Confirmed'); // not Completed: never asked
+      await completedBooking(5, 'No Show'); // the visit did not happen: never asked
 
       expect(await runScheduler()).toBeGreaterThanOrEqual(1);
       await waitFor(() => reviewEmailsTo(customer.email).length === 1);
@@ -373,21 +373,30 @@ describe('Customer reviews', () => {
       expect(booking.review_requested_at).not.toBeNull();
     });
 
-    it('emails a link again each time the customer asks', async () => {
-      // the booking from the test above has already been emailed once
+    it('emails a link again when the customer asks later, but not moments later', async () => {
+      // the booking from the test above has just been emailed
       const before = reviewEmailsTo(customer.email).length;
-
-      for (let i = 1; i <= 2; i++) {
-        await request(server())
+      const ask = () =>
+        request(server())
           .post(
             endpointFor(REVIEW_ENDPOINTS.REQUEST_LINK, { businessSlug: slug }),
           )
           .send({ email: customer.email })
           .expect(202);
-        await waitFor(
-          () => reviewEmailsTo(customer.email).length === before + i,
-        );
-      }
+
+      await ask();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(reviewEmailsTo(customer.email)).toHaveLength(before);
+
+      await ctx.db
+        .updateTable('bookings')
+        .set({ review_requested_at: new Date(Date.now() - 11 * 60_000) })
+        .where('business_id', '=', businessId)
+        .where('review_requested_at', 'is not', null)
+        .execute();
+
+      await ask();
+      await waitFor(() => reviewEmailsTo(customer.email).length === before + 1);
     });
 
     it('answers the same for an email that is not a customer', async () => {
@@ -401,9 +410,9 @@ describe('Customer reviews', () => {
   });
 
   describe('"Request reviews"', () => {
-    it('emails customers of recent Completed bookings not asked yet', async () => {
+    it('emails customers of recent bookings not asked yet, whatever their label', async () => {
       await setReviewSettings({ sendReviewEmails: false, autoPublish: true });
-      await completedBooking(48);
+      await completedBooking(48, 'Confirmed');
       const before = reviewEmailsTo(customer.email).length;
 
       await request(server())

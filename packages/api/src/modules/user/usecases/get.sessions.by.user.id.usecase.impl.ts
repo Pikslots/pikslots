@@ -10,6 +10,7 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import type { SessionRepository, UserRepository } from '@pikslots/domain';
+import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -30,25 +31,22 @@ export class GetSessionsByUserIdUseCaseImpl implements GetSessionsByUserIdUseCas
   async execute(
     userId: string,
   ): Promise<Result<Session[], UnauthorizedError | InfrastructureError>> {
-    const callerRole = this.securityContext.role;
-    let isPartOfSameBusiness = false;
+    const access = await resolveTargetAccess(
+      this.userRepository,
+      this.securityContext,
+      userId,
+    );
+    if (!access.ok) return err(access.error);
 
-    if (callerRole === 'Business Owner' || callerRole === 'Admin') {
-      const targetUser = await this.userRepository.findById(userId);
-
-      if (!targetUser.ok) {
-        if (targetUser.error.kind === 'infrastructure') {
-          return err(targetUser.error);
-        }
-        return err(UNAUTHORIZED_ERROR);
-      }
-
-      isPartOfSameBusiness =
-        !!targetUser.value &&
-        targetUser.value.businessId === this.securityContext.businessId;
-    }
-
-    if (!Session.canViewSessionsForUser(callerRole, isPartOfSameBusiness)) {
+    if (
+      !access.value ||
+      !Session.canViewSessionsForUser(
+        this.securityContext.role,
+        access.value.targetRole,
+        access.value.isSelf,
+        access.value.isPartOfSameBusiness,
+      )
+    ) {
       return err(UNAUTHORIZED_ERROR);
     }
 

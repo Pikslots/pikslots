@@ -130,6 +130,29 @@ describe(`GET ${PUBLIC_BOOKING_PAGE_ENDPOINTS.GET_PUBLIC_BOOKING_PAGE_DETAILS}`,
     expect(stylist?.serviceIds).toEqual([service.id]);
   });
 
+  it('lists only active team members who offer a visible service', async () => {
+    const { id: businessId, slug } = await createBusiness(ctx);
+    const stylistId = await createTeamMember(ctx, businessId, 'Standard');
+    const suspendedId = await createTeamMember(ctx, businessId, 'Standard');
+    await createTeamMember(ctx, businessId, 'Standard'); // offers no service
+    const service = await registerService(ctx, businessId, {
+      associatedUsers: [stylistId, suspendedId],
+    });
+    await waitForActiveServiceUserAssignmentCount(ctx, service.id, 2);
+    await ctx.db
+      .updateTable('users')
+      .set({ status: 'suspended' })
+      .where('id', '=', suspendedId)
+      .execute();
+
+    const response = await request(ctx.app.getHttpServer())
+      .get(path(slug))
+      .expect(200);
+
+    const body = successBody<PublicBookingPageView>(response).data;
+    expect(body.teamMembers.map((m) => m.id)).toEqual([stylistId]);
+  });
+
   it("excludes a hidden service from its group's service list, rather than leaving a gap", async () => {
     const { id: businessId, slug } = await createBusiness(ctx);
     const visible = await registerService(ctx, businessId, {

@@ -4,6 +4,10 @@ import { IUserRepository, err, ok } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { AcceptInviteUseCaseImpl } from './accept.invite.usecase.impl';
+import {
+  INVITE_MAX_OTP_ATTEMPTS,
+  InviteOtpCacheService,
+} from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -16,8 +20,19 @@ const tokenFor = (userId: string, jti?: string): string =>
 describe('AcceptInviteUseCaseImpl', () => {
   let useCase: AcceptInviteUseCaseImpl;
   let otpService: jest.Mocked<OtpService>;
+  let inviteOtpCache: {
+    otpKey: jest.Mock;
+    recordFailedAttempt: jest.Mock;
+    resetAttempts: jest.Mock;
+  };
 
   beforeEach(async () => {
+    inviteOtpCache = {
+      otpKey: jest.fn((userId: string) => `invite:otp:${userId}`),
+      recordFailedAttempt: jest.fn().mockResolvedValue(1),
+      resetAttempts: jest.fn().mockResolvedValue(undefined),
+    };
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         AcceptInviteUseCaseImpl,
@@ -25,8 +40,9 @@ describe('AcceptInviteUseCaseImpl', () => {
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         {
           provide: OtpService,
-          useValue: { verify: jest.fn() },
+          useValue: { verify: jest.fn(), delete: jest.fn() },
         },
+        { provide: InviteOtpCacheService, useValue: inviteOtpCache },
         {
           provide: JwtInviteService,
           useValue: {
@@ -116,6 +132,54 @@ describe('AcceptInviteUseCaseImpl', () => {
     if (!result.ok) {
       expect(result.error.kind).toBe('invalid_otp');
     }
+  });
+
+  it('counts a wrong code against the invited user', async () => {
+    otpService.verify.mockResolvedValue(false);
+
+    await useCase.execute({
+      token: tokenFor('user-admin-1'),
+      otp: '000000',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(inviteOtpCache.recordFailedAttempt).toHaveBeenCalledWith(
+      'user-admin-1',
+    );
+    expect(otpService.delete).not.toHaveBeenCalled();
+  });
+
+  it('drops the code and returns too_many_otp_attempts at the last allowed wrong guess', async () => {
+    otpService.verify.mockResolvedValue(false);
+    inviteOtpCache.recordFailedAttempt.mockResolvedValue(
+      INVITE_MAX_OTP_ATTEMPTS,
+    );
+
+    const result = await useCase.execute({
+      token: tokenFor('user-admin-1'),
+      otp: '000000',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe('too_many_otp_attempts');
+    }
+    expect(otpService.delete).toHaveBeenCalledWith('invite:otp:user-admin-1');
+    expect(inviteOtpCache.resetAttempts).toHaveBeenCalledWith('user-admin-1');
+  });
+
+  it('clears the wrong-guess count once the right code is given', async () => {
+    otpService.verify.mockResolvedValue(true);
+
+    await useCase.execute({
+      token: tokenFor('user-admin-1'),
+      otp: '123456',
+      newPassword: 'NewPassword123!',
+    });
+
+    expect(inviteOtpCache.resetAttempts).toHaveBeenCalledWith('user-admin-1');
+    expect(inviteOtpCache.recordFailedAttempt).not.toHaveBeenCalled();
   });
 
   it('calls otpService.verify with the correct cache key', async () => {

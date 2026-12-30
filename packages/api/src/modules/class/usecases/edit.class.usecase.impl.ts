@@ -6,16 +6,24 @@ import {
   EditClassCommand,
   EditClassUseCase,
   err,
+  IClassGroupRepository,
   IClassRepository,
   InfrastructureError,
   ok,
   Result,
 } from '@pikslots/domain';
 import type {
+  ClassGroupRepository,
   SyncClassClassGroupsEvent,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  IPikslotS3Service,
+  type PikslotS3Service,
+} from 'src/shared/s3/s3.service';
+import { acceptImageKeys } from 'src/shared/s3/image.key.guard';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
@@ -24,6 +32,12 @@ import type { ClassRepository } from '@pikslots/domain';
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
   message: 'Can not edit class : unauthorized!!!',
+  timestamp: new Date(),
+};
+
+const CLASS_GROUP_NOT_IN_BUSINESS_ERROR: ValidationError = {
+  kind: 'validation',
+  message: 'Every class group must belong to the same business',
   timestamp: new Date(),
 };
 
@@ -39,19 +53,25 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
       void,
       typeof PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS
     >,
+    @Inject(IClassGroupRepository)
+    private readonly classGroupRepository: ClassGroupRepository,
+    @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
   ) {}
 
   async execute(
     command: EditClassCommand,
   ): Promise<
-    Result<void, ClassNotFoundError | UnauthorizedError | InfrastructureError>
+    Result<
+      void,
+      | ClassNotFoundError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
+    >
   > {
     const callerRole = this.securityContext.role;
-    const callerBusinessId = this.securityContext.businessId;
-    const isPartOfSameBusiness = callerBusinessId === command.businessId;
 
-    if (!Class.canEditClass(callerRole, isPartOfSameBusiness))
-      return err(UNAUTHORIZED_ERROR);
+    if (!Class.canEditClass(callerRole, true)) return err(UNAUTHORIZED_ERROR); // a role that can never edit is refused before the lookup, so it learns nothing about which ids exist
 
     const found = await this.classRepository.findById(command.id);
 
@@ -67,10 +87,38 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
       } satisfies ClassNotFoundError);
     }
 
+    const businessId = found.value.businessId; // the stored business decides access, never the one in the request
+    const isPartOfSameBusiness = this.securityContext.businessId === businessId;
+
+    if (!Class.canEditClass(callerRole, isPartOfSameBusiness))
+      return err(UNAUTHORIZED_ERROR);
+
+    const groupsBelong = await this.classGroupRepository.allBelongToBusiness(
+      command.associatedClassGroupIds,
+      businessId,
+    );
+
+    if (!groupsBelong.ok) return err(groupsBelong.error);
+
+    if (!groupsBelong.value) return err(CLASS_GROUP_NOT_IN_BUSINESS_ERROR);
+
+    const images = acceptImageKeys(
+      command.imagesUrls,
+      found.value.images,
+      {
+        businessId,
+        purpose: 'class_image',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!images.ok) return err(images.error);
+
     const updated = found.value.update({
       title: command.title,
-      description: command.description,
-      imagesUrls: command.imagesUrls,
+      description: command.description ?? '', // optional in the request
+      imagesUrls: images.value,
       durationInMins: command.durationInMins,
       seats: command.seats,
       cost: command.cost,
@@ -89,7 +137,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
       {
         classId: command.id,
         classGroupIds: command.associatedClassGroupIds,
-        businessId: command.businessId,
+        businessId,
         assignedBy: command.updatedBy,
       },
     );

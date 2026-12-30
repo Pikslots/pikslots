@@ -105,7 +105,7 @@ export const RequestBusinessReviewsDocs = () =>
     ApiOperation({
       summary: 'Email a review request to recent customers',
       description:
-        'Starts a background job for bookings labelled Completed that ended in the last 30 days and were not asked yet. The caller is notified when every request is queued.',
+        'Starts a background job for bookings that ended in the last 30 days, are not labelled Cancelled or No Show, and were not asked yet. The caller is notified when every request is queued.',
     }),
     ApiParam({ name: 'id', description: 'Business ID' }),
     ok('Requests queued', { message: 'queued' }, HttpStatus.ACCEPTED),

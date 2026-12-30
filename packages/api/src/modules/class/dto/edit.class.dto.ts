@@ -8,7 +8,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  IsUrl,
   Matches,
   MaxLength,
   Min,
@@ -25,19 +24,25 @@ export class EditClassDto implements Omit<UpdateClassInput, 'id'> {
   @MaxLength(255)
   title: string;
 
-  @ApiProperty({ example: 'A beginner-friendly yoga class' })
+  @ApiProperty({
+    example: 'A beginner-friendly yoga class',
+    required: false,
+    description: 'Optional. Saved as an empty string when left out.',
+  })
   @IsString()
-  @MinLength(1)
+  @IsOptional()
   description: string;
 
   @ApiProperty({
     type: [String],
     example: [],
-    description: 'Up to 5 image URLs',
+    description:
+      'Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image',
   })
   @IsArray()
   @ArrayMaxSize(5)
-  @IsUrl({}, { each: true })
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
   imagesUrls: string[];
 
   @ApiProperty({ example: 60, description: 'Class duration in minutes' })

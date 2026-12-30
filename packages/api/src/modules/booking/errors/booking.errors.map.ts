@@ -2,9 +2,11 @@ import { HttpStatus } from '@nestjs/common';
 import type {
   BookingConflictError,
   BookingNotFoundError,
+  CustomerNotFoundError,
   InfrastructureError,
   ServiceNotFoundError,
   UnauthorizedError,
+  UserNotFoundError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
@@ -12,6 +14,8 @@ type BookingError =
   | BookingNotFoundError
   | BookingConflictError
   | ServiceNotFoundError
+  | CustomerNotFoundError
+  | UserNotFoundError
   | UnauthorizedError
   | InfrastructureError;
 
@@ -22,6 +26,10 @@ const bookingErrorMap: Record<
   booking_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   service_not_found: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  customer_not_found: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  user_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   booking_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),

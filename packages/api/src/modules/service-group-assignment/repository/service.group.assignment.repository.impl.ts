@@ -24,6 +24,7 @@ export class ServiceGroupAssignmentRepositoryImpl implements ServiceGroupAssignm
 
   async findServicesByGroup(
     serviceGroupId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -39,6 +40,9 @@ export class ServiceGroupAssignmentRepositoryImpl implements ServiceGroupAssignm
         ])
         .where('sga.service_group_id', '=', serviceGroupId)
         .where('sga.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('sga.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(
@@ -238,6 +242,7 @@ export class ServiceGroupAssignmentRepositoryImpl implements ServiceGroupAssignm
 
   async findGroupsByService(
     serviceId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceGroupSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -246,6 +251,9 @@ export class ServiceGroupAssignmentRepositoryImpl implements ServiceGroupAssignm
         .select(['sg.id', 'sg.name'])
         .where('sga.service_id', '=', serviceId)
         .where('sga.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('sga.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(rows.map((r) => ({ id: r.id, name: r.name })));

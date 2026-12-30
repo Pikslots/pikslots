@@ -1,3 +1,4 @@
+// Seed users sign in with their email. The username is only their booking link.
 // -- Role           | Email                       | Username
 //  ---------------|-----------------------------|---------------
 // -- Business Owner | businessOwner@pikslots.com  | businessowner
@@ -8,27 +9,27 @@
 
 export const USER = {
 	PLATFORM_OWNER: {
-		username: 'afaqjaved',
+		email: 'owner@pikslots.com',
 		password: 'admin12345'
 	},
 	BUSINESS_OWNER: {
-		username: 'businessowner',
+		email: 'businessOwner@pikslots.com',
 		password: 'admin12345'
 	},
 	ADMIN: {
-		username: 'admin',
+		email: 'admin@pikslots.com',
 		password: 'admin12345'
 	},
 	STANDARD: {
-		username: 'standard',
+		email: 'standard@pikslots.com',
 		password: 'admin12345'
 	},
 	ENHANCED: {
-		username: 'enhanced',
+		email: 'enhanced@pikslots.com',
 		password: 'admin12345'
 	},
 	NO_ACCESS: {
-		username: 'noaccess',
+		email: 'noaccess@pikslots.com',
 		password: 'noaccess'
 	}
 };

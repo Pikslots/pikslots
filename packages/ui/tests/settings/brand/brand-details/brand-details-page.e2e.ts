@@ -3,7 +3,7 @@ import { USER } from '../../../common/user-data';
 
 test.beforeEach(async ({ loginPage, brandDetailsPage }) => {
 	await loginPage.goto();
-	await loginPage.login(USER.PLATFORM_OWNER.username, USER.PLATFORM_OWNER.password);
+	await loginPage.login(USER.PLATFORM_OWNER.email, USER.PLATFORM_OWNER.password);
 	await brandDetailsPage.goto();
 });
 

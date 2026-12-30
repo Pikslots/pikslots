@@ -133,6 +133,7 @@ export class PublicBookingPageRepositoryImpl implements PublicBookingPageReposit
         .selectAll()
         .where('business_id', '=', businessId)
         .where('is_deleted', '=', false)
+        .where('status', '=', 'active') // suspended, inactive and not-yet-joined members can't be booked
         .execute();
 
       return ok(rows.map((row) => this.PesistenceMapper.userToDomain(row)));

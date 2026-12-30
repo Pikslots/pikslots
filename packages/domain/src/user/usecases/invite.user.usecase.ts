@@ -1,3 +1,4 @@
+import type { BusinessNotFoundError } from '../../business/errors';
 import type { InfrastructureError, Result } from '../../shared';
 import type { InviterNotAuthorizedError, UserAlreadyExistsError } from '../errors';
 import type { UserRole } from '../types';
@@ -8,7 +9,6 @@ export interface InviteUserCommand {
   name: { firstName: string; lastName: string };
   role: UserRole;
   businessId: string;
-  businessName?: string;
   phone?: string;
 }
 
@@ -20,7 +20,10 @@ export interface InviteUserUseCase {
   ): Promise<
     Result<
       { message: 'success'; id: string },
-      UserAlreadyExistsError | InviterNotAuthorizedError | InfrastructureError
+      | UserAlreadyExistsError
+      | InviterNotAuthorizedError
+      | BusinessNotFoundError
+      | InfrastructureError
     >
   >;
 }

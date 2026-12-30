@@ -3,7 +3,8 @@ import { ServiceGroupController } from './service.group.controller';
 import { ServiceGroupUseCasesFactory } from './factory/service.group.usecases.factory';
 import { SERVICE_GROUP_USECASES } from './usecases';
 import { ServiceGroupRepositoryImpl } from './repository/service.group.repository.impl';
-import { IServiceGroupRepository } from '@pikslots/domain';
+import { IServiceGroupRepository, IServiceRepository } from '@pikslots/domain';
+import { ServiceRepositoryImpl } from '../service/repository/service.repository.impl';
 
 @Module({
   controllers: [ServiceGroupController],
@@ -11,6 +12,7 @@ import { IServiceGroupRepository } from '@pikslots/domain';
     ServiceGroupUseCasesFactory,
     ...SERVICE_GROUP_USECASES,
     { useClass: ServiceGroupRepositoryImpl, provide: IServiceGroupRepository },
+    { useClass: ServiceRepositoryImpl, provide: IServiceRepository }, // to check that grouped services are in the group's business
   ],
 })
 export class ServiceGroupModule {}

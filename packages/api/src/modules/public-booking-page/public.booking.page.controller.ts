@@ -9,7 +9,9 @@ import {
   Post,
   Res,
   Inject,
+  UseGuards,
 } from '@nestjs/common';
+import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from 'src/shared/config/env';
@@ -52,6 +54,7 @@ import {
 import { PublicBookingPageResponseMapper } from './mappers/public.booking.page.response.mapper';
 
 @ApiTags('PublicBookingPage')
+@UseGuards(RateLimitGuard)
 @Controller('')
 export class PublicBookingPageController {
   constructor(

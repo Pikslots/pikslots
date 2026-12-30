@@ -67,8 +67,7 @@
 						email: form.data.email,
 						name: { firstName: form.data.firstName, lastName: form.data.lastName },
 						role: form.data.role,
-						businessId: business.id,
-						businessName: business.name
+						businessId: business.id
 					});
 				}
 			}

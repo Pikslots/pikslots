@@ -6,6 +6,7 @@ import {
   Session,
   User,
 } from '@pikslots/domain';
+import { hashSessionToken } from 'src/shared/security/session.token';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
@@ -20,6 +21,7 @@ const TARGET_ID = 'user-standard-1';
 const makeSession = (id: string, userId: string, role: User['role']) =>
   Session.reconstitute({
     id,
+    tokenHash: hashSessionToken(`token-of-${id}`),
     userId,
     role,
     os: 'macOS',
@@ -85,7 +87,8 @@ describe('DeleteUserUseCaseImpl', () => {
   it('revokes every session of the deleted user', async () => {
     await useCase.execute({ userId: TARGET_ID });
 
-    expect(cacheService.removeMany).toHaveBeenCalledWith(['target-session-1']);
+    const [removed] = cacheService.removeMany.mock.calls[0] as [Session[]];
+    expect(removed.map((session) => session.id)).toEqual(['target-session-1']);
     expect(SESSION_TEST_DATA.some((s) => s.userId === TARGET_ID)).toBe(false);
   });
 

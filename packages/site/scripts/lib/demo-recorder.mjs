@@ -7,7 +7,7 @@
  *
  * What every recording gets from here:
  *
- *  - Sign-in with the local seeded platform owner (afaqjaved / admin12345, from
+ *  - Sign-in with the local seeded platform owner (owner@pikslots.com / admin12345, from
  *    packages/api/src/shared/database/seeders/01-seed.platform.owner.sql). Set PIKSLOTS_USER and
  *    PIKSLOTS_PASSWORD to use another account. Fill the local database with demo data first, so the screens
  *    aren't empty (see "Record a feature demo" in the README).
@@ -51,7 +51,7 @@ export const api = process.env.PIKSLOTS_API_URL ?? 'http://localhost:3000';
 /** The demo business's public booking page. */
 export const bookingPage = process.env.PIKSLOTS_BOOKING_URL ?? 'http://acme-studio.localhost:5173/';
 
-const user = process.env.PIKSLOTS_USER ?? 'afaqjaved';
+const user = process.env.PIKSLOTS_USER ?? 'owner@pikslots.com';
 const password = process.env.PIKSLOTS_PASSWORD ?? 'admin12345';
 
 export const VIEWPORT = { width: 1440, height: 900 };
@@ -158,7 +158,7 @@ export async function recordDemo({ name, flow, replacements = {}, setup, signIn 
 
   if (signIn) {
     await page.goto(`${app}/login`, { waitUntil: 'networkidle' });
-    await page.locator('input[name="userNameOrEmail"]').fill(user);
+    await page.locator('input[name="email"]').fill(user);
     await page.locator('input[name="password"]').fill(password);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL('**/home**');

@@ -336,6 +336,48 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
     }
   }
 
+  async hasProviderConflict(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+    excludeSessionId?: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    const start = new Date(startTime);
+    const end = new Date(endTime);
+    try {
+      let sessions = this.db
+        .selectFrom('class_sessions')
+        .select('id')
+        .where('business_id', '=', businessId)
+        .where('user_id', '=', userId)
+        .where('is_deleted', '=', false)
+        .where('start_time', '<', end)
+        .where('end_time', '>', start);
+      if (excludeSessionId)
+        sessions = sessions.where('id', '!=', excludeSessionId);
+
+      const [session, booking] = await Promise.all([
+        sessions.limit(1).executeTakeFirst(),
+        this.db
+          .selectFrom('bookings')
+          .select('id')
+          .where('business_id', '=', businessId)
+          .where('user_id', '=', userId)
+          .where('is_deleted', '=', false)
+          .where('booking_start_time', '<', end)
+          .where('booking_end_time', '>', start)
+          .limit(1)
+          .executeTakeFirst(),
+      ]);
+      return ok(session !== undefined || booking !== undefined);
+    } catch (cause) {
+      return err(
+        infrastructureError('Failed to check the team member is free', cause),
+      );
+    }
+  }
+
   async findExistingCustomerIds(
     customerIds: string[],
     businessId: string,

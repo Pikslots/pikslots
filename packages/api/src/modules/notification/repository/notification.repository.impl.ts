@@ -14,8 +14,12 @@ import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import { NotificationPersistenceMapper } from '../mappers/notification.database.mapper';
 
-/** Matches rows addressed to `callerUserId`, or broadcast to
- * `callerBusinessId` when provided — mirrors Notification.isVisibleTo. */
+/**
+ * Matches rows addressed to `callerUserId`, plus rows addressed to nobody in
+ * particular in `callerBusinessId` when provided — mirrors Notification.isVisibleTo.
+ * A row addressed to another user of the same business also carries that
+ * business id, so the business match only counts when `user_id` is empty.
+ */
 function visibleToExpression(
   eb: ExpressionBuilder<PikSlotsDatabase, 'notifications'>,
   filter: Omit<FindNotificationsFilter, 'onlyUnread'>,
@@ -23,7 +27,10 @@ function visibleToExpression(
   return filter.callerBusinessId
     ? eb.or([
         eb('user_id', '=', filter.callerUserId),
-        eb('business_id', '=', filter.callerBusinessId),
+        eb.and([
+          eb('user_id', 'is', null),
+          eb('business_id', '=', filter.callerBusinessId),
+        ]),
       ])
     : eb('user_id', '=', filter.callerUserId);
 }

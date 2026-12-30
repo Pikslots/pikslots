@@ -124,18 +124,31 @@ export class Booking {
 
   // ── Business rules ──────────────────────────────────────────────────────────
 
-  /** The label a booking must carry before its customer can review it. */
-  static readonly REVIEWABLE_LABEL = 'Completed';
+  /**
+   * Labels of a visit that didn't take place, as `Booking.labelKey` gives them.
+   * A booking with one of these can't be reviewed.
+   */
+  static readonly NOT_REVIEWABLE_LABEL_KEYS: readonly string[] = [
+    'cancelled',
+    'canceled',
+    'noshow',
+  ];
+
+  /** A label in lower case with only its letters, so "No Show", "no-show" and "no_show" are one key. */
+  static labelKey(label: string | null): string {
+    return (label ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  }
 
   /**
-   * Whether the customer can review this booking: it is labelled Completed, has
-   * ended, and hasn't been deleted. The label is compared without case or
-   * surrounding spaces, as team members type it in.
+   * Whether the customer can review this booking: it has ended, it hasn't been
+   * deleted, and it isn't labelled Cancelled or No Show. A past booking counts
+   * as completed whatever else its label says, since nothing sets "Completed"
+   * on its own.
    */
   isReviewable(now: Date = new Date()): boolean {
     if (this.props.isDeleted) return false;
-    const label = this.props.label?.trim().toLowerCase();
-    if (label !== Booking.REVIEWABLE_LABEL.toLowerCase()) return false;
+    if (Booking.NOT_REVIEWABLE_LABEL_KEYS.includes(Booking.labelKey(this.props.label)))
+      return false;
     return Date.parse(this.props.bookingEndTime) <= now.getTime();
   }
 

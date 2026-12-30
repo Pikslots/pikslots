@@ -22,11 +22,10 @@ export interface InviteUserInput {
   role: UserRole;
   phone?: string;
   businessId: string;
-  businessName?: string;
 }
 
 export interface LoginUserInput extends SessionDeviceContext {
-  usernameOrEmail: string;
+  email: string;
   password: string;
 }
 

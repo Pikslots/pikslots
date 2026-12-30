@@ -30,7 +30,6 @@
 	let zoom = $state(1);
 	let crop = $state({ x: 0, y: 0 });
 	let fileInput: HTMLInputElement;
-	let folder = 'user';
 
 	const uploadMutation = createMutation(() => uploadAvatarMutationOptions());
 	const updateAvatarMutation = createMutation(() => updateUserAvatarMutationOptions());
@@ -57,15 +56,13 @@
 	}
 
 	async function save() {
-		if (!file || !businessStore.selectedBusiness?.slug) return;
+		if (!file || !businessStore.selectedBusiness?.id) return;
 
 		uploadMutation.mutate(
 			{
-				id: userId,
-				folder,
-				file,
-				businessSlug: businessStore.selectedBusiness.slug,
-				type: 'avatar'
+				businessId: businessStore.selectedBusiness.id,
+				purpose: 'avatar',
+				file
 			},
 			{
 				onSuccess: (avatarKey) => {

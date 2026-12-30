@@ -11,6 +11,7 @@ import {
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
+import { hashSessionToken } from 'src/shared/security/session.token';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
 import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
@@ -53,11 +54,11 @@ describe('LoginUserUseCaseImpl', () => {
     hash = moduleRef.get(PasswordHashingService);
   });
 
-  it('returns a session id when credentials are valid (by username)', async () => {
+  it('returns a session token when credentials are valid', async () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'admin_user_2',
+      email: 'carol.active@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',
@@ -66,7 +67,7 @@ describe('LoginUserUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.value.sessionId).toBeDefined();
+      expect(result.value.sessionToken).toBeDefined();
     }
   });
 
@@ -74,7 +75,7 @@ describe('LoginUserUseCaseImpl', () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'admin_user_2',
+      email: 'carol.active@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',
@@ -86,7 +87,12 @@ describe('LoginUserUseCaseImpl', () => {
     expect(sessionCacheService.save).toHaveBeenCalledTimes(1);
     if (result.ok) {
       const savedSession = sessionRepository.save.mock.calls[0][0];
-      expect(savedSession.id).toBe(result.value.sessionId);
+      // the token is not the session id, and only its hash is stored
+      expect(result.value.sessionToken).not.toBe(savedSession.id);
+      expect(savedSession.tokenHash).not.toBe(result.value.sessionToken);
+      expect(savedSession.tokenHash).toBe(
+        hashSessionToken(result.value.sessionToken),
+      );
     }
   });
 
@@ -94,7 +100,7 @@ describe('LoginUserUseCaseImpl', () => {
     (hash.compare as jest.Mock).mockResolvedValue(false);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'admin_user',
+      email: 'carol@acme.com',
       password: 'bad',
       os: 'macOS',
       browser: 'Chrome',
@@ -109,11 +115,26 @@ describe('LoginUserUseCaseImpl', () => {
     }
   });
 
+  it('returns unauthorized when the username is given in place of the email', async () => {
+    (hash.compare as jest.Mock).mockResolvedValue(true);
+
+    const result = await useCase.execute({
+      email: 'admin_user_2',
+      password: 'pw',
+      os: 'macOS',
+      browser: 'Chrome',
+      country: 'PK',
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+  });
+
   it('returns user_no_access when user role is No Access', async () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'no_access_user',
+      email: 'frank@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',
@@ -132,7 +153,7 @@ describe('LoginUserUseCaseImpl', () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'inactive_user',
+      email: 'inactive@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',
@@ -150,7 +171,7 @@ describe('LoginUserUseCaseImpl', () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'suspended_user',
+      email: 'suspended@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',
@@ -175,7 +196,7 @@ describe('LoginUserUseCaseImpl', () => {
 
     try {
       const result = await useCase.execute({
-        usernameOrEmail: 'standard_user',
+        email: 'eve@acme.com',
         password: 'pw',
         os: 'macOS',
         browser: 'Chrome',
@@ -202,7 +223,7 @@ describe('LoginUserUseCaseImpl', () => {
 
     try {
       const result = await useCase.execute({
-        usernameOrEmail: 'standard_user',
+        email: 'eve@acme.com',
         password: 'pw',
         os: 'macOS',
         browser: 'Chrome',
@@ -222,7 +243,7 @@ describe('LoginUserUseCaseImpl', () => {
     (hash.compare as jest.Mock).mockResolvedValue(true);
 
     const result = await useCase.execute({
-      usernameOrEmail: 'invited_user',
+      email: 'invited@acme.com',
       password: 'pw',
       os: 'macOS',
       browser: 'Chrome',

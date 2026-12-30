@@ -27,6 +27,7 @@ export interface FakeReviewableBooking extends ReviewRequestCandidate {
 export class ReviewRequestRepositoryTestImpl implements ReviewRequestRepository {
   readonly bookings: FakeReviewableBooking[] = [];
   readonly requested = new Set<string>();
+  readonly requestedAt = new Map<string, Date>(); // when each was last asked; a test that adds to `requested` directly leaves it out, as if asked long ago
 
   async claim(
     bookingId: string,
@@ -34,15 +35,21 @@ export class ReviewRequestRepositoryTestImpl implements ReviewRequestRepository 
     await Promise.resolve();
     if (this.requested.has(bookingId)) return ok(false);
     this.requested.add(bookingId);
+    this.requestedAt.set(bookingId, new Date());
     return ok(true);
   }
 
-  async markRequested(
+  async claimAgain(
     bookingId: string,
-  ): Promise<Result<void, InfrastructureError>> {
+    notAskedSince: Date,
+  ): Promise<Result<boolean, InfrastructureError>> {
     await Promise.resolve();
+    const askedAt = this.requestedAt.get(bookingId);
+    if (askedAt && askedAt.getTime() >= notAskedSince.getTime())
+      return ok(false);
     this.requested.add(bookingId);
-    return ok(undefined);
+    this.requestedAt.set(bookingId, new Date());
+    return ok(true);
   }
 
   async release(bookingId: string): Promise<Result<void, InfrastructureError>> {

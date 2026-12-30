@@ -115,4 +115,19 @@ export class ClassGroupRepositoryTestImpl implements ClassGroupRepository {
 
     return ok(exists);
   }
+
+  async allBelongToBusiness(
+    ids: string[],
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+    return ok(
+      ids.every((id) =>
+        this.data.some(
+          (item) =>
+            item.id === id && item.businessId === businessId && !item.isDeleted,
+        ),
+      ),
+    );
+  }
 }

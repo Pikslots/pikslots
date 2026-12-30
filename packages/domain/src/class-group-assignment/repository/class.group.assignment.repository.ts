@@ -23,8 +23,14 @@ export interface ClassGroupAssignmentRepository {
     classId: string,
     classGroupId: string,
   ): Promise<Result<boolean, InfrastructureError>>;
-  findGroupsByClass(classId: string): Promise<Result<ClassGroupSummary[], InfrastructureError>>;
-  findClassesByGroup(classGroupId: string): Promise<Result<ClassSummary[], InfrastructureError>>;
+  findGroupsByClass(
+    classId: string,
+    businessId: string | null,
+  ): Promise<Result<ClassGroupSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
+  findClassesByGroup(
+    classGroupId: string,
+    businessId: string | null,
+  ): Promise<Result<ClassSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
   update(assignment: ClassGroupAssignment): Promise<Result<void, InfrastructureError>>;
   deleteById(id: string): Promise<Result<void, InfrastructureError>>;
 }

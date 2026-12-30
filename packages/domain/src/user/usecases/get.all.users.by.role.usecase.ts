@@ -9,5 +9,6 @@ export interface GetAllUsersByRoleUseCase {
   execute(
     callerRole: UserRole,
     targetRole: UserRole,
+    callerBusinessId: string | null, // every caller but a Platform Owner only gets users of this business
   ): Promise<Result<User[], InfrastructureError | RoleQueryNotAuthorizedError>>;
 }

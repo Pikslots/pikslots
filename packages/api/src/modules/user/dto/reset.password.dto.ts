@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { ResetPasswordInput } from '@pikslots/shared';
 import { IsString } from 'class-validator';
-import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
+import { PikSlotsNewPasswordValidation } from 'src/shared/decorators/validations';
 
 export class ResetPasswordDto implements ResetPasswordInput {
   @ApiProperty({
@@ -11,6 +11,6 @@ export class ResetPasswordDto implements ResetPasswordInput {
   resetToken: string;
 
   @ApiProperty({ description: 'New password (min 8 characters)', minLength: 8 })
-  @PikSlotsStringValidation(8, 100)
+  @PikSlotsNewPasswordValidation()
   newPassword: string;
 }

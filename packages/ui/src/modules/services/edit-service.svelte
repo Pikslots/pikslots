@@ -121,11 +121,9 @@
 					}
 					if (imageFile && imageFile.size > 0) {
 						avatarKey = await uploadMutation.mutateAsync({
-							folder: 'service',
-							file: imageFile,
-							businessSlug: businessStore.selectedBusiness.slug,
-							type: 'service_avatar',
-							id: serviceId ?? null
+							businessId: businessStore.selectedBusiness.id,
+							purpose: 'service_avatar',
+							file: imageFile
 						});
 
 						await updateServiceAvatarMutation.mutateAsync({
@@ -524,6 +522,7 @@
 									id="cost"
 									type="number"
 									min="0"
+									step="0.01"
 									bind:value={$form.cost}
 									placeholder={m.services_cost_placeholder()}
 									class="[appearance:textfield] pl-10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"

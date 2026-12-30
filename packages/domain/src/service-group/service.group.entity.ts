@@ -55,6 +55,13 @@ export class ServiceGroup {
     });
   }
 
+  /** Reading is open to every role that can sign in, but only inside their own business. */
+  static canViewServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    if (callerRole === 'No Access') return false;
+    return isPartOfSameBusiness;
+  }
+
   static canCreateNewServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
     if (callerRole === 'Platform Owner') return true;
     if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)
@@ -62,6 +69,14 @@ export class ServiceGroup {
 
     // Enhanced , Standard , No acess can only read and shared services
     return false;
+  }
+
+  static canEditServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ServiceGroup.canCreateNewServiceGroup(callerRole, isPartOfSameBusiness);
+  }
+
+  static canDeleteServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ServiceGroup.canCreateNewServiceGroup(callerRole, isPartOfSameBusiness);
   }
 
   /**

@@ -67,9 +67,9 @@ export class SessionVerifcationMiddleware implements NestMiddleware {
     if (isPublicRoute(req.originalUrl)) return next();
 
     const jidCookie: unknown = req.cookies?.jid;
-    const sessionId = typeof jidCookie === 'string' ? jidCookie : undefined;
+    const sessionToken = typeof jidCookie === 'string' ? jidCookie : undefined;
 
-    if (!sessionId) {
+    if (!sessionToken) {
       return res
         .status(HttpStatus.UNAUTHORIZED)
         .json(
@@ -81,7 +81,7 @@ export class SessionVerifcationMiddleware implements NestMiddleware {
     }
 
     try {
-      const session = await this.sessionCacheService.get(sessionId);
+      const session = await this.sessionCacheService.getByToken(sessionToken);
 
       if (!session) {
         return res
@@ -97,6 +97,7 @@ export class SessionVerifcationMiddleware implements NestMiddleware {
       this.securityContext.userId = session.userId;
       this.securityContext.role = session.role;
       this.securityContext.businessId = session.businessId;
+      this.securityContext.sessionId = session.id;
 
       next();
     } catch {

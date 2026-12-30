@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { FullName } from '../../shared';
 import type { CustomerLinks } from '../value-objects/customer.links.vo';
 import type { CustomerAlreadyExistsError } from '../errors';
@@ -30,6 +30,9 @@ export interface RegisterCustomerUseCase {
   execute(
     command: RegisterCustomerCommand,
   ): Promise<
-    Result<Customer, CustomerAlreadyExistsError | UnauthorizedError | InfrastructureError>
+    Result<
+      Customer,
+      CustomerAlreadyExistsError | UnauthorizedError | InfrastructureError | ValidationError
+    >
   >;
 }

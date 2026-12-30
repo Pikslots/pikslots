@@ -19,6 +19,8 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKeys } from 'src/shared/s3/image.key.guard';
+import type { ValidationError } from '@pikslots/domain';
 import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,
@@ -47,7 +49,10 @@ export class UpdateBusinessGalleryPhotosUseCaseImpl implements UpdateBusinessGal
   ): Promise<
     Result<
       Business,
-      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+      | BusinessNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
     >
   > {
     if (!canUpdateBusinessSettings(this.securityContext, command.id))
@@ -63,9 +68,20 @@ export class UpdateBusinessGalleryPhotosUseCaseImpl implements UpdateBusinessGal
 
     const oldGalleryPhotos = business.brandApperanceDetails.gallaryPhotosUrls;
 
-    const newGalleryPhotoKeys = command.galleryPhotosKeys
-      .map((value) => this.s3Service.extractKeyFromUrl(value))
-      .filter((key) => key !== '');
+    const acceptedKeys = acceptImageKeys(
+      command.galleryPhotosKeys,
+      oldGalleryPhotos,
+      {
+        businessId: business.id,
+        purpose: 'gallery_photo',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!acceptedKeys.ok) return err(acceptedKeys.error);
+
+    const newGalleryPhotoKeys = acceptedKeys.value;
 
     const updated = business.updateGalleryPhotos(newGalleryPhotoKeys);
 

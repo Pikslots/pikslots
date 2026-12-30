@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   IServiceGroupRepository,
+  IServiceRepository,
+  ok,
   InfrastructureError,
   ServiceGroupAlreadyExistsInBusinessError,
   err,
@@ -32,6 +35,9 @@ function buildCommand(
 describe('RegisterServiceGroupUseCaseImpl', () => {
   let useCase: RegisterServiceGroupUseCaseImpl;
   let repository: ServiceGroupRepositoryTestImpl;
+  let securityContext: SecurityContext;
+  let recordsBelongToBusiness: boolean; // answer of the stubbed service check
+  let recordsCheckSpy: jest.Mock;
   let queueAddMock: jest.Mock;
   let originalData: typeof SERVICE_GROUP_TEST_DATA;
 
@@ -49,9 +55,24 @@ describe('RegisterServiceGroupUseCaseImpl', () => {
 
     queueAddMock = jest.fn().mockResolvedValue(undefined);
 
+    securityContext = {
+      userId: 'user-owner-1',
+      role: 'Business Owner',
+      businessId: 'business-1',
+    };
+    recordsBelongToBusiness = true;
+    recordsCheckSpy = jest.fn(() =>
+      Promise.resolve(ok(recordsBelongToBusiness)),
+    );
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterServiceGroupUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IServiceRepository,
+          useValue: { allBelongToBusiness: recordsCheckSpy },
+        },
         {
           provide: IServiceGroupRepository,
           useValue: repository,
@@ -180,6 +201,7 @@ describe('RegisterServiceGroupUseCaseImpl', () => {
     it('calls existsByName with command.name and command.businessId', async () => {
       const existsByNameSpy = jest.spyOn(repository, 'existsByName');
 
+      securityContext.businessId = 'business-9';
       await useCase.execute(
         buildCommand({
           name: 'Luxury Services',
@@ -204,6 +226,7 @@ describe('RegisterServiceGroupUseCaseImpl', () => {
     it('passes a newly-created ServiceGroup to save()', async () => {
       const saveSpy = jest.spyOn(repository, 'save');
 
+      securityContext.businessId = 'business-7';
       await useCase.execute(
         buildCommand({
           name: 'Premium Services',
@@ -473,6 +496,7 @@ describe('RegisterServiceGroupUseCaseImpl', () => {
     });
 
     it('creates the group in the requested business', async () => {
+      securityContext.businessId = 'business-99';
       await useCase.execute(
         buildCommand({
           businessId: 'business-99',
@@ -484,6 +508,78 @@ describe('RegisterServiceGroupUseCaseImpl', () => {
       );
 
       expect(created?.businessId).toBe('business-99');
+    });
+  });
+
+  // ── Authorization ───────────────────────────────────────────────────────
+
+  describe('authorization', () => {
+    it('refuses an Admin creating a group in another business', async () => {
+      Object.assign(securityContext, {
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-2' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(queueAddMock).not.toHaveBeenCalled();
+    });
+
+    it('refuses a Standard user even in their own business', async () => {
+      Object.assign(securityContext, {
+        role: 'Standard',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    });
+
+    it('lets a Platform Owner create a group in any business', async () => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-2', name: 'Platform Made' }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
+  // ── References ──────────────────────────────────────────────────────────
+
+  describe('services from another business', () => {
+    it('checks the services against the requested business', async () => {
+      await useCase.execute(
+        buildCommand({ associatedServices: ['service-a'] }),
+      );
+
+      expect(recordsCheckSpy).toHaveBeenCalledWith(['service-a'], 'business-1');
+    });
+
+    it('returns a validation error and creates nothing', async () => {
+      recordsBelongToBusiness = false;
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ associatedServices: ['service-other-business'] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(queueAddMock).not.toHaveBeenCalled();
     });
   });
 });

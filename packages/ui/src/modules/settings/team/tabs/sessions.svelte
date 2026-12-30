@@ -8,14 +8,12 @@
 	import DeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
 	import World from '@tabler/icons-svelte/icons/world';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+	import axios from 'axios';
 	import { toast } from 'svelte-sonner';
 	import { getSessionsByUserQueryOptions } from '../../../api/session/get.sessions.by.user.query';
 	import { deleteSessionMutationOptions } from '../../../api/session/delete.session.mutation';
-	import { authStore } from '$stores/auth.svelte';
 
 	let { userId }: { userId: string } = $props();
-
-	const currentUserId = $derived(authStore.getPayloadData()?.userId);
 
 	const queryClient = useQueryClient();
 
@@ -23,6 +21,11 @@
 	const deleteMut = createMutation(() => deleteSessionMutationOptions());
 
 	const sessions = $derived(sessionsQuery.data ?? []);
+
+	// The API answers 401 for a member whose role is not below the viewer's own
+	const notAllowed = $derived(
+		axios.isAxiosError(sessionsQuery.error) && sessionsQuery.error.response?.status === 401
+	);
 
 	function formatDate(value: string): string {
 		return new Date(value).toLocaleString(intlLocale(), {
@@ -45,6 +48,8 @@
 <div class="flex w-full max-w-3xl flex-col gap-3 px-4 py-4 sm:px-6">
 	{#if sessionsQuery.isPending}
 		<p class="text-xs text-muted-foreground">{m.common_loading()}</p>
+	{:else if notAllowed}
+		<p class="text-xs text-muted-foreground">{m.sessions_not_allowed()}</p>
 	{:else if sessionsQuery.isError}
 		<p class="text-xs text-destructive">{m.sessions_load_failed()}</p>
 	{:else if sessions.length === 0}
@@ -81,7 +86,7 @@
 						</div>
 					</div>
 
-					{#if session.userId !== currentUserId}
+					{#if !session.isCurrent}
 						<Button
 							variant="ghost"
 							size="icon-sm"

@@ -2,6 +2,8 @@ import type { InfrastructureError, Result, UnauthorizedError } from '../../share
 import type { BookingNotFoundError, BookingConflictError } from '../errors';
 import type { Booking } from '../booking.entity';
 import type { ServiceNotFoundError } from '../../service';
+import type { CustomerNotFoundError } from '../../customer';
+import type { UserNotFoundError } from '../../user';
 
 export interface EditBookingUseCaseCommand {
   bookingId: string;
@@ -32,6 +34,8 @@ export interface EditBookingUseCase {
       | BookingNotFoundError
       | BookingConflictError
       | ServiceNotFoundError
+      | CustomerNotFoundError
+      | UserNotFoundError
       | UnauthorizedError
       | InfrastructureError
     >

@@ -77,20 +77,18 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok(USER_TEST_DATA.filter((item) => ids.includes(item.id)));
   }
 
-  async findByUsername(
-    username: string,
-  ): Promise<Result<User | null, UserNotFoundError | InfrastructureError>> {
-    await Promise.resolve('');
-    const user =
-      USER_TEST_DATA.find((item) => item.username === username) ?? null;
-    return ok(user);
-  }
-
   async findAllByRole(
     role: UserRole,
+    businessId?: string,
   ): Promise<Result<User[], InfrastructureError>> {
     await Promise.resolve('');
-    return ok(USER_TEST_DATA.filter((item) => item.role === role));
+    return ok(
+      USER_TEST_DATA.filter(
+        (item) =>
+          item.role === role &&
+          (businessId === undefined || item.businessId === businessId),
+      ),
+    );
   }
 
   async update(

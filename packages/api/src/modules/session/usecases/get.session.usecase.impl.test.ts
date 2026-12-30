@@ -1,89 +1,150 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ISessionRepository, Session, SessionNotFound } from '@pikslots/domain';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { SessionRepositoryTestImpl } from '../repository/session.repository.fake.impl';
 import {
-  EXPIRED_SESSION,
-  SESSION_TEST_DATA,
-} from '../repository/session.test.data';
+  ISessionRepository,
+  IUserRepository,
+  Session,
+  SessionNotFound,
+  UnauthorizedError,
+  User,
+} from '@pikslots/domain';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+import { hashSessionToken } from 'src/shared/security/session.token';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
+import { SessionRepositoryTestImpl } from '../repository/session.repository.fake.impl';
+import { SESSION_TEST_DATA } from '../repository/session.test.data';
 import { GetSessionUseCaseImpl } from './get.session.usecase.impl';
+
+// One session per test user (see USER_TEST_DATA), all in business-1 unless noted.
+const makeSession = (id: string, userId: string, role: User['role']) =>
+  Session.reconstitute({
+    id,
+    tokenHash: hashSessionToken(`token-of-${id}`),
+    userId,
+    role,
+    os: 'macOS',
+    browser: 'Chrome',
+    country: 'PK',
+    businessId: 'business-1',
+    issuedAt: new Date('2026-10-27T12:00:00.000Z'),
+    expiresAt: new Date('2099-10-27T12:00:00.000Z'),
+  });
+
+const PLATFORM_OWNER: SecurityContext = {
+  userId: 'user-platform-owner-1',
+  role: 'Platform Owner',
+  businessId: 'business-1',
+};
+const BUSINESS_OWNER: SecurityContext = {
+  userId: 'user-business-owner-1',
+  role: 'Business Owner',
+  businessId: 'business-1',
+};
+const OTHER_BUSINESS_OWNER: SecurityContext = {
+  userId: 'user-business-owner-2',
+  role: 'Business Owner',
+  businessId: 'business-2',
+};
+const ADMIN: SecurityContext = {
+  userId: 'user-admin-1',
+  role: 'Admin',
+  businessId: 'business-1',
+};
+const STANDARD: SecurityContext = {
+  userId: 'user-standard-1',
+  role: 'Standard',
+  businessId: 'business-1',
+};
 
 describe('GetSessionUseCaseImpl', () => {
   let useCase: GetSessionUseCaseImpl;
-  let repository: SessionRepositoryTestImpl;
-  let cacheService: { save: jest.Mock; remove: jest.Mock; get: jest.Mock };
   let originalData: Session[];
 
-  beforeEach(async () => {
-    if (!originalData) originalData = [...SESSION_TEST_DATA];
-    SESSION_TEST_DATA.length = 0;
-    SESSION_TEST_DATA.push(...originalData);
-
-    cacheService = {
-      save: jest.fn(),
-      remove: jest.fn(),
-      get: jest.fn().mockResolvedValue(null),
-    };
-
+  async function build(context: SecurityContext): Promise<void> {
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         GetSessionUseCaseImpl,
         { provide: ISessionRepository, useClass: SessionRepositoryTestImpl },
-        { provide: SessionCacheService, useValue: cacheService },
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        { provide: SecurityContext, useValue: context },
       ],
     }).compile();
 
     useCase = moduleRef.get(GetSessionUseCaseImpl);
-    repository = moduleRef.get(ISessionRepository);
-  });
+  }
 
-  it('returns a cached session without hitting the repository', async () => {
-    const cached = SESSION_TEST_DATA[0];
-    cacheService.get.mockResolvedValue(cached);
-    const findSpy = jest.spyOn(repository, 'findById');
-
-    const result = await useCase.execute(cached.id);
-
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.id).toBe(cached.id);
-    }
-    expect(findSpy).not.toHaveBeenCalled();
-  });
-
-  it('returns an existing session by id and caches it on a miss', async () => {
-    const result = await useCase.execute(
-      '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
+  beforeEach(() => {
+    if (!originalData) originalData = [...SESSION_TEST_DATA];
+    SESSION_TEST_DATA.length = 0;
+    SESSION_TEST_DATA.push(
+      ...originalData,
+      makeSession('po-session', 'user-platform-owner-1', 'Platform Owner'),
+      makeSession('bo-session', 'user-business-owner-1', 'Business Owner'),
+      makeSession('admin-session', 'user-admin-1', 'Admin'),
+      makeSession('admin-2-session', 'user-admin-2', 'Admin'),
+      makeSession('standard-session', 'user-standard-1', 'Standard'),
     );
+  });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.id).toBe('01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b');
-      expect(cacheService.save).toHaveBeenCalledWith(result.value);
+  it.each([
+    ['a Platform Owner', PLATFORM_OWNER, 'bo-session'],
+    ['a Business Owner', BUSINESS_OWNER, 'admin-session'],
+    ['an Admin', ADMIN, 'standard-session'],
+  ])(
+    'lets %s read a session of a lower role',
+    async (_label, context, sessionId) => {
+      await build(context);
+
+      const result = await useCase.execute(sessionId);
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.id).toBe(sessionId);
+    },
+  );
+
+  it.each([
+    ['the Platform Owner', 'po-session'],
+    ['the Business Owner', 'bo-session'],
+    ['another Admin', 'admin-2-session'],
+  ])('denies an Admin reading a session of %s', async (_label, sessionId) => {
+    await build(ADMIN);
+
+    const result = await useCase.execute(sessionId);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
     }
+  });
+
+  it('denies reading a session of another business', async () => {
+    await build(OTHER_BUSINESS_OWNER);
+
+    const result = await useCase.execute('standard-session');
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+    }
+  });
+
+  it('lets a Standard user read their own session, and nobody else’s', async () => {
+    await build(STANDARD);
+
+    const own = await useCase.execute('standard-session');
+    const other = await useCase.execute('admin-session');
+
+    expect(own.ok).toBe(true);
+    expect(other.ok).toBe(false);
   });
 
   it('returns session_not_found when the session does not exist', async () => {
-    const result = await useCase.execute(
-      '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a99',
-    );
+    await build(PLATFORM_OWNER);
+
+    const result = await useCase.execute('missing-session');
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect((result.error as SessionNotFound).kind).toBe('session_not_found');
     }
-    expect(cacheService.save).not.toHaveBeenCalled();
-  });
-
-  it('returns session_not_found for an expired session', async () => {
-    SESSION_TEST_DATA.push(EXPIRED_SESSION);
-
-    const result = await useCase.execute(EXPIRED_SESSION.id);
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect((result.error as SessionNotFound).kind).toBe('session_not_found');
-    }
-    expect(cacheService.save).not.toHaveBeenCalled();
   });
 });

@@ -22,8 +22,7 @@ export class RegisterClassGroupDto implements RegisterClassGroupInput {
     example: 'biz_01j...',
     description: 'Business ID to create the group under',
   })
-  @IsString()
-  @MinLength(1)
+  @IsUUID('7')
   businessId: string;
 
   @ApiProperty({
