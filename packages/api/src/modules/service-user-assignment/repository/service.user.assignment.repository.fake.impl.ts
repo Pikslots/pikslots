@@ -97,12 +97,18 @@ export class ServiceUserAssignmentRepositoryTestImpl implements ServiceUserAssig
 
   async findUsersByService(
     serviceId: string,
+    businessId: string | null,
   ): Promise<Result<UserSummary[], InfrastructureError>> {
     await Promise.resolve('');
 
     return ok(
       this.data
-        .filter((a) => a.serviceId === serviceId && !a.isDeleted)
+        .filter(
+          (a) =>
+            a.serviceId === serviceId &&
+            !a.isDeleted &&
+            (businessId === null || a.businessId === businessId),
+        )
         .map((a) => ({
           id: a.userId,
           firstName: `First-${a.userId}`,
@@ -113,12 +119,18 @@ export class ServiceUserAssignmentRepositoryTestImpl implements ServiceUserAssig
 
   async findServicesByUser(
     userId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceSummary[], InfrastructureError>> {
     await Promise.resolve('');
 
     return ok(
       this.data
-        .filter((a) => a.userId === userId && !a.isDeleted)
+        .filter(
+          (a) =>
+            a.userId === userId &&
+            !a.isDeleted &&
+            (businessId === null || a.businessId === businessId),
+        )
         .map((a) => ({
           id: a.serviceId,
           title: `Service ${a.serviceId}`,

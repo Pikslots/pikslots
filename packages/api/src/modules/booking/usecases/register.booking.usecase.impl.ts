@@ -6,14 +6,19 @@ import {
   type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
+  type BusinessRepository,
+  type CustomerNotFoundError,
   err,
   IBookingRepository,
+  IBusinessRepository,
   InfrastructureError,
   ok,
   RegisterBookingCommand,
   RegisterBookingUseCase,
   Result,
+  type ServiceNotFoundError,
   UnauthorizedError,
+  type UserNotFoundError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -28,6 +33,11 @@ import {
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
+import {
+  customerNotInBusiness,
+  serviceNotInBusiness,
+  teamMemberNotInBusiness,
+} from '../errors/booking.party.errors';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -40,6 +50,8 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
   constructor(
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
+    @Inject(IBusinessRepository)
+    private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
@@ -60,7 +72,12 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
   ): Promise<
     Result<
       Booking,
-      BookingConflictError | UnauthorizedError | InfrastructureError
+      | BookingConflictError
+      | CustomerNotFoundError
+      | ServiceNotFoundError
+      | UserNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
     >
   > {
     const callerBusinessId = this.securityContext.businessId;
@@ -71,6 +88,39 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     if (!Booking.canRegisterBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    const teamMemberBelongs =
+      await this.businessRepository.doesTeamMemberBelongToBusiness(
+        command.userId,
+        command.businessId,
+      );
+
+    if (!teamMemberBelongs.ok) return err(teamMemberBelongs.error);
+
+    if (!teamMemberBelongs.value)
+      return err(teamMemberNotInBusiness(command.userId));
+
+    const serviceBelongs =
+      await this.businessRepository.doesServiceBelongToBusiness(
+        command.serviceId,
+        command.businessId,
+      );
+
+    if (!serviceBelongs.ok) return err(serviceBelongs.error);
+
+    if (!serviceBelongs.value)
+      return err(serviceNotInBusiness(command.serviceId));
+
+    const customerBelongs =
+      await this.businessRepository.doesCustomerBelongToBusiness(
+        command.customerId,
+        command.businessId,
+      );
+
+    if (!customerBelongs.ok) return err(customerBelongs.error);
+
+    if (!customerBelongs.value)
+      return err(customerNotInBusiness(command.customerId));
 
     const conflict = await this.bookingRepository.hasConflict(
       command.businessId,

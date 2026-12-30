@@ -17,6 +17,8 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+import type { ValidationError } from '@pikslots/domain';
 
 export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCase {
   constructor(
@@ -31,7 +33,10 @@ export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCas
   ): Promise<
     Result<
       Service,
-      ServiceNotFoundError | UnauthorizedError | InfrastructureError
+      | ServiceNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
     >
   > {
     const serviceFound = await this.serviceRepository.findById(
@@ -62,7 +67,21 @@ export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCas
         timestamp: new Date(),
       });
     }
-    const updated = target.updateAvatarUrl(command.avatarKey);
+
+    const avatarKey = acceptImageKey(
+      command.avatarKey,
+      target.serviceAvatar,
+      {
+        businessId: target.businessId,
+        purpose: 'service_avatar',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!avatarKey.ok) return err(avatarKey.error);
+
+    const updated = target.updateAvatarUrl(avatarKey.value);
 
     const updateAvatar = await this.serviceRepository.update(updated);
     if (!updateAvatar.ok) return err(updateAvatar.error);

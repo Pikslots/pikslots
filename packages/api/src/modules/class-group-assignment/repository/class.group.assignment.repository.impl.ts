@@ -199,6 +199,7 @@ export class ClassGroupAssignmentRepositoryImpl implements ClassGroupAssignmentR
 
   async findGroupsByClass(
     classId: string,
+    businessId: string | null,
   ): Promise<Result<ClassGroupSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -207,6 +208,9 @@ export class ClassGroupAssignmentRepositoryImpl implements ClassGroupAssignmentR
         .select(['cg.id', 'cg.name'])
         .where('cga.class_id', '=', classId)
         .where('cga.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('cga.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(rows.map((r) => ({ id: r.id, name: r.name })));
@@ -222,6 +226,7 @@ export class ClassGroupAssignmentRepositoryImpl implements ClassGroupAssignmentR
 
   async findClassesByGroup(
     classGroupId: string,
+    businessId: string | null,
   ): Promise<Result<ClassSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -230,6 +235,9 @@ export class ClassGroupAssignmentRepositoryImpl implements ClassGroupAssignmentR
         .select(['c.id', 'c.title'])
         .where('cga.class_group_id', '=', classGroupId)
         .where('cga.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('cga.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(rows.map((r) => ({ id: r.id, title: r.title })));

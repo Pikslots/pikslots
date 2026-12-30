@@ -15,6 +15,7 @@ import {
 import { UpdateBusinessGalleryPhotosUseCaseImpl } from './update.business.gallery.photos.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
 
 const OLD_PHOTO_1 = 'https://cdn.example.com/business-1/gallery-1.jpg';
 const OLD_PHOTO_2 = 'https://cdn.example.com/business-1/gallery-2.jpg';
@@ -69,6 +70,16 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
     repository = moduleRef.get(IBusinessRepository);
     s3Service = moduleRef.get(IPikslotS3Service);
   });
+
+  const issuedGalleryKey = (businessId = 'business-1'): string =>
+    buildImageUploadKey(
+      {
+        businessId,
+        purpose: 'gallery_photo',
+        uploaderId: securityContext.userId,
+      },
+      'image/png',
+    ); // what the upload endpoint issues to the current caller for that business
 
   // Same gap as UpdateBusinessAppearanceUseCaseImpl / BrandDetails: no
   // SecurityContext dependency at all, so there is no role or ownership
@@ -185,10 +196,7 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           id: 'business-1',
-          galleryPhotosKeys: [
-            'https://cdn.example.com/business-1/gallery-3.jpg',
-            'https://cdn.example.com/business-1/gallery-4.jpg',
-          ],
+          galleryPhotosKeys: [issuedGalleryKey(), issuedGalleryKey()],
         }),
       );
 
@@ -202,11 +210,7 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           id: 'business-1',
-          galleryPhotosKeys: [
-            OLD_PHOTO_1,
-            OLD_PHOTO_2,
-            'https://cdn.example.com/business-1/gallery-3.jpg',
-          ],
+          galleryPhotosKeys: [OLD_PHOTO_1, OLD_PHOTO_2, issuedGalleryKey()],
         }),
       );
 
@@ -251,7 +255,7 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
           id: 'business-1',
           galleryPhotosKeys: [
             OLD_PHOTO_1, // kept
-            'https://cdn.example.com/business-1/gallery-3.jpg', // added
+            issuedGalleryKey(), // added
           ],
         }),
       );
@@ -283,12 +287,178 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
     });
   });
 
+  describe('image key', () => {
+    const expectRejected = async (photos: string[]): Promise<void> => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'business-1', galleryPhotosKeys: photos }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+
+      const persisted = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
+      expect(persisted?.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+        OLD_PHOTO_1,
+        OLD_PHOTO_2,
+      ]);
+    };
+
+    it("rejects a key under another business's folder", async () => {
+      await expectRejected([issuedGalleryKey('business-2')]);
+    });
+
+    it('rejects a key issued to a different uploader', async () => {
+      await expectRejected([
+        buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'gallery_photo',
+            uploaderId: 'user-admin-1',
+          },
+          'image/png',
+        ),
+      ]);
+    });
+
+    it('rejects a key issued for a different purpose', async () => {
+      await expectRejected([
+        buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'brand_logo',
+            uploaderId: 'user-business-owner-1',
+          },
+          'image/png',
+        ),
+      ]);
+    });
+
+    it.each([
+      ['an arbitrary key', 'businesses/x/evil.png'],
+      ['a made-up URL', 'https://cdn.example.com/business-1/gallery-3.jpg'],
+      [
+        'a file name the server did not generate',
+        'businesses/business-1/images/gallery_photo/user-business-owner-1/evil.png',
+      ],
+      [
+        'a path that climbs out of the issued folder',
+        'businesses/business-1/images/gallery_photo/user-business-owner-1/../../../../business-2/logo.png',
+      ],
+    ])('rejects %s', async (_, key) => {
+      await expectRejected([key]);
+    });
+
+    it("rejects a photo stored in another business's gallery", async () => {
+      const otherBusinessPhoto =
+        'https://cdn.example.com/business-2/gallery-1.jpg';
+      const idx = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-2');
+      BUSINESS_TEST_DATA[idx] = BUSINESS_TEST_DATA[idx].updateGalleryPhotos([
+        otherBusinessPhoto,
+      ]);
+
+      await expectRejected([otherBusinessPhoto]);
+    });
+
+    it('rejects the whole list when one key among good ones is bad', async () => {
+      await expectRejected([
+        OLD_PHOTO_1,
+        issuedGalleryKey(),
+        'businesses/x/evil.png',
+        OLD_PHOTO_2,
+      ]);
+    });
+
+    it('accepts keys already stored and does not delete those files', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          galleryPhotosKeys: [OLD_PHOTO_1, OLD_PHOTO_2],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          OLD_PHOTO_1,
+          OLD_PHOTO_2,
+        ]);
+      }
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('accepts a mix of stored keys and one newly issued key', async () => {
+      const issued = issuedGalleryKey();
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          galleryPhotosKeys: [OLD_PHOTO_1, issued, OLD_PHOTO_2],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          OLD_PHOTO_1,
+          issued,
+          OLD_PHOTO_2,
+        ]);
+      }
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("accepts a Platform Owner's key issued for the business being changed", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const issued = issuedGalleryKey('business-2');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'business-2', galleryPhotosKeys: [issued] }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          issued,
+        ]);
+      }
+    });
+
+    it("rejects a Platform Owner's key issued for a different business", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-2',
+          galleryPhotosKeys: [issuedGalleryKey('business-1')],
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+  });
+
   describe('successful update', () => {
     it('updates gallaryPhotosUrls and returns the updated entity', async () => {
-      const newPhotos = [
-        'https://cdn.example.com/business-1/gallery-3.jpg',
-        'https://cdn.example.com/business-1/gallery-4.jpg',
-      ];
+      const newPhotos = [issuedGalleryKey(), issuedGalleryKey()];
 
       const result = await useCase.execute(
         buildCommand({ id: 'business-1', galleryPhotosKeys: newPhotos }),

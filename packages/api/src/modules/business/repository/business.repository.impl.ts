@@ -223,4 +223,76 @@ export class BusinessRepositoryImpl implements BusinessRepository {
       });
     }
   }
+
+  async doesCustomerBelongToBusiness(
+    customerId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    try {
+      const row = await this.db
+        .selectFrom('customers')
+        .select('id')
+        .where('id', '=', customerId)
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+
+      return ok(row !== undefined);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to check that the customer belongs to the business',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  async doesServiceBelongToBusiness(
+    serviceId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    try {
+      const row = await this.db
+        .selectFrom('services')
+        .select('id')
+        .where('id', '=', serviceId)
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+
+      return ok(row !== undefined);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to check that the service belongs to the business',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  async doesTeamMemberBelongToBusiness(
+    userId: string,
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    try {
+      const row = await this.db
+        .selectFrom('users')
+        .select('id')
+        .where('id', '=', userId)
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+
+      return ok(row !== undefined);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to check that the team member belongs to the business',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
 }

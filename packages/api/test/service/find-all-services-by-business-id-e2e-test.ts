@@ -54,4 +54,44 @@ describe(`GET ${SERVICE_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
     expect(response.statusCode).toBe(200);
     expect(response.data).toEqual([]);
   });
+
+  it('lets a Standard member list the services of their own business', async () => {
+    const businessId = await createBusiness(ctx);
+    const serviceId = await createService(ctx, { businessId });
+
+    const response = await request(ctx.app.getHttpServer())
+      .get(endpointFor(SERVICE_ENDPOINTS.FIND_ALL_BY_BUSINESS, { businessId }))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Standard', businessId),
+        ),
+      )
+      .expect(200);
+
+    expect(
+      successBody<FindAllServicesByBusinessResponse>(response).data.map(
+        (value) => value.id,
+      ),
+    ).toEqual([serviceId]);
+  });
+
+  it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+    'refuses a %s listing the services of a business that is not theirs',
+    async (role) => {
+      const businessId = await createBusiness(ctx);
+      const otherBusinessId = await createBusiness(ctx);
+      await createService(ctx, { businessId });
+
+      await request(ctx.app.getHttpServer())
+        .get(
+          endpointFor(SERVICE_ENDPOINTS.FIND_ALL_BY_BUSINESS, { businessId }),
+        )
+        .set(
+          authHeader(
+            await tokenFor(ctx.sessionCacheService, role, otherBusinessId),
+          ),
+        )
+        .expect(401);
+    },
+  );
 });

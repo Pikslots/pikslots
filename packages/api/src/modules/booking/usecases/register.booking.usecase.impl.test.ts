@@ -3,14 +3,19 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BookingConflictError,
   Booking,
+  CustomerNotFoundError,
   err,
   IBookingRepository,
+  IBusinessRepository,
   InfrastructureError,
   RegisterBookingCommand,
+  ServiceNotFoundError,
   UnauthorizedError,
+  UserNotFoundError,
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
+import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { RegisterBookingUseCaseImpl } from './register.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import type {
@@ -47,11 +52,19 @@ function buildCommand(
   };
 }
 
+const INFRA_ERROR: InfrastructureError = {
+  kind: 'infrastructure',
+  message: 'db down',
+  timestamp: new Date(),
+  cause: new Error('db down'),
+};
+
 describe('RegisterBookingUseCaseImpl', () => {
   let teamNotificationAdd: jest.Mock;
   let customerNotificationAdd: jest.Mock;
   let useCase: RegisterBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
+  let businessRepository: BusinessRepositoryTestImpl;
   let securityContext: SecurityContext;
   let originalData: typeof BOOKING_TEST_DATA;
 
@@ -74,6 +87,7 @@ describe('RegisterBookingUseCaseImpl', () => {
       providers: [
         RegisterBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
+        { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -88,6 +102,7 @@ describe('RegisterBookingUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
+    businessRepository = moduleRef.get(IBusinessRepository);
   });
 
   describe('authorization', () => {
@@ -434,8 +449,8 @@ describe('RegisterBookingUseCaseImpl', () => {
       const command = buildCommand({
         businessId: 'business-1',
         userId: 'user-standard-1',
-        serviceId: 'service-color-1',
-        customerId: 'customer-9',
+        serviceId: 'service-massage-1',
+        customerId: 'customer-3',
         bookingStartTime: '2024-09-06T11:00:00.000Z',
         bookingEndTime: '2024-09-06T12:00:00.000Z',
         createdBy: 'customer-9',
@@ -611,6 +626,128 @@ describe('RegisterBookingUseCaseImpl', () => {
           customerId: result.value.customerId,
         },
       });
+    });
+  });
+
+  describe('records of the booking', () => {
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+    });
+
+    it.each([
+      ['belongs to another business', 'customer-business-2-1'],
+      ['was deleted', 'customer-deleted-1'],
+      ['does not exist', 'customer-missing'],
+    ])(
+      'returns CustomerNotFoundError and saves nothing when the customer %s',
+      async (_, customerId) => {
+        const saveSpy = jest.spyOn(repository, 'save');
+
+        const result = await useCase.execute(buildCommand({ customerId }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as CustomerNotFoundError;
+          expect(error.kind).toBe('customer_not_found');
+          expect(error.value).toBe(customerId);
+        }
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['belongs to another business', 'service-business-2-1'],
+      ['was deleted', 'service-deleted-1'],
+      ['does not exist', 'service-missing'],
+    ])(
+      'returns ServiceNotFoundError and saves nothing when the service %s',
+      async (_, serviceId) => {
+        const saveSpy = jest.spyOn(repository, 'save');
+
+        const result = await useCase.execute(buildCommand({ serviceId }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as ServiceNotFoundError;
+          expect(error.kind).toBe('service_not_found');
+          expect(error.value).toBe(serviceId);
+        }
+        expect(saveSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['belongs to another business', 'user-business-owner-2'],
+      ['does not exist', 'user-missing'],
+    ])(
+      'returns UserNotFoundError and saves nothing when the team member %s',
+      async (_, userId) => {
+        const saveSpy = jest.spyOn(repository, 'save');
+
+        const result = await useCase.execute(buildCommand({ userId }));
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as UserNotFoundError;
+          expect(error.kind).toBe('user_not_found');
+          expect(error.value).toBe(userId);
+        }
+        expect(saveSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('checks a Platform Owner against the business of the booking, not their own', async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-2',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ customerId: 'customer-business-2-1' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('customer_not_found');
+    });
+
+    it('propagates an InfrastructureError from checking the customer', async () => {
+      jest
+        .spyOn(businessRepository, 'doesCustomerBelongToBusiness')
+        .mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
+    });
+
+    it('propagates an InfrastructureError from checking the service', async () => {
+      jest
+        .spyOn(businessRepository, 'doesServiceBelongToBusiness')
+        .mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
+    });
+
+    it('propagates an InfrastructureError from checking the team member', async () => {
+      jest
+        .spyOn(businessRepository, 'doesTeamMemberBelongToBusiness')
+        .mockResolvedValueOnce(err(INFRA_ERROR));
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
   });
 });

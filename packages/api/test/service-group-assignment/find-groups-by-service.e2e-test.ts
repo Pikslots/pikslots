@@ -142,28 +142,12 @@ describe(`GET ${SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_GROUPS_BY_SERVICE}`, () 
       .expect(401);
   });
 
-  describe('known bug: no tenant isolation on lookup', () => {
-    // FindGroupsByServiceUseCaseImpl.execute(serviceId) never touches
-    // SecurityContext, and ServiceGroupAssignmentRepositoryImpl.findGroupsByService
-    // never filters by business_id (see the query in
-    // service.group.assignment.repository.impl.ts — it joins
-    // service_group_assignments -> service_groups purely on
-    // sga.service_group_id, scoped only by sga.service_id and
-    // sga.is_deleted). The controller's @Roles() check only confirms the
-    // caller holds an allowed ROLE, not that the serviceId they're asking
-    // about belongs to their own business.
-    //
-    // Net effect: any authenticated user, from ANY business, can pass a
-    // service ID from a DIFFERENT business and read that business's group
-    // names back. This test documents the actual (undesirable) current
-    // behavior — a real cross-tenant read — rather than asserting the
-    // fix, since "what SHOULD happen" (401? empty array?) is a product
-    // decision for whoever prioritizes this.
-    it('leaks another businesss group names when given their serviceId', async () => {
+  describe('business scope', () => {
+    it('returns nothing for a service of another business', async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: serviceIdInB } = await registerService(ctx, businessB);
-      const { name } = await registerServiceGroup(ctx, businessB, {
+      await registerServiceGroup(ctx, businessB, {
         associatedServices: [serviceIdInB],
       });
       await waitForActiveAssignmentCountByService(ctx, serviceIdInB, 1);
@@ -180,10 +164,7 @@ describe(`GET ${SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_GROUPS_BY_SERVICE}`, () 
         .set(authHeader(await tokenForRole(ctx, 'Admin', businessA)))
         .expect(200);
 
-      // Documents the leak: business A's Admin sees business B's group name.
-      expect(successBody(response).data).toEqual(
-        expect.arrayContaining([expect.objectContaining({ name })]),
-      );
+      expect(successBody(response).data).toEqual([]); // reads the same as an id that does not exist
     });
   });
 });

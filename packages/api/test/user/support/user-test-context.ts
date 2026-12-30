@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { App } from 'supertest/types';
 import type { Kysely } from 'kysely';
+import type { S3Client } from '@aws-sdk/client-s3';
 
 import type { PikSlotsDatabase } from '../../../src/shared/database/schema';
 import type { SessionCacheService } from '../../../src/shared/cache/session/session.cache.service';
@@ -9,12 +10,19 @@ import {
   createRealInfraTestApp,
   closeRealInfraTestApp,
 } from '../../common/real-infra-test-app';
+import {
+  createTestS3Client,
+  deleteS3Object,
+  destroyTestS3Client,
+} from '../../common/s3-test-client';
 
 export interface UserTestContext {
   app: INestApplication<App>;
   db: Kysely<PikSlotsDatabase>;
   sessionCacheService: SessionCacheService;
   passwordHashingService: PasswordHashingService;
+  s3Client: S3Client;
+  s3Bucket: string;
   sentEmails: jest.Mock;
   /**
    * Only businesses/users need explicit tracking. Users created directly by
@@ -24,6 +32,7 @@ export interface UserTestContext {
    */
   createdBusinessIds: string[];
   createdUserIds: string[];
+  createdS3Keys: string[]; // every uploaded avatar, deleted from the bucket in afterAll
 }
 
 /**
@@ -40,6 +49,7 @@ export function setupUserTestContext(): UserTestContext {
   const ctx: UserTestContext = {
     createdBusinessIds: [],
     createdUserIds: [],
+    createdS3Keys: [],
   } as unknown as UserTestContext;
 
   beforeAll(async () => {
@@ -49,6 +59,10 @@ export function setupUserTestContext(): UserTestContext {
     ctx.sessionCacheService = infra.sessionCacheService;
     ctx.sentEmails = infra.sentEmails;
     ctx.passwordHashingService = ctx.app.get(PasswordHashingService);
+
+    const { client, bucket } = createTestS3Client(infra.configService);
+    ctx.s3Client = client;
+    ctx.s3Bucket = bucket;
   });
 
   afterAll(async () => {
@@ -79,6 +93,18 @@ export function setupUserTestContext(): UserTestContext {
         .where('id', 'in', ctx.createdUserIds)
         .execute();
     }
+
+    for (const key of ctx.createdS3Keys) {
+      try {
+        await deleteS3Object(
+          { client: ctx.s3Client, bucket: ctx.s3Bucket },
+          key,
+        );
+      } catch {
+        // best-effort cleanup
+      }
+    }
+    destroyTestS3Client({ client: ctx.s3Client, bucket: ctx.s3Bucket });
 
     await closeRealInfraTestApp({ app: ctx.app });
   });

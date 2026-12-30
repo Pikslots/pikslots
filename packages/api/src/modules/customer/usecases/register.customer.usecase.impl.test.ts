@@ -8,11 +8,17 @@ import {
   InfrastructureError,
   RegisterCustomerCommand,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { RegisterCustomerUseCaseImpl } from './register.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import {
+  buildImageUploadKey,
+  type ImageUploadGrant,
+} from 'src/shared/s3/image.upload.key';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -57,7 +63,19 @@ describe('RegisterCustomerUseCaseImpl', () => {
   let useCase: RegisterCustomerUseCaseImpl;
   let repository: CustomerRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let s3Service: { deleteFile: jest.Mock };
   let originalData: Customer[];
+
+  const issuedKey = (grant: Partial<ImageUploadGrant> = {}): string =>
+    buildImageUploadKey(
+      {
+        businessId: 'business-1',
+        purpose: 'profile_image',
+        uploaderId: securityContext.userId, // read at call time, so call it after changing the caller
+        ...grant,
+      },
+      'image/jpeg',
+    );
 
   beforeEach(async () => {
     if (!originalData) originalData = [...CUSTOMER_TEST_DATA];
@@ -77,12 +95,20 @@ describe('RegisterCustomerUseCaseImpl', () => {
           provide: ICustomerRepository,
           useClass: CustomerRepositoryTestImpl,
         },
+        {
+          provide: IPikslotS3Service,
+          useValue: {
+            extractKeyFromUrl: jest.fn((value: string) => value),
+            deleteFile: jest.fn(),
+          },
+        },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
 
     useCase = moduleRef.get(RegisterCustomerUseCaseImpl);
     repository = moduleRef.get(ICustomerRepository);
+    s3Service = moduleRef.get(IPikslotS3Service);
   });
 
   describe('authorization', () => {
@@ -298,6 +324,115 @@ describe('RegisterCustomerUseCaseImpl', () => {
           'customer_already_exists',
         );
       }
+    });
+  });
+
+  describe('image key', () => {
+    async function expectRejected(
+      profileImageUrl: string,
+      businessId = 'business-1',
+    ) {
+      const saveSpy = jest.spyOn(repository, 'save');
+      const customersBefore = CUSTOMER_TEST_DATA.length;
+
+      const result = await useCase.execute(
+        buildCommand({ businessId, profileImageUrl }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as ValidationError).kind).toBe('validation');
+      }
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+      expect(CUSTOMER_TEST_DATA).toHaveLength(customersBefore);
+    }
+
+    it("rejects a key under another business's folder", async () => {
+      await expectRejected(issuedKey({ businessId: 'business-2' }));
+    });
+
+    it("rejects a Platform Owner's key issued for a business other than the new customer's", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+
+      await expectRejected(
+        issuedKey({ businessId: 'business-999' }),
+        'business-2',
+      );
+    });
+
+    it('rejects a key issued to a different uploader', async () => {
+      await expectRejected(issuedKey({ uploaderId: 'user-admin-1' }));
+    });
+
+    it('rejects a key issued for another purpose', async () => {
+      await expectRejected(issuedKey({ purpose: 'avatar' }));
+    });
+
+    it('rejects an arbitrary key', async () => {
+      await expectRejected('businesses/x/evil.png');
+    });
+
+    it("rejects another customer's stored image", async () => {
+      await expectRejected('https://cdn.example.com/avatars/customer-1.jpg');
+    });
+
+    it('accepts a key issued to the caller for that business and stores it', async () => {
+      const profileImageUrl = issuedKey();
+
+      const result = await useCase.execute(buildCommand({ profileImageUrl }));
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.profileImageUrl).toBe(profileImageUrl);
+      }
+
+      const persisted = CUSTOMER_TEST_DATA.find(
+        (c) => c.id === 'mock-generated-id',
+      );
+      expect(persisted?.profileImageUrl).toBe(profileImageUrl);
+    });
+
+    it("accepts a Platform Owner's key issued for the new customer's business", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+      const profileImageUrl = issuedKey({ businessId: 'business-2' });
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-2', profileImageUrl }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.profileImageUrl).toBe(profileImageUrl);
+      }
+    });
+
+    it('still accepts a null profileImageUrl and stores null', async () => {
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ profileImageUrl: null }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.profileImageUrl).toBeNull();
+      }
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+
+      const persisted = CUSTOMER_TEST_DATA.find(
+        (c) => c.id === 'mock-generated-id',
+      );
+      expect(persisted).toBeDefined();
+      expect(persisted?.profileImageUrl).toBeNull();
     });
   });
 

@@ -11,7 +11,7 @@ import type {
   GetAllUsersByRoleUseCase,
   UserRepository,
 } from '@pikslots/domain';
-import { err } from '@pikslots/domain';
+import { err, ok } from '@pikslots/domain';
 
 @Injectable()
 export class GetAllUsersByRoleUseCaseImpl implements GetAllUsersByRoleUseCase {
@@ -22,6 +22,7 @@ export class GetAllUsersByRoleUseCaseImpl implements GetAllUsersByRoleUseCase {
   async execute(
     callerRole: UserRole,
     targetRole: UserRole,
+    callerBusinessId: string | null,
   ): Promise<
     Result<User[], InfrastructureError | RoleQueryNotAuthorizedError>
   > {
@@ -35,6 +36,11 @@ export class GetAllUsersByRoleUseCaseImpl implements GetAllUsersByRoleUseCase {
       });
     }
 
-    return this.userRepository.findAllByRole(targetRole);
+    if (callerRole === 'Platform Owner')
+      return this.userRepository.findAllByRole(targetRole);
+
+    if (!callerBusinessId) return ok([]); // nothing to list for a caller with no business
+
+    return this.userRepository.findAllByRole(targetRole, callerBusinessId);
   }
 }

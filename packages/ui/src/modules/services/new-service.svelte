@@ -95,13 +95,11 @@
 					if (imagePreview) {
 						URL.revokeObjectURL(imagePreview);
 					}
-					if (imageFile && businessStore.selectedBusiness?.slug) {
+					if (imageFile && businessStore.selectedBusiness?.id) {
 						avatarKey = await uploadMutation.mutateAsync({
-							folder: 'service',
-							file: imageFile,
-							businessSlug: businessStore.selectedBusiness.slug,
-							type: 'service_avatar',
-							id: null
+							businessId: businessStore.selectedBusiness.id,
+							purpose: 'service_avatar',
+							file: imageFile
 						});
 					}
 					await registerMutation.mutate({

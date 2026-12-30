@@ -70,22 +70,29 @@ describe(`GET ${SERVICE_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
       .expect(401);
   });
 
-  it("returns groups for any business regardless of the caller's own businessId", async () => {
-    // NOTE: documents current behavior, not necessarily desired behavior —
-    // see the message accompanying this suite. This endpoint is missing
-    // @UseGuards(RolesGuard) entirely (every other handler in this
-    // controller has it), and the use case never checks the caller's
-    // business against the requested businessId path param. In practice
-    // this doesn't grant extra *roles* (all 5 defined roles are already
-    // allowed), but it does mean read access to another business's group
-    // list isn't actually gated on anything but a valid JWT.
+  it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+    'refuses a %s listing the groups of a business that is not theirs',
+    async (role) => {
+      const { id: businessId } = await createBusiness(ctx);
+      const { id: otherBusinessId } = await createBusiness(ctx);
+      await registerServiceGroup(ctx, businessId);
+
+      await request(ctx.app.getHttpServer())
+        .get(findAllByBusinessPath(businessId))
+        .set(authHeader(await tokenForRole(ctx, role, otherBusinessId)))
+        .expect(401);
+    },
+  );
+
+  it('lets a Platform Owner list the groups of any business', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { id: otherBusinessId } = await createBusiness(ctx);
     await registerServiceGroup(ctx, businessId);
 
-    await request(ctx.app.getHttpServer())
+    const response = await request(ctx.app.getHttpServer())
       .get(findAllByBusinessPath(businessId))
-      .set(authHeader(await tokenForRole(ctx, 'Standard', otherBusinessId)))
+      .set(authHeader(await tokenForRole(ctx, 'Platform Owner')))
       .expect(200);
+
+    expect(successBody<unknown[]>(response).data).toHaveLength(1);
   });
 });

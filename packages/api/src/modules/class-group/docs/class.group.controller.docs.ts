@@ -158,6 +158,12 @@ export const FindAllClassGroupsByBusinessDocs = () =>
       },
     }),
     ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description:
+        "The business is not the caller's own (a Platform Owner may read any business)",
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,

@@ -19,6 +19,8 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+import type { ValidationError } from '@pikslots/domain';
 import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,
@@ -47,7 +49,10 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
   ): Promise<
     Result<
       UpdateBusinessBrandDetailsImagesResult,
-      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+      | BusinessNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
     >
   > {
     if (!canUpdateBusinessSettings(this.securityContext, command.businessId))
@@ -69,13 +74,39 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
     const oldBannerImage = business.brandDetail.bannerImageUrl;
     const oldBrandLogo = business.brandDetail.brandLogoUrl;
 
+    // An empty key means "leave this image as it is".
+    const bannerImageKey = acceptImageKey(
+      command.bannerImageKey,
+      oldBannerImage,
+      {
+        businessId: business.id,
+        purpose: 'banner_image',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!bannerImageKey.ok) return err(bannerImageKey.error);
+
+    const brandLogoKey = acceptImageKey(
+      command.brandLogoKey,
+      oldBrandLogo,
+      {
+        businessId: business.id,
+        purpose: 'brand_logo',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!brandLogoKey.ok) return err(brandLogoKey.error);
+
+    const newBannerImage = bannerImageKey.value || oldBannerImage;
+    const newBrandLogo = brandLogoKey.value || oldBrandLogo;
+
     const updated = business.updateBrandDetailImageUrls({
-      brandImageUrl:
-        command.bannerImageKey.length > 0
-          ? command.bannerImageKey
-          : oldBannerImage,
-      brandLogoUrl:
-        command.brandLogoKey.length > 0 ? command.brandLogoKey : oldBrandLogo,
+      brandImageUrl: newBannerImage,
+      brandLogoUrl: newBrandLogo,
     });
 
     const updateResult = await this.businessRepository.update(updated);
@@ -88,9 +119,8 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
 
     if (
       oldBannerImage &&
-      command.bannerImageKey.length > 0 &&
-      command.bannerImageKey !== oldBrandLogo &&
-      command.bannerImageKey !== oldBannerImage
+      oldBannerImage !== newBannerImage &&
+      oldBannerImage !== newBrandLogo
     ) {
       try {
         await this.s3Service.deleteFile(oldBannerImage);
@@ -107,9 +137,8 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
 
     if (
       oldBrandLogo &&
-      command.brandLogoKey.length > 0 &&
-      command.brandLogoKey !== oldBannerImage &&
-      command.brandLogoKey !== oldBrandLogo
+      oldBrandLogo !== newBrandLogo &&
+      oldBrandLogo !== newBannerImage
     ) {
       try {
         await this.s3Service.deleteFile(oldBrandLogo);

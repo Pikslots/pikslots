@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { BusinessNotFoundError } from '../errors';
 import type { Business } from '../business.entity';
 
@@ -24,7 +24,7 @@ export interface UpdateBusinessBrandDetailsImagesUseCase {
   ): Promise<
     Result<
       UpdateBusinessBrandDetailsImagesResult,
-      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+      BusinessNotFoundError | UnauthorizedError | InfrastructureError | ValidationError
     >
   >;
 }

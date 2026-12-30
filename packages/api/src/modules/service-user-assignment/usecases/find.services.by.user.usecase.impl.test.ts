@@ -2,17 +2,25 @@ import { err, InfrastructureError } from '@pikslots/domain';
 import { FindServicesByUserUseCaseImpl } from './find.services.by.user.usecase.impl';
 import { ServiceUserAssignmentRepositoryTestImpl } from '../repository/service.user.assignment.repository.fake.impl';
 import { SERVICE_USER_ASSIGNMENT_TEST_DATA } from '../repository/service.user.assignment.test.data';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 describe('FindServicesByUserUseCaseImpl', () => {
+  let securityContext: SecurityContext;
   let repository: ServiceUserAssignmentRepositoryTestImpl;
   let useCase: FindServicesByUserUseCaseImpl;
 
   beforeEach(() => {
+    securityContext = {
+      userId: 'user-platform-owner',
+      role: 'Platform Owner',
+      businessId: null,
+    }; // a Platform Owner reads every business, so the lookups below are not scoped
+
     repository = new ServiceUserAssignmentRepositoryTestImpl(
       SERVICE_USER_ASSIGNMENT_TEST_DATA,
     );
 
-    useCase = new FindServicesByUserUseCaseImpl(repository);
+    useCase = new FindServicesByUserUseCaseImpl(repository, securityContext);
   });
 
   afterEach(() => {
@@ -75,7 +83,7 @@ describe('FindServicesByUserUseCaseImpl', () => {
       await useCase.execute('user-1');
 
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(spy).toHaveBeenCalledWith('user-1');
+      expect(spy).toHaveBeenCalledWith('user-1', null);
     });
 
     it('should propagate InfrastructureError returned by repository', async () => {
@@ -98,5 +106,47 @@ describe('FindServicesByUserUseCaseImpl', () => {
         expect(result.error).toBe(infrastructureError);
       }
     });
+  });
+
+  describe('business scope', () => {
+    it("limits the lookup to the caller's business", async () => {
+      securityContext.role = 'Standard';
+      securityContext.businessId = 'business-1';
+      const spy = jest.spyOn(repository, 'findServicesByUser');
+
+      const result = await useCase.execute('user-1');
+
+      expect(spy).toHaveBeenCalledWith('user-1', 'business-1');
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.length).toBeGreaterThan(0);
+    });
+
+    it('returns nothing for a record of another business', async () => {
+      securityContext.role = 'Admin';
+      securityContext.businessId = 'business-other';
+
+      const result = await useCase.execute('user-1');
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value).toEqual([]);
+    });
+
+    it.each([
+      ['Admin', null],
+      ['No Access', 'business-1'],
+    ] as const)(
+      'returns nothing to a %s with business %s, without a lookup',
+      async (role, businessId) => {
+        securityContext.role = role;
+        securityContext.businessId = businessId;
+        const spy = jest.spyOn(repository, 'findServicesByUser');
+
+        const result = await useCase.execute('user-1');
+
+        expect(result.ok).toBe(true);
+        if (result.ok) expect(result.value).toEqual([]);
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
   });
 });

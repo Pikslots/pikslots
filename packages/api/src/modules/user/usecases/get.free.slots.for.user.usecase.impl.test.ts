@@ -170,6 +170,18 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       }
     });
 
+    it('returns user_not_found when the user belongs to another business', async () => {
+      const lookupSpy = jest.spyOn(repository, 'findBookedSlotsForUser');
+
+      const result = await useCase.execute(
+        buildCommand({ businessId: 'business-2' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('user_not_found');
+      expect(lookupSpy).not.toHaveBeenCalled();
+    });
+
     it('returns user_inactive when the user is inactive', async () => {
       jest
         .spyOn(repository, 'findById')

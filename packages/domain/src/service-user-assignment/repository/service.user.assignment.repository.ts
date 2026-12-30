@@ -23,8 +23,14 @@ export interface ServiceUserAssignmentRepository {
     serviceId: string,
     userId: string,
   ): Promise<Result<boolean, InfrastructureError>>;
-  findUsersByService(serviceId: string): Promise<Result<UserSummary[], InfrastructureError>>;
-  findServicesByUser(userId: string): Promise<Result<ServiceSummary[], InfrastructureError>>;
+  findUsersByService(
+    serviceId: string,
+    businessId: string | null,
+  ): Promise<Result<UserSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
+  findServicesByUser(
+    userId: string,
+    businessId: string | null,
+  ): Promise<Result<ServiceSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
   update(assignment: ServiceUserAssignment): Promise<Result<void, InfrastructureError>>;
   deleteById(id: string): Promise<Result<void, InfrastructureError>>;
 }

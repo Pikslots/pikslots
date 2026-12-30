@@ -38,36 +38,21 @@ describe(`GET ${CLASS_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
     expect(successBody<Array<unknown>>(response).data).toEqual([]);
   });
 
-  /**
-   * FINDING, not an endorsement: FindAllClassesByBusinessUseCaseImpl takes
-   * `businessId` straight from the URL param and queries with it directly
-   * -- there's no `isPartOfSameBusiness` check at all (unlike register/
-   * edit/delete, which all check it). The @Roles guard on this route only
-   * restricts by role type (any of the 5 valid roles), never by which
-   * business the caller's token claims. So today, any authenticated
-   * Standard/Enhanced/Admin/etc. user can list ANY business's classes just
-   * by knowing its id -- a real cross-tenant info-leak risk.
-   *
-   * This test pins down that CURRENT behavior so it fails loudly (and
-   * needs deleting/inverting) the moment someone adds the missing check --
-   * that failure is the fix being verified, not a regression.
-   */
-  it('[FLAGGED] currently allows a Standard user to list classes for a business that is not theirs (no business-ownership check in this use case)', async () => {
-    const businessId = await createOwningBusiness(ctx);
-    const otherBusinessId = await createOwningBusiness(ctx);
-    const cls = await createClass(ctx, businessId, {
-      title: 'Visible-Cross-Business-Today',
-    });
+  it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+    'refuses a %s listing the classes of a business that is not theirs',
+    async (role) => {
+      const businessId = await createOwningBusiness(ctx);
+      const otherBusinessId = await createOwningBusiness(ctx);
+      await createClass(ctx, businessId, { title: 'Not-For-Outsiders' });
 
-    const response = await findAllClassesByBusiness(
-      ctx,
-      businessId,
-      'Standard',
-      otherBusinessId, // caller's token business != the businessId being queried
-    );
+      const response = await findAllClassesByBusiness(
+        ctx,
+        businessId,
+        role,
+        otherBusinessId, // caller's token business != the businessId being queried
+      );
 
-    expect(response.status).toBe(200);
-    const body = successBody<Array<Record<string, unknown>>>(response);
-    expect(body.data.map((c) => c.id)).toContain(cls.id);
-  });
+      expect(response.status).toBe(401);
+    },
+  );
 });

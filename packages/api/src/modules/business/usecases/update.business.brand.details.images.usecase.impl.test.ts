@@ -15,6 +15,10 @@ import {
 import { UpdateBusinessBrandDetailsImagesUseCaseImpl } from './update.business.brand.details.images.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+
+const OLD_BANNER = 'https://cdn.example.com/business-1/banner.jpg'; // business-1's fixture banner
+const OLD_LOGO = 'https://cdn.example.com/business-1/logo.jpg'; // business-1's fixture logo
 
 function buildCommand(
   overrides: Partial<UpdateBusinessBrandDetailsImagesCommand> = {},
@@ -55,7 +59,10 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: IPikslotS3Service,
-          useValue: { deleteFile: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            deleteFile: jest.fn().mockResolvedValue(undefined),
+            extractKeyFromUrl: jest.fn((value: string) => value),
+          },
         },
       ],
     }).compile();
@@ -64,6 +71,24 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     repository = moduleRef.get(IBusinessRepository);
     s3Service = moduleRef.get(IPikslotS3Service);
   });
+
+  const issuedKey = (
+    purpose: 'banner_image' | 'brand_logo',
+    businessId = 'business-1',
+  ): string =>
+    buildImageUploadKey(
+      { businessId, purpose, uploaderId: securityContext.userId },
+      'image/png',
+    ); // what the upload endpoint issues to the current caller for that business
+
+  const buildIssuedCommand = (
+    overrides: Partial<UpdateBusinessBrandDetailsImagesCommand> = {},
+  ): UpdateBusinessBrandDetailsImagesCommand =>
+    buildCommand({
+      bannerImageKey: issuedKey('banner_image'),
+      brandLogoKey: issuedKey('brand_logo'),
+      ...overrides,
+    }); // the default command, with keys the current caller was issued for business-1
 
   describe('authorization', () => {
     it.each([
@@ -98,7 +123,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     ])('allows %s', async (_, role, businessId) => {
       Object.assign(securityContext, { role, businessId });
 
-      const result = await useCase.execute(buildCommand());
+      const result = await useCase.execute(buildIssuedCommand());
 
       expect(result.ok).toBe(true);
     });
@@ -158,7 +183,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       };
       jest.spyOn(repository, 'update').mockResolvedValueOnce(err(infraError));
 
-      const result = await useCase.execute(buildCommand());
+      const result = await useCase.execute(buildIssuedCommand());
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -171,22 +196,14 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
   describe('conditional S3 cleanup', () => {
     it('deletes both old images when both new keys differ from the old ones', async () => {
       // business-1's fixture has both bannerImageUrl and brandLogoUrl set
-      const command = buildCommand({
-        businessId: 'business-1',
-        bannerImageKey: 'https://cdn.example.com/business-1/new-banner.jpg',
-        brandLogoKey: 'https://cdn.example.com/business-1/new-logo.jpg',
-      });
+      const command = buildIssuedCommand({ businessId: 'business-1' });
 
       const result = await useCase.execute(command);
 
       expect(result.ok).toBe(true);
       expect(s3Service.deleteFile).toHaveBeenCalledTimes(2);
-      expect(s3Service.deleteFile).toHaveBeenCalledWith(
-        'https://cdn.example.com/business-1/banner.jpg',
-      );
-      expect(s3Service.deleteFile).toHaveBeenCalledWith(
-        'https://cdn.example.com/business-1/logo.jpg',
-      );
+      expect(s3Service.deleteFile).toHaveBeenCalledWith(OLD_BANNER);
+      expect(s3Service.deleteFile).toHaveBeenCalledWith(OLD_LOGO);
     });
 
     it('does not delete anything when both keys are empty (no change requested)', async () => {
@@ -204,11 +221,9 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       // Falls back to the existing urls when no new key was provided
       if (result.ok) {
         expect(result.value.business.brandDetail.bannerImageUrl).toBe(
-          'https://cdn.example.com/business-1/banner.jpg',
+          OLD_BANNER,
         );
-        expect(result.value.business.brandDetail.brandLogoUrl).toBe(
-          'https://cdn.example.com/business-1/logo.jpg',
-        );
+        expect(result.value.business.brandDetail.brandLogoUrl).toBe(OLD_LOGO);
       }
     });
 
@@ -216,7 +231,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-1',
-          bannerImageKey: 'https://cdn.example.com/business-1/banner.jpg', // same as fixture
+          bannerImageKey: OLD_BANNER, // same as fixture
           brandLogoKey: '',
         }),
       );
@@ -229,16 +244,14 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-1',
-          bannerImageKey: 'https://cdn.example.com/business-1/new-banner.jpg',
+          bannerImageKey: issuedKey('banner_image'),
           brandLogoKey: '',
         }),
       );
 
       expect(result.ok).toBe(true);
       expect(s3Service.deleteFile).toHaveBeenCalledTimes(1);
-      expect(s3Service.deleteFile).toHaveBeenCalledWith(
-        'https://cdn.example.com/business-1/banner.jpg',
-      );
+      expect(s3Service.deleteFile).toHaveBeenCalledWith(OLD_BANNER);
     });
 
     it('only deletes the logo when only the logo key changes', async () => {
@@ -246,15 +259,13 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
         buildCommand({
           businessId: 'business-1',
           bannerImageKey: '',
-          brandLogoKey: 'https://cdn.example.com/business-1/new-logo.jpg',
+          brandLogoKey: issuedKey('brand_logo'),
         }),
       );
 
       expect(result.ok).toBe(true);
       expect(s3Service.deleteFile).toHaveBeenCalledTimes(1);
-      expect(s3Service.deleteFile).toHaveBeenCalledWith(
-        'https://cdn.example.com/business-1/logo.jpg',
-      );
+      expect(s3Service.deleteFile).toHaveBeenCalledWith(OLD_LOGO);
     });
 
     it('does not attempt to delete when there was no old image to begin with', async () => {
@@ -264,8 +275,8 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-2',
-          bannerImageKey: 'https://cdn.example.com/business-2/banner.jpg',
-          brandLogoKey: 'https://cdn.example.com/business-2/logo.jpg',
+          bannerImageKey: issuedKey('banner_image', 'business-2'),
+          brandLogoKey: issuedKey('brand_logo', 'business-2'),
         }),
       );
 
@@ -284,11 +295,12 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     // documents that real (and likely unintended) behavior.
     it('returns an InfrastructureError when S3 deletion fails, despite the business already being saved', async () => {
       s3Service.deleteFile.mockRejectedValueOnce(new Error('S3 unreachable'));
+      const newBanner = issuedKey('banner_image');
 
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-1',
-          bannerImageKey: 'https://cdn.example.com/business-1/new-banner.jpg',
+          bannerImageKey: newBanner,
           brandLogoKey: '',
         }),
       );
@@ -302,19 +314,212 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
 
       // ...yet the business WAS already updated in the repository.
       const persisted = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
-      expect(persisted?.brandDetail.bannerImageUrl).toBe(
-        'https://cdn.example.com/business-1/new-banner.jpg',
+      expect(persisted?.brandDetail.bannerImageUrl).toBe(newBanner);
+    });
+  });
+
+  describe('image key', () => {
+    const expectRejected = async (
+      overrides: Partial<UpdateBusinessBrandDetailsImagesCommand>,
+    ): Promise<void> => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          bannerImageKey: '',
+          brandLogoKey: '',
+          ...overrides,
+        }),
       );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+
+      const persisted = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
+      expect(persisted?.brandDetail.bannerImageUrl).toBe(OLD_BANNER);
+      expect(persisted?.brandDetail.brandLogoUrl).toBe(OLD_LOGO);
+    };
+
+    it("rejects a banner key under another business's folder", async () => {
+      await expectRejected({
+        bannerImageKey: issuedKey('banner_image', 'business-2'),
+      });
+    });
+
+    it("rejects a logo key under another business's folder", async () => {
+      await expectRejected({
+        brandLogoKey: issuedKey('brand_logo', 'business-2'),
+      });
+    });
+
+    it('rejects a banner key issued to a different uploader', async () => {
+      await expectRejected({
+        bannerImageKey: buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'banner_image',
+            uploaderId: 'user-admin-1',
+          },
+          'image/png',
+        ),
+      });
+    });
+
+    it('rejects a logo key issued to a different uploader', async () => {
+      await expectRejected({
+        brandLogoKey: buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'brand_logo',
+            uploaderId: 'user-admin-1',
+          },
+          'image/png',
+        ),
+      });
+    });
+
+    it('rejects a brand_logo key sent as the banner', async () => {
+      await expectRejected({ bannerImageKey: issuedKey('brand_logo') });
+    });
+
+    it('rejects a banner_image key sent as the logo', async () => {
+      await expectRejected({ brandLogoKey: issuedKey('banner_image') });
+    });
+
+    it.each([
+      ['an arbitrary key', 'businesses/x/evil.png'],
+      ['a made-up URL', 'https://cdn.example.com/business-1/new-banner.jpg'],
+      [
+        'a file name the server did not generate',
+        'businesses/business-1/images/banner_image/user-business-owner-1/evil.png',
+      ],
+      [
+        'a path that climbs out of the issued folder',
+        'businesses/business-1/images/banner_image/user-business-owner-1/../../../../business-2/logo.png',
+      ],
+    ])('rejects %s as the banner', async (_, bannerImageKey) => {
+      await expectRejected({ bannerImageKey });
+    });
+
+    it('rejects an arbitrary key as the logo', async () => {
+      await expectRejected({ brandLogoKey: 'businesses/x/evil.png' });
+    });
+
+    it('rejects the whole request when the banner is good and the logo is bad', async () => {
+      await expectRejected({
+        bannerImageKey: issuedKey('banner_image'),
+        brandLogoKey: 'businesses/x/evil.png',
+      });
+    });
+
+    it('rejects the stored logo sent as the banner, and the stored banner sent as the logo', async () => {
+      await expectRejected({
+        bannerImageKey: OLD_LOGO,
+        brandLogoKey: OLD_BANNER,
+      });
+    });
+
+    it('accepts both stored keys sent back unchanged and does not delete those files', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          bannerImageKey: OLD_BANNER,
+          brandLogoKey: OLD_LOGO,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.business.brandDetail.bannerImageUrl).toBe(
+          OLD_BANNER,
+        );
+        expect(result.value.business.brandDetail.brandLogoUrl).toBe(OLD_LOGO);
+      }
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('accepts a stored logo next to a newly issued banner, deleting only the old banner', async () => {
+      const newBanner = issuedKey('banner_image');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          bannerImageKey: newBanner,
+          brandLogoKey: OLD_LOGO,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.business.brandDetail.bannerImageUrl).toBe(
+          newBanner,
+        );
+        expect(result.value.business.brandDetail.brandLogoUrl).toBe(OLD_LOGO);
+      }
+      expect(s3Service.deleteFile).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).toHaveBeenCalledWith(OLD_BANNER);
+    });
+
+    it("accepts a Platform Owner's keys issued for the business being changed", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const bannerImageKey = issuedKey('banner_image', 'business-2');
+      const brandLogoKey = issuedKey('brand_logo', 'business-2');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-2',
+          bannerImageKey,
+          brandLogoKey,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.business.brandDetail.bannerImageUrl).toBe(
+          bannerImageKey,
+        );
+        expect(result.value.business.brandDetail.brandLogoUrl).toBe(
+          brandLogoKey,
+        );
+      }
+    });
+
+    it("rejects a Platform Owner's key issued for a different business", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-2',
+          bannerImageKey: issuedKey('banner_image', 'business-1'),
+          brandLogoKey: '',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
     });
   });
 
   describe('successful update', () => {
     it('returns the updated business plus the old image urls', async () => {
-      const command = buildCommand({
-        businessId: 'business-1',
-        bannerImageKey: 'https://cdn.example.com/business-1/new-banner.jpg',
-        brandLogoKey: 'https://cdn.example.com/business-1/new-logo.jpg',
-      });
+      const command = buildIssuedCommand({ businessId: 'business-1' });
 
       const result = await useCase.execute(command);
 
@@ -326,12 +531,8 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
         expect(result.value.business.brandDetail.brandLogoUrl).toBe(
           command.brandLogoKey,
         );
-        expect(result.value.oldBannerImageUrl).toBe(
-          'https://cdn.example.com/business-1/banner.jpg',
-        );
-        expect(result.value.oldBrandLogoUrl).toBe(
-          'https://cdn.example.com/business-1/logo.jpg',
-        );
+        expect(result.value.oldBannerImageUrl).toBe(OLD_BANNER);
+        expect(result.value.oldBrandLogoUrl).toBe(OLD_LOGO);
       }
     });
 
@@ -342,7 +543,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
       const before = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
 
       const result = await useCase.execute(
-        buildCommand({ businessId: 'business-1' }),
+        buildIssuedCommand({ businessId: 'business-1' }),
       );
 
       expect(result.ok).toBe(true);

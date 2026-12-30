@@ -62,7 +62,11 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
 
     if (!userResult.ok) return err(userResult.error);
 
-    if (!userResult.value) {
+    // This route needs no sign-in, so a user is only answered for inside their own business.
+    if (
+      !userResult.value ||
+      userResult.value.businessId !== command.businessId
+    ) {
       return err<UserNotFoundError>({
         kind: 'user_not_found',
         message: `User not found by id: ${command.userId}`,

@@ -87,9 +87,16 @@ export class UserRepositoryTestImpl implements UserRepository {
 
   async findAllByRole(
     role: UserRole,
+    businessId?: string,
   ): Promise<Result<User[], InfrastructureError>> {
     await Promise.resolve('');
-    return ok(USER_TEST_DATA.filter((item) => item.role === role));
+    return ok(
+      USER_TEST_DATA.filter(
+        (item) =>
+          item.role === role &&
+          (businessId === undefined || item.businessId === businessId),
+      ),
+    );
   }
 
   async update(

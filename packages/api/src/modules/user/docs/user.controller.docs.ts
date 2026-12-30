@@ -157,7 +157,11 @@ export const GetAllBusinessOwnersDocs = () =>
 
 export const GetUsersByRoleDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all users with a specific role' }),
+    ApiOperation({
+      summary: 'Get all users with a specific role',
+      description:
+        "Returns users of the caller's own business only. A Platform Owner gets the role across every business.",
+    }),
     ApiQuery({
       name: 'role',
       required: true,

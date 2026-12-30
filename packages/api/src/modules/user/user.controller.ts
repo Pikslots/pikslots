@@ -127,6 +127,7 @@ export class UserController {
       await this.userUseCaseFactory.getAllUsersByRoleUseCase.execute(
         this.securityContext.role,
         'Business Owner',
+        this.securityContext.businessId,
       );
 
     if (!result.ok) {
@@ -162,6 +163,7 @@ export class UserController {
       await this.userUseCaseFactory.getAllUsersByRoleUseCase.execute(
         this.securityContext.role,
         query.role,
+        this.securityContext.businessId,
       );
 
     if (!result.ok) {

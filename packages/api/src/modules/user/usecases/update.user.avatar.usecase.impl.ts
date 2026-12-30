@@ -19,6 +19,8 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+import type { ValidationError } from '@pikslots/domain';
 
 @Injectable()
 export class UpdateUserAvatarUseCaseImpl implements UpdateUserAvatarUseCase {
@@ -33,7 +35,13 @@ export class UpdateUserAvatarUseCaseImpl implements UpdateUserAvatarUseCase {
   async execute(
     command: UpdateUserAvatarCommand,
   ): Promise<
-    Result<User, UserNotFoundError | UnauthorizedError | InfrastructureError>
+    Result<
+      User,
+      | UserNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
+    >
   > {
     const findResult = await this.userRepository.findById(command.userId);
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
@@ -70,14 +78,27 @@ export class UpdateUserAvatarUseCaseImpl implements UpdateUserAvatarUseCase {
       });
     }
 
-    const updated = target.updateAvatarUrl(command.avatarKey);
+    const avatarKey = acceptImageKey(
+      command.avatarKey,
+      target.avatarUrl,
+      {
+        businessId: target.businessId,
+        purpose: 'avatar',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!avatarKey.ok) return err(avatarKey.error);
+
+    const updated = target.updateAvatarUrl(avatarKey.value);
 
     const updateResult = await this.userRepository.update(updated);
 
     if (!updateResult.ok) return err(updateResult.error);
 
     // delete prev avatar once new one is updated
-    if (target.avatarUrl !== null) {
+    if (target.avatarUrl !== null && target.avatarUrl !== updated.avatarUrl) {
       await this.s3Service.deleteFile(target.avatarUrl);
     }
 
