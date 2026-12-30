@@ -221,7 +221,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
       const bookedSpy = jest.spyOn(repository, 'findBookedSlotsForUser');
       const breaksSpy = jest.spyOn(repository, 'findUserBreaks');
-      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsByDate');
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsBetween');
 
       const result = await useCase.execute(buildCommand());
 
@@ -231,6 +231,23 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       expect(bookedSpy).not.toHaveBeenCalled();
       expect(breaksSpy).not.toHaveBeenCalled();
       expect(timeoffsSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('time off lookup', () => {
+    it("asks for the business's local day as UTC instants", async () => {
+      const timeoffsSpy = jest.spyOn(repository, 'findUserTimeoffsBetween');
+
+      await useCase.execute(
+        buildCommand({ date: '2027-01-04', businessTimezone: 'Asia/Karachi' }),
+      );
+
+      expect(timeoffsSpy).toHaveBeenCalledWith(
+        'user-under-test',
+        'business-1',
+        '2027-01-03T19:00:00.000Z', // 00:00 on 4 Jan in UTC+5
+        '2027-01-04T19:00:00.000Z',
+      );
     });
   });
 
@@ -268,9 +285,9 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
     });
 
-    it('propagates an InfrastructureError from findUserTimeoffsByDate', async () => {
+    it('propagates an InfrastructureError from findUserTimeoffsBetween', async () => {
       jest
-        .spyOn(repository, 'findUserTimeoffsByDate')
+        .spyOn(repository, 'findUserTimeoffsBetween')
         .mockResolvedValueOnce(err(INFRA_ERROR));
 
       const result = await useCase.execute(buildCommand());
@@ -282,7 +299,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
 
   describe('all-day timeoff', () => {
     it('returns an empty array when an all-day timeoff exists, ignoring its stored start/end', async () => {
-      jest.spyOn(repository, 'findUserTimeoffsByDate').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
         ok([
           {
             title: 'Vacation',
@@ -306,7 +323,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
         .mockResolvedValueOnce(
           ok([{ startTime: toUtc('10:00'), endTime: toUtc('11:00') }]),
         );
-      jest.spyOn(repository, 'findUserTimeoffsByDate').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
         ok([
           {
             title: 'Sick day',
@@ -439,7 +456,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
     });
 
     it('excludes a slot that overlaps a non-all-day timeoff', async () => {
-      jest.spyOn(repository, 'findUserTimeoffsByDate').mockResolvedValueOnce(
+      jest.spyOn(repository, 'findUserTimeoffsBetween').mockResolvedValueOnce(
         ok([
           {
             title: 'Appointment',

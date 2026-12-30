@@ -44,10 +44,17 @@ export interface UserRepository {
   findBookingTimePolicies(
     businessId: string,
   ): Promise<Result<BookingTimePolicies, InfrastructureError>>;
-  findUserTimeoffsByDate(
+  /**
+   * Time off that touches [startUtc, endUtc), both ISO 8601 UTC. Compared in
+   * UTC only: the caller turns the business's local day into these instants.
+   * An all-day entry ending exactly at `startUtc` is included, since that
+   * instant is the start of its last day.
+   */
+  findUserTimeoffsBetween(
     userId: string,
     businessId: string,
-    startDate: string,
+    startUtc: string,
+    endUtc: string,
   ): Promise<
     Result<
       {

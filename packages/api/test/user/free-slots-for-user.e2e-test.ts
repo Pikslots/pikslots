@@ -146,6 +146,106 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
     expect(successBody(response).data).toEqual([]);
   });
 
+  // Time off is stored in UTC. East or west of UTC, a local day starts on a
+  // different UTC date, and the entry must still block that local day.
+  const dayBefore = (date: string) => {
+    const day = new Date(`${date}T00:00:00.000Z`);
+    day.setUTCDate(day.getUTCDate() - 1);
+    return day.toISOString().slice(0, 10);
+  };
+  const dayAfter = (date: string) => {
+    const day = new Date(`${date}T00:00:00.000Z`);
+    day.setUTCDate(day.getUTCDate() + 1);
+    return day.toISOString().slice(0, 10);
+  };
+
+  it('blocks an all-day timeoff east of UTC, where the local day starts on the previous UTC date', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const monday = futureDateOnWeekday(1, 35);
+    const localMidnight = `${dayBefore(monday)}T19:00:00.000Z`; // 00:00 Monday in Asia/Karachi (UTC+5)
+
+    await insertTimeoff(ctx, {
+      businessId,
+      userId,
+      startDateTimeIso: localMidnight,
+      endDateTimeIso: localMidnight,
+      allDay: true,
+    });
+
+    const response = await getFreeSlotsForUser(
+      ctx,
+      userId,
+      businessId,
+      monday,
+      { businessTimezone: 'Asia/Karachi' },
+    );
+
+    expect(response.status).toBe(200);
+    expect(successBody(response).data).toEqual([]);
+  });
+
+  it('blocks the last day of a two-day all-day timeoff east of UTC', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const monday = futureDateOnWeekday(1, 42);
+    const tuesday = dayAfter(monday);
+
+    await insertTimeoff(ctx, {
+      businessId,
+      userId,
+      startDateTimeIso: `${dayBefore(monday)}T19:00:00.000Z`, // 00:00 Monday in Asia/Karachi
+      endDateTimeIso: `${monday}T19:00:00.000Z`, // 00:00 Tuesday in Asia/Karachi
+      allDay: true,
+    });
+
+    for (const date of [monday, tuesday]) {
+      const response = await getFreeSlotsForUser(
+        ctx,
+        userId,
+        businessId,
+        date,
+        {
+          businessTimezone: 'Asia/Karachi',
+        },
+      );
+
+      expect(response.status).toBe(200);
+      expect(successBody(response).data).toEqual([]);
+    }
+  });
+
+  it('blocks a part-day timeoff west of UTC, where the afternoon falls on the next UTC date', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const monday = futureDateOnWeekday(1, 49);
+    const tuesday = dayAfter(monday);
+
+    // 15:00-17:00 Monday in Pacific/Honolulu (UTC-10)
+    await insertTimeoff(ctx, {
+      businessId,
+      userId,
+      startDateTimeIso: `${tuesday}T01:00:00.000Z`,
+      endDateTimeIso: `${tuesday}T03:00:00.000Z`,
+      allDay: false,
+    });
+
+    const response = await getFreeSlotsForUser(
+      ctx,
+      userId,
+      businessId,
+      monday,
+      { businessTimezone: 'Pacific/Honolulu', durationInMins: 30 },
+    );
+
+    expect(response.status).toBe(200);
+    const data =
+      successBody<{ startTime: string; endTime: string }[]>(response).data;
+    // 09:00-15:00 local is left: 12 half-hour slots, the last ending at 15:00
+    expect(data).toHaveLength(12);
+    expect(data[data.length - 1].endTime).toBe(`${tuesday}T01:00:00.000Z`);
+  });
+
   it('returns 404 for a user that does not exist', async () => {
     const monday = futureDateOnWeekday(1);
 
