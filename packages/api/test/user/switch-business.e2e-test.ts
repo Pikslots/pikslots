@@ -29,15 +29,15 @@ describe(`POST ${USER_ENDPOINTS.SWITCH_BUSINESS}`, () => {
   it('revokes every session of the platform owner and issues a new one for the new business', async () => {
     const { id: firstBusinessId } = await createBusiness(ctx);
     const { id: secondBusinessId } = await createBusiness(ctx);
-    const { id: userId, username } = await createStaffUser(
+    const { id: userId, email } = await createStaffUser(
       ctx,
       firstBusinessId,
       'Platform Owner',
       { password: PASSWORD },
     );
 
-    const cookieA = extractSessionCookie(await login(ctx, username, PASSWORD));
-    const cookieB = extractSessionCookie(await login(ctx, username, PASSWORD));
+    const cookieA = extractSessionCookie(await login(ctx, email, PASSWORD));
+    const cookieB = extractSessionCookie(await login(ctx, email, PASSWORD));
 
     const response = await switchBusiness(cookieA, secondBusinessId);
 
@@ -68,19 +68,17 @@ describe(`POST ${USER_ENDPOINTS.SWITCH_BUSINESS}`, () => {
   it('remembers the switched business on the next login', async () => {
     const { id: firstBusinessId } = await createBusiness(ctx);
     const { id: secondBusinessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(
+    const { email } = await createStaffUser(
       ctx,
       firstBusinessId,
       'Platform Owner',
       { password: PASSWORD },
     );
 
-    const cookie = extractSessionCookie(await login(ctx, username, PASSWORD));
+    const cookie = extractSessionCookie(await login(ctx, email, PASSWORD));
     await switchBusiness(cookie, secondBusinessId);
 
-    const nextLogin = extractSessionCookie(
-      await login(ctx, username, PASSWORD),
-    );
+    const nextLogin = extractSessionCookie(await login(ctx, email, PASSWORD));
     const me = await getMe(nextLogin);
     expect(successBody<{ businessId: string }>(me).data.businessId).toBe(
       secondBusinessId,
@@ -89,13 +87,10 @@ describe(`POST ${USER_ENDPOINTS.SWITCH_BUSINESS}`, () => {
 
   it('returns 404 for an unknown business and keeps the current session', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(
-      ctx,
-      businessId,
-      'Platform Owner',
-      { password: PASSWORD },
-    );
-    const cookie = extractSessionCookie(await login(ctx, username, PASSWORD));
+    const { email } = await createStaffUser(ctx, businessId, 'Platform Owner', {
+      password: PASSWORD,
+    });
+    const cookie = extractSessionCookie(await login(ctx, email, PASSWORD));
 
     const response = await switchBusiness(
       cookie,
@@ -109,10 +104,10 @@ describe(`POST ${USER_ENDPOINTS.SWITCH_BUSINESS}`, () => {
   it('forbids roles other than the platform owner', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { id: otherBusinessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(ctx, businessId, 'Admin', {
+    const { email } = await createStaffUser(ctx, businessId, 'Admin', {
       password: PASSWORD,
     });
-    const cookie = extractSessionCookie(await login(ctx, username, PASSWORD));
+    const cookie = extractSessionCookie(await login(ctx, email, PASSWORD));
 
     const response = await switchBusiness(cookie, otherBusinessId);
 

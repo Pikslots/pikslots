@@ -361,11 +361,11 @@ export async function resetPassword(
 
 export async function login(
   ctx: UserTestContext,
-  usernameOrEmail: string,
+  email: string,
   password: string,
 ): Promise<SupertestResponse> {
   return request(ctx.app.getHttpServer()).post(USER_ENDPOINTS.LOGIN).send({
-    usernameOrEmail,
+    email,
     password,
     os: 'macOS',
     browser: 'Chrome',

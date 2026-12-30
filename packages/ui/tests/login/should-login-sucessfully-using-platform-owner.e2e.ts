@@ -8,7 +8,7 @@ test('should login sucessfully for the platform owner', async ({ page }) => {
 	const password = page.getByTestId('password');
 	const loginBtn = page.getByTestId('login-btn');
 
-	await email.fill(USER.PLATFORM_OWNER.username);
+	await email.fill(USER.PLATFORM_OWNER.email);
 	await password.fill(USER.PLATFORM_OWNER.password);
 
 	//	await page.screenshot({ path: 'login.png', fullPage: true });

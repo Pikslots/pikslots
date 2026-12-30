@@ -43,9 +43,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_PROFILE}: sessions after a role change`,
     const user = await createStaffUser(ctx, businessId, role, {
       password: PASSWORD,
     });
-    const cookie = extractSessionCookie(
-      await login(ctx, user.username, PASSWORD),
-    );
+    const cookie = extractSessionCookie(await login(ctx, user.email, PASSWORD));
     return { ...user, cookie };
   }
 
@@ -63,7 +61,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_PROFILE}: sessions after a role change`,
     const owner = await signIn(businessId, 'Business Owner');
     const member = await signIn(businessId, 'Enhanced');
     const secondCookie = extractSessionCookie(
-      await login(ctx, member.username, PASSWORD),
+      await login(ctx, member.email, PASSWORD),
     );
     expect(
       successBody<SessionResponse>(await getMe(member.cookie)).data.role,
@@ -83,7 +81,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_PROFILE}: sessions after a role change`,
     expect(await sessionRowCount(member.id)).toBe(0);
 
     const freshCookie = extractSessionCookie(
-      await login(ctx, member.username, PASSWORD),
+      await login(ctx, member.email, PASSWORD),
     );
     expect(
       successBody<SessionResponse>(await getMe(freshCookie)).data.role,

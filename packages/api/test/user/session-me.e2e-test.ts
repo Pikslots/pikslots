@@ -15,13 +15,13 @@ describe(`GET ${SESSION_ENDPOINTS.ME}`, () => {
 
   it("returns the caller's own session, resolved from the jid cookie", async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { id: userId, username } = await createStaffUser(
+    const { id: userId, email } = await createStaffUser(
       ctx,
       businessId,
       'Admin',
       { password: 'CorrectHorse123!' },
     );
-    const loginResponse = await login(ctx, username, 'CorrectHorse123!');
+    const loginResponse = await login(ctx, email, 'CorrectHorse123!');
     const sessionCookie = extractSessionCookie(loginResponse);
 
     const response = await request(ctx.app.getHttpServer())

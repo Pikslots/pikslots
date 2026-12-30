@@ -25,7 +25,7 @@ export interface InviteUserInput {
 }
 
 export interface LoginUserInput extends SessionDeviceContext {
-  usernameOrEmail: string;
+  email: string;
   password: string;
 }
 

@@ -94,7 +94,7 @@ export const GetUserProfileDocs = () =>
 
 export const LoginUserDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Login with username/email and password' }),
+    ApiOperation({ summary: 'Login with email and password' }),
     ApiBody({ type: LoginUserDto }),
     ApiResponse({
       status: HttpStatus.OK,

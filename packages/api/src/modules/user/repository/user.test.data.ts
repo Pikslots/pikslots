@@ -57,7 +57,7 @@ export const USER_TEST_DATA: User[] = [
     businessId: 'business-1',
     status: 'active',
     name: { firstName: 'Carol', lastName: 'Jones' },
-    email: 'carol@acme.com',
+    email: 'carol.active@acme.com',
     phone: '+1000000003',
     role: 'Admin',
     bookingUrl: 'carol-jones',

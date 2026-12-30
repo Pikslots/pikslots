@@ -31,7 +31,7 @@ describe(`POST ${USER_ENDPOINTS.INVITE} -> ${USER_ENDPOINTS.REQUEST_INVITE_OTP} 
 
     const loginResponse = await login(
       ctx,
-      credentials.username,
+      credentials.email,
       credentials.password,
     );
 

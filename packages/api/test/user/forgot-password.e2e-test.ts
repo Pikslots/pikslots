@@ -23,14 +23,11 @@ describe(`POST ${USER_ENDPOINTS.FORGOT_PASSWORD} -> ${USER_ENDPOINTS.VERIFY_PASS
 
   it('runs the full flow: forgot -> verify-otp -> reset -> login with new password', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { username, email } = await createStaffUser(
-      ctx,
-      businessId,
-      'Standard',
-      { password: OLD_PASSWORD },
-    );
+    const { email } = await createStaffUser(ctx, businessId, 'Standard', {
+      password: OLD_PASSWORD,
+    });
     const oldSessionCookie = extractSessionCookie(
-      await login(ctx, username, OLD_PASSWORD),
+      await login(ctx, email, OLD_PASSWORD),
     );
 
     await forgotPassword(ctx, email).then((res) =>
@@ -50,8 +47,8 @@ describe(`POST ${USER_ENDPOINTS.FORGOT_PASSWORD} -> ${USER_ENDPOINTS.VERIFY_PASS
     });
     expect(resetResponse.status).toBe(200);
 
-    expect((await login(ctx, username, NEW_PASSWORD)).status).toBe(200);
-    expect((await login(ctx, username, OLD_PASSWORD)).status).not.toBe(200);
+    expect((await login(ctx, email, NEW_PASSWORD)).status).toBe(200);
+    expect((await login(ctx, email, OLD_PASSWORD)).status).not.toBe(200);
 
     // sessions from before the reset no longer authenticate
     expect((await logout(ctx, oldSessionCookie)).status).toBe(401);

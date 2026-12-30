@@ -17,9 +17,6 @@ export interface UserRepository {
   findAllByBusiness(businessId: string): Promise<Result<User[], InfrastructureError>>;
   // includes soft-deleted users so historical records (e.g. audit logs) can still resolve them
   findAllByIds(ids: string[]): Promise<Result<User[], InfrastructureError>>;
-  findByUsername(
-    username: string,
-  ): Promise<Result<User | null, UserNotFoundError | InfrastructureError>>;
   findAllByRole(role: UserRole, businessId?: string): Promise<Result<User[], InfrastructureError>>; // businessId limits the list to one business
   update(user: User): Promise<Result<void, UserNotFoundError | InfrastructureError>>;
   existsByEmail(email: string): Promise<Result<boolean, InfrastructureError>>;

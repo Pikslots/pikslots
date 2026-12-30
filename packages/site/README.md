@@ -163,7 +163,7 @@ Each recording is made by its own script, `scripts/capture-<name>.mjs`, built on
    "Styling workshop" class with sessions; customers such as Emma Wilson (with notes); and a
    week of bookings around today. Some scripts click those names.
 2. Run the script, e.g. `node scripts/capture-branding-demo.mjs`. It signs in as the seeded
-   platform owner (`afaqjaved` / `admin12345`; set `PIKSLOTS_USER` and `PIKSLOTS_PASSWORD` for
+   platform owner (`owner@pikslots.com` / `admin12345`; set `PIKSLOTS_USER` and `PIKSLOTS_PASSWORD` for
    another account), plays the flow in light and dark mode and replaces the folder's frames and
    manifest.
 

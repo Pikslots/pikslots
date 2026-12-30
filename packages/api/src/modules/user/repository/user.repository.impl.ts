@@ -108,30 +108,6 @@ export class UserRepositoryImpl implements UserRepository {
     }
   }
 
-  async findByUsername(
-    username: string,
-  ): Promise<Result<User | null, UserNotFoundError | InfrastructureError>> {
-    try {
-      const row = await this.db
-        .selectFrom('users')
-        .selectAll()
-        .where('username', '=', username)
-        .where('is_deleted', '=', false)
-        .executeTakeFirst();
-
-      if (!row) return ok(null);
-
-      return ok(this.mapper.persistenceToDomain(row));
-    } catch (cause) {
-      return err<InfrastructureError>({
-        kind: 'infrastructure',
-        message: 'Failed to find user by username',
-        timestamp: new Date(),
-        cause,
-      });
-    }
-  }
-
   async findAllByBusiness(
     businessId: string,
   ): Promise<Result<User[], InfrastructureError>> {

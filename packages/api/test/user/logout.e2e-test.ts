@@ -15,10 +15,10 @@ describe(`POST ${USER_ENDPOINTS.LOGOUT}`, () => {
 
   it('clears the session cookie and invalidates the session on logout', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(ctx, businessId, 'Admin', {
+    const { email } = await createStaffUser(ctx, businessId, 'Admin', {
       password: 'CorrectHorse123!',
     });
-    const loginResponse = await login(ctx, username, 'CorrectHorse123!');
+    const loginResponse = await login(ctx, email, 'CorrectHorse123!');
     const sessionCookie = extractSessionCookie(loginResponse);
 
     const response = await logout(ctx, sessionCookie);

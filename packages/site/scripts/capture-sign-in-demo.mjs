@@ -11,7 +11,7 @@
  */
 import { api, app, recordDemo } from './lib/demo-recorder.mjs';
 
-const USER = process.env.PIKSLOTS_USER ?? 'afaqjaved'; // The seeded platform owner. Typed on screen as DEMO_EMAIL.
+const USER = process.env.PIKSLOTS_USER ?? 'owner@pikslots.com'; // The seeded platform owner. Typed on screen as DEMO_EMAIL.
 const DEMO_EMAIL = 'sara@acmestudio.com';
 const PASSWORD = process.env.PIKSLOTS_PASSWORD ?? 'admin12345';
 const NEW_PASSWORD = 'Morning-Light-42'; // Only ever typed into masked fields.
@@ -61,7 +61,7 @@ await recordDemo({
     // The address typed on screen is a demo one; the API gets the seeded account's username.
     await page.route(`${api}/users/login`, (route) => {
       const body = route.request().postDataJSON();
-      if (body?.usernameOrEmail === DEMO_EMAIL) body.usernameOrEmail = USER;
+      if (body?.email === DEMO_EMAIL) body.email = USER;
       return route.fallback({ postData: JSON.stringify(body) });
     });
     await page.route(`${api}/users/password/verify-otp`, (route) =>
@@ -126,7 +126,7 @@ await recordDemo({
     await backToLogin.click();
     await page.waitForURL('**/login');
     await page.waitForTimeout(600);
-    await page.locator('input[name="userNameOrEmail"]').fill(DEMO_EMAIL);
+    await page.locator('input[name="email"]').fill(DEMO_EMAIL);
     await page.locator('input[name="password"]').fill(PASSWORD);
     const login = page.locator('button[type="submit"]');
     await frame({ phase: 2, caption: 'Sign in', click: login });
