@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Env } from '../config/env';
 import { OtpService } from './otp/otp.service';
 import { SessionCacheService } from './session/session.cache.service';
+import { InviteOtpCacheService } from './invite/invite.otp.cache.service';
 import { PasswordResetCacheService } from './password-reset/password.reset.cache.service';
 import { CACHE } from './cache.tokens';
 import { CustomerManageBookingCodeService } from './customer-manage-booking/customer.manage.booking.code.service';
@@ -27,6 +28,7 @@ import { OnboardingKeyService } from './onboarding-key/onboarding.key.service';
     OtpService,
     SessionCacheService,
     PasswordResetCacheService,
+    InviteOtpCacheService,
     CustomerManageBookingCodeService,
     OnboardingKeyService,
   ],
@@ -35,6 +37,7 @@ import { OnboardingKeyService } from './onboarding-key/onboarding.key.service';
     OtpService,
     SessionCacheService,
     PasswordResetCacheService,
+    InviteOtpCacheService,
     CustomerManageBookingCodeService,
     OnboardingKeyService,
   ],

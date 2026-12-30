@@ -15,6 +15,7 @@ import type {
   InviteAlreadyAcceptedError,
   InviteLinkReplacedError,
   InvalidOtpError,
+  TooManyOtpAttemptsError,
   UnauthorizedError,
   UserNotFoundError,
   UserRepository,
@@ -22,6 +23,10 @@ import type {
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
+import {
+  INVITE_MAX_OTP_ATTEMPTS,
+  InviteOtpCacheService,
+} from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -37,6 +42,7 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
+    private readonly inviteOtpCache: InviteOtpCacheService,
     private readonly passwordHashingService: PasswordHashingService,
     private readonly jwtInviteService: JwtInviteService,
     @InjectQueue(AUDIT_LOG_QUEUE)
@@ -58,6 +64,7 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
       | InviteAlreadyAcceptedError
       | InviteLinkReplacedError
       | InvalidOtpError
+      | TooManyOtpAttemptsError
       | InfrastructureError
     >
   > {
@@ -99,18 +106,30 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
       });
     }
 
-    const otpValid = await this.otpService.verify(
-      `invite:otp:${userId}`,
-      command.otp,
-    );
+    const otpKey = this.inviteOtpCache.otpKey(userId);
+    const otpValid = await this.otpService.verify(otpKey, command.otp);
 
     if (!otpValid) {
+      const attempts = await this.inviteOtpCache.recordFailedAttempt(userId);
+
+      if (attempts >= INVITE_MAX_OTP_ATTEMPTS) {
+        await this.otpService.delete(otpKey);
+        await this.inviteOtpCache.resetAttempts(userId);
+        return err<TooManyOtpAttemptsError>({
+          kind: 'too_many_otp_attempts',
+          message: 'Too many incorrect attempts. Please request a new code.',
+          timestamp: new Date(),
+        });
+      }
+
       return err<InvalidOtpError>({
         kind: 'invalid_otp',
         message: 'The code you entered is incorrect or has expired.',
         timestamp: new Date(),
       });
     }
+
+    await this.inviteOtpCache.resetAttempts(userId);
 
     const hashedPassword = await this.passwordHashingService.hash(
       command.newPassword,

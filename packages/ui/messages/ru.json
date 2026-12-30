@@ -167,6 +167,7 @@
 	"auth_resend": "Отправить ещё раз",
 	"auth_verifying": "Проверка…",
 	"auth_password_min": "Пароль должен содержать не менее 8 символов",
+	"auth_password_too_simple": "Пароль слишком простой. Используйте не менее 4 разных символов.",
 	"auth_confirm_password_required": "Подтвердите пароль",
 	"auth_passwords_mismatch": "Пароли не совпадают",
 	"auth_otp_length": "Введите 6-значный код",

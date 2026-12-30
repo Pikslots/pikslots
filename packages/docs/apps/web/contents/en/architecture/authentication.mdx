@@ -39,6 +39,7 @@ Pikslots authenticates with **server-side sessions**. Signing in creates a sessi
 A few details worth knowing:
 
 - **An unknown user and a wrong password look the same.** Both return a generic "Access denied", so the endpoint can't be used to find out which accounts exist.
+- **Attempts are limited.** One caller gets 10 login requests a minute, and one account 20 an hour from all callers together; past either the API answers 429. The same limit per caller applies to each password reset and invite code route. See [Rate limits](/docs/get-started/configuration#rate-limits).
 - **Sign-in is refused** for the role `No Access` and for the statuses `invited`, `inactive` and `suspended`, each with its own error.
 - **Device information is supplied by the client.** The UI derives the operating system and browser from the user agent and the country from the browser's locale. It is shown in the list of active sessions and is informational only.
 - **The response body is just `{ "message": "success" }`.** The UI then calls `GET /sessions/me` to learn who it is.
@@ -135,7 +136,8 @@ Team members don't register. Someone above them invites them, and they set their
 
 - The link contains an **invite JWT** carrying `userId`, `businessId`, `purpose: 'invite'` and a `jti`, valid for `INVITE_JWT_EXPIRES_IN`. It is signed with the key derived for invites from `TOKEN_SIGNING_SECRET` (see [Tokens](/docs/get-started/configuration#tokens)), so review and "Manage booking" tokens are never accepted in its place. Sign-in itself uses no JWT.
 - The query parameter is called `jid`, like the session cookie. They are unrelated.
-- The one-time code is single use and lives in the cache under `invite:otp:<userId>`.
+- The one-time code is single use and lives in the cache under `invite:otp:<userId>` for 5 minutes. Five wrong attempts discard it, and the invitee asks for a new one.
+- **A new password** needs 8 to 100 characters and at least 4 different ones, so `aaaaaaaa` is refused. The same rule applies to password reset and to the first owner's password. It is not checked at login, so older passwords keep working.
 - **Resending** (`POST /users/:userId/invite/resend`) is allowed while the user is still invited, up to once a minute and 5 times an hour for each invited user; past that the API answers 429 and sends nothing (see [Rate limits](/docs/get-started/configuration#rate-limits)). Each resend stores a new link id in `users.invite_token_id`, and the API answers 410 to any link whose `jti` doesn't match, so only the newest email works. A resend also drops a code requested with an older link. The time of the last invitation is stored in `users.invited_at`.
 - Who may invite whom is decided by [the role ladder](/docs/architecture/roles-and-permissions).
 

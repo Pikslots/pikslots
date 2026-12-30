@@ -4,8 +4,10 @@ import { Reflector } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import type { Env } from '../config/env';
 import {
+  AUTH_RATE_LIMIT,
   EMAIL_RATE_LIMIT,
   INVITE_RESEND_RATE_LIMIT,
+  LOGIN_RATE_LIMIT,
 } from './rate.limit.decorators';
 import { RateLimitGuard } from './rate.limit.guard';
 import { RateLimitSettings } from './rate.limit.settings';
@@ -27,6 +29,8 @@ class RateLimitStorageModule {}
  *   emailPerBusiness routes marked @EmailRateLimit(), per business
  *   inviteResendPerMinute, inviteResendPerHour
  *                    the route marked @InviteResendRateLimit(), per invited user
+ *   authPerIp        routes marked @AuthRateLimit(), per caller
+ *   loginPerAccount  the route marked @LoginRateLimit(), per account email
  */
 @Global()
 @Module({
@@ -80,6 +84,28 @@ class RateLimitStorageModule {}
                   businessSlug?: string;
                 };
                 return `business:${(businessSlug ?? '').toLowerCase()}`;
+              },
+            },
+            {
+              name: 'authPerIp',
+              ttl: MINUTE_MS,
+              limit: config.get('RATE_LIMIT_AUTH_PER_IP_PER_MINUTE', {
+                infer: true,
+              }),
+              skipIf: (context: ExecutionContext) =>
+                !reflector.get<boolean>(AUTH_RATE_LIMIT, context.getHandler()),
+            },
+            {
+              name: 'loginPerAccount',
+              ttl: HOUR_MS,
+              limit: config.get('RATE_LIMIT_LOGIN_PER_ACCOUNT_PER_HOUR', {
+                infer: true,
+              }),
+              skipIf: (context: ExecutionContext) =>
+                !reflector.get<boolean>(LOGIN_RATE_LIMIT, context.getHandler()),
+              getTracker: (req: Record<string, unknown>) => {
+                const { email } = (req.body ?? {}) as { email?: unknown }; // not validated yet: the guard runs before the DTO
+                return `account:${typeof email === 'string' ? email.trim().toLowerCase() : ''}`;
               },
             },
             {

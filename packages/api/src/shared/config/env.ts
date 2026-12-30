@@ -257,6 +257,16 @@ export class Env {
   @Min(1)
   RATE_LIMIT_INVITE_RESEND_PER_HOUR: number = 5; // resends of one user's invite
 
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_AUTH_PER_IP_PER_MINUTE: number = 10; // per caller, on login and each password or code route
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  RATE_LIMIT_LOGIN_PER_ACCOUNT_PER_HOUR: number = 20; // login attempts on one account, from any address
+
   /**
    * Reverse proxies in front of the API, as IPs or CIDRs. X-Forwarded-For is
    * read only when the request comes straight from one of these.

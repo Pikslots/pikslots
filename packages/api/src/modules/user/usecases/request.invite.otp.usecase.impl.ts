@@ -20,6 +20,7 @@ import type {
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
+import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
@@ -47,6 +48,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
+    private readonly inviteOtpCache: InviteOtpCacheService,
     private readonly emailService: PikslotEmailService,
     private readonly jwtInviteService: JwtInviteService,
     @InjectQueue(AUDIT_LOG_QUEUE)
@@ -108,7 +110,10 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
 
     if (!user.isCurrentInvite(jti)) return err(INVITE_LINK_REPLACED_ERROR());
 
-    const otp = await this.otpService.generate(`invite:otp:${userId}`);
+    const otp = await this.otpService.generate(
+      this.inviteOtpCache.otpKey(userId),
+    );
+    await this.inviteOtpCache.resetAttempts(userId); // a new code starts with a clean count
 
     const emailResult = await this.emailService.sendEmail({
       to: user.email,
