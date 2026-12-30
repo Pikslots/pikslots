@@ -12,13 +12,13 @@ import {
 describe(`POST ${USER_ENDPOINTS.LOGIN}`, () => {
   const ctx = setupUserTestContext();
 
-  it('logs in with a valid username and password, setting a session cookie', async () => {
+  it('logs in with a valid email and password, setting a session cookie', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(ctx, businessId, 'Admin', {
+    const { email } = await createStaffUser(ctx, businessId, 'Admin', {
       password: 'CorrectHorse123!',
     });
 
-    const response = await login(ctx, username, 'CorrectHorse123!');
+    const response = await login(ctx, email, 'CorrectHorse123!');
 
     expect(response.status).toBe(200);
     expect(successBody<{ message: string }>(response).data.message).toBe(
@@ -30,31 +30,35 @@ describe(`POST ${USER_ENDPOINTS.LOGIN}`, () => {
     expect(setCookie.some((c) => c.includes('HttpOnly'))).toBe(true);
   });
 
-  it('logs in with a valid email in place of username', async () => {
-    const { id: businessId } = await createBusiness(ctx);
-    const { email } = await createStaffUser(ctx, businessId, 'Admin', {
-      password: 'CorrectHorse123!',
-    });
-
-    const response = await login(ctx, email, 'CorrectHorse123!');
-
-    expect(response.status).toBe(200);
-  });
-
-  it('returns 401 for the wrong password', async () => {
+  it('returns 400 when the username is sent in place of the email', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { username } = await createStaffUser(ctx, businessId, 'Admin', {
       password: 'CorrectHorse123!',
     });
 
-    const response = await login(ctx, username, 'WrongPassword123!');
+    const response = await login(ctx, username, 'CorrectHorse123!');
+
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 401 for the wrong password', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { email } = await createStaffUser(ctx, businessId, 'Admin', {
+      password: 'CorrectHorse123!',
+    });
+
+    const response = await login(ctx, email, 'WrongPassword123!');
 
     expect(response.status).toBe(401);
     expect(errorBody(response).statusCode).toBe(401);
   });
 
-  it('returns 401 for an unknown username', async () => {
-    const response = await login(ctx, 'no-such-user-e2e', 'WhateverPass123!');
+  it('returns 401 for an unknown email', async () => {
+    const response = await login(
+      ctx,
+      'no-such-user-e2e@example.com',
+      'WhateverPass123!',
+    );
 
     expect(response.status).toBe(401);
     expect(errorBody(response).statusCode).toBe(401);
@@ -62,18 +66,18 @@ describe(`POST ${USER_ENDPOINTS.LOGIN}`, () => {
 
   it("returns 403 for a 'No Access' role user, even with the correct password", async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { username } = await createStaffUser(ctx, businessId, 'No Access', {
+    const { email } = await createStaffUser(ctx, businessId, 'No Access', {
       password: 'CorrectHorse123!',
     });
 
-    const response = await login(ctx, username, 'CorrectHorse123!');
+    const response = await login(ctx, email, 'CorrectHorse123!');
 
     expect(response.status).toBe(403);
   });
 
   it('returns 403 for an inactive user', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { id: userId, username } = await createStaffUser(
+    const { id: userId, email } = await createStaffUser(
       ctx,
       businessId,
       'Standard',
@@ -81,14 +85,14 @@ describe(`POST ${USER_ENDPOINTS.LOGIN}`, () => {
     );
     await setUserStatus(ctx, userId, 'inactive');
 
-    const response = await login(ctx, username, 'CorrectHorse123!');
+    const response = await login(ctx, email, 'CorrectHorse123!');
 
     expect(response.status).toBe(403);
   });
 
   it('returns 403 for a suspended user', async () => {
     const { id: businessId } = await createBusiness(ctx);
-    const { id: userId, username } = await createStaffUser(
+    const { id: userId, email } = await createStaffUser(
       ctx,
       businessId,
       'Standard',
@@ -96,13 +100,13 @@ describe(`POST ${USER_ENDPOINTS.LOGIN}`, () => {
     );
     await setUserStatus(ctx, userId, 'suspended', 'Payment overdue');
 
-    const response = await login(ctx, username, 'CorrectHorse123!');
+    const response = await login(ctx, email, 'CorrectHorse123!');
 
     expect(response.status).toBe(403);
   });
 
   it('returns 400 when the password is shorter than the minimum length', async () => {
-    const response = await login(ctx, 'someone', 'short');
+    const response = await login(ctx, 'someone@example.com', 'short');
 
     expect(response.status).toBe(400);
   });

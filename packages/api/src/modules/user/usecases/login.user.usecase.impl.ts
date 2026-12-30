@@ -95,7 +95,7 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
   ) {}
 
   async execute(command: LoginUserCommand): Promise<LoginResult> {
-    const user = await this.findUser(command.usernameOrEmail);
+    const user = await this.findUser(command.email);
     if (!user.ok) return user;
 
     const passwordMatches = await this.passwordHashingService.compare(
@@ -165,14 +165,9 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
     await this.auditLogQueue.add(PIKSLOT_EVENTS.AUDIT_LOG.USER_LOGIN, payload);
   }
 
-  private async findUser(
-    usernameOrEmail: string,
-  ): Promise<Result<User, LoginError>> {
-    const isEmail = usernameOrEmail.includes('@');
-
-    const result = isEmail
-      ? await this.userRepository.findByEmail(usernameOrEmail)
-      : await this.userRepository.findByUsername(usernameOrEmail);
+  // The username is public (it is the team member's booking link), so only the email signs in.
+  private async findUser(email: string): Promise<Result<User, LoginError>> {
+    const result = await this.userRepository.findByEmail(email);
 
     // for security should be access denied rather user not found
     if (!result.ok) return err(ACCESS_DENIED());

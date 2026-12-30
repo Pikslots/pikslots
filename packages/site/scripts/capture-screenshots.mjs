@@ -258,7 +258,7 @@ const page = await context.newPage();
 
 // Sign in once. The session is shared by every capture below.
 await page.goto(`${app}/login`, { waitUntil: 'networkidle' });
-await page.locator('input[name="userNameOrEmail"]').fill(user);
+await page.locator('input[name="email"]').fill(user);
 await page.locator('input[name="password"]').fill(password);
 await page.locator('button[type="submit"]').click();
 await page.waitForURL('**/home**');

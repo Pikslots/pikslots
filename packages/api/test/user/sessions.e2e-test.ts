@@ -39,15 +39,12 @@ describe('Sessions: listing, reading and ending', () => {
   async function signIn(
     businessId: string,
     role: Parameters<typeof createStaffUser>[2],
-  ): Promise<{ userId: string; username: string; cookie: string }> {
-    const { id: userId, username } = await createStaffUser(
-      ctx,
-      businessId,
-      role,
-      { password: PASSWORD },
-    );
-    const cookie = extractSessionCookie(await login(ctx, username, PASSWORD));
-    return { userId, username, cookie };
+  ): Promise<{ userId: string; email: string; cookie: string }> {
+    const { id: userId, email } = await createStaffUser(ctx, businessId, role, {
+      password: PASSWORD,
+    });
+    const cookie = extractSessionCookie(await login(ctx, email, PASSWORD));
+    return { userId, email, cookie };
   }
 
   it('does not let a listed session id be used as the cookie', async () => {
@@ -130,7 +127,7 @@ describe('Sessions: listing, reading and ending', () => {
     const { id: businessId } = await createBusiness(ctx);
     const first = await signIn(businessId, 'Standard');
     const secondCookie = extractSessionCookie(
-      await login(ctx, first.username, PASSWORD),
+      await login(ctx, first.email, PASSWORD),
     );
 
     const list = await listSessions(first.cookie, first.userId);

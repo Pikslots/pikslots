@@ -7,7 +7,7 @@ import type {
 } from '../errors';
 
 export interface LoginUserCommand {
-  usernameOrEmail: string;
+  email: string;
   password: string;
   country: string;
   os: string;

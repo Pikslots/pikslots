@@ -47,7 +47,7 @@ test.describe('Russian translation', () => {
 		});
 
 		await page.goto('/login');
-		await page.getByTestId('email').fill(USER.PLATFORM_OWNER.username);
+		await page.getByTestId('email').fill(USER.PLATFORM_OWNER.email);
 		await page.getByTestId('password').fill(USER.PLATFORM_OWNER.password);
 		await page.getByTestId('login-btn').click();
 		await expect(page).toHaveURL(/\/home/);

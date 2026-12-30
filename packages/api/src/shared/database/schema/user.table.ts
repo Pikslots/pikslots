@@ -9,7 +9,7 @@ import {
 
 export interface UserTable extends AuditFields {
   id: string; // uuid primary key
-  username: string; // unique login handle
+  username: string; // unique public handle in the member's booking link; not a login credential
   password: string; // bcrypt-hashed password
   business_id: string; // platform owner -> last business they switched to
   first_name: string; // given name

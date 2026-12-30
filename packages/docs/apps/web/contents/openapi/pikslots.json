@@ -875,7 +875,7 @@
             }
           }
         },
-        "summary": "Login with username/email and password",
+        "summary": "Login with email and password",
         "tags": [
           "Users"
         ],
@@ -10308,9 +10308,10 @@
       "LoginUserDto": {
         "type": "object",
         "properties": {
-          "usernameOrEmail": {
+          "email": {
             "type": "string",
-            "example": "afaqjaved"
+            "example": "owner@pikslots.com",
+            "maxLength": 100
           },
           "password": {
             "type": "string",
@@ -10331,7 +10332,7 @@
           }
         },
         "required": [
-          "usernameOrEmail",
+          "email",
           "password",
           "os",
           "browser",

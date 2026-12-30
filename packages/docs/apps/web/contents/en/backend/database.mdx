@@ -196,7 +196,7 @@ Because the API migrates on boot, merging a migration deploys it. Keep each one 
 
 ## Seeding
 
-`seeders/01-seed.platform.owner.sql` creates a platform owner (`afaqjaved` / `admin12345`), a demo business, and one user per role. It is plain SQL, used for local development and by the UI's end-to-end tests:
+`seeders/01-seed.platform.owner.sql` creates a platform owner (`owner@pikslots.com` / `admin12345`), a demo business, and one user per role. It is plain SQL, used for local development and by the UI's end-to-end tests:
 
 ```bash
 docker exec -i pikslots_postgres psql -U postgres -d pikslots \

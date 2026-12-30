@@ -57,7 +57,7 @@
 	});
 
 	const { form, errors, enhance } = superForm(
-		{ userNameOrEmail: '', password: '' },
+		{ email: '', password: '' },
 		{
 			validators: zod(LoginUserFormSchema),
 			SPA: true,
@@ -66,7 +66,7 @@
 				if (form.valid) {
 					const { os, browser, country } = getDeviceInfo();
 					loginMutation.mutate({
-						usernameOrEmail: form.data.userNameOrEmail,
+						email: form.data.email,
 						password: form.data.password,
 						os,
 						browser,
@@ -151,7 +151,7 @@
 
 		<div class="flex flex-1 items-center justify-center py-8">
 			<div class="w-full max-w-sm">
-				<form class={cn('flex flex-col gap-6')} use:enhance>
+				<form class={cn('flex flex-col gap-6')} novalidate use:enhance>
 					<FieldGroup>
 						<div class="space-y-2">
 							<p class="text-sm font-medium text-primary dark:text-chart-1">
@@ -166,21 +166,22 @@
 						</div>
 
 						<Field>
-							<FieldLabel for="userNameOrEmail">{m.login_username_label()}</FieldLabel>
+							<FieldLabel for="email">{m.login_email_label()}</FieldLabel>
 							<InputGroup.Root>
 								<InputGroup.Addon><UserRound /></InputGroup.Addon>
 								<InputGroup.Input
 									data-testid="email"
-									id="userNameOrEmail"
-									name="userNameOrEmail"
-									type="text"
+									id="email"
+									name="email"
+									type="email"
+									autocomplete="email"
 									placeholder="m@example.com"
-									bind:value={$form.userNameOrEmail}
+									bind:value={$form.email}
 								/>
 							</InputGroup.Root>
 							<FieldError
 								data-testid="email-error"
-								errors={$errors.userNameOrEmail?.map((e) => ({ message: e }))}
+								errors={$errors.email?.map((e) => ({ message: e }))}
 							/>
 						</Field>
 
@@ -225,9 +226,7 @@
 								data-testid="login-btn"
 								type="submit"
 								size="lg"
-								disabled={loginMutation.isPending ||
-									!$form.userNameOrEmail.trim() ||
-									!$form.password.trim()}
+								disabled={loginMutation.isPending || !$form.email.trim() || !$form.password.trim()}
 								class="w-full disabled:cursor-not-allowed disabled:opacity-50"
 							>
 								{#if loginMutation.isPending}

@@ -23,8 +23,8 @@ Pikslots authenticates with **server-side sessions**. Signing in creates a sessi
     <Actor id="api" label="API" meta="LoginUserUseCase" />
     <Actor id="pg" label="PostgreSQL" />
     <Actor id="redis" label="Redis" />
-    <Message from="ui" to="api" label="Credentials and device info" detail="usernameOrEmail, password, os, browser, country" />
-    <Message from="api" to="pg" label="Find the user" detail="by email if it contains @, else by username" />
+    <Message from="ui" to="api" label="Credentials and device info" detail="email, password, os, browser, country" />
+    <Message from="api" to="pg" label="Find the user" detail="by email" />
     <Message from="api" to="api" label="Compare the password, check role and status" detail="bcrypt" />
     <Message from="api" to="api" label="Generate a random token and hash it" detail="SHA-256" />
     <Message from="api" to="pg" label="Insert the session with the token's hash" detail="sessions" />
