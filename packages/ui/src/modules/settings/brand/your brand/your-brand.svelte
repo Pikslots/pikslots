@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { bookingPageUrl as bookingPageUrlFor } from '$utils/tenant-host';
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
@@ -36,7 +37,7 @@
 		RUB: 'RUB'
 	};
 
-	const bookingPageUrl = $derived(business ? `https://${business.slug}.pikslots.com` : '');
+	const bookingPageUrl = $derived(business ? bookingPageUrlFor(business.slug) : '');
 
 	const locationLine = $derived(
 		business
