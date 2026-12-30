@@ -3,7 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import type { Env } from '../config/env';
-import { EMAIL_RATE_LIMIT } from './rate.limit.decorators';
+import {
+  EMAIL_RATE_LIMIT,
+  INVITE_RESEND_RATE_LIMIT,
+} from './rate.limit.decorators';
 import { RateLimitGuard } from './rate.limit.guard';
 import { RateLimitSettings } from './rate.limit.settings';
 import { RedisRateLimitStorage } from './rate.limit.storage';
@@ -22,6 +25,8 @@ class RateLimitStorageModule {}
  *   default          every guarded route, per caller
  *   emailPerIp       routes marked @EmailRateLimit(), per caller
  *   emailPerBusiness routes marked @EmailRateLimit(), per business
+ *   inviteResendPerMinute, inviteResendPerHour
+ *                    the route marked @InviteResendRateLimit(), per invited user
  */
 @Global()
 @Module({
@@ -36,6 +41,14 @@ class RateLimitStorageModule {}
       ) => {
         const notAnEmailRoute = (context: ExecutionContext) =>
           !reflector.get<boolean>(EMAIL_RATE_LIMIT, context.getHandler());
+
+        const notInviteResend = (context: ExecutionContext) =>
+          !reflector.get<boolean>(
+            INVITE_RESEND_RATE_LIMIT,
+            context.getHandler(),
+          );
+        const invitee = (req: Record<string, unknown>) =>
+          `invitee:${((req.params ?? {}) as { userId?: string }).userId ?? ''}`;
 
         return {
           storage,
@@ -68,6 +81,24 @@ class RateLimitStorageModule {}
                 };
                 return `business:${(businessSlug ?? '').toLowerCase()}`;
               },
+            },
+            {
+              name: 'inviteResendPerMinute',
+              ttl: MINUTE_MS,
+              limit: config.get('RATE_LIMIT_INVITE_RESEND_PER_MINUTE', {
+                infer: true,
+              }),
+              skipIf: notInviteResend,
+              getTracker: invitee,
+            },
+            {
+              name: 'inviteResendPerHour',
+              ttl: HOUR_MS,
+              limit: config.get('RATE_LIMIT_INVITE_RESEND_PER_HOUR', {
+                infer: true,
+              }),
+              skipIf: notInviteResend,
+              getTracker: invitee,
             },
           ],
         };

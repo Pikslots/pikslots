@@ -136,7 +136,7 @@ Team members don't register. Someone above them invites them, and they set their
 - The link contains an **invite JWT** carrying `userId`, `businessId`, `purpose: 'invite'` and a `jti`, valid for `INVITE_JWT_EXPIRES_IN`. It is signed with the key derived for invites from `TOKEN_SIGNING_SECRET` (see [Tokens](/docs/get-started/configuration#tokens)), so review and "Manage booking" tokens are never accepted in its place. Sign-in itself uses no JWT.
 - The query parameter is called `jid`, like the session cookie. They are unrelated.
 - The one-time code is single use and lives in the cache under `invite:otp:<userId>`.
-- **Resending** (`POST /users/:userId/invite/resend`) is allowed at any time while the user is still invited. Each resend stores a new link id in `users.invite_token_id`, and the API answers 410 to any link whose `jti` doesn't match, so only the newest email works. A resend also drops a code requested with an older link. The time of the last invitation is stored in `users.invited_at`.
+- **Resending** (`POST /users/:userId/invite/resend`) is allowed while the user is still invited, up to once a minute and 5 times an hour for each invited user; past that the API answers 429 and sends nothing (see [Rate limits](/docs/get-started/configuration#rate-limits)). Each resend stores a new link id in `users.invite_token_id`, and the API answers 410 to any link whose `jti` doesn't match, so only the newest email works. A resend also drops a code requested with an older link. The time of the last invitation is stored in `users.invited_at`.
 - Who may invite whom is decided by [the role ladder](/docs/architecture/roles-and-permissions).
 
 ## Password reset
