@@ -148,7 +148,7 @@ describe('review links', () => {
       if (!result.ok) expect(result.error.kind).toBe('review_link_invalid');
     });
 
-    it('refuses a booking that is no longer labelled Completed', async () => {
+    it('refuses a booking that is now labelled Cancelled', async () => {
       restores.push(
         useBookings(
           completedBooking({ id: 'booking-review-2', label: 'Cancelled' }),

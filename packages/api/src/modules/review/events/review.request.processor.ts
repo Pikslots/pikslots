@@ -37,6 +37,7 @@ import { buildReviewPageUrl } from '../token/review.link';
 export const REQUEST_ALL_WINDOW_DAYS = 30;
 const BATCH_SIZE = 500;
 const DAY_MS = 24 * 60 * 60_000;
+export const CUSTOMER_RESEND_WAIT_MS = 10 * 60_000; // a customer asking again sooner than this after an email gets no second one
 
 /**
  * Sends review request emails, and runs "Request reviews".
@@ -114,7 +115,7 @@ export class ReviewRequestProcessor extends WorkerHost {
         : null;
     const email = customer?.email?.trim();
 
-    // A customer asking for the link is sent it again; anyone else claims it first.
+    // A customer asking for the link is sent it again, unless one just went out; anyone else claims it first.
     const claimed = await this.claim(booking.id, data.source);
     if (!claimed) return;
 
@@ -167,10 +168,12 @@ export class ReviewRequestProcessor extends WorkerHost {
     source: ReviewRequestSendJobData['source'],
   ): Promise<boolean> {
     if (source === 'customer') {
-      const marked =
-        await this.reviewRequestRepository.markRequested(bookingId);
-      if (!marked.ok) throw new Error(JSON.stringify(marked.error));
-      return true;
+      const again = await this.reviewRequestRepository.claimAgain(
+        bookingId,
+        new Date(Date.now() - CUSTOMER_RESEND_WAIT_MS),
+      );
+      if (!again.ok) throw new Error(JSON.stringify(again.error));
+      return again.value;
     }
     const claimed = await this.reviewRequestRepository.claim(bookingId);
     if (!claimed.ok) throw new Error(JSON.stringify(claimed.error));
@@ -180,7 +183,7 @@ export class ReviewRequestProcessor extends WorkerHost {
   // ── REQUEST_ALL ─────────────────────────────────────────────────────────────
 
   /**
-   * Queues a SEND for each Completed booking of the business that ended in the
+   * Queues a SEND for each reviewable booking of the business that ended in the
    * last 30 days and hasn't been asked, in batches so a large business never
    * sits in memory at once. Then tells the person who asked how many went out.
    */
@@ -228,7 +231,7 @@ export class ReviewRequestProcessor extends WorkerHost {
       message:
         queued > 0
           ? `Asking ${queued} customer${queued === 1 ? '' : 's'} for a review.`
-          : `No bookings labelled Completed in the last ${REQUEST_ALL_WINDOW_DAYS} days are waiting for a review request.`,
+          : `No bookings from the last ${REQUEST_ALL_WINDOW_DAYS} days are waiting for a review request.`,
       href: '/home/settings/reviews',
     });
   }

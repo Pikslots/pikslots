@@ -6,7 +6,7 @@ export interface ReviewRequestCandidate {
   businessId: string;
 }
 
-/** Bookings labelled Completed that ended in [endedAfter, endedBefore], read by booking id. */
+/** Reviewable bookings (not labelled Cancelled or No Show) that ended in [endedAfter, endedBefore], read by booking id. */
 export interface FindReviewRequestCandidatesQuery {
   endedAfter: Date;
   endedBefore: Date;
@@ -36,8 +36,12 @@ export interface FindDueReviewRequestsQuery {
 export interface ReviewRequestRepository {
   /** Marks the booking as asked. True only for the call that changed it. */
   claim(bookingId: string): Promise<Result<boolean, InfrastructureError>>;
-  /** Marks the booking as asked, whether or not it already was. */
-  markRequested(bookingId: string): Promise<Result<void, InfrastructureError>>;
+  /**
+   * Marks the booking as asked again, for a customer who asks for the link
+   * themselves. False when it was already asked at or after `notAskedSince`,
+   * so two requests moments apart send one email.
+   */
+  claimAgain(bookingId: string, notAskedSince: Date): Promise<Result<boolean, InfrastructureError>>;
   /** Undoes a claim, so a failed email can be sent again. */
   release(bookingId: string): Promise<Result<void, InfrastructureError>>;
 
@@ -57,7 +61,7 @@ export interface ReviewRequestRepository {
   ): Promise<Result<ReviewRequestCandidate[], InfrastructureError>>;
 
   /**
-   * The most recent ended booking labelled Completed and without a review, for a
+   * The most recent ended, reviewable booking without a review, for a
    * customer of this business with this email (case ignored). Asked or not.
    */
   findLatestReviewableForEmail(

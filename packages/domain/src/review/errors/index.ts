@@ -23,7 +23,7 @@ export type ReviewAlreadySubmittedError = ErrorShape & {
   bookingId: string;
 };
 
-/** The booking can't be reviewed: it isn't labelled Completed, hasn't ended, or was deleted. */
+/** The booking can't be reviewed: it hasn't ended, was deleted, or is labelled Cancelled or No Show. */
 export type BookingNotReviewableError = ErrorShape & {
   kind: 'booking_not_reviewable';
   bookingId: string;
