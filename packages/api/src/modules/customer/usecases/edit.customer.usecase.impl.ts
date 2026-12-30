@@ -13,6 +13,12 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import type { ValidationError } from '@pikslots/domain';
+import {
+  IPikslotS3Service,
+  type PikslotS3Service,
+} from 'src/shared/s3/s3.service';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -26,6 +32,7 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
     @Inject(ICustomerRepository)
     private readonly customerRepository: CustomerRepository,
     private readonly securityContext: SecurityContext,
+    @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
   ) {}
 
   async execute(
@@ -33,7 +40,10 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
   ): Promise<
     Result<
       void,
-      CustomerNotFoundError | UnauthorizedError | InfrastructureError
+      | CustomerNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
     >
   > {
     const found = await this.customerRepository.findById(command.id);
@@ -57,9 +67,23 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
     if (!Customer.canEditCustomer(callerRole, isPartOfSameBusiness))
       return err(UNAUTHORIZED_ERROR);
 
+    const profileImageKey = acceptImageKey(
+      command.profileImageUrl ?? '',
+      found.value.profileImageUrl,
+      {
+        businessId: found.value.businessId,
+        purpose: 'profile_image',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!profileImageKey.ok) return err(profileImageKey.error);
+
     const updated = found.value.update({
       name: command.name,
-      profileImageUrl: command.profileImageUrl,
+      profileImageUrl:
+        command.profileImageUrl === null ? null : profileImageKey.value,
       email: command.email,
       additionalEmail: command.additionalEmail,
       primaryPhone: command.primaryPhone,

@@ -86,14 +86,13 @@
 
 	async function handleAvatarSave(croppedFile: File) {
 		try {
-			if (isUploading || !user || !businessStore.selectedBusiness?.slug) return;
+			const avatarBusinessId = user?.businessId ?? businessStore.selectedBusiness?.id; // the key has to sit under the team member's own business
+			if (isUploading || !user || !avatarBusinessId) return;
 
 			const avatarKey = await uploadMutation.mutateAsync({
-				id: user.id,
-				folder: 'user',
-				file: croppedFile,
-				businessSlug: businessStore.selectedBusiness.slug,
-				type: 'avatar'
+				businessId: avatarBusinessId,
+				purpose: 'avatar',
+				file: croppedFile
 			});
 
 			await updateAvatarMutation.mutateAsync({

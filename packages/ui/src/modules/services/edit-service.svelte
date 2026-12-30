@@ -121,11 +121,9 @@
 					}
 					if (imageFile && imageFile.size > 0) {
 						avatarKey = await uploadMutation.mutateAsync({
-							folder: 'service',
-							file: imageFile,
-							businessSlug: businessStore.selectedBusiness.slug,
-							type: 'service_avatar',
-							id: serviceId ?? null
+							businessId: businessStore.selectedBusiness.id,
+							purpose: 'service_avatar',
+							file: imageFile
 						});
 
 						await updateServiceAvatarMutation.mutateAsync({

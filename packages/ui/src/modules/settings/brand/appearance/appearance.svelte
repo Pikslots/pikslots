@@ -130,11 +130,9 @@
 			if (galleryPhotosFile.length > 0) {
 				for (let i = 0; i < galleryPhotosFile.length; i++) {
 					photoKey = await uploadS3Mutations.mutateAsync({
-						id: business.id,
-						folder: 'business_gallery',
-						businessSlug: business.slug,
-						file: galleryPhotosFile[i],
-						type: 'gallery_photo'
+						businessId: business.id,
+						purpose: 'gallery_photo',
+						file: galleryPhotosFile[i]
 					});
 					galleryPhotosKeys = [...galleryPhotosKeys, photoKey];
 				}

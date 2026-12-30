@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ServiceNotFoundError } from '../errors';
 import type { Service } from '../service.entity';
 
@@ -12,5 +12,10 @@ export const IUpdateServiceAvatarUseCase = Symbol('IUpdateServiceAvatarUseCase')
 export interface UpdateServiceAvatarUseCase {
   execute(
     command: UpdateServiceAvatarCommand,
-  ): Promise<Result<Service, ServiceNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<
+      Service,
+      ServiceNotFoundError | UnauthorizedError | InfrastructureError | ValidationError
+    >
+  >;
 }

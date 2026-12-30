@@ -3,34 +3,36 @@ import { apiClient } from '$lib/http/axios.js';
 import { mutationOptions } from '@tanstack/svelte-query';
 import type { AxiosError } from 'axios';
 import type { PikslotErrorResponse, PikslotResponse } from '../common/common-models';
-import type { PresignedUrlResponse } from '@pikslots/shared';
+import type {
+	GetPresignedUploadUrlInput,
+	ImageUploadContentType,
+	ImageUploadPurpose,
+	PresignedUrlResponse
+} from '@pikslots/shared';
 import axios from 'axios';
-import { v7 as uuidv7 } from 'uuid';
 
 export interface UploadAvatarInput {
-	id: string | null;
-	folder: string;
+	businessId: string; // the business the image belongs to
+	purpose: ImageUploadPurpose;
 	file: File;
-	type: string;
-	businessSlug: string;
 }
 
-const getPresignedUploadUrl = async (
+const getPresignedUpload = async (
 	file: File,
-	id: string | null,
-	folder: string,
-	type: string,
-	businessSlug: string
-): Promise<string> => {
+	businessId: string,
+	purpose: ImageUploadPurpose
+): Promise<PresignedUrlResponse> => {
+	const body: GetPresignedUploadUrlInput = {
+		businessId,
+		purpose,
+		contentType: file.type as ImageUploadContentType,
+		size: file.size
+	};
 	const { data } = await apiClient.post<PikslotResponse<PresignedUrlResponse>>(
 		S3_ENDPOINTS.PRESIGNED_UPLOAD,
-		{
-			filename: file.name,
-			contentType: file.type,
-			path: `${businessSlug}/${folder}/${id}/${type}`
-		}
+		body
 	);
-	return data.data.url;
+	return data.data;
 };
 
 const uploadToS3 = async (url: string, file: File): Promise<void> => {
@@ -39,17 +41,15 @@ const uploadToS3 = async (url: string, file: File): Promise<void> => {
 	});
 };
 
+// Uploads the file and returns the key the server chose for it.
 export const uploadAvatar = async ({
-	id,
-	folder,
-	file,
-	type,
-	businessSlug
+	businessId,
+	purpose,
+	file
 }: UploadAvatarInput): Promise<string> => {
-	const finalId = id ?? uuidv7();
-	const url = await getPresignedUploadUrl(file, finalId, folder, type, businessSlug);
+	const { url, key } = await getPresignedUpload(file, businessId, purpose);
 	await uploadToS3(url, file);
-	return `${businessSlug}/${folder}/${finalId}/${type}/${file.name}`;
+	return key;
 };
 
 export const uploadAvatarMutationOptions = () =>

@@ -103,9 +103,8 @@ describe('customer import use cases', () => {
 
       expect(result.value.uploadUrl).toBe('https://upload.example/put');
       expect(s3.getPresignedUploadUrl).toHaveBeenCalledWith({
-        filename: 'import-new.csv',
+        key: 'businesses/business-1/customer-imports/import-new.csv',
         contentType: 'text/csv',
-        path: 'businesses/business-1/customer-imports',
       });
       expect(CUSTOMER_IMPORT_TEST_DATA).toHaveLength(1);
       expect(CUSTOMER_IMPORT_TEST_DATA[0].toProps()).toEqual(

@@ -161,13 +161,11 @@
 				if (form.data.youtube) socialLinks['youtube'] = form.data.youtube;
 				if (form.data.linkedin) socialLinks['linkedin'] = form.data.linkedin;
 
-				if (imageFile && businessStore.selectedBusiness?.slug) {
+				if (imageFile && businessStore.selectedBusiness?.id) {
 					avatarKey = await uploadMutation.mutateAsync({
-						folder: 'customer',
-						file: imageFile,
-						businessSlug: businessStore.selectedBusiness.slug,
-						type: 'profile_image',
-						id: customer.id ?? null
+						businessId: businessStore.selectedBusiness.id,
+						purpose: 'profile_image',
+						file: imageFile
 					});
 
 					await updateCustomerProfileMutation.mutateAsync({

@@ -19,6 +19,8 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKeys } from 'src/shared/s3/image.key.guard';
+import type { ValidationError } from '@pikslots/domain';
 import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,
@@ -47,7 +49,10 @@ export class UpdateBusinessAppearanceUseCaseImpl implements UpdateBusinessAppear
   ): Promise<
     Result<
       Business,
-      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+      | BusinessNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
     >
   > {
     if (!canUpdateBusinessSettings(this.securityContext, command.id))
@@ -61,13 +66,24 @@ export class UpdateBusinessAppearanceUseCaseImpl implements UpdateBusinessAppear
 
     if (!business) return err(BUSINESS_NOT_FOUND(command.id));
 
+    const galleryKeys = acceptImageKeys(
+      command.gallaryPhotosUrls,
+      business.brandApperanceDetails.gallaryPhotosUrls,
+      {
+        businessId: business.id,
+        purpose: 'gallery_photo',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!galleryKeys.ok) return err(galleryKeys.error);
+
     const updated = business.updateAppearance({
       brandColor: command.brandColor,
       brandButtonShape: command.brandButtonShape,
       theme: command.theme,
-      gallaryPhotosUrls: command.gallaryPhotosUrls
-        .map((value) => this.s3Service.extractKeyFromUrl(value))
-        .filter((key) => key !== ''),
+      gallaryPhotosUrls: galleryKeys.value,
       updatedBy: business.ownerId,
     });
 

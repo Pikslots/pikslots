@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { BusinessNotFoundError } from '../errors';
 import type { Business } from '../business.entity';
 import type { BrandButtonShape, BrandTheme } from '../types/';
@@ -16,5 +16,10 @@ export const IUpdateBusinessAppearanceUseCase = Symbol('IUpdateBusinessAppearanc
 export interface UpdateBusinessAppearanceUseCase {
   execute(
     command: UpdateBusinessAppearanceCommand,
-  ): Promise<Result<Business, BusinessNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<
+      Business,
+      BusinessNotFoundError | UnauthorizedError | InfrastructureError | ValidationError
+    >
+  >;
 }

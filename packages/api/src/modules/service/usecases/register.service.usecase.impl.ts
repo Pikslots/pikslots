@@ -21,6 +21,11 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  IPikslotS3Service,
+  type PikslotS3Service,
+} from 'src/shared/s3/s3.service';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
 import { v7 as uuidv7 } from 'uuid';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -64,6 +69,7 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
     private readonly userRepository: UserRepository,
     @Inject(IServiceGroupRepository)
     private readonly serviceGroupRepository: ServiceGroupRepository,
+    @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
   ) {}
 
   async execute(
@@ -90,11 +96,24 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
 
     if (!references.ok) return err(references.error);
 
+    const serviceAvatar = acceptImageKey(
+      command.serviceAvatar,
+      null,
+      {
+        businessId: command.businessId,
+        purpose: 'service_avatar',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!serviceAvatar.ok) return err(serviceAvatar.error);
+
     const service = Service.create({
       id: uuidv7(),
       title: command.title,
       description: command.description,
-      serviceAvatar: command.serviceAvatar,
+      serviceAvatar: serviceAvatar.value,
       durationInMins: command.durationInMins,
       bufferTimeInMins: command.bufferTimeInMins,
       cost: command.cost,

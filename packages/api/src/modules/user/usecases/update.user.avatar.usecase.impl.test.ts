@@ -16,6 +16,7 @@ import {
   IPikslotS3Service,
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<UpdateUserAvatarCommand> = {},
@@ -54,7 +55,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
         },
         {
           provide: IPikslotS3Service,
-          useValue: { deleteFile: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            deleteFile: jest.fn().mockResolvedValue(undefined),
+            extractKeyFromUrl: jest.fn((value: string) => value),
+          },
         },
         { provide: SecurityContext, useValue: securityContext },
       ],
@@ -64,6 +68,12 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
     repository = moduleRef.get(IUserRepository);
     s3Service = moduleRef.get(IPikslotS3Service);
   });
+
+  const issuedAvatarKey = (businessId = 'business-1'): string =>
+    buildImageUploadKey(
+      { businessId, purpose: 'avatar', uploaderId: securityContext.userId },
+      'image/png',
+    ); // what the upload endpoint issues to the current caller for a user of that business
 
   describe('not found', () => {
     it('returns user_not_found when the user does not exist', async () => {
@@ -91,7 +101,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-standard-1' }),
+        buildCommand({
+          userId: 'user-standard-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -105,7 +118,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-standard-1' }),
+        buildCommand({
+          userId: 'user-standard-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -119,7 +135,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-standard-1' }),
+        buildCommand({
+          userId: 'user-standard-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -133,7 +152,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-enhanced-1' }),
+        buildCommand({
+          userId: 'user-enhanced-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -147,7 +169,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-standard-1' }),
+        buildCommand({
+          userId: 'user-standard-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -300,7 +325,10 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       jest.spyOn(repository, 'update').mockResolvedValueOnce(err(infraError));
 
       const result = await useCase.execute(
-        buildCommand({ userId: 'user-standard-1' }),
+        buildCommand({
+          userId: 'user-standard-1',
+          avatarKey: issuedAvatarKey(),
+        }),
       );
 
       expect(result.ok).toBe(false);
@@ -329,7 +357,7 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           userId: 'user-business-owner-1',
-          avatarKey: 'https://cdn.example.com/avatars/bob-new.jpg',
+          avatarKey: issuedAvatarKey(),
         }),
       );
 
@@ -350,7 +378,7 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           userId: 'user-standard-1',
-          avatarKey: 'https://cdn.example.com/avatars/standard-new.jpg',
+          avatarKey: issuedAvatarKey(),
         }),
       );
 
@@ -380,10 +408,139 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
         useCase.execute(
           buildCommand({
             userId: 'user-business-owner-1',
-            avatarKey: 'https://cdn.example.com/avatars/bob-new.jpg',
+            avatarKey: issuedAvatarKey(),
           }),
         ),
       ).rejects.toThrow('S3 unreachable');
+    });
+  });
+
+  describe('image key', () => {
+    const STORED_AVATAR = 'https://cdn.example.com/avatars/stored.jpg';
+
+    const storeAvatar = (userId: string, avatarUrl: string): void => {
+      const idx = USER_TEST_DATA.findIndex((u) => u.id === userId);
+      USER_TEST_DATA[idx] = USER_TEST_DATA[idx].updateAvatarUrl(avatarUrl);
+    };
+
+    const expectRejected = async (
+      command: UpdateUserAvatarCommand,
+    ): Promise<void> => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(command);
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    };
+
+    it("rejects a key under another business's folder", async () => {
+      storeAvatar('user-standard-1', STORED_AVATAR);
+
+      await expectRejected(
+        buildCommand({ avatarKey: issuedAvatarKey('business-2') }),
+      );
+
+      const persisted = USER_TEST_DATA.find((u) => u.id === 'user-standard-1');
+      expect(persisted?.avatarUrl).toBe(STORED_AVATAR);
+    });
+
+    it('rejects a key issued to a different uploader', async () => {
+      await expectRejected(
+        buildCommand({
+          avatarKey: buildImageUploadKey(
+            {
+              businessId: 'business-1',
+              purpose: 'avatar',
+              uploaderId: 'user-admin-1',
+            },
+            'image/png',
+          ),
+        }),
+      );
+    });
+
+    it('rejects a key issued for a different purpose', async () => {
+      await expectRejected(
+        buildCommand({
+          avatarKey: buildImageUploadKey(
+            {
+              businessId: 'business-1',
+              purpose: 'gallery_photo',
+              uploaderId: 'user-standard-1',
+            },
+            'image/png',
+          ),
+        }),
+      );
+    });
+
+    it.each([
+      ['an arbitrary key', 'businesses/x/evil.png'],
+      ['a made-up URL', 'https://cdn.example.com/avatars/standard-new.jpg'],
+      [
+        'a file name the server did not generate',
+        'businesses/business-1/images/avatar/user-standard-1/evil.png',
+      ],
+      [
+        'a path that climbs out of the issued folder',
+        'businesses/business-1/images/avatar/user-standard-1/../../../../business-2/logo.png',
+      ],
+    ])('rejects %s', async (_, avatarKey) => {
+      await expectRejected(buildCommand({ avatarKey }));
+    });
+
+    it("rejects the key stored as another user's avatar", async () => {
+      storeAvatar('user-enhanced-1', STORED_AVATAR);
+
+      await expectRejected(buildCommand({ avatarKey: STORED_AVATAR }));
+    });
+
+    it('accepts the stored avatar sent back unchanged and does not delete it', async () => {
+      storeAvatar('user-standard-1', STORED_AVATAR);
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ avatarKey: STORED_AVATAR }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.avatarUrl).toBe(STORED_AVATAR);
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("accepts a Platform Owner's key issued for the target user's business", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const avatarKey = issuedAvatarKey('business-2');
+
+      const result = await useCase.execute(
+        buildCommand({ userId: 'user-business-owner-2', avatarKey }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.avatarUrl).toBe(avatarKey);
+    });
+
+    it("rejects a Platform Owner's key issued for a business the target user is not in", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+
+      await expectRejected(
+        buildCommand({
+          userId: 'user-business-owner-2',
+          avatarKey: issuedAvatarKey('business-1'),
+        }),
+      );
     });
   });
 
@@ -391,7 +548,7 @@ describe('UpdateUserAvatarUseCaseImpl', () => {
     it('returns the updated user with the new avatar url and persists it', async () => {
       const command = buildCommand({
         userId: 'user-standard-1',
-        avatarKey: 'https://cdn.example.com/avatars/standard-new.jpg',
+        avatarKey: issuedAvatarKey(),
       });
       const updateSpy = jest.spyOn(repository, 'update');
 

@@ -10,8 +10,15 @@ import {
 import { UpdateBusinessAppearanceUseCaseImpl } from './update.business.appearance.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import {
+  IPikslotS3Service,
+  type PikslotS3Service,
+} from 'src/shared/s3/s3.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+
+const STORED_PHOTO_1 = 'https://cdn.example.com/business-1/gallery-1.jpg'; // business-1's fixture gallery
+const STORED_PHOTO_2 = 'https://cdn.example.com/business-1/gallery-2.jpg';
 
 function buildCommand(
   overrides: Partial<UpdateBusinessAppearanceCommand> = {},
@@ -33,6 +40,7 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
   let useCase: UpdateBusinessAppearanceUseCaseImpl;
   let repository: BusinessRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let s3Service: jest.Mocked<PikslotS3Service>;
   let originalData: Business[];
 
   beforeEach(async () => {
@@ -56,14 +64,36 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: IPikslotS3Service,
-          useValue: { extractKeyFromUrl: jest.fn((url: string) => url) },
+          useValue: {
+            deleteFile: jest.fn().mockResolvedValue(undefined),
+            extractKeyFromUrl: jest.fn((url: string) => url),
+          },
         },
       ],
     }).compile();
 
     useCase = moduleRef.get(UpdateBusinessAppearanceUseCaseImpl);
     repository = moduleRef.get(IBusinessRepository);
+    s3Service = moduleRef.get(IPikslotS3Service);
   });
+
+  const issuedGalleryKey = (businessId = 'business-1'): string =>
+    buildImageUploadKey(
+      {
+        businessId,
+        purpose: 'gallery_photo',
+        uploaderId: securityContext.userId,
+      },
+      'image/png',
+    ); // what the upload endpoint issues to the current caller for that business
+
+  const buildIssuedCommand = (
+    overrides: Partial<UpdateBusinessAppearanceCommand> = {},
+  ): UpdateBusinessAppearanceCommand =>
+    buildCommand({
+      gallaryPhotosUrls: [issuedGalleryKey(), issuedGalleryKey()],
+      ...overrides,
+    }); // the default command, with gallery keys the current caller was issued for business-1
 
   // NOTE: this use case has no SecurityContext dependency at all -- unlike
   // every other write operation in this codebase (edit customer, edit
@@ -110,7 +140,7 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
     ])('allows %s', async (_, role, businessId) => {
       Object.assign(securityContext, { role, businessId });
 
-      const result = await useCase.execute(buildCommand());
+      const result = await useCase.execute(buildIssuedCommand());
 
       expect(result.ok).toBe(true);
     });
@@ -184,7 +214,7 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
       };
       jest.spyOn(repository, 'update').mockResolvedValueOnce(err(infraError));
 
-      const result = await useCase.execute(buildCommand());
+      const result = await useCase.execute(buildIssuedCommand());
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -204,7 +234,7 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
         .spyOn(repository, 'update')
         .mockResolvedValueOnce(err(notFoundError));
 
-      const result = await useCase.execute(buildCommand());
+      const result = await useCase.execute(buildIssuedCommand());
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -212,6 +242,175 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
           'business_not_found',
         );
       }
+    });
+  });
+
+  describe('image key', () => {
+    const expectRejected = async (photos: string[]): Promise<void> => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'business-1', gallaryPhotosUrls: photos }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+
+      const persisted = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
+      expect(persisted?.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+        STORED_PHOTO_1,
+        STORED_PHOTO_2,
+      ]);
+    };
+
+    it("rejects a key under another business's folder", async () => {
+      await expectRejected([issuedGalleryKey('business-2')]);
+    });
+
+    it('rejects a key issued to a different uploader', async () => {
+      await expectRejected([
+        buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'gallery_photo',
+            uploaderId: 'user-admin-1',
+          },
+          'image/png',
+        ),
+      ]);
+    });
+
+    it('rejects a key issued for a different purpose', async () => {
+      await expectRejected([
+        buildImageUploadKey(
+          {
+            businessId: 'business-1',
+            purpose: 'brand_logo',
+            uploaderId: 'user-business-owner-1',
+          },
+          'image/png',
+        ),
+      ]);
+    });
+
+    it.each([
+      ['an arbitrary key', 'businesses/x/evil.png'],
+      ['a made-up URL', 'https://cdn.example.com/business-1/gallery-3.jpg'],
+      [
+        'a file name the server did not generate',
+        'businesses/business-1/images/gallery_photo/user-business-owner-1/evil.png',
+      ],
+      [
+        'a path that climbs out of the issued folder',
+        'businesses/business-1/images/gallery_photo/user-business-owner-1/../../../../business-2/logo.png',
+      ],
+    ])('rejects %s', async (_, key) => {
+      await expectRejected([key]);
+    });
+
+    it("rejects a photo stored in another business's gallery", async () => {
+      const otherBusinessPhoto =
+        'https://cdn.example.com/business-2/gallery-1.jpg';
+      const idx = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-2');
+      BUSINESS_TEST_DATA[idx] = BUSINESS_TEST_DATA[idx].updateGalleryPhotos([
+        otherBusinessPhoto,
+      ]);
+
+      await expectRejected([otherBusinessPhoto]);
+    });
+
+    it('rejects the whole list when one key among good ones is bad', async () => {
+      await expectRejected([
+        STORED_PHOTO_1,
+        issuedGalleryKey(),
+        'businesses/x/evil.png',
+        STORED_PHOTO_2,
+      ]);
+    });
+
+    it('accepts keys already stored and does not delete those files', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          gallaryPhotosUrls: [STORED_PHOTO_1, STORED_PHOTO_2],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          STORED_PHOTO_1,
+          STORED_PHOTO_2,
+        ]);
+      }
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('accepts a mix of stored keys and one newly issued key', async () => {
+      const issued = issuedGalleryKey();
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          gallaryPhotosUrls: [STORED_PHOTO_1, issued, STORED_PHOTO_2],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          STORED_PHOTO_1,
+          issued,
+          STORED_PHOTO_2,
+        ]);
+      }
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it("accepts a Platform Owner's key issued for the business being changed", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const issued = issuedGalleryKey('business-2');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'business-2', gallaryPhotosUrls: [issued] }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.brandApperanceDetails.gallaryPhotosUrls).toEqual([
+          issued,
+        ]);
+      }
+    });
+
+    it("rejects a Platform Owner's key issued for a different business", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: null,
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-2',
+          gallaryPhotosUrls: [issuedGalleryKey('business-1')],
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
     });
   });
 
@@ -224,7 +423,7 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
         brandColor: '#3A86FF',
         brandButtonShape: 'pill',
         theme: 'dark',
-        gallaryPhotosUrls: ['https://cdn.example.com/business-1/new-1.jpg'],
+        gallaryPhotosUrls: [issuedGalleryKey()],
       });
 
       const result = await useCase.execute(command);
@@ -255,8 +454,11 @@ describe('UpdateBusinessAppearanceUseCaseImpl', () => {
     it('preserves fields not related to appearance, like name and slug', async () => {
       const before = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
 
-      await useCase.execute(buildCommand({ id: 'business-1' }));
+      const result = await useCase.execute(
+        buildIssuedCommand({ id: 'business-1' }),
+      );
 
+      expect(result.ok).toBe(true);
       const after = BUSINESS_TEST_DATA.find((b) => b.id === 'business-1');
       expect(after?.name).toBe(before?.name);
       expect(after?.slug).toBe(before?.slug);
