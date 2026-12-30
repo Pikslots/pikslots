@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type {
   ClassNotFoundError,
+  ClassSessionConflictError,
   ClassSessionNotFoundError,
   CustomerNotFoundError,
   InfrastructureError,
@@ -18,6 +19,7 @@ type ClassSessionError =
   | UserNotFoundError
   | CustomerNotFoundError
   | SeatsExceededError
+  | ClassSessionConflictError
   | ValidationError
   | UnauthorizedError
   | InfrastructureError;
@@ -50,6 +52,8 @@ const classSessionErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   seats_exceeded: (error) =>
     new SeatsExceededErrorResponse(error as SeatsExceededError),
+  class_session_conflict: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>

@@ -1551,6 +1551,7 @@
 	"class_sessions_no_classes": "Нет доступных занятий",
 	"class_sessions_class_summary": "{seats} мест · {duration} · {cost}",
 	"class_sessions_duration_mins": "Длительность (мин)",
+	"class_sessions_past_warning": "Это время уже прошло. Занятие всё равно можно сохранить.",
 	"class_sessions_start_time": "Время начала",
 	"class_sessions_provider": "Ведущий",
 	"class_sessions_select_provider": "Выберите ведущего",

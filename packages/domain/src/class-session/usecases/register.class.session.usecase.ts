@@ -2,7 +2,7 @@ import type { InfrastructureError, Result, UnauthorizedError, ValidationError } 
 import type { ClassNotFoundError } from '../../class';
 import type { CustomerNotFoundError } from '../../customer';
 import type { UserNotFoundError } from '../../user';
-import type { SeatsExceededError } from '../errors';
+import type { ClassSessionConflictError, SeatsExceededError } from '../errors';
 import type { ClassSession } from '../class.session.entity';
 
 export interface RegisterClassSessionCommand {
@@ -27,6 +27,7 @@ export type RegisterClassSessionError =
   | UserNotFoundError
   | CustomerNotFoundError
   | SeatsExceededError
+  | ClassSessionConflictError
   | ValidationError
   | InfrastructureError;
 

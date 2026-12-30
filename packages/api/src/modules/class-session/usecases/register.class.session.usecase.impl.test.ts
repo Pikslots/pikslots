@@ -79,19 +79,57 @@ describe('RegisterClassSessionUseCaseImpl', () => {
     );
   });
 
-  it('allows a session that overlaps another session for the same provider and guest', async () => {
+  it('refuses a session that overlaps another session of the same provider', async () => {
     const useCase = await build('Business Owner');
 
-    // class-session-yoga-1 runs 09:00–10:00 on 2026-12-16 for user-standard-1 with customer-1
+    // class-session-yoga-1 runs 09:00–10:00 on 2026-12-16 for user-standard-1
     const result = await useCase.execute(
       command({
         startTime: '2026-12-16T09:15:00.000Z',
         endTime: '2026-12-16T09:45:00.000Z',
+        durationInMins: 30,
+        customerIds: ['customer-1'],
+      }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('class_session_conflict');
+  });
+
+  it('allows a session at the same time for another provider', async () => {
+    const useCase = await build('Business Owner');
+
+    const result = await useCase.execute(
+      command({
+        userId: 'user-business-owner-1',
+        startTime: '2026-12-16T09:15:00.000Z',
+        endTime: '2026-12-16T09:45:00.000Z',
+        durationInMins: 30,
         customerIds: ['customer-1'],
       }),
     );
 
     expect(result.ok).toBe(true);
+  });
+
+  it('allows a session that starts when another one ends', async () => {
+    const useCase = await build('Business Owner');
+
+    const result = await useCase.execute(
+      command({
+        startTime: '2026-12-16T10:00:00.000Z',
+        endTime: '2026-12-16T11:00:00.000Z',
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
+  it('rejects a duration that does not match the start and end', async () => {
+    const useCase = await build('Business Owner');
+
+    const result = await useCase.execute(command({ durationInMins: 5 }));
+
+    expect(!result.ok && result.error.kind).toBe('validation');
   });
 
   it('rejects more guests than seats with seats_exceeded', async () => {

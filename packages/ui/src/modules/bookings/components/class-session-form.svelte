@@ -118,6 +118,15 @@
 	const seatCount = $derived(Math.max(0, parseInt(seats, 10) || 0));
 	const durationMins = $derived(parseInt(duration, 10) || 0);
 
+	// A past start is allowed (a session that already happened can be logged), so this only warns.
+	// An existing session left at its own time is not flagged.
+	const startsInPast = $derived.by(() => {
+		if (!/^\d{2}:\d{2}$/.test(time)) return false;
+		const start = new Date(workingHourToUTC(date.toString(), time, businessTimezone)).getTime();
+		if (Number.isNaN(start) || start >= Date.now()) return false;
+		return !initial || new Date(initial.startTime).getTime() !== start;
+	});
+
 	// Prefill from the session being edited / duplicated, once per session.
 	$effect(() => {
 		const source = initial;
@@ -359,6 +368,11 @@
 			/>
 		</div>
 		<FieldError errors={errors.time ? [{ message: errors.time }] : undefined} />
+		{#if startsInPast && !errors.time}
+			<p class="text-xs text-amber-600 dark:text-amber-500" role="status">
+				{m.class_sessions_past_warning()}
+			</p>
+		{/if}
 	</Field>
 
 	<Field>

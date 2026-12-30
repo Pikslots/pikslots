@@ -1561,6 +1561,7 @@
 	"class_sessions_no_classes": "No classes available",
 	"class_sessions_class_summary": "{seats} seats · {duration} · {cost}",
 	"class_sessions_duration_mins": "Duration (mins)",
+	"class_sessions_past_warning": "This time is in the past. You can still save the session.",
 	"class_sessions_start_time": "Start time",
 	"class_sessions_provider": "Provider",
 	"class_sessions_select_provider": "Select a provider",

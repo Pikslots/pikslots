@@ -20,7 +20,12 @@ describe(`POST ${CLASS_SESSION_ENDPOINTS.REGISTER}`, () => {
   });
 
   it('persists the session and its guests, copying title and colour from the class', async () => {
-    const id = await createClassSession(ctx, world, { cost: 999, seats: 3 });
+    const id = await createClassSession(ctx, world, {
+      cost: 999,
+      seats: 3,
+      startTime: '2026-12-15T15:00:00.000Z',
+      endTime: '2026-12-15T16:00:00.000Z',
+    });
 
     const row = await ctx.db
       .selectFrom('class_sessions')
@@ -39,30 +44,58 @@ describe(`POST ${CLASS_SESSION_ENDPOINTS.REGISTER}`, () => {
     expect(row.seats).toBe(3);
     expect(row.user_id).toBe(world.providerId);
     expect(row.session_ref).toMatch(/^CS[0-9A-Z]{7}$/);
-    expect(row.start_time.toISOString()).toBe('2026-12-16T15:00:00.000Z');
+    expect(row.start_time.toISOString()).toBe('2026-12-15T15:00:00.000Z');
     expect(await guestIdsInDb(ctx, id)).toEqual(
       world.customerIds.slice(0, 2).sort(),
     );
   });
 
-  it('allows overlapping sessions for the same provider and the same guest', async () => {
+  it('refuses a session that overlaps another session of the same provider', async () => {
     await createClassSession(ctx, world, {
       startTime: '2026-12-17T10:00:00.000Z',
       endTime: '2026-12-17T11:00:00.000Z',
       customerIds: [world.customerIds[0]],
     });
+    const token = await tokenAs(
+      ctx,
+      'Admin',
+      world.businessId,
+      world.otherStaffId,
+    );
+    const overlapping = {
+      startTime: '2026-12-17T10:30:00.000Z',
+      endTime: '2026-12-17T11:30:00.000Z',
+      customerIds: [world.customerIds[0]],
+    };
 
-    const overlapping = await registerClassSession(
+    const sameProvider = await registerClassSession(
+      ctx,
+      registerPayload(world, overlapping),
+      token,
+    );
+    expect(sameProvider.status).toBe(409);
+
+    // someone else can run a session at that time
+    const otherProvider = await registerClassSession(
+      ctx,
+      registerPayload(world, { ...overlapping, userId: world.otherStaffId }),
+      token,
+    );
+    expect(otherProvider.status).toBe(201);
+  });
+
+  it('returns 400 when the duration does not match the start and end', async () => {
+    const response = await registerClassSession(
       ctx,
       registerPayload(world, {
-        startTime: '2026-12-17T10:30:00.000Z',
-        endTime: '2026-12-17T11:30:00.000Z',
-        customerIds: [world.customerIds[0]],
+        startTime: '2026-12-21T10:00:00.000Z',
+        endTime: '2026-12-21T11:00:00.000Z',
+        durationInMins: 5,
       }),
       await tokenAs(ctx, 'Admin', world.businessId, world.otherStaffId),
     );
 
-    expect(overlapping.status).toBe(201);
+    expect(response.status).toBe(400);
   });
 
   it('returns 409 seats_exceeded with counts when guests outnumber seats', async () => {
