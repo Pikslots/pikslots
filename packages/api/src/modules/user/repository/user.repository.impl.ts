@@ -176,6 +176,7 @@ export class UserRepositoryImpl implements UserRepository {
 
   async findAllByRole(
     role: UserRole,
+    businessId?: string,
   ): Promise<Result<User[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -183,6 +184,9 @@ export class UserRepositoryImpl implements UserRepository {
         .selectAll()
         .where('role', '=', role)
         .where('is_deleted', '=', false)
+        .$if(businessId !== undefined, (qb) =>
+          qb.where('business_id', '=', businessId as string),
+        )
         .execute();
       return ok(rows.map((row) => this.mapper.persistenceToDomain(row)));
     } catch (cause) {

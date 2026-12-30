@@ -71,7 +71,11 @@ export const RemoveUserFromServiceDocs = () =>
 
 export const FindUsersByServiceDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all users assigned to a service' }),
+    ApiOperation({
+      summary: 'Get all users assigned to a service',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({
       name: 'serviceId',
       description: 'Service ID',
@@ -97,7 +101,11 @@ export const FindUsersByServiceDocs = () =>
 
 export const FindServicesByUserDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all services a user is assigned to' }),
+    ApiOperation({
+      summary: 'Get all services a user is assigned to',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({ name: 'userId', description: 'User ID', example: 'usr_01j...' }),
     ApiResponse({
       status: HttpStatus.OK,

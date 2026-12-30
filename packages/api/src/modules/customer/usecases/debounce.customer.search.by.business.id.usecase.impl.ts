@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  Customer,
   DebounceCustomerSearchByBusinessIdUseCase,
   err,
   FullName,
@@ -8,13 +9,21 @@ import {
   ok,
   Result,
 } from '@pikslots/domain';
-import type { CustomerRepository } from '@pikslots/domain';
+import type { CustomerRepository, UnauthorizedError } from '@pikslots/domain';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+
+const UNAUTHORIZED_ERROR: UnauthorizedError = {
+  kind: 'unauthorized',
+  message: 'Access Denied',
+  timestamp: new Date(),
+};
 
 @Injectable()
 export class DebounceCustomerSearchByBusinessIdUseCaseImpl implements DebounceCustomerSearchByBusinessIdUseCase {
   constructor(
     @Inject(ICustomerRepository)
     private readonly customerRepository: CustomerRepository,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   async execute(
@@ -28,9 +37,16 @@ export class DebounceCustomerSearchByBusinessIdUseCaseImpl implements DebounceCu
         profileImageUrl: string | null;
         email: string | null;
       }[],
-      InfrastructureError
+      InfrastructureError | UnauthorizedError
     >
   > {
+    const isPartOfSameBusiness = this.securityContext.businessId === businessId;
+
+    if (
+      !Customer.canViewCustomer(this.securityContext.role, isPartOfSameBusiness)
+    )
+      return err(UNAUTHORIZED_ERROR);
+
     const customersFound =
       await this.customerRepository.debounceCustomerSearchByBusiness(
         businessId,

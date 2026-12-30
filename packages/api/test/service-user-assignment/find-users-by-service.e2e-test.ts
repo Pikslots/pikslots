@@ -137,13 +137,8 @@ describe(`GET ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_BY_SERVICE}`, () => {
       .expect(401);
   });
 
-  describe('known bug: no tenant isolation on lookup', () => {
-    // Mirrors the Service Group Assignment suite's read-leak bug:
-    // FindUsersByServiceUseCaseImpl never touches SecurityContext, and
-    // ServiceUserAssignmentRepositoryImpl.findUsersByService never filters
-    // by business_id -- it joins purely on sua.service_id, scoped only by
-    // sua.is_deleted.
-    it("leaks another business's assigned user when given their serviceId", async () => {
+  describe('business scope', () => {
+    it('returns nothing for a service of another business', async () => {
       const { id: businessA } = await createBusiness(ctx);
       const { id: businessB } = await createBusiness(ctx);
       const { id: userIdInB } = await createStaffUser(
@@ -165,10 +160,7 @@ describe(`GET ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_BY_SERVICE}`, () => {
       );
 
       expect(response.status).toBe(200);
-      // Documents the leak: business A's Admin sees business B's user.
-      expect(successBody(response).data).toEqual([
-        expect.objectContaining({ id: userIdInB }),
-      ]);
+      expect(successBody(response).data).toEqual([]); // reads the same as an id that does not exist
     });
   });
 });

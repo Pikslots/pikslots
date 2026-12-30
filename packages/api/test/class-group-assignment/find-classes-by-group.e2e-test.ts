@@ -129,4 +129,25 @@ describe(`GET ${CLASS_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP}`, () => {
       )
       .expect(401);
   });
+
+  it('returns nothing for a group of another business', async () => {
+    const { id: businessA } = await createBusiness(ctx);
+    const { id: businessB } = await createBusiness(ctx);
+    const { id: classGroupIdInB } = await registerClassGroup(ctx, businessB);
+    await registerClass(ctx, businessB, {
+      associatedClassGroupIds: [classGroupIdInB],
+    });
+    await waitForActiveAssignmentCountByGroup(ctx, classGroupIdInB, 1);
+
+    const response = await request(ctx.app.getHttpServer())
+      .get(
+        endpointForParams(CLASS_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP, {
+          classGroupId: classGroupIdInB,
+        }),
+      )
+      .set(authHeader(await tokenForRole(ctx, 'Admin', businessA)))
+      .expect(200);
+
+    expect(successBody(response).data).toEqual([]); // reads the same as an id that does not exist
+  });
 });

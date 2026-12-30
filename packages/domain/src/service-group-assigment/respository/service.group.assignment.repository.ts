@@ -27,10 +27,12 @@ export interface ServiceGroupAssignmentRepository {
   ): Promise<Result<boolean, InfrastructureError>>;
   findGroupsByService(
     serviceId: string,
-  ): Promise<Result<ServiceGroupSummary[], InfrastructureError>>;
+    businessId: string | null,
+  ): Promise<Result<ServiceGroupSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
   findServicesByGroup(
     serviceGroupId: string,
-  ): Promise<Result<ServiceSummary[], InfrastructureError>>;
+    businessId: string | null,
+  ): Promise<Result<ServiceSummary[], InfrastructureError>>; // businessId limits the result to that business; null means any business
   update(membership: ServiceGroupAssignment): Promise<Result<void, InfrastructureError>>;
   deleteById(id: string): Promise<Result<void, InfrastructureError>>;
 }

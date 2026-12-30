@@ -4,7 +4,11 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 
 export const FindServicesByGroupDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all services belonging to a group' }),
+    ApiOperation({
+      summary: 'Get all services belonging to a group',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({
       name: 'serviceGroupId',
       description: 'Service group ID',
@@ -30,7 +34,11 @@ export const FindServicesByGroupDocs = () =>
 
 export const FindGroupsByServiceDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Get all groups a service belongs to' }),
+    ApiOperation({
+      summary: 'Get all groups a service belongs to',
+      description:
+        "Only records of the caller's own business are returned (a Platform Owner sees any business); an id from another business gives an empty list.",
+    }),
     ApiParam({
       name: 'serviceId',
       description: 'Service ID',

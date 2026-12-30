@@ -154,6 +154,13 @@ export class User {
     return User.QUERY_PERMISSIONS[callerRole].includes(targetRole);
   }
 
+  /** Who may list a business's team: every role that can sign in, inside their own business only. */
+  static canViewBusinessUsers(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    if (callerRole === 'No Access') return false;
+    return isPartOfSameBusiness;
+  }
+
   static canSwitchBusiness(role: UserRole): boolean {
     return role === 'Platform Owner';
   }

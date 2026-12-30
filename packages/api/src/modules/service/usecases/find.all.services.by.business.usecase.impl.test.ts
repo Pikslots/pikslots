@@ -8,13 +8,21 @@ import {
 import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { FindAllServicesByBusinessUseCaseImpl } from './find.all.services.by.business.usecase.impl';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 describe('FindAllServicesByBusinessUseCaseImpl', () => {
+  let securityContext: SecurityContext;
   let useCase: FindAllServicesByBusinessUseCaseImpl;
   let repository: ServiceRepositoryTestImpl;
   let originalData: Service[];
 
   beforeEach(async () => {
+    securityContext = {
+      userId: 'user-platform-owner',
+      role: 'Platform Owner',
+      businessId: null,
+    }; // a Platform Owner reads every business, so the lookups below are not scoped
+
     if (!originalData) originalData = [...SERVICE_TEST_DATA];
     SERVICE_TEST_DATA.length = 0;
     SERVICE_TEST_DATA.push(...originalData);
@@ -22,6 +30,7 @@ describe('FindAllServicesByBusinessUseCaseImpl', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         FindAllServicesByBusinessUseCaseImpl,
+        { provide: SecurityContext, useValue: securityContext },
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
       ],
     }).compile();
@@ -29,13 +38,6 @@ describe('FindAllServicesByBusinessUseCaseImpl', () => {
     useCase = moduleRef.get(FindAllServicesByBusinessUseCaseImpl);
     repository = moduleRef.get(IServiceRepository);
   });
-
-  // NOTE: this use case has no SecurityContext dependency and performs no
-  // authorization check of its own -- it's a direct pass-through to
-  // serviceRepository.findAllByBusiness(businessId), same as
-  // FindAllClassesByBusinessUseCaseImpl. Flagging in case it's meant to
-  // stay publicly accessible (e.g. a booking page listing) rather than an
-  // oversight.
 
   describe('successful lookup', () => {
     it('returns all non-deleted services for the given business', async () => {
@@ -102,6 +104,58 @@ describe('FindAllServicesByBusinessUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toEqual(infraError);
       }
+    });
+  });
+
+  describe('business check', () => {
+    it('lets a Standard member read their own business', async () => {
+      securityContext.role = 'Standard';
+      securityContext.businessId = 'business-1';
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(true);
+    });
+
+    it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'] as const)(
+      'refuses a %s of another business without touching the repository',
+      async (role) => {
+        securityContext.role = role;
+        securityContext.businessId = 'business-2';
+        const spy = jest.spyOn(repository, 'findAllByBusiness');
+
+        const result = await useCase.execute('business-1');
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses a caller with no business', async () => {
+      securityContext.role = 'Admin';
+      securityContext.businessId = null;
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    });
+
+    it('refuses No Access even inside their own business', async () => {
+      securityContext.role = 'No Access';
+      securityContext.businessId = 'business-1';
+
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    });
+
+    it('lets a Platform Owner read any business', async () => {
+      const result = await useCase.execute('business-1');
+
+      expect(result.ok).toBe(true);
     });
   });
 });

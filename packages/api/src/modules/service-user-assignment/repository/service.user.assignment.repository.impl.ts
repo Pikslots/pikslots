@@ -199,6 +199,7 @@ export class ServiceUserAssignmentRepositoryImpl implements ServiceUserAssignmen
 
   async findUsersByService(
     serviceId: string,
+    businessId: string | null,
   ): Promise<Result<UserSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -207,6 +208,9 @@ export class ServiceUserAssignmentRepositoryImpl implements ServiceUserAssignmen
         .select(['u.id', 'u.first_name', 'u.last_name'])
         .where('sua.service_id', '=', serviceId)
         .where('sua.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('sua.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(
@@ -228,6 +232,7 @@ export class ServiceUserAssignmentRepositoryImpl implements ServiceUserAssignmen
 
   async findServicesByUser(
     userId: string,
+    businessId: string | null,
   ): Promise<Result<ServiceSummary[], InfrastructureError>> {
     try {
       const rows = await this.db
@@ -243,6 +248,9 @@ export class ServiceUserAssignmentRepositoryImpl implements ServiceUserAssignmen
         ])
         .where('sua.user_id', '=', userId)
         .where('sua.is_deleted', '=', false)
+        .$if(businessId !== null, (qb) =>
+          qb.where('sua.business_id', '=', businessId as string),
+        )
         .execute();
 
       return ok(
