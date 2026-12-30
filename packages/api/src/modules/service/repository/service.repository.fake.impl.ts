@@ -158,4 +158,19 @@ export class ServiceRepositoryTestImpl implements ServiceRepository {
       });
     }
   }
+
+  async allBelongToBusiness(
+    ids: string[],
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+    return ok(
+      ids.every((id) =>
+        SERVICE_TEST_DATA.some(
+          (item) =>
+            item.id === id && item.businessId === businessId && !item.isDeleted,
+        ),
+      ),
+    );
+  }
 }

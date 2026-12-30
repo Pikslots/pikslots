@@ -6,7 +6,9 @@ import {
   ClassNotFoundError,
   EditClassCommand,
   err,
+  IClassGroupRepository,
   IClassRepository,
+  ok,
   InfrastructureError,
   UnauthorizedError,
 } from '@pikslots/domain';
@@ -42,11 +44,16 @@ describe('EditClassUseCaseImpl', () => {
   let addSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Class[];
+  let groupsBelongToBusiness: boolean; // answer of the stubbed class group check
+  let groupsCheckSpy: jest.Mock;
 
   beforeEach(async () => {
     if (!originalData) originalData = [...CLASS_TEST_DATA];
     CLASS_TEST_DATA.length = 0;
     CLASS_TEST_DATA.push(...originalData);
+
+    groupsBelongToBusiness = true;
+    groupsCheckSpy = jest.fn(() => Promise.resolve(ok(groupsBelongToBusiness)));
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -59,6 +66,10 @@ describe('EditClassUseCaseImpl', () => {
         EditClassUseCaseImpl,
         { provide: IClassRepository, useClass: ClassRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IClassGroupRepository,
+          useValue: { allBelongToBusiness: groupsCheckSpy },
+        },
         {
           provide: getQueueToken(
             PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
@@ -168,7 +179,7 @@ describe('EditClassUseCaseImpl', () => {
         role: 'Business Owner',
         businessId: 'business-1',
       });
-      const findByIdSpy = jest.spyOn(repository, 'findById');
+      const updateSpy = jest.spyOn(repository, 'update');
 
       const result = await useCase.execute(
         buildCommand({ id: 'class-business-2-1', businessId: 'business-2' }),
@@ -178,7 +189,7 @@ describe('EditClassUseCaseImpl', () => {
       if (!result.ok) {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
-      expect(findByIdSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('denies an Admin acting outside their own business', async () => {
@@ -187,7 +198,7 @@ describe('EditClassUseCaseImpl', () => {
         role: 'Admin',
         businessId: 'business-1',
       });
-      const findByIdSpy = jest.spyOn(repository, 'findById');
+      const updateSpy = jest.spyOn(repository, 'update');
 
       const result = await useCase.execute(
         buildCommand({ id: 'class-business-2-1', businessId: 'business-2' }),
@@ -197,7 +208,7 @@ describe('EditClassUseCaseImpl', () => {
       if (!result.ok) {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
-      expect(findByIdSpy).not.toHaveBeenCalled();
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('denies an Enhanced user even within their own business', async () => {
@@ -236,6 +247,66 @@ describe('EditClassUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(findByIdSpy).not.toHaveBeenCalled();
+    });
+    it("denies an Admin editing another business's class while naming their own business in the request", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'class-business-2-1',
+          businessId: 'business-1', // the caller's own business, not the class's
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('references to other records', () => {
+    it('refuses class groups from another business', async () => {
+      groupsBelongToBusiness = false;
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    it("checks the groups against the class's own business and syncs under it", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+
+      const command = buildCommand({
+        id: 'class-business-2-1',
+        businessId: 'business-999', // ignored: the stored business is used
+      });
+      const result = await useCase.execute(command);
+
+      expect(result.ok).toBe(true);
+      expect(groupsCheckSpy).toHaveBeenCalledWith(
+        command.associatedClassGroupIds,
+        'business-2',
+      );
+      expect(addSpy).toHaveBeenCalledWith(
+        PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
+        expect.objectContaining({ businessId: 'business-2' }),
+      );
     });
   });
 

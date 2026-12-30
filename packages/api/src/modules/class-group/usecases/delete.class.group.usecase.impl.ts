@@ -1,24 +1,41 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  ClassGroupNotFoundError,
   err,
   IClassGroupRepository,
   InfrastructureError,
   Result,
+  ClassGroup,
+  ClassGroupNotFoundError,
 } from '@pikslots/domain';
-import type { DeleteClassGroupUseCase } from '@pikslots/domain';
-import type { ClassGroupRepository } from '@pikslots/domain';
+import type {
+  DeleteClassGroupUseCase,
+  ClassGroupRepository,
+  UnauthorizedError,
+} from '@pikslots/domain';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+
+const UNAUTHORIZED_ERROR: UnauthorizedError = {
+  kind: 'unauthorized',
+  message: 'Can not delete class group : unauthorized!!!',
+  timestamp: new Date(),
+};
 
 @Injectable()
 export class DeleteClassGroupUseCaseImpl implements DeleteClassGroupUseCase {
   constructor(
     @Inject(IClassGroupRepository)
     private readonly classGroupRepository: ClassGroupRepository,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   async execute(
     id: string,
-  ): Promise<Result<void, ClassGroupNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      ClassGroupNotFoundError | UnauthorizedError | InfrastructureError
+    >
+  > {
     const existing = await this.classGroupRepository.findById(id);
 
     if (!existing.ok) return err(existing.error);
@@ -32,6 +49,17 @@ export class DeleteClassGroupUseCaseImpl implements DeleteClassGroupUseCase {
         timestamp: new Date(),
       });
     }
+
+    const isPartOfSameBusiness =
+      this.securityContext.businessId === existing.value.businessId;
+
+    if (
+      !ClassGroup.canDeleteClassGroup(
+        this.securityContext.role,
+        isPartOfSameBusiness,
+      )
+    )
+      return err(UNAUTHORIZED_ERROR);
 
     return await this.classGroupRepository.delete(id);
   }

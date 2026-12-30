@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ClassGroupAlreadyExistsInBusinessError, ClassGroupNotFoundError } from '../errors';
 
 export interface EditClassGroupCommand {
@@ -17,7 +17,11 @@ export interface EditClassGroupUseCase {
   ): Promise<
     Result<
       void,
-      ClassGroupNotFoundError | ClassGroupAlreadyExistsInBusinessError | InfrastructureError
+      | ClassGroupNotFoundError
+      | ClassGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
     >
   >;
 }

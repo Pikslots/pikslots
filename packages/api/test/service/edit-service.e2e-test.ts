@@ -5,6 +5,7 @@ import { setupServiceTestContext } from './support/service.test.context';
 import {
   createBusiness,
   createService,
+  createTeamMember,
   editServicePayload,
   findServiceById,
 } from './support/service.fixtures';
@@ -139,6 +140,57 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
       )
       .send(await editServicePayload(ctx, ownBusinessId))
       .expect(401);
+  });
+
+  it("returns 401 for an Admin editing another business's service while naming their own business in the body", async () => {
+    const ownBusinessId = await createBusiness(ctx);
+    const otherBusinessId = await createBusiness(ctx);
+    const serviceId = await createService(ctx, {
+      businessId: otherBusinessId,
+      title: 'Untouched Service',
+    });
+
+    const url = SERVICE_ENDPOINTS.UPDATE.replace(':serviceId', serviceId);
+
+    await request(ctx.app.getHttpServer())
+      .patch(url)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', ownBusinessId),
+        ),
+      )
+      .send(
+        await editServicePayload(ctx, ownBusinessId, { title: 'Taken Over' }), // body names the caller's own business
+      )
+      .expect(401);
+
+    const row = await findServiceById(ctx, serviceId);
+    expect(row.title).toBe('Untouched Service');
+  });
+
+  it('returns 400 when an assigned team member belongs to another business', async () => {
+    const businessId = await createBusiness(ctx);
+    const otherBusinessId = await createBusiness(ctx);
+    const serviceId = await createService(ctx, { businessId });
+    const outsider = await createTeamMember(ctx, otherBusinessId);
+
+    const url = SERVICE_ENDPOINTS.UPDATE.replace(':serviceId', serviceId);
+
+    const response = await request(ctx.app.getHttpServer())
+      .patch(url)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(
+        await editServicePayload(ctx, businessId, {
+          associatedUsers: [outsider],
+        }),
+      )
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
   });
 
   it('returns 400 when the edit would remove every assigned team member', async () => {

@@ -64,6 +64,14 @@ export class ServiceGroup {
     return false;
   }
 
+  static canEditServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ServiceGroup.canCreateNewServiceGroup(callerRole, isPartOfSameBusiness);
+  }
+
+  static canDeleteServiceGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ServiceGroup.canCreateNewServiceGroup(callerRole, isPartOfSameBusiness);
+  }
+
   /**
    * Reconstitutes a Service from already-validated data (e.g. a database row
    * decoded through ServiceSchema). Never call with raw untrusted input.

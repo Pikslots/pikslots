@@ -111,4 +111,19 @@ export class ClassRepositoryTestImpl implements ClassRepository {
 
     return ok(exists);
   }
+
+  async allBelongToBusiness(
+    ids: string[],
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve();
+    return ok(
+      ids.every((id) =>
+        CLASS_TEST_DATA.some(
+          (item) =>
+            item.id === id && item.businessId === businessId && !item.isDeleted,
+        ),
+      ),
+    );
+  }
 }

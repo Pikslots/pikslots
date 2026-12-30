@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ClassNotFoundError } from '../errors';
 
 export interface EditClassCommand {
@@ -21,5 +21,7 @@ export const IEditClassUseCase = Symbol('IEditClassUseCase');
 export interface EditClassUseCase {
   execute(
     command: EditClassCommand,
-  ): Promise<Result<void, ClassNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<void, ClassNotFoundError | UnauthorizedError | ValidationError | InfrastructureError>
+  >;
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { IClassRepository } from '@pikslots/domain';
+import { IClassGroupRepository, IClassRepository } from '@pikslots/domain';
+import { ClassGroupRepositoryImpl } from '../class-group/repository/class.group.repository.impl';
 import { ClassRepositoryImpl } from './repository/class.repository.impl';
 import { ClassUseCasesFactory } from './factory/class.usecases.factory';
 import { CLASS_USECASES } from './usecases';
@@ -13,6 +14,7 @@ import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor'
     ClassUseCasesFactory,
     ...CLASS_USECASES,
     { useClass: ClassRepositoryImpl, provide: IClassRepository },
+    { useClass: ClassGroupRepositoryImpl, provide: IClassGroupRepository }, // to check that referenced groups are in the class's business
     AuditLogInterceptor,
   ],
   exports: [IClassRepository],

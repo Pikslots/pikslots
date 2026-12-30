@@ -187,4 +187,31 @@ export class ServiceGroupRepositoryImpl implements ServiceGroupRepository {
       });
     }
   }
+
+  async allBelongToBusiness(
+    ids: string[],
+    businessId: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length === 0) return ok(true);
+
+    try {
+      const row = await this.db
+        .selectFrom('service_groups')
+        .select((eb) => eb.fn.countAll<string>().as('total'))
+        .where('id', 'in', uniqueIds)
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .executeTakeFirstOrThrow();
+
+      return ok(Number(row.total) === uniqueIds.length);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to check that service groups belong to the business',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
 }

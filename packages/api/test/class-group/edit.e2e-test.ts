@@ -91,12 +91,7 @@ describe(`PATCH ${CLASS_GROUP_ENDPOINTS.EDIT}`, () => {
     expect(errorBody(response).message).toMatch(/not found/i);
   });
 
-  /**
-   * FLAGGED, not an endorsement -- see register.e2e-test.ts for the full
-   * explanation. EditClassGroupUseCaseImpl never checks the caller's
-   * business against the group's business at all.
-   */
-  it('[FLAGGED] currently allows a Business Owner to edit a class group belonging to a business that is not theirs', async () => {
+  it('refuses an Admin editing a class group of another business, even when the body names their own business', async () => {
     const group = await createClassGroup(ctx, businessId, {
       name: 'Cross-Tenant-Edit-Target',
     });
@@ -105,12 +100,19 @@ describe(`PATCH ${CLASS_GROUP_ENDPOINTS.EDIT}`, () => {
     const response = await editClassGroup(
       ctx,
       group.id,
-      businessId,
+      otherBusinessId, // the body names the caller's own business
       { name: 'Cross-Tenant-Edited' },
-      'Business Owner',
-      otherBusinessId, // caller's token business != the group's real business
+      'Admin',
+      otherBusinessId,
     );
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(401);
+
+    const row = await ctx.db
+      .selectFrom('class_groups')
+      .select('name')
+      .where('id', '=', group.id)
+      .executeTakeFirstOrThrow();
+    expect(row.name).toBe('Cross-Tenant-Edit-Target');
   });
 });

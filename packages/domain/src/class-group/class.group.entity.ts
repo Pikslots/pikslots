@@ -64,6 +64,14 @@ export class ClassGroup {
     return false;
   }
 
+  static canEditClassGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ClassGroup.canCreateNewClassGroup(callerRole, isPartOfSameBusiness);
+  }
+
+  static canDeleteClassGroup(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    return ClassGroup.canCreateNewClassGroup(callerRole, isPartOfSameBusiness);
+  }
+
   /**
    * Reconstitutes a ClassGroup from already-validated data (e.g. a database row
    * decoded through ClassGroupSchema). Never call with raw untrusted input.

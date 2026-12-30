@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ClassGroupAlreadyExistsInBusinessError } from '../errors';
 
 export interface RegisterClassGroupCommand {
@@ -14,6 +14,12 @@ export interface RegisterClassGroupUseCase {
   execute(
     command: RegisterClassGroupCommand,
   ): Promise<
-    Result<{ message: 'success' }, ClassGroupAlreadyExistsInBusinessError | InfrastructureError>
+    Result<
+      { message: 'success' },
+      | ClassGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
+    >
   >;
 }

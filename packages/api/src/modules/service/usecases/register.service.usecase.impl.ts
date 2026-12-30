@@ -2,7 +2,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
   InfrastructureError,
+  IServiceGroupRepository,
   IServiceRepository,
+  IUserRepository,
   ok,
   RegisterServiceCommand,
   RegisterServiceUseCase,
@@ -12,8 +14,10 @@ import {
 import type {
   SyncServiceServiceGroupsEvent,
   SyncServiceToUsersEvent,
+  ServiceGroupRepository,
   ServiceRepository,
   UnauthorizedError,
+  UserRepository,
   ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -21,6 +25,7 @@ import { v7 as uuidv7 } from 'uuid';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { checkServiceReferences } from '../service.references';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -55,6 +60,10 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
       void,
       typeof PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS
     >,
+    @Inject(IUserRepository)
+    private readonly userRepository: UserRepository,
+    @Inject(IServiceGroupRepository)
+    private readonly serviceGroupRepository: ServiceGroupRepository,
   ) {}
 
   async execute(
@@ -70,6 +79,16 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
       return err(UNAUTHORIZED_ERROR);
 
     if (command.associatedUsers.length === 0) return err(NO_TEAM_MEMBER_ERROR);
+
+    const references = await checkServiceReferences(
+      command.businessId,
+      command.associatedUsers,
+      command.associatedServiceGroups,
+      this.userRepository,
+      this.serviceGroupRepository,
+    );
+
+    if (!references.ok) return err(references.error);
 
     const service = Service.create({
       id: uuidv7(),

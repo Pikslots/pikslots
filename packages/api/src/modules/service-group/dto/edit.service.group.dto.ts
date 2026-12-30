@@ -22,8 +22,7 @@ export class EditServiceGroupDto implements EditServiceGroupInput {
     example: 'biz_01j...',
     description: 'Business ID the group belongs to',
   })
-  @IsString()
-  @MinLength(1)
+  @IsUUID('7')
   businessId: string;
 
   @ApiProperty({

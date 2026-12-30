@@ -160,11 +160,23 @@ describe(`POST ${CLASS_ENDPOINTS.REGISTER}`, () => {
     expect(errorBody(response).statusCode).toBe(400);
   });
 
-  it('accepts a syntactically valid associatedClassGroupIds entry without requiring the group to exist (sync happens async via queue)', async () => {
-    await createClass(ctx, businessId, {
-      title: 'With-ClassGroup-Association',
+  it('returns 400 for an associatedClassGroupIds entry that is not a group of the business', async () => {
+    const payload = registerClassPayload(businessId, {
+      title: 'With-Unknown-ClassGroup',
       associatedClassGroupIds: [uuidv7()], // a real v7 shape, not a real row
     });
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(CLASS_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/same business/i);
   });
 
   /**

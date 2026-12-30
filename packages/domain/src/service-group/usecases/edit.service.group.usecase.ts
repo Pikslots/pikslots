@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type {
   ServiceGroupAlreadyExistsInBusinessError,
   ServiceGroupNotFoundError,
@@ -20,7 +20,11 @@ export interface EditServiceGroupUseCase {
   ): Promise<
     Result<
       void,
-      ServiceGroupNotFoundError | ServiceGroupAlreadyExistsInBusinessError | InfrastructureError
+      | ServiceGroupNotFoundError
+      | ServiceGroupAlreadyExistsInBusinessError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
     >
   >;
 }

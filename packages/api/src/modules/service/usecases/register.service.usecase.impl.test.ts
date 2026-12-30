@@ -3,7 +3,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Queue } from 'bullmq';
 import {
   err,
+  IServiceGroupRepository,
   IServiceRepository,
+  IUserRepository,
+  ok,
   InfrastructureError,
   RegisterServiceCommand,
   Service,
@@ -48,11 +51,16 @@ describe('RegisterServiceUseCaseImpl', () => {
   let userAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
   let originalData: Service[];
+  let teamBusinessId: string; // business the stubbed team members belong to
+  let groupsBelongToBusiness: boolean; // answer of the stubbed service group check
 
   beforeEach(async () => {
     if (!originalData) originalData = [...SERVICE_TEST_DATA];
     SERVICE_TEST_DATA.length = 0;
     SERVICE_TEST_DATA.push(...originalData);
+
+    teamBusinessId = 'business-1';
+    groupsBelongToBusiness = true;
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -65,6 +73,30 @@ describe('RegisterServiceUseCaseImpl', () => {
         RegisterServiceUseCaseImpl,
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IUserRepository,
+          useValue: {
+            findAllByIds: jest.fn((ids: string[]) =>
+              Promise.resolve(
+                ok(
+                  ids.map((id) => ({
+                    id,
+                    businessId: teamBusinessId,
+                    isDeleted: false,
+                  })),
+                ),
+              ),
+            ),
+          },
+        },
+        {
+          provide: IServiceGroupRepository,
+          useValue: {
+            allBelongToBusiness: jest.fn(() =>
+              Promise.resolve(ok(groupsBelongToBusiness)),
+            ),
+          },
+        },
         {
           provide: getQueueToken(
             PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
@@ -217,6 +249,34 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('references to other records', () => {
+    it('refuses team members from another business', async () => {
+      teamBusinessId = 'business-2';
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses service groups from another business', async () => {
+      groupsBelongToBusiness = false;
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ associatedServiceGroups: ['service-group-other'] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(groupAddSpy).not.toHaveBeenCalled();
     });
   });
 

@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   Class,
   err,
+  IClassGroupRepository,
   IClassRepository,
   InfrastructureError,
   ok,
@@ -13,6 +14,8 @@ import {
 import type {
   SyncClassClassGroupsEvent,
   UnauthorizedError,
+  ValidationError,
+  ClassGroupRepository,
   ClassRepository,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
@@ -23,6 +26,12 @@ import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
   message: 'Can not register class : unauthorized!!!',
+  timestamp: new Date(),
+};
+
+const CLASS_GROUP_NOT_IN_BUSINESS_ERROR: ValidationError = {
+  kind: 'validation',
+  message: 'Every class group must belong to the same business',
   timestamp: new Date(),
 };
 
@@ -38,17 +47,30 @@ export class RegisterClassUseCaseImpl implements RegisterClassUseCase {
       void,
       typeof PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS
     >,
+    @Inject(IClassGroupRepository)
+    private readonly classGroupRepository: ClassGroupRepository,
   ) {}
 
   async execute(
     command: RegisterClassCommand,
-  ): Promise<Result<Class, UnauthorizedError | InfrastructureError>> {
+  ): Promise<
+    Result<Class, UnauthorizedError | ValidationError | InfrastructureError>
+  > {
     const callerRole = this.securityContext.role;
     const callerBusinessId = this.securityContext.businessId;
     const isPartOfSameBusiness = callerBusinessId === command.businessId;
 
     if (!Class.canRegisterClass(callerRole, isPartOfSameBusiness))
       return err(UNAUTHORIZED_ERROR);
+
+    const groupsBelong = await this.classGroupRepository.allBelongToBusiness(
+      command.associatedClassGroupIds,
+      command.businessId,
+    );
+
+    if (!groupsBelong.ok) return err(groupsBelong.error);
+
+    if (!groupsBelong.value) return err(CLASS_GROUP_NOT_IN_BUSINESS_ERROR);
 
     const cls = Class.create({
       id: uuidv7(),
