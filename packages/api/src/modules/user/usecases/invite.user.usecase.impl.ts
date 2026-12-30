@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  BusinessNotFoundError,
   err,
+  IBusinessRepository,
   InfrastructureError,
   InviteUserCommand,
   InviteUserUseCase,
@@ -12,7 +14,7 @@ import {
   User,
   UserAlreadyExistsError,
 } from '@pikslots/domain';
-import type { UserRepository } from '@pikslots/domain';
+import type { BusinessRepository, UserRepository } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Env } from 'src/shared/config/env';
 import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
@@ -24,6 +26,8 @@ import { v7 as uuidv7 } from 'uuid';
 export class InviteUserUsecaseImpl implements InviteUserUseCase {
   constructor(
     @Inject(IUserRepository) private readonly userRepository: UserRepository,
+    @Inject(IBusinessRepository)
+    private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
     private readonly emailService: PikslotEmailService,
     private readonly jwtInviteService: JwtInviteService,
@@ -35,7 +39,10 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
   ): Promise<
     Result<
       { message: 'success'; id: string },
-      UserAlreadyExistsError | InviterNotAuthorizedError | InfrastructureError
+      | UserAlreadyExistsError
+      | InviterNotAuthorizedError
+      | BusinessNotFoundError
+      | InfrastructureError
     >
   > {
     const inviterRole = this.securityContext.role;
@@ -46,6 +53,36 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
         message: `Role '${inviterRole}' is not allowed to invite users with role '${command.role}'`,
         inviterRole: this.securityContext.role,
         attemptedRole: command.role,
+        timestamp: new Date(),
+      });
+
+    // Only a Platform Owner works across businesses. Everyone else invites into their own.
+    if (
+      !User.canSwitchBusiness(inviterRole) &&
+      command.businessId !== this.securityContext.businessId
+    )
+      return err<InviterNotAuthorizedError>({
+        kind: 'inviter_not_authorized',
+        message: 'You can only invite users into your own business',
+        inviterRole,
+        attemptedRole: command.role,
+        timestamp: new Date(),
+      });
+
+    const businessResult = await this.businessRepository.findById(
+      command.businessId,
+    );
+
+    if (!businessResult.ok) return err(businessResult.error);
+
+    const business = businessResult.value;
+
+    if (!business)
+      return err<BusinessNotFoundError>({
+        kind: 'business_not_found',
+        by: 'id',
+        value: command.businessId,
+        message: `Business not found against ${command.businessId}`,
         timestamp: new Date(),
       });
 
@@ -65,7 +102,9 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
     const usernameExists = await this.userRepository.existsByUsername(
       command.username,
     );
+
     if (!usernameExists.ok) return err(usernameExists.error);
+
     if (usernameExists.value) {
       return err<UserAlreadyExistsError>({
         kind: 'user_already_exists',
@@ -83,7 +122,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
       email: command.email,
       phone: command.phone,
       role: command.role,
-      businessId: command.businessId,
+      businessId: business.id,
       bookingUrl: '', // contruct the booking url later
       inviteTokenId: uuidv7(), // put in the invite link as its jti
       createdBy: this.securityContext.userId, // the id of the logged in user acting as inviter
@@ -94,7 +133,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
     if (!saved.ok) return err(saved.error);
 
     // No Access users can't log in, so they never get an invite email
-    if (command.businessId && user.role === 'Business Owner') {
+    if (user.role === 'Business Owner') {
       const result = await this.emailService.sendEmail({
         to: user.email,
         subject: 'Welcome to Pikslots',
@@ -103,17 +142,15 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           firstName: user.name.firstName,
           email: user.email,
           role: user.role,
-          acceptUrl: this.buildInviteUrl(user, command.businessId),
+          acceptUrl: this.buildInviteUrl(user, business.id),
         },
       });
 
       if (!result.ok) throw new Error(result.error.message);
     } else if (
-      command.businessId &&
-      command.businessName &&
-      (user.role === 'Enhanced' ||
-        user.role === 'Admin' ||
-        user.role === 'Standard')
+      user.role === 'Enhanced' ||
+      user.role === 'Admin' ||
+      user.role === 'Standard'
     ) {
       const result = await this.emailService.sendEmail({
         to: user.email,
@@ -121,8 +158,8 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
         template: 'user-invite',
         context: {
           firstName: user.name.firstName,
-          businessName: command.businessName,
-          acceptUrl: this.buildInviteUrl(user, command.businessId),
+          businessName: business.name, // the stored name, never one from the request
+          acceptUrl: this.buildInviteUrl(user, business.id),
         },
       });
 

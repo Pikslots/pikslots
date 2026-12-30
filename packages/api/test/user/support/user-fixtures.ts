@@ -160,7 +160,6 @@ export interface InviteUserPayload {
   role: UserRole;
   phone?: string;
   businessId?: string;
-  businessName?: string;
 }
 
 export function inviteUserPayload(
@@ -275,14 +274,12 @@ export async function acceptInvite(
 export async function inviteAndAcceptRealUser(
   ctx: UserTestContext,
   businessId: string,
-  businessName: string,
   actorToken: string,
   overrides: Partial<InviteUserPayload> = {},
   newPassword = 'NewPassword123!',
 ): Promise<{ username: string; email: string; password: string }> {
   const payload = inviteUserPayload({
     businessId,
-    businessName,
     ...overrides,
   });
 
