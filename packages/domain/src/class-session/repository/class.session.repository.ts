@@ -2,6 +2,7 @@ import type { Result } from '../../shared/result';
 import type { FullName, InfrastructureError } from '../../shared';
 import type {
   AlreadyJoinedClassSessionError,
+  ClassSessionConflictError,
   ClassSessionFullError,
   ClassSessionNotFoundError,
 } from '../errors';
@@ -21,12 +22,27 @@ export interface ClassSessionGuestSummary {
 }
 
 export interface ClassSessionRepository {
-  /** Inserts the session and its guests in one transaction. */
-  save(session: ClassSession): Promise<Result<void, InfrastructureError>>;
+  /**
+   * Inserts the session and its guests in one transaction. Checking that the
+   * provider is free and saving are one step: of two sessions or bookings for
+   * the same time arriving together, one is saved and the other gets a conflict.
+   */
+  save(
+    session: ClassSession,
+  ): Promise<Result<void, ClassSessionConflictError | InfrastructureError>>;
   /** Updates the session and replaces its guest list in one transaction. */
   update(
     session: ClassSession,
   ): Promise<Result<void, ClassSessionNotFoundError | InfrastructureError>>;
+  /**
+   * As `update`, for a session that moves to another time or provider: the
+   * provider's time is checked in the same transaction, as in `save`.
+   */
+  updateIfFree(
+    session: ClassSession,
+  ): Promise<
+    Result<void, ClassSessionNotFoundError | ClassSessionConflictError | InfrastructureError>
+  >;
   findById(id: string): Promise<Result<ClassSession | null, InfrastructureError>>;
   /** Sessions overlapping [startDateTime, endDateTime), optionally for one provider. */
   findAllByBusiness(

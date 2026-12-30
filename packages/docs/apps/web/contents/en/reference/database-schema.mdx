@@ -280,7 +280,7 @@ Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, 
 
 ## class_sessions
 
-One scheduled run of a class, created from the dashboard with its guests. Overlaps are allowed: nothing stops a team member or a customer from being in two sessions at the same time, or a session from overlapping a booking.
+One scheduled run of a class, created from the dashboard with its guests. A team member can't run a session that overlaps another of their sessions or bookings; the API checks this as it saves. A customer can still be in two sessions at the same time.
 
 | Column | Type | Notes |
 | --- | --- | --- |

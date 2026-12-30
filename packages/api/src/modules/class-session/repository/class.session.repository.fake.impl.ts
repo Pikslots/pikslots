@@ -59,6 +59,13 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
     return ok(undefined);
   }
 
+  /** The fake has no concurrent writers, so the use case's own check is enough here. */
+  updateIfFree(
+    session: ClassSession,
+  ): Promise<Result<void, ClassSessionNotFoundError | InfrastructureError>> {
+    return this.update(session);
+  }
+
   async update(
     session: ClassSession,
   ): Promise<Result<void, ClassSessionNotFoundError | InfrastructureError>> {

@@ -130,7 +130,10 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
       if (!free.ok) return free;
     }
 
-    const saved = await this.classSessionRepository.update(updated.value);
+    // Checked again as it is saved, so two moves to the same time can't both land
+    const saved = movedOrReassigned
+      ? await this.classSessionRepository.updateIfFree(updated.value)
+      : await this.classSessionRepository.update(updated.value);
     if (!saved.ok) return err(saved.error);
 
     return ok(updated.value);

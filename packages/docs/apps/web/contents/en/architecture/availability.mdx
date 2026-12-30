@@ -141,6 +141,8 @@ A booking keeps a **snapshot** of the service (`title`, `durationInMins`, `cost`
 
 The availability code is deliberately simple today. Before relying on a behaviour, check it against this list:
 
+- **Recurring time off is stored but not expanded.** The `recurrence` field holds an RRULE string; availability ignores it.
+- **One write at a time per team member.** Saving or moving a booking or a class session checks that the team member is free and writes in one transaction, after taking a Postgres advisory lock for that team member (`pg_advisory_xact_lock`). Of several requests for the same time arriving together, one is saved and the rest get `409`. Different team members never wait on each other.
 - **Repeats that land on a missing date are skipped.** Monthly time off on the 31st doesn't repeat in shorter months.
 - **Scheduling a class session doesn't check for bookings.** Bookings are rejected when the team member already has a booking or runs a class at that time, but a class can still be scheduled over an existing booking.
 - **Booking creation trusts the times it is given.** It checks for conflicts, but not that the slot falls inside working hours or outside breaks and time off. The booking page only offers valid slots; direct API callers are not held to them.
