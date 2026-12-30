@@ -98,7 +98,55 @@ describe('GetSessionsByUserIdUseCaseImpl', () => {
     expect(sessionRepository.findAllByUserId).not.toHaveBeenCalled();
   });
 
-  it('denies a Standard user from viewing sessions', async () => {
+  it('denies an Admin viewing sessions of the Platform Owner in the same business', async () => {
+    await build({
+      userId: 'user-admin-1',
+      role: 'Admin',
+      businessId: 'business-1',
+    });
+
+    const result = await useCase.execute('user-platform-owner-1');
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+    }
+    expect(sessionRepository.findAllByUserId).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Business Owner', 'user-business-owner-1'],
+    ['another Admin', 'user-admin-2'],
+  ])(
+    'denies an Admin viewing sessions of %s in the same business',
+    async (_label, targetId) => {
+      await build({
+        userId: 'user-admin-1',
+        role: 'Admin',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(targetId);
+
+      expect(result.ok).toBe(false);
+      expect(sessionRepository.findAllByUserId).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['Standard', 'user-standard-1'],
+    ['Enhanced', 'user-enhanced-1'],
+    ['Admin', 'user-admin-1'],
+  ] as const)('lets a %s user view their own sessions', async (role, id) => {
+    await build({ userId: id, role, businessId: 'business-1' });
+
+    const result = await useCase.execute(id);
+
+    expect(result.ok).toBe(true);
+    expect(sessionRepository.findAllByUserId).toHaveBeenCalledWith(id);
+  });
+
+  it('denies a Standard user from viewing sessions of someone else', async () => {
     await build({
       userId: 'user-standard-1',
       role: 'Standard',

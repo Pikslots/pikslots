@@ -6,6 +6,7 @@ import {
   Session,
   User,
 } from '@pikslots/domain';
+import { hashSessionToken } from 'src/shared/security/session.token';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { SessionRepositoryTestImpl } from '../../session/repository/session.repository.fake.impl';
@@ -24,6 +25,7 @@ const BUSINESS_OWNER_ID = 'user-business-owner-1';
 const makeSession = (id: string, userId: string, role: User['role']) =>
   Session.reconstitute({
     id,
+    tokenHash: hashSessionToken(`token-of-${id}`),
     userId,
     role,
     os: 'macOS',
@@ -81,17 +83,23 @@ describe('SwitchBusinessUseCaseImpl', () => {
 
   it('revokes every session of the user and issues one new session for the new business', async () => {
     const result = await useCase.execute({
-      sessionId: 'po-session-1',
+      sessionToken: 'token-of-po-session-1',
       businessId: 'business-2',
     });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.value.id).toBe('01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6b00');
-    expect(result.value.businessId).toBe('business-2');
-    expect(result.value.userId).toBe(PLATFORM_OWNER_ID);
-    expect(result.value.os).toBe('macOS');
+    const { session, sessionToken } = result.value;
+    expect(session.id).toBe('01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6b00');
+    expect(session.businessId).toBe('business-2');
+    expect(session.userId).toBe(PLATFORM_OWNER_ID);
+    expect(session.os).toBe('macOS');
+
+    // the cookie value is a fresh token; only its hash is kept on the session
+    expect(sessionToken).not.toBe(session.id);
+    expect(sessionToken).not.toBe('token-of-po-session-1');
+    expect(session.tokenHash).toBe(hashSessionToken(sessionToken));
 
     const remaining = SESSION_TEST_DATA.filter(
       (session) => session.userId === PLATFORM_OWNER_ID,
@@ -100,17 +108,18 @@ describe('SwitchBusinessUseCaseImpl', () => {
       '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6b00',
     ]);
 
-    expect(cacheService.removeMany).toHaveBeenCalledWith([
+    const [removed] = cacheService.removeMany.mock.calls[0] as [Session[]];
+    expect(removed.map((item) => item.id)).toEqual([
       'po-session-1',
       'po-session-2',
       'po-session-3',
     ]);
-    expect(cacheService.save).toHaveBeenCalledWith(result.value);
+    expect(cacheService.save).toHaveBeenCalledWith(session);
   });
 
   it('persists the selected business on the user', async () => {
     await useCase.execute({
-      sessionId: 'po-session-1',
+      sessionToken: 'token-of-po-session-1',
       businessId: 'business-2',
     });
 
@@ -120,7 +129,7 @@ describe('SwitchBusinessUseCaseImpl', () => {
 
   it('does not touch sessions of other users', async () => {
     await useCase.execute({
-      sessionId: 'po-session-1',
+      sessionToken: 'token-of-po-session-1',
       businessId: 'business-2',
     });
 
@@ -131,7 +140,7 @@ describe('SwitchBusinessUseCaseImpl', () => {
 
   it('rejects callers that are not the platform owner', async () => {
     const result = await useCase.execute({
-      sessionId: 'bo-session-1',
+      sessionToken: 'token-of-bo-session-1',
       businessId: 'business-2',
     });
 
@@ -144,7 +153,7 @@ describe('SwitchBusinessUseCaseImpl', () => {
 
   it('returns business_not_found for an unknown business and keeps the sessions', async () => {
     const result = await useCase.execute({
-      sessionId: 'po-session-1',
+      sessionToken: 'token-of-po-session-1',
       businessId: 'business-does-not-exist',
     });
 
@@ -160,7 +169,7 @@ describe('SwitchBusinessUseCaseImpl', () => {
 
   it('returns session_not_found when the current session does not exist', async () => {
     const result = await useCase.execute({
-      sessionId: 'missing-session',
+      sessionToken: 'token-of-missing-session',
       businessId: 'business-2',
     });
 

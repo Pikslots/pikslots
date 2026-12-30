@@ -32,6 +32,7 @@ import {
 } from 'src/shared/queue/jobs/pikslot.events';
 import type { AuditLogJobName } from 'src/shared/queue/jobs';
 import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
+import { issueSessionToken } from 'src/shared/security/session.token';
 
 type LoginError =
   | UnauthorizedError
@@ -41,7 +42,7 @@ type LoginError =
   | UserInvitedError
   | UserNoAccessError;
 
-type LoginResult = Result<{ sessionId: string }, LoginError>;
+type LoginResult = Result<{ sessionToken: string }, LoginError>;
 
 const ACCESS_DENIED = (): UnauthorizedError => ({
   kind: 'unauthorized',
@@ -115,18 +116,21 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
 
     await this.logUserLoginAudit(user.value);
 
-    return ok({ sessionId: session.value.id });
+    return ok({ sessionToken: session.value });
   }
 
   private async createSession(
     user: User,
     command: LoginUserCommand,
-  ): Promise<Result<Session, InfrastructureError>> {
+  ): Promise<Result<string, InfrastructureError>> {
     const issuedAt = new Date();
     const expiresAt = new Date(issuedAt.getTime() + SESSION_TTL_SECONDS * 1000);
 
+    const { token, tokenHash } = issueSessionToken();
+
     const session = Session.create({
       id: uuidv7(),
+      tokenHash,
       userId: user.id,
       role: user.role,
       businessId: user.businessId,
@@ -138,11 +142,12 @@ export class LoginUserUseCaseImpl implements LoginUserUseCase {
     });
 
     const saved = await this.sessionRepository.save(session);
+
     if (!saved.ok) return err(saved.error);
 
     await this.sessionCacheService.save(session);
 
-    return ok(session);
+    return ok(token);
   }
 
   private async logUserLoginAudit(user: User): Promise<void> {

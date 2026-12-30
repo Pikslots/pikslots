@@ -7,6 +7,7 @@ import {
   SessionNotFound,
 } from '@pikslots/domain';
 import type { LogoutUserCommand, SessionRepository } from '@pikslots/domain';
+import { hashSessionToken } from 'src/shared/security/session.token';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 
 @Injectable()
@@ -20,10 +21,15 @@ export class LogoutUserUseCaseImpl implements LogoutUserUseCase {
   async execute(
     command: LogoutUserCommand,
   ): Promise<Result<void, SessionNotFound | InfrastructureError>> {
-    const deleted = await this.sessionRepository.delete(command.sessionId);
+    const session = await this.sessionRepository.findByTokenHash(
+      hashSessionToken(command.sessionToken),
+    );
 
-    await this.sessionCacheService.remove(command.sessionId);
+    // The cache is what signs requests in, so it is cleared whatever the database says
+    await this.sessionCacheService.removeByToken(command.sessionToken);
 
-    return deleted;
+    if (!session.ok) return session;
+
+    return this.sessionRepository.delete(session.value.id);
   }
 }

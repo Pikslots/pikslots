@@ -68,6 +68,38 @@ export class SessionRepositoryImpl implements SessionRepository {
     }
   }
 
+  async findByTokenHash(
+    tokenHash: string,
+  ): Promise<Result<Session, SessionNotFound | InfrastructureError>> {
+    try {
+      const row = await this.db
+        .selectFrom('sessions')
+        .selectAll()
+        .where('token_hash', '=', tokenHash)
+        .where('expires_at', '>', new Date())
+        .executeTakeFirst();
+
+      if (!row) {
+        return err<SessionNotFound>({
+          kind: 'session_not_found',
+          message: 'Session not found',
+          by: 'token',
+          timestamp: new Date(),
+          value: null,
+        });
+      }
+
+      return ok(this.mapper.persistenceToDomain(row));
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to get session by token',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
   async findAllByUserId(
     userId: string,
   ): Promise<Result<Session[], InfrastructureError>> {

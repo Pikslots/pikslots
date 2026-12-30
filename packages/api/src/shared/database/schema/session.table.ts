@@ -3,6 +3,7 @@ import type { UserRole } from '@pikslots/domain';
 
 export interface SessionTable {
   id: string;
+  token_hash: string;
   user_id: string;
   business_id: string | null;
   role: UserRole;

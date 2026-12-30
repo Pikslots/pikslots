@@ -3,15 +3,16 @@ title: Authentication and sessions
 description: Sign-in, the session cookie, how requests are authenticated, and how access is revoked.
 ---
 
-Pikslots authenticates with **server-side sessions**. Signing in creates a session record and gives the browser an opaque id in an httpOnly cookie named `jid`. There are no access tokens or refresh tokens, and nothing about the session is readable from JavaScript.
+Pikslots authenticates with **server-side sessions**. Signing in creates a session record and gives the browser a random token in an httpOnly cookie named `jid`. There are no access tokens or refresh tokens, and nothing about the session is readable from JavaScript.
 
 | Property | Value |
 | --- | --- |
 | Cookie name | `jid` |
 | Cookie flags | `HttpOnly`, `SameSite=Strict`, `Path=/`, and `Secure` when `NODE_ENV=production` |
-| Session id | A UUIDv7 |
+| Cookie value | A random 256-bit token. Only its SHA-256 is stored, as `sessions.token_hash` |
+| Session id | A UUIDv7. It identifies a session in lists and in `DELETE /sessions/:id`, and is never accepted as a cookie |
 | Lifetime | 7 days, fixed (`SESSION_TTL_SECONDS` in `shared/security/session.constants.ts`) |
-| Stored in | PostgreSQL (`sessions` table) and Redis (`session:<id>`) |
+| Stored in | PostgreSQL (`sessions` table) and Redis (`session-token:<token hash>`) |
 | Holds | `userId`, `role`, `businessId`, `os`, `browser`, `country`, `issuedAt`, `expiresAt` |
 
 ## Signing in
@@ -25,8 +26,9 @@ Pikslots authenticates with **server-side sessions**. Signing in creates a sessi
     <Message from="ui" to="api" label="Credentials and device info" detail="usernameOrEmail, password, os, browser, country" />
     <Message from="api" to="pg" label="Find the user" detail="by email if it contains @, else by username" />
     <Message from="api" to="api" label="Compare the password, check role and status" detail="bcrypt" />
-    <Message from="api" to="pg" label="Insert the session" detail="sessions" />
-    <Message from="api" to="redis" label="Cache the session until it expires" detail="session:<id>" />
+    <Message from="api" to="api" label="Generate a random token and hash it" detail="SHA-256" />
+    <Message from="api" to="pg" label="Insert the session with the token's hash" detail="sessions" />
+    <Message from="api" to="redis" label="Cache the session until it expires" detail="session-token:<token hash>" />
     <Message from="api" to="redis" kind="async" label="Queue an audit entry" detail="audit.log.user.login" />
     <Message from="api" to="ui" kind="reply" label="200 and Set-Cookie: jid" />
     <Message from="ui" to="api" label="GET /sessions/me" />
@@ -40,6 +42,7 @@ A few details worth knowing:
 - **Sign-in is refused** for the role `No Access` and for the statuses `invited`, `inactive` and `suspended`, each with its own error.
 - **Device information is supplied by the client.** The UI derives the operating system and browser from the user agent and the country from the browser's locale. It is shown in the list of active sessions and is informational only.
 - **The response body is just `{ "message": "success" }`.** The UI then calls `GET /sessions/me` to learn who it is.
+- **The token exists only in the cookie.** The API keeps its hash, and no response ever contains the token or the hash. A session id from the session list, a database row or a cache key can't be turned back into a working cookie.
 
 ## Authenticating a request
 
@@ -47,8 +50,8 @@ A few details worth knowing:
 
 1. If the path is on the public list, continue.
 2. Read the `jid` cookie. If it is absent, answer 401.
-3. Look the session up in the cache. If it is missing or expired, answer 401.
-4. Copy `userId`, `role` and `businessId` into the request-scoped `SecurityContext`.
+3. Hash the cookie value and look the session up in the cache under that hash. If it is missing or expired, answer 401.
+4. Copy `userId`, `role`, `businessId` and the session's id into the request-scoped `SecurityContext`.
 
 The 401 always carries the same message, exported from `@pikslots/shared` as `SESSION_EXPIRED_MESSAGE`:
 
@@ -90,7 +93,7 @@ A session is a **snapshot** taken at sign-in. If a member's role changes, their 
 | Suspending a member (`PATCH /users/:userId/ban`) | All of their sessions are deleted |
 | Deleting a member | All of their sessions are deleted |
 | A Platform Owner switching business | All of their sessions are replaced by one new session |
-| An admin removing a device (`DELETE /sessions/:id`) | That session is deleted |
+| Removing a device (`DELETE /sessions/:id`) | That session is deleted |
 
 Revocation removes the row from PostgreSQL and the key from Redis, so it takes effect on the next request.
 
@@ -99,8 +102,11 @@ Revocation removes the row from PostgreSQL and the key from Redis, so it takes e
 | Endpoint | Who | What |
 | --- | --- | --- |
 | `GET /sessions/me` | Anyone signed in | The current session |
-| `GET /sessions/user/:userId` | Platform Owner; Business Owner and Admin for members of their business | A member's sessions, newest first |
-| `DELETE /sessions/:id` | Platform Owner; Business Owner and Admin for sessions in their business | Sign a device out. You cannot delete your own session this way; use sign-out. |
+| `GET /sessions/user/:userId` | Yourself, or someone you outrank | A user's sessions, newest first. `isCurrent` marks the one making the request |
+| `GET /sessions/:id` | Yourself, or someone you outrank | One session |
+| `DELETE /sessions/:id` | Yourself, or someone you outrank | Sign a device out |
+
+"Someone you outrank" follows [the role ladder](/docs/architecture/roles-and-permissions), the same rule as suspending or deleting a member: a Platform Owner can act on anyone except another Platform Owner, in any business; a Business Owner on Admin, Enhanced and Standard members of their own business; an Admin on Enhanced and Standard members of their own business. Nobody can see or end the sessions of a role equal to or above their own, apart from their own.
 
 ## Invitations
 

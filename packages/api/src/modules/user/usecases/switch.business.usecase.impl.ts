@@ -16,6 +16,7 @@ import type {
   SessionRepository,
   SwitchBusinessCommand,
   SwitchBusinessError,
+  SwitchBusinessResult,
   UnauthorizedError,
   UserNotFoundError,
   UserRepository,
@@ -23,6 +24,10 @@ import type {
 import { v7 as uuidv7 } from 'uuid';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
+import {
+  hashSessionToken,
+  issueSessionToken,
+} from 'src/shared/security/session.token';
 
 const SWITCH_NOT_ALLOWED = (): UnauthorizedError => ({
   kind: 'unauthorized',
@@ -59,8 +64,10 @@ export class SwitchBusinessUseCaseImpl implements SwitchBusinessUseCase {
 
   async execute(
     command: SwitchBusinessCommand,
-  ): Promise<Result<Session, SwitchBusinessError>> {
-    const current = await this.sessionRepository.findById(command.sessionId);
+  ): Promise<Result<SwitchBusinessResult, SwitchBusinessError>> {
+    const current = await this.sessionRepository.findByTokenHash(
+      hashSessionToken(command.sessionToken),
+    );
     if (!current.ok) return current;
 
     const user = await this.userRepository.findById(current.value.userId);
@@ -89,14 +96,14 @@ export class SwitchBusinessUseCaseImpl implements SwitchBusinessUseCase {
     );
     if (!deleted.ok) return deleted;
 
-    await this.sessionCacheService.removeMany(
-      existing.value.map((session) => session.id),
-    );
+    await this.sessionCacheService.removeMany(existing.value);
 
     const issuedAt = new Date();
+    const { token, tokenHash } = issueSessionToken();
 
     const session = Session.create({
       id: uuidv7(),
+      tokenHash,
       userId: user.value.id,
       role: user.value.role,
       businessId: command.businessId,
@@ -113,6 +120,6 @@ export class SwitchBusinessUseCaseImpl implements SwitchBusinessUseCase {
 
     await this.sessionCacheService.save(session);
 
-    return ok(session);
+    return ok({ session, sessionToken: token });
   }
 }

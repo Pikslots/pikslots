@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@pikslots/domain';
 import { Session } from '@pikslots/domain';
+import { issueSessionToken } from '../../src/shared/security/session.token';
 import type { SessionCacheService } from '../../src/shared/cache/session/session.cache.service';
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,8 +27,10 @@ export async function tokenFor(
   userId?: string | null,
 ): Promise<string> {
   const issuedAt = new Date();
+  const { token, tokenHash } = issueSessionToken();
   const session = Session.create({
     id: randomUUID(),
+    tokenHash,
     // Several usecases persist securityContext.userId as a real
     // audit_fields.updated_by uuid column, so this must be a real uuid.
     userId: userId ?? randomUUID(),
@@ -42,7 +45,7 @@ export async function tokenFor(
 
   await sessionCacheService.save(session);
 
-  return session.id;
+  return token; // The `jid` cookie value, which is not the session id.
 }
 
 /** Mints a real cache-backed session via the real SessionCacheService, for role-gated real-infra tests. */
@@ -59,6 +62,6 @@ export async function tokenForBreak(
   return tokenFor(sessionCacheService, role, businessId, userId);
 }
 
-export function authHeader(sessionId: string): Record<string, string> {
-  return { Cookie: `jid=${sessionId}` };
+export function authHeader(sessionToken: string): Record<string, string> {
+  return { Cookie: `jid=${sessionToken}` };
 }

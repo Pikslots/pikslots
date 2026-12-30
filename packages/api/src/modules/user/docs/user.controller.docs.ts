@@ -249,6 +249,7 @@ export const SwitchBusinessDocs = () =>
             issuedAt: '2026-01-01T00:00:00.000Z',
             expiresAt: '2026-01-08T00:00:00.000Z',
             isExpired: false,
+            isCurrent: false,
           },
           statusCode: 200,
           timestamp: '2026-01-01T00:00:00.000Z',
@@ -764,7 +765,7 @@ export const GetSessionsByUserIdDocs = () =>
   applyDecorators(
     ApiOperation({
       summary:
-        'List all sessions for a user. Platform Owner can view any user; Business Owner/Admin only for users in their own business.',
+        'List all sessions for a user. Anyone can list their own. Otherwise the user must be below the caller’s role and in the caller’s business (Platform Owner: any business). The ids returned identify a session; they are not the cookie value.',
     }),
     ApiParam({
       name: 'userId',
@@ -788,6 +789,7 @@ export const GetSessionsByUserIdDocs = () =>
               issuedAt: '2026-10-27T12:00:00.000Z',
               expiresAt: '2026-11-03T12:00:00.000Z',
               isExpired: false,
+              isCurrent: false,
             },
           ],
           statusCode: 200,
