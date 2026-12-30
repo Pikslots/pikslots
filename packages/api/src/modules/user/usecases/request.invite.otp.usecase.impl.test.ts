@@ -56,6 +56,40 @@ describe('RequestInviteOtpUseCaseImpl', () => {
     if (result.ok) expect(result.value.message).toBe('success');
   });
 
+  it('says the link has expired when the token is expired', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      err({
+        kind: 'unauthorized',
+        message: 'Invite link has expired',
+        timestamp: new Date(),
+      }),
+    );
+
+    const result = await useCase.execute({ token: 'expired' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok)
+      expect(result.error.message).toBe('Invite link has expired');
+  });
+
+  it('returns unauthorized for a token that is not an invite link', async () => {
+    jwtService.verifyInviteToken.mockReturnValue(
+      err({
+        kind: 'validation',
+        message: 'Invalid invite link',
+        timestamp: new Date(),
+      }),
+    );
+
+    const result = await useCase.execute({ token: 'bad' });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe('unauthorized');
+      expect(result.error.message).toBe('Invite link is not valid');
+    }
+  });
+
   it('returns unauthorized when token invalid', async () => {
     jwtService.verifyInviteToken.mockReturnValue(
       err({
