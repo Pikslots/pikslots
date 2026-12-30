@@ -28,24 +28,22 @@ export class BookingReminderScheduler {
       now + (REMINDER_LEAD_MINUTES + SCAN_WINDOW_MINUTES) * 60_000,
     ).toISOString();
 
-    const result = await this.bookingRepository.findStartingBetween(
+    // Every API instance runs this task. Claiming in the database hands each
+    // booking to one of them, so a reminder goes out once.
+    const result = await this.bookingRepository.claimRemindersDueBetween(
       windowStart,
       windowEnd,
     );
 
     if (!result.ok) {
       this.logger.warn(
-        `Failed to scan for upcoming bookings: ${JSON.stringify(result.error)}`,
+        `Failed to claim due booking reminders: ${JSON.stringify(result.error)}`,
       );
       return;
     }
 
-    const confirmedBookings = result.value.filter(
-      (booking) => booking.label?.toLowerCase() === 'confirmed',
-    );
-
     await Promise.all(
-      confirmedBookings.map((booking) => this.enqueueReminder(booking)),
+      result.value.map((booking) => this.enqueueReminder(booking)),
     );
   }
 
