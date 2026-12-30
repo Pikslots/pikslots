@@ -23,7 +23,6 @@ import {
   isoToMillis,
   millisToIso,
   toBlockedTimes,
-  workingHourToUTC,
   workingWindow,
 } from '@pikslots/datetime';
 import { expandTimeoff } from 'src/modules/timeoff/helpers/expand.timeoff';
@@ -127,12 +126,12 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
 
     if (!breaksResult.ok) return err(breaksResult.error);
 
-    // user timeoffs: the business's local day as UTC instants, so the lookup compares in UTC only
-    const timeoffsResult = await this.userRepository.findUserTimeoffsBetween(
+    // user timeoffs
+    const timeoffsResult = await this.userRepository.findUserTimeoffsForRange(
       command.userId,
       command.businessId,
-      workingHourToUTC(command.date, '00:00', command.businessTimezone),
-      workingHourToUTC(command.date, '24:00', command.businessTimezone),
+      window.start,
+      window.lookupEnd,
     );
 
     if (!timeoffsResult.ok) return err(timeoffsResult.error);
@@ -166,8 +165,8 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
         blocked: toBlockedTimes([
           ...bookedResult.value,
           ...classSessionsResult.value,
-          ...timeoffsResult.value.map((timeoff) =>
-            expandTimeoff(timeoff, command.businessTimezone),
+          ...timeoffsResult.value.flatMap((timeoff) =>
+            expandTimeoff(timeoff, window.start, window.lookupEnd),
           ),
         ]),
         breaks: breaksResult.value,

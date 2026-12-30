@@ -171,6 +171,7 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
       startDateTimeIso: localMidnight,
       endDateTimeIso: localMidnight,
       allDay: true,
+      timeZone: 'Asia/Karachi',
     });
 
     const response = await getFreeSlotsForUser(
@@ -197,6 +198,7 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
       startDateTimeIso: `${dayBefore(monday)}T19:00:00.000Z`, // 00:00 Monday in Asia/Karachi
       endDateTimeIso: `${monday}T19:00:00.000Z`, // 00:00 Tuesday in Asia/Karachi
       allDay: true,
+      timeZone: 'Asia/Karachi',
     });
 
     for (const date of [monday, tuesday]) {
@@ -228,6 +230,7 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
       startDateTimeIso: `${tuesday}T01:00:00.000Z`,
       endDateTimeIso: `${tuesday}T03:00:00.000Z`,
       allDay: false,
+      timeZone: 'Pacific/Honolulu',
     });
 
     const response = await getFreeSlotsForUser(
@@ -244,6 +247,38 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
     // 09:00-15:00 local is left: 12 half-hour slots, the last ending at 15:00
     expect(data).toHaveLength(12);
     expect(data[data.length - 1].endTime).toBe(`${tuesday}T01:00:00.000Z`);
+  });
+
+  it('blocks a later repeat of a weekly timeoff', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const monday = futureDateOnWeekday(1, 28);
+    const firstMonday = new Date(`${monday}T00:00:00.000Z`);
+    firstMonday.setUTCDate(firstMonday.getUTCDate() - 21);
+    const firstDate = firstMonday.toISOString().slice(0, 10);
+
+    await insertTimeoff(ctx, {
+      businessId,
+      userId,
+      startDateTimeIso: `${firstDate}T14:00:00.000Z`,
+      endDateTimeIso: `${firstDate}T17:00:00.000Z`,
+      allDay: false,
+      recurrence: 'FREQ=WEEKLY',
+    });
+
+    const response = await getFreeSlotsForUser(
+      ctx,
+      userId,
+      businessId,
+      monday,
+      { durationInMins: 60, bufferTimeInMins: 0 },
+    );
+
+    expect(response.status).toBe(200);
+    const data =
+      successBody<{ startTime: string; endTime: string }[]>(response).data;
+    expect(data).toHaveLength(5); // 09:00 to 14:00
+    expect(data[4].endTime).toBe(`${monday}T14:00:00.000Z`);
   });
 
   it('returns 404 for a user that does not exist', async () => {

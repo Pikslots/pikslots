@@ -4,11 +4,13 @@ import {
   IsBoolean,
   IsDateString,
   IsNotEmpty,
-  IsOptional,
   IsString,
   IsUUID,
 } from 'class-validator';
-import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
+import {
+  PikSlotsOptionalRecurrenceValidation,
+  PikSlotsStringValidation,
+} from 'src/shared/decorators/validations';
 
 export class EditTimeoffDto implements EditTimeoffInput {
   @ApiProperty({
@@ -72,11 +74,11 @@ export class EditTimeoffDto implements EditTimeoffInput {
 
   @ApiProperty({
     example: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
-    description: 'Optional rrule recurrence string',
+    description:
+      'Optional RRULE. Supports FREQ (DAILY, WEEKLY, MONTHLY, YEARLY), INTERVAL, BYDAY, and COUNT or UNTIL.',
     required: false,
     nullable: true,
   })
-  @IsOptional()
-  @PikSlotsStringValidation(1, 255)
+  @PikSlotsOptionalRecurrenceValidation()
   recurrence: string | null;
 }

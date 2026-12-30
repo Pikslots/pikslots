@@ -8,6 +8,7 @@ import {
   UserAlreadyExistsError,
   BookingTimePolicies,
   UserBreak,
+  UserTimeoff,
   UserNotFoundError,
   UserRepository,
   UserRole,
@@ -151,27 +152,6 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok([]);
   }
 
-  async findUserTimeoffsBetween(
-    _userId: string,
-    _businessId: string,
-    _startUtc: string,
-    _endUtc: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  > {
-    await Promise.resolve('');
-    return ok([]);
-  }
-
   async findBookingTimePolicies(
     _businessId: string,
   ): Promise<Result<BookingTimePolicies, InfrastructureError>> {
@@ -182,22 +162,12 @@ export class UserRepositoryTestImpl implements UserRepository {
     });
   }
 
-  async findUserTimeoffsWithinShedulingWindow(
+  async findUserTimeoffsForRange(
     _userId: string,
     _businessId: string,
-    _timezone: string,
-  ): Promise<
-    Result<
-      {
-        title: string;
-        startDateTime: string;
-        endDateTime: string;
-        allDay: boolean;
-        timeZone: string;
-      }[],
-      InfrastructureError
-    >
-  > {
+    _rangeStart: string,
+    _rangeEnd: string,
+  ): Promise<Result<UserTimeoff[], InfrastructureError>> {
     await Promise.resolve('');
     return ok([]);
   }

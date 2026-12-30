@@ -631,6 +631,8 @@ export async function insertTimeoff(
     startDateTimeIso: string;
     endDateTimeIso: string;
     allDay: boolean;
+    recurrence?: string;
+    timeZone?: string; // the zone it was entered in, UTC by default
   },
 ): Promise<void> {
   const id = randomUUID();
@@ -644,8 +646,8 @@ export async function insertTimeoff(
       start_date_time: new Date(params.startDateTimeIso),
       end_date_time: new Date(params.endDateTimeIso),
       all_day: params.allDay,
-      time_zone: 'UTC',
-      recurrence: null,
+      time_zone: params.timeZone ?? 'UTC',
+      recurrence: params.recurrence ?? null,
       created_at: new Date(),
       created_by: params.userId,
       updated_at: new Date(),

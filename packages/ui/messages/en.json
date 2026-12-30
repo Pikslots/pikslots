@@ -1173,10 +1173,33 @@
 	"working_hours_update_failed": "Failed to update working hours",
 	"common_something_wrong_later": "something went wrong! please try again later",
 	"timeoff_repeat_none": "Does not repeat",
-	"timeoff_repeat_daily": "Daily (comming soon)",
-	"timeoff_repeat_weekly": "Weekly (comming soon)",
-	"timeoff_repeat_monthly": "Monthly (comming soon)",
-	"timeoff_repeat_yearly": "Yearly (comming soon)",
+	"timeoff_repeat_daily": "Daily",
+	"timeoff_repeat_weekly": "Weekly",
+	"timeoff_repeat_monthly": "Monthly",
+	"timeoff_repeat_yearly": "Yearly",
+	"timeoff_repeat_custom": "Custom repeat",
+	"timeoff_repeat_weekly_on": "Weekly on {day}",
+	"timeoff_repeat_monthly_first": "Monthly on first {day}",
+	"timeoff_repeat_monthly_second": "Monthly on second {day}",
+	"timeoff_repeat_monthly_third": "Monthly on third {day}",
+	"timeoff_repeat_monthly_fourth": "Monthly on fourth {day}",
+	"timeoff_repeat_monthly_last": "Monthly on last {day}",
+	"timeoff_repeat_yearly_on": "Yearly on {date}",
+	"timeoff_repeat_end": "End Repeat",
+	"timeoff_repeat_end_never": "Never",
+	"timeoff_repeat_end_on": "On",
+	"timeoff_repeat_end_after": "After",
+	"timeoff_repeat_end_count": "Number of times",
+	"timeoff_repeat_end_times": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "time",
+				"countPlural=other": "times"
+			}
+		}
+	],
 	"timeoff_added": "Time off added successfully",
 	"timeoff_add_failed": "Failed to add time off",
 	"timeoff_updated": "Time off updated successfully",
