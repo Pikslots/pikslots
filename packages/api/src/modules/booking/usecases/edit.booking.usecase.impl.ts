@@ -208,7 +208,10 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
         : serviceSnapshot,
     });
 
-    const saved = await this.bookingRepository.update(updated);
+    // Checked again as it is saved, so two moves to the same time can't both land
+    const saved = movesBooking
+      ? await this.bookingRepository.updateIfFree(updated)
+      : await this.bookingRepository.update(updated);
 
     if (!saved.ok) return err(saved.error);
 

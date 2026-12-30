@@ -117,13 +117,18 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
       // the customer is the actor, as on bookings they make on the public page
       updatedBy: booking.customerId,
     });
-    const saved = await this.bookingRepository.update(rescheduled);
-    if (!saved.ok)
-      return err(
-        saved.error.kind === 'booking_not_found'
-          ? CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired') // cancelled meanwhile
-          : saved.error,
-      );
+    // Checked again as it is saved: someone else may have taken the time since
+    const saved = await this.bookingRepository.updateIfFree(rescheduled);
+    if (!saved.ok) {
+      if (saved.error.kind === 'booking_not_found')
+        return err(CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired')); // cancelled meanwhile
+      if (saved.error.kind === 'booking_conflict')
+        return err<BookingConflictError>({
+          ...saved.error,
+          message: 'This time was just booked. Please pick another one.',
+        });
+      return err(saved.error);
+    }
 
     await this.notifications.rescheduled(rescheduled, booking);
 

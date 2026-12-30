@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   AlreadyJoinedClassSessionError,
   ClassSession,
+  ClassSessionConflictError,
   ClassSessionFullError,
   ClassSessionGuestSummary,
   ClassSessionNotFoundError,
@@ -14,6 +15,10 @@ import {
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import {
+  lockProviderSchedule,
+  providerIsBusy,
+} from 'src/shared/database/provider.schedule';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import type { ClassSessionTableSelect } from 'src/shared/database/schema/class.session.table';
 import { ClassSessionPersistenceMapper } from '../mappers/class.session.database.mapper';
@@ -28,6 +33,21 @@ const infrastructureError = (
   cause,
 });
 
+const sessionConflict = (session: ClassSession): ClassSessionConflictError => ({
+  kind: 'class_session_conflict',
+  startTime: session.startTime,
+  endTime: session.endTime,
+  message: 'This team member already has a booking or class at that time',
+  timestamp: new Date(),
+});
+
+const slotOf = (session: ClassSession) => ({
+  businessId: session.businessId,
+  userId: session.userId,
+  startTime: session.startTime,
+  endTime: session.endTime,
+});
+
 @Injectable()
 export class ClassSessionRepositoryImpl implements ClassSessionRepository {
   private readonly mapper = new ClassSessionPersistenceMapper();
@@ -38,9 +58,13 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
 
   async save(
     session: ClassSession,
-  ): Promise<Result<void, InfrastructureError>> {
+  ): Promise<Result<void, ClassSessionConflictError | InfrastructureError>> {
     try {
-      await this.db.transaction().execute(async (trx) => {
+      const saved = await this.db.transaction().execute(async (trx) => {
+        // the provider's calendar is checked and written in one step, as for a booking
+        await lockProviderSchedule(trx, session.userId);
+        if (await providerIsBusy(trx, slotOf(session))) return false;
+
         await trx
           .insertInto('class_sessions')
           .values(this.mapper.domainToPersistence(session))
@@ -53,8 +77,9 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
         if (guests.length > 0) {
           await trx.insertInto('class_session_guests').values(guests).execute();
         }
+        return true;
       });
-      return ok(undefined);
+      return saved ? ok(undefined) : err(sessionConflict(session));
     } catch (cause) {
       return err(infrastructureError('Failed to save class session', cause));
     }
@@ -63,8 +88,50 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
   async update(
     session: ClassSession,
   ): Promise<Result<void, ClassSessionNotFoundError | InfrastructureError>> {
+    const written = await this.write(session, false);
+    if (written.ok) return written;
+
+    const error = written.error;
+    if (error.kind === 'class_session_conflict')
+      return err(infrastructureError('Failed to update class session', error)); // can't happen: nothing was checked
+    return err(error);
+  }
+
+  updateIfFree(
+    session: ClassSession,
+  ): Promise<
+    Result<
+      void,
+      | ClassSessionNotFoundError
+      | ClassSessionConflictError
+      | InfrastructureError
+    >
+  > {
+    return this.write(session, true);
+  }
+
+  private async write(
+    session: ClassSession,
+    checkConflict: boolean,
+  ): Promise<
+    Result<
+      void,
+      | ClassSessionNotFoundError
+      | ClassSessionConflictError
+      | InfrastructureError
+    >
+  > {
     try {
       const updated = await this.db.transaction().execute(async (trx) => {
+        if (checkConflict) {
+          await lockProviderSchedule(trx, session.userId);
+          const busy = await providerIsBusy(trx, {
+            ...slotOf(session),
+            excludeSessionId: session.id,
+          });
+          if (busy) return 'conflict' as const;
+        }
+
         const result = await trx
           .updateTable('class_sessions')
           .set(this.mapper.domainToPersistence(session))
@@ -105,6 +172,8 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
         }
         return true;
       });
+
+      if (updated === 'conflict') return err(sessionConflict(session));
 
       if (!updated) {
         return err<ClassSessionNotFoundError>({
@@ -343,34 +412,16 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
     endTime: string,
     excludeSessionId?: string,
   ): Promise<Result<boolean, InfrastructureError>> {
-    const start = new Date(startTime);
-    const end = new Date(endTime);
     try {
-      let sessions = this.db
-        .selectFrom('class_sessions')
-        .select('id')
-        .where('business_id', '=', businessId)
-        .where('user_id', '=', userId)
-        .where('is_deleted', '=', false)
-        .where('start_time', '<', end)
-        .where('end_time', '>', start);
-      if (excludeSessionId)
-        sessions = sessions.where('id', '!=', excludeSessionId);
-
-      const [session, booking] = await Promise.all([
-        sessions.limit(1).executeTakeFirst(),
-        this.db
-          .selectFrom('bookings')
-          .select('id')
-          .where('business_id', '=', businessId)
-          .where('user_id', '=', userId)
-          .where('is_deleted', '=', false)
-          .where('booking_start_time', '<', end)
-          .where('booking_end_time', '>', start)
-          .limit(1)
-          .executeTakeFirst(),
-      ]);
-      return ok(session !== undefined || booking !== undefined);
+      return ok(
+        await providerIsBusy(this.db, {
+          businessId,
+          userId,
+          startTime,
+          endTime,
+          excludeSessionId,
+        }),
+      );
     } catch (cause) {
       return err(
         infrastructureError('Failed to check the team member is free', cause),

@@ -11,8 +11,35 @@ import {
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import {
+  lockProviderSchedule,
+  providerIsBusy,
+} from 'src/shared/database/provider.schedule';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import { BookingPersistenceMapper } from '../mappers/booking.database.mapper';
+
+const bookingConflict = (booking: Booking): BookingConflictError => ({
+  kind: 'booking_conflict',
+  message: 'This team member already has a booking or class at this time',
+  timestamp: new Date(),
+  startTime: booking.bookingStartTime,
+  endTime: booking.bookingEndTime,
+});
+
+const notFound = (booking: Booking): BookingNotFoundError => ({
+  kind: 'booking_not_found',
+  by: 'id',
+  value: booking.id,
+  message: `Booking not found for id: ${booking.id}`,
+  timestamp: new Date(),
+});
+
+const updateFailed = (cause: unknown): InfrastructureError => ({
+  kind: 'infrastructure',
+  message: 'Failed to update booking',
+  timestamp: new Date(),
+  cause,
+});
 
 @Injectable()
 export class BookingRepositoryImpl implements BookingRepository {
@@ -85,11 +112,23 @@ export class BookingRepositoryImpl implements BookingRepository {
     booking: Booking,
   ): Promise<Result<void, BookingConflictError | InfrastructureError>> {
     try {
-      await this.db
-        .insertInto('bookings')
-        .values(this.mapper.domainToPersistence(booking))
-        .execute();
-      return ok(undefined);
+      const values = this.mapper.domainToPersistence(booking);
+      const userId = booking.userId;
+
+      if (!userId) {
+        await this.db.insertInto('bookings').values(values).execute();
+        return ok(undefined);
+      }
+
+      const saved = await this.db.transaction().execute(async (trx) => {
+        await lockProviderSchedule(trx, userId);
+        if (await providerIsBusy(trx, this.slotOf(booking, userId)))
+          return false;
+        await trx.insertInto('bookings').values(values).execute();
+        return true;
+      });
+
+      return saved ? ok(undefined) : err(bookingConflict(booking));
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',
@@ -184,32 +223,62 @@ export class BookingRepositoryImpl implements BookingRepository {
     booking: Booking,
   ): Promise<Result<void, BookingNotFoundError | InfrastructureError>> {
     try {
-      const result = await this.db
-        .updateTable('bookings')
-        .set(this.mapper.domainToPersistence(booking))
-        .where('id', '=', booking.id)
-        .where('is_deleted', '=', false)
-        .executeTakeFirst();
-
-      if (!result.numUpdatedRows || result.numUpdatedRows === BigInt(0)) {
-        return err<BookingNotFoundError>({
-          kind: 'booking_not_found',
-          by: 'id',
-          value: booking.id,
-          message: `Booking not found for id: ${booking.id}`,
-          timestamp: new Date(),
-        });
-      }
-
-      return ok(undefined);
+      const outcome = await this.writeUpdate(this.db, booking);
+      return outcome === 'updated' ? ok(undefined) : err(notFound(booking));
     } catch (cause) {
-      return err<InfrastructureError>({
-        kind: 'infrastructure',
-        message: 'Failed to update booking',
-        timestamp: new Date(),
-        cause,
-      });
+      return err(updateFailed(cause));
     }
+  }
+
+  async updateIfFree(
+    booking: Booking,
+  ): Promise<
+    Result<
+      void,
+      BookingNotFoundError | BookingConflictError | InfrastructureError
+    >
+  > {
+    const userId = booking.userId;
+    if (!userId) return this.update(booking);
+
+    try {
+      const outcome = await this.db.transaction().execute(async (trx) => {
+        await lockProviderSchedule(trx, userId);
+        const busy = await providerIsBusy(trx, {
+          ...this.slotOf(booking, userId),
+          excludeBookingId: booking.id,
+        });
+        return busy ? 'conflict' : this.writeUpdate(trx, booking);
+      });
+
+      if (outcome === 'conflict') return err(bookingConflict(booking));
+      return outcome === 'updated' ? ok(undefined) : err(notFound(booking));
+    } catch (cause) {
+      return err(updateFailed(cause));
+    }
+  }
+
+  private async writeUpdate(
+    db: Kysely<PikSlotsDatabase>,
+    booking: Booking,
+  ): Promise<'updated' | 'not_found'> {
+    const result = await db
+      .updateTable('bookings')
+      .set(this.mapper.domainToPersistence(booking))
+      .where('id', '=', booking.id)
+      .where('is_deleted', '=', false)
+      .executeTakeFirst();
+
+    return Number(result.numUpdatedRows ?? 0) > 0 ? 'updated' : 'not_found';
+  }
+
+  private slotOf(booking: Booking, userId: string) {
+    return {
+      businessId: booking.businessId,
+      userId,
+      startTime: booking.bookingStartTime,
+      endTime: booking.bookingEndTime,
+    };
   }
 
   async delete(
@@ -250,22 +319,14 @@ export class BookingRepositoryImpl implements BookingRepository {
     excludeBookingId?: string,
   ): Promise<Result<boolean, InfrastructureError>> {
     try {
-      const isBooked = await this.hasConflictOnBooking(
-        businessId,
-        userId,
-        startTime,
-        endTime,
-        excludeBookingId,
-      );
-      if (isBooked) return ok(true);
-
       return ok(
-        await this.hasConflictOnClassSession(
+        await providerIsBusy(this.db, {
           businessId,
           userId,
           startTime,
           endTime,
-        ),
+          excludeBookingId,
+        }),
       );
     } catch (cause) {
       return err<InfrastructureError>({
@@ -275,48 +336,5 @@ export class BookingRepositoryImpl implements BookingRepository {
         cause,
       });
     }
-  }
-
-  private async hasConflictOnBooking(
-    businessId: string,
-    userId: string,
-    startTime: string,
-    endTime: string,
-    excludeBookingId?: string,
-  ): Promise<boolean> {
-    let query = this.db
-      .selectFrom('bookings')
-      .select('id')
-      .where('business_id', '=', businessId)
-      .where('user_id', '=', userId)
-      .where('is_deleted', '=', false)
-      .where('booking_start_time', '<', new Date(endTime))
-      .where('booking_end_time', '>', new Date(startTime));
-
-    if (excludeBookingId) {
-      query = query.where('id', '!=', excludeBookingId);
-    }
-
-    const row = await query.executeTakeFirst();
-    return row !== undefined;
-  }
-
-  private async hasConflictOnClassSession(
-    businessId: string,
-    userId: string,
-    startTime: string,
-    endTime: string,
-  ): Promise<boolean> {
-    const row = await this.db
-      .selectFrom('class_sessions')
-      .select('id')
-      .where('business_id', '=', businessId)
-      .where('user_id', '=', userId)
-      .where('is_deleted', '=', false)
-      .where('start_time', '<', new Date(endTime))
-      .where('end_time', '>', new Date(startTime))
-      .executeTakeFirst();
-
-    return row !== undefined;
   }
 }

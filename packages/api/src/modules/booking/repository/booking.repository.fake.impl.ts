@@ -25,11 +25,21 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  *   excludeBookingId for self-exclusion during updates. It only looks at the
  *   given team member's bookings and class sessions.
  */
+const bookingConflict = (booking: Booking): BookingConflictError => ({
+  kind: 'booking_conflict',
+  message: 'This team member already has a booking or class at this time',
+  timestamp: new Date(),
+  startTime: booking.bookingStartTime,
+  endTime: booking.bookingEndTime,
+});
+
 export class BookingRepositoryTestImpl implements BookingRepository {
   async save(
     booking: Booking,
   ): Promise<Result<void, BookingConflictError | InfrastructureError>> {
     await Promise.resolve('');
+
+    if (this.isBusyFor(booking)) return err(bookingConflict(booking));
 
     BOOKING_TEST_DATA.push(booking);
     return ok(undefined);
@@ -143,6 +153,19 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     );
   }
 
+  async updateIfFree(
+    booking: Booking,
+  ): Promise<
+    Result<
+      void,
+      BookingNotFoundError | BookingConflictError | InfrastructureError
+    >
+  > {
+    if (this.isBusyFor(booking, booking.id))
+      return err(bookingConflict(booking));
+    return this.update(booking);
+  }
+
   async update(
     booking: Booking,
   ): Promise<Result<void, BookingNotFoundError | InfrastructureError>> {
@@ -181,6 +204,18 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     return ok(undefined);
   }
 
+  /** As the real repository: the team member's time is checked as the booking is written. */
+  private isBusyFor(booking: Booking, excludeBookingId?: string): boolean {
+    if (!booking.userId) return false;
+    return this.overlapsExisting(
+      booking.businessId,
+      booking.userId,
+      booking.bookingStartTime,
+      booking.bookingEndTime,
+      excludeBookingId,
+    );
+  }
+
   async hasConflict(
     businessId: string,
     userId: string,
@@ -189,6 +224,24 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     excludeBookingId?: string,
   ): Promise<Result<boolean, InfrastructureError>> {
     await Promise.resolve('');
+    return ok(
+      this.overlapsExisting(
+        businessId,
+        userId,
+        startTime,
+        endTime,
+        excludeBookingId,
+      ),
+    );
+  }
+
+  private overlapsExisting(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+    excludeBookingId?: string,
+  ): boolean {
     const start = new Date(startTime).getTime();
     const end = new Date(endTime).getTime();
 
@@ -214,6 +267,6 @@ export class BookingRepositoryTestImpl implements BookingRepository {
         new Date(s.endTime).getTime() > start,
     );
 
-    return ok(conflict || classConflict);
+    return conflict || classConflict;
   }
 }
