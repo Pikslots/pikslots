@@ -35,6 +35,10 @@ export function loadTestEnv(): void {
 
   process.env.REDIS_DB = E2E_REDIS_DB;
 
+  // Suites call the public routes far more often than a real caller would.
+  // The rate limit test switches limits on for itself.
+  process.env.RATE_LIMIT_ENABLED = 'false';
+
   // A test-only encryption key (stored payment credentials), also when the root
   // .env leaves ENCRYPTION_KEY blank; and the e2e client on localhost counts as
   // YooKassa when it calls the webhook.

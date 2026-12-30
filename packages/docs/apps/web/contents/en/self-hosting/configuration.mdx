@@ -88,6 +88,17 @@ pikslots takes online payments through YooKassa. A business connects its shop wi
 
 YooKassa sends webhooks only over HTTPS on port 443 or 8443, so `BACKEND_PUBLIC_URL` must be a public `https://` URL, and behind a proxy `TRUSTED_PROXY_IPS` must be set, or every webhook seems to come from the proxy and is refused. If webhooks never arrive, payments still settle through a reconciliation job every 5 minutes, only later.
 
+### Rate limits
+
+The public routes of the booking page and of reviews are limited per caller, counted in Redis so a limit holds across API instances. Over a limit the API answers `429`. Behind a reverse proxy set `TRUSTED_PROXY_IPS`, or every visitor counts as the proxy and shares one limit.
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `RATE_LIMIT_ENABLED` | no | `true` | Set to `false` to switch the limits off. |
+| `RATE_LIMIT_PUBLIC_PER_MINUTE` | no | `60` | Requests one caller may make to one public route per minute. |
+| `RATE_LIMIT_EMAIL_PER_IP_PER_HOUR` | no | `5` | Times one caller may ask for a review link per hour. Each request can send an email. |
+| `RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR` | no | `30` | Review link requests one business's booking page accepts per hour, from all callers together. |
+
 ## `env/ui.env`: the UI
 
 | Variable | Required | Description |

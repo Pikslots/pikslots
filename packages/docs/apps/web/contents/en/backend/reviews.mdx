@@ -53,4 +53,6 @@ A new review is `pending`, or `published` straight away when the business turned
 | `POST /public-booking-page/:businessSlug/reviews/request-link` | Public |
 | `GET`, `POST /public-reviews/:token` | Public, with the link |
 
+The public routes are rate limited per caller, and `request-link` more strictly because it can send an email: 5 an hour per caller and 30 an hour per business by default. Over a limit the answer is `429`. See [Rate limits](/docs/get-started/configuration#rate-limits).
+
 Lists are newest first and paged with a cursor on `(created_at, id)`.

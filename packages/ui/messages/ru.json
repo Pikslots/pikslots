@@ -1445,6 +1445,7 @@
 	"public_write_review_send": "Прислать ссылку",
 	"public_write_review_sent_title": "Проверьте почту",
 	"public_write_review_sent_description": "Если у {email} есть завершённая запись у нас, ссылка для отзыва уже в пути.",
+	"public_too_many_attempts": "Слишком много попыток. Попробуйте позже.",
 	"public_write_review_failed": "Не удалось отправить ссылку. Попробуйте ещё раз.",
 	"review_page_title": "Как прошёл ваш визит?",
 	"review_page_greeting": "Здравствуйте, {name}!",
