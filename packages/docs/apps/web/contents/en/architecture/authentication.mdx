@@ -84,12 +84,13 @@ The list is an array at the top of `session.verifcation.middleware.ts`. A new pu
 
 ## What a session remembers
 
-A session is a **snapshot** taken at sign-in. If a member's role changes, their existing sessions keep the old role until they sign in again. The operations where that would matter revoke sessions explicitly:
+A session is a **snapshot** taken at sign-in, so it carries the role the member had at that moment. The operations where that would matter revoke sessions explicitly:
 
 | Event | Effect on sessions |
 | --- | --- |
 | Sign out | The current session is deleted |
 | Password reset | All of the user's sessions are deleted |
+| Changing a member's role (`PATCH /users/me` with a new `role`) | All of their sessions are deleted, so they sign in again with the new role |
 | Suspending a member (`PATCH /users/:userId/ban`) | All of their sessions are deleted |
 | Deleting a member | All of their sessions are deleted |
 | A Platform Owner switching business | All of their sessions are replaced by one new session |

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  ISessionRepository,
   IUserRepository,
   InfrastructureError,
   Result,
@@ -8,6 +9,7 @@ import {
   ok,
 } from '@pikslots/domain';
 import type {
+  SessionRepository,
   UserNotFoundError,
   UpdateUserProfileCommand,
   UpdateUserProfileUseCase,
@@ -15,12 +17,16 @@ import type {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 
 @Injectable()
 export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {
   constructor(
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
+    @Inject(ISessionRepository)
+    private readonly sessionRepository: SessionRepository,
+    private readonly sessionCacheService: SessionCacheService,
     private readonly securityContext: SecurityContext,
   ) {}
 
@@ -96,6 +102,24 @@ export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {
 
     if (!updateResult.ok) return err(updateResult.error);
 
+    if (isRoleChange) {
+      const ended = await this.endSessionsOf(updated.id);
+      if (!ended.ok) return err(ended.error);
+    }
+
     return ok(updated);
+  }
+
+  /**
+   * A session carries the role the user had when they signed in, so a role
+   * change ends every session they hold. They sign in again with the new role.
+   */
+  private async endSessionsOf(
+    userId: string,
+  ): Promise<Result<void, InfrastructureError>> {
+    const sessions = await this.sessionRepository.findAllByUserId(userId);
+    if (sessions.ok) await this.sessionCacheService.removeMany(sessions.value); // The session middleware reads the cache first.
+
+    return this.sessionRepository.deleteAllByUserId(userId);
   }
 }
