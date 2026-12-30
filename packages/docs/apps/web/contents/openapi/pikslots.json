@@ -11710,7 +11710,8 @@
           },
           "description": {
             "type": "string",
-            "example": "A beginner-friendly yoga class"
+            "example": "A beginner-friendly yoga class",
+            "description": "Optional. Saved as an empty string when left out."
           },
           "imagesUrls": {
             "example": [],
@@ -11759,7 +11760,6 @@
         },
         "required": [
           "title",
-          "description",
           "imagesUrls",
           "durationInMins",
           "seats",
@@ -11779,7 +11779,8 @@
           },
           "description": {
             "type": "string",
-            "example": "A beginner-friendly yoga class"
+            "example": "A beginner-friendly yoga class",
+            "description": "Optional. Saved as an empty string when left out."
           },
           "imagesUrls": {
             "example": [],
@@ -11828,7 +11829,6 @@
         },
         "required": [
           "title",
-          "description",
           "imagesUrls",
           "durationInMins",
           "seats",

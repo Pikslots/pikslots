@@ -117,7 +117,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
 
     const updated = found.value.update({
       title: command.title,
-      description: command.description,
+      description: command.description ?? '', // optional in the request
       imagesUrls: images.value,
       durationInMins: command.durationInMins,
       seats: command.seats,

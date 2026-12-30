@@ -24,9 +24,13 @@ export class RegisterClassDto implements RegisterClassInput {
   @MaxLength(255)
   title: string;
 
-  @ApiProperty({ example: 'A beginner-friendly yoga class' })
+  @ApiProperty({
+    example: 'A beginner-friendly yoga class',
+    required: false,
+    description: 'Optional. Saved as an empty string when left out.',
+  })
   @IsString()
-  @MinLength(1)
+  @IsOptional()
   description: string;
 
   @ApiProperty({
