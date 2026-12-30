@@ -95,6 +95,21 @@
 			business?.bookingPolicies.cancellationPolicy?.unit
 		)
 	);
+	// Only promises what the Booking setup switches let a customer do online
+	const cancellationPolicyText = $derived.by(() => {
+		const canCancel = business?.bookingSetup.allowCancellations ?? false;
+		const canReschedule = business?.bookingSetup.allowRescheduling ?? false;
+		const period = cancellationPeriod;
+		if (canCancel && canReschedule)
+			return period ? m.public_cancellation_period({ period }) : m.public_cancellation_anytime();
+		if (canCancel)
+			return period ? m.public_cancel_only_period({ period }) : m.public_cancel_only_anytime();
+		if (canReschedule)
+			return period
+				? m.public_reschedule_only_period({ period })
+				: m.public_reschedule_only_anytime();
+		return m.public_cancellation_contact_business();
+	});
 	const galleryPhotos = $derived(
 		galleryOrDefault(bookingPageDetailsQuery.data?.business.brandApperanceDetails.gallaryPhotosUrls)
 	);
@@ -491,9 +506,7 @@
 					</Dialog.Header>
 					<p class="text-sm text-muted-foreground">{business.bookingPolicies.bookingPolicyText}</p>
 					<p class="rounded-xl border bg-muted p-4 text-sm leading-relaxed">
-						{cancellationPeriod
-							? m.public_cancellation_period({ period: cancellationPeriod })
-							: m.public_cancellation_anytime()}
+						{cancellationPolicyText}
 					</p>
 
 					<div class="flex justify-end">
