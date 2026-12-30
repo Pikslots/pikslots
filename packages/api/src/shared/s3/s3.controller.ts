@@ -18,12 +18,15 @@ import { GetPresignedUploadUrlDto } from './dto/get.presigned.upload.url.dto';
 import { GetPresignedUploadUrlDocs } from './docs/s3.controller.docs';
 import { S3_ENDPOINTS } from '@pikslots/shared';
 import type { PresignedUrlResponse } from '@pikslots/shared';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+import { buildImageUploadKey } from './image.upload.key';
 
 @ApiTags('S3 Storage')
 @Controller('')
 export class S3Controller {
   constructor(
     @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   @GetPresignedUploadUrlDocs()
@@ -36,15 +39,32 @@ export class S3Controller {
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<PresignedUrlResponse>
   > {
+    const { role, businessId, userId } = this.securityContext;
+
+    // A Platform Owner works on whichever business they have open; everyone else only on their own.
+    if (role !== 'Platform Owner' && businessId !== dto.businessId) {
+      res.status(HttpStatus.UNAUTHORIZED);
+      return new PikslotsBaseErrorResponse(
+        'Can not upload an image for another business',
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    // The key is built here and never taken from the request, so it can only land in that business's image folder.
+    const key = buildImageUploadKey(
+      { businessId: dto.businessId, purpose: dto.purpose, uploaderId: userId },
+      dto.contentType,
+    );
+
     const url = await this.s3Service.getPresignedUploadUrl({
-      filename: dto.filename,
+      key,
       contentType: dto.contentType,
-      path: dto.path,
+      contentLength: dto.size,
     });
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<PresignedUrlResponse>(
-      { url },
+      { url, key },
       HttpStatus.OK,
     );
   }

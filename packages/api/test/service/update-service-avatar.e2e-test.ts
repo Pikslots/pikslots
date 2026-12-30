@@ -9,47 +9,38 @@ import {
 } from './support/service.fixtures';
 import { authHeader, tokenFor } from '../common/auth';
 import { successBody } from '../common/http-envelope';
-import { unique } from '../common/unique-id';
-import { putRealObject, s3ObjectExists } from '../common/s3-test-client';
+import { uploadImage } from '../common/image-upload';
+import { s3ObjectExists } from '../common/s3-test-client';
 
 describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR}`, () => {
   const ctx = setupServiceTestContext();
 
+  const avatarUrl = (serviceId: string) =>
+    SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR.replace(':serviceId', serviceId);
+
+  const ownerToken = (businessId: string) =>
+    tokenFor(ctx.sessionCacheService, 'Business Owner', businessId);
+
+  const uploadAvatar = (token: string, businessId: string) =>
+    uploadImage(ctx, token, { businessId, purpose: 'service_avatar' });
+
+  const patchAvatar = (serviceId: string, token: string, avatarKey: string) =>
+    request(ctx.app.getHttpServer())
+      .patch(avatarUrl(serviceId))
+      .set(authHeader(token))
+      .send({ avatarKey });
+
   it('updates the avatar, persists it, and deletes the previous object from S3 for real', async () => {
     const businessId = await createBusiness(ctx);
-    const oldKey = `e2e/service/${unique('avatar')}/old.png`;
-    const newKey = `e2e/service/${unique('avatar')}/new.png`;
+    const token = await ownerToken(businessId); // one session uploads both avatars and stores them
+    const oldKey = await uploadAvatar(token, businessId);
+    const newKey = await uploadAvatar(token, businessId);
 
-    await putRealObject(
-      { client: ctx.s3Client, bucket: ctx.s3Bucket },
-      oldKey,
-      'old-avatar',
-    );
-    await putRealObject(
-      { client: ctx.s3Client, bucket: ctx.s3Bucket },
-      newKey,
-      'new-avatar',
-    );
-    ctx.createdS3Keys.push(oldKey, newKey);
+    const serviceId = await createService(ctx, { businessId });
+    await patchAvatar(serviceId, token, oldKey).expect(200); // the service starts without an avatar, so this sets the old one
+    expect((await findServiceById(ctx, serviceId)).service_avatar).toBe(oldKey);
 
-    const serviceId = await createService(ctx, {
-      businessId,
-      serviceAvatar: oldKey,
-    });
-
-    const url = SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR.replace(
-      ':serviceId',
-      serviceId,
-    );
-    const response = await request(ctx.app.getHttpServer())
-      .patch(url)
-      .set(
-        authHeader(
-          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
-        ),
-      )
-      .send({ avatarKey: newKey })
-      .expect(200);
+    const response = await patchAvatar(serviceId, token, newKey).expect(200);
 
     expect(successBody(response).data).toEqual({ message: 'success' });
 
@@ -68,6 +59,74 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR}`, () => {
         newKey,
       ),
     ).toBe(true);
+  });
+
+  it('returns 400 for a made-up key and leaves the stored avatar alone', async () => {
+    const businessId = await createBusiness(ctx);
+    const token = await ownerToken(businessId);
+    const storedKey = await uploadAvatar(token, businessId);
+    const serviceId = await createService(ctx, { businessId });
+    await patchAvatar(serviceId, token, storedKey).expect(200);
+
+    await patchAvatar(serviceId, token, 'businesses/x/evil.png').expect(400);
+
+    expect((await findServiceById(ctx, serviceId)).service_avatar).toBe(
+      storedKey,
+    );
+    expect(
+      await s3ObjectExists(
+        { client: ctx.s3Client, bucket: ctx.s3Bucket },
+        storedKey,
+      ),
+    ).toBe(true); // a refused request deletes nothing
+  });
+
+  it('returns 400 for a key that another session uploaded', async () => {
+    const businessId = await createBusiness(ctx);
+    const colleagueKey = await uploadAvatar(
+      await ownerToken(businessId),
+      businessId,
+    ); // same business, same purpose, another person
+    const serviceId = await createService(ctx, { businessId });
+    const before = (await findServiceById(ctx, serviceId)).service_avatar;
+
+    await patchAvatar(
+      serviceId,
+      await ownerToken(businessId),
+      colleagueKey,
+    ).expect(400);
+
+    expect((await findServiceById(ctx, serviceId)).service_avatar).toBe(before);
+    expect(
+      await s3ObjectExists(
+        { client: ctx.s3Client, bucket: ctx.s3Bucket },
+        colleagueKey,
+      ),
+    ).toBe(true);
+  });
+
+  it('accepts the stored key sent back unchanged and keeps the object', async () => {
+    const businessId = await createBusiness(ctx);
+    const token = await ownerToken(businessId);
+    const storedKey = await uploadAvatar(token, businessId);
+    const serviceId = await createService(ctx, { businessId });
+    await patchAvatar(serviceId, token, storedKey).expect(200);
+
+    await patchAvatar(
+      serviceId,
+      await ownerToken(businessId), // any allowed session may send the stored key back
+      storedKey,
+    ).expect(200);
+
+    expect((await findServiceById(ctx, serviceId)).service_avatar).toBe(
+      storedKey,
+    );
+    expect(
+      await s3ObjectExists(
+        { client: ctx.s3Client, bucket: ctx.s3Bucket },
+        storedKey,
+      ),
+    ).toBe(true); // not deleted
   });
 
   it('returns 404 for an unknown service id', async () => {

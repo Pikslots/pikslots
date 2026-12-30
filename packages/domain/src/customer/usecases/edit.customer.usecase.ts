@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { FullName } from '../../shared';
 import type { CustomerLinks } from '../value-objects/customer.links.vo';
 import type { CustomerNotFoundError } from '../errors';
@@ -28,5 +28,7 @@ export const IEditCustomerUseCase = Symbol('IEditCustomerUseCase');
 export interface EditCustomerUseCase {
   execute(
     command: EditCustomerCommand,
-  ): Promise<Result<void, CustomerNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<void, CustomerNotFoundError | UnauthorizedError | InfrastructureError | ValidationError>
+  >;
 }

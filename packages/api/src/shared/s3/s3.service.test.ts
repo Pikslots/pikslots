@@ -121,3 +121,47 @@ describe('PikslotS3ServiceImplementation bucket setup', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PikslotS3ServiceImplementation upload URL', () => {
+  const service = new PikslotS3ServiceImplementation(config);
+
+  beforeAll(async () => {
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    jest.spyOn(S3Client.prototype, 'send').mockResolvedValue({} as never);
+    await service.onModuleInit();
+    jest.restoreAllMocks(); // signing itself needs no network
+  });
+
+  afterAll(() => service.onModuleDestroy());
+
+  it('signs the content type and the exact size, for the given key, for 15 minutes', async () => {
+    const url = new URL(
+      await service.getPresignedUploadUrl({
+        key: 'businesses/b/images/avatar/u/file.png',
+        contentType: 'image/png',
+        contentLength: 2048,
+      }),
+    );
+
+    expect(url.pathname).toBe(
+      '/pikslots/businesses/b/images/avatar/u/file.png',
+    );
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe(
+      'content-length;content-type;host',
+    );
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('900');
+  });
+
+  it('still signs the content type when no size is given', async () => {
+    const url = new URL(
+      await service.getPresignedUploadUrl({
+        key: 'businesses/b/customer-imports/file.csv',
+        contentType: 'text/csv',
+      }),
+    );
+
+    expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe(
+      'content-type;host',
+    );
+  });
+});

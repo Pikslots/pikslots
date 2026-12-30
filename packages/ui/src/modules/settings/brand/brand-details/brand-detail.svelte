@@ -173,20 +173,16 @@
 
 			if (logoFile) {
 				logoImageKey = await uploadMutation.mutateAsync({
-					id: business.id,
-					folder: 'brand_details',
-					businessSlug: business.slug,
-					file: logoFile,
-					type: 'brand_logo'
+					businessId: business.id,
+					purpose: 'brand_logo',
+					file: logoFile
 				});
 			}
 			if (bannerFile) {
 				bannerImageKey = await uploadMutation.mutateAsync({
-					id: business.id,
-					folder: 'brand_details',
-					businessSlug: business.slug,
-					file: bannerFile,
-					type: 'banner_image'
+					businessId: business.id,
+					purpose: 'banner_image',
+					file: bannerFile
 				});
 			}
 

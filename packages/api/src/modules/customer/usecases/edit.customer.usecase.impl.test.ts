@@ -8,11 +8,17 @@ import {
   ICustomerRepository,
   InfrastructureError,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { EditCustomerUseCaseImpl } from './edit.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import {
+  buildImageUploadKey,
+  type ImageUploadGrant,
+} from 'src/shared/s3/image.upload.key';
 
 const SOCIAL_LINKS: CustomerLinks = {
   Website: 'https://updated-example.com',
@@ -52,7 +58,19 @@ describe('EditCustomerUseCaseImpl', () => {
   let useCase: EditCustomerUseCaseImpl;
   let repository: CustomerRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let s3Service: { deleteFile: jest.Mock };
   let originalData: Customer[];
+
+  const issuedKey = (grant: Partial<ImageUploadGrant> = {}): string =>
+    buildImageUploadKey(
+      {
+        businessId: 'business-1',
+        purpose: 'profile_image',
+        uploaderId: securityContext.userId, // read at call time, so call it after changing the caller
+        ...grant,
+      },
+      'image/jpeg',
+    );
 
   beforeEach(async () => {
     // Snapshot once, restore before every test so update() in one test
@@ -74,12 +92,20 @@ describe('EditCustomerUseCaseImpl', () => {
           provide: ICustomerRepository,
           useClass: CustomerRepositoryTestImpl,
         },
+        {
+          provide: IPikslotS3Service,
+          useValue: {
+            extractKeyFromUrl: jest.fn((value: string) => value),
+            deleteFile: jest.fn(),
+          },
+        },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
 
     useCase = moduleRef.get(EditCustomerUseCaseImpl);
     repository = moduleRef.get(ICustomerRepository);
+    s3Service = moduleRef.get(IPikslotS3Service);
   });
 
   describe('not found', () => {
@@ -109,7 +135,10 @@ describe('EditCustomerUseCaseImpl', () => {
       });
 
       const result = await useCase.execute(
-        buildCommand({ id: 'customer-business-2-1' }),
+        buildCommand({
+          id: 'customer-business-2-1',
+          profileImageUrl: issuedKey({ businessId: 'business-2' }),
+        }),
       );
 
       expect(result.ok).toBe(true);
@@ -122,7 +151,9 @@ describe('EditCustomerUseCaseImpl', () => {
         businessId: 'business-1',
       });
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -134,7 +165,9 @@ describe('EditCustomerUseCaseImpl', () => {
         businessId: 'business-1',
       });
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-2' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-2', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -146,7 +179,9 @@ describe('EditCustomerUseCaseImpl', () => {
         businessId: 'business-1',
       });
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-3' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-3', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -158,7 +193,9 @@ describe('EditCustomerUseCaseImpl', () => {
         businessId: 'business-1',
       });
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(true);
     });
@@ -269,7 +306,9 @@ describe('EditCustomerUseCaseImpl', () => {
       };
       jest.spyOn(repository, 'update').mockResolvedValueOnce(err(infraError));
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -289,7 +328,9 @@ describe('EditCustomerUseCaseImpl', () => {
         .spyOn(repository, 'update')
         .mockResolvedValueOnce(err(notFoundError));
 
-      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: issuedKey() }),
+      );
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -300,6 +341,109 @@ describe('EditCustomerUseCaseImpl', () => {
     });
   });
 
+  describe('image key', () => {
+    const STORED_KEY = 'https://cdn.example.com/avatars/customer-1.jpg'; // what customer-1 has in the fixtures
+
+    async function expectRejected(profileImageUrl: string, id = 'customer-1') {
+      const updateSpy = jest.spyOn(repository, 'update');
+      const before = CUSTOMER_TEST_DATA.find((c) => c.id === id);
+
+      const result = await useCase.execute(
+        buildCommand({ id, profileImageUrl }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect((result.error as ValidationError).kind).toBe('validation');
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+      expect(CUSTOMER_TEST_DATA.find((c) => c.id === id)).toBe(before);
+    }
+
+    it("rejects a key under another business's folder", async () => {
+      await expectRejected(issuedKey({ businessId: 'business-2' }));
+    });
+
+    it("rejects a Platform Owner's key issued for a business other than the customer's", async () => {
+      Object.assign(securityContext, {
+        userId: 'user-platform-owner-1',
+        role: 'Platform Owner',
+        businessId: 'business-999',
+      });
+
+      await expectRejected(
+        issuedKey({ businessId: 'business-999' }),
+        'customer-business-2-1',
+      );
+    });
+
+    it('rejects a key issued to a different uploader', async () => {
+      await expectRejected(issuedKey({ uploaderId: 'user-admin-1' }));
+    });
+
+    it('rejects a key issued for another purpose', async () => {
+      await expectRejected(issuedKey({ purpose: 'avatar' }));
+    });
+
+    it('rejects an arbitrary key', async () => {
+      await expectRejected('businesses/x/evil.png');
+    });
+
+    it('rejects a made-up URL', async () => {
+      await expectRejected(
+        'https://cdn.example.com/avatars/customer-1-new.jpg',
+      );
+    });
+
+    it('does not accept a stored key of another customer', async () => {
+      await expectRejected(STORED_KEY, 'customer-2');
+    });
+
+    it('accepts a key issued to the caller for that business and stores it', async () => {
+      const profileImageUrl = issuedKey();
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl }),
+      );
+
+      expect(result.ok).toBe(true);
+
+      const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
+      expect(persisted?.profileImageUrl).toBe(profileImageUrl);
+    });
+
+    it('accepts the key that is already stored and keeps it', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: STORED_KEY }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+      expect(s3Service.deleteFile).not.toHaveBeenCalled();
+
+      const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
+      expect(persisted?.profileImageUrl).toBe(STORED_KEY);
+    });
+
+    it('still accepts a null profileImageUrl and stores null', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: null }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+
+      const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
+      expect(persisted).toBeDefined();
+      expect(persisted?.profileImageUrl).toBeNull();
+    });
+  });
+
   describe('successful edit', () => {
     it('updates the customer and returns ok(undefined)', async () => {
       const updateSpy = jest.spyOn(repository, 'update');
@@ -307,6 +451,7 @@ describe('EditCustomerUseCaseImpl', () => {
       const command = buildCommand({
         id: 'customer-1',
         name: { firstName: 'Alice', lastName: 'Walker-Updated' },
+        profileImageUrl: issuedKey(),
         email: 'alice.updated@example.com',
         company: 'New Company LLC',
         city: 'Dallas',
@@ -327,6 +472,7 @@ describe('EditCustomerUseCaseImpl', () => {
       expect(savedArg.id).toBe('customer-1');
       expect(savedArg.name).toEqual(command.name);
       expect(savedArg.email).toBe(command.email);
+      expect(savedArg.profileImageUrl).toBe(command.profileImageUrl);
       expect(savedArg.company).toBe(command.company);
       expect(savedArg.city).toBe(command.city);
       expect(savedArg.notes).toBe(command.notes);
@@ -345,7 +491,9 @@ describe('EditCustomerUseCaseImpl', () => {
     it('preserves fields not included in the update input, like businessId and createdBy', async () => {
       const before = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
 
-      await useCase.execute(buildCommand({ id: 'customer-1' }));
+      await useCase.execute(
+        buildCommand({ id: 'customer-1', profileImageUrl: issuedKey() }),
+      );
 
       const after = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
       expect(after?.businessId).toBe(before?.businessId);

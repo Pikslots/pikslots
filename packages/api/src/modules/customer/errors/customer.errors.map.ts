@@ -8,6 +8,7 @@ import type {
   CustomerNotFoundError,
   InfrastructureError,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
@@ -19,6 +20,7 @@ type CustomerError =
   | CustomerImportInvalidStateError
   | CustomerImportFileInvalidError
   | UnauthorizedError
+  | ValidationError
   | InfrastructureError;
 
 const customerErrorMap: Record<
@@ -36,6 +38,8 @@ const customerErrorMap: Record<
   customer_import_invalid_state: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   customer_import_file_invalid: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
+  validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),

@@ -18,13 +18,15 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+const UPLOAD_URL_TTL_SECONDS = 15 * 60; // long enough for a slow upload, short enough that a leaked URL is soon useless
+
 export const IPikslotS3Service = Symbol('IPikslotS3Service');
 
 export interface PikslotS3Service {
   getPresignedUploadUrl(params: {
-    filename: string;
+    key: string; // the full object key, always built by the server
     contentType: string;
-    path: string;
+    contentLength?: number; // when set, the URL only accepts a body of exactly this many bytes
   }): Promise<string>;
   getPresignedDownloadUrl(key: string): Promise<string>;
   deleteFile(key: string): Promise<void>;
@@ -48,23 +50,27 @@ export class PikslotS3ServiceImplementation
   constructor(private readonly configService: ConfigService<Env, true>) {}
 
   async getPresignedUploadUrl({
-    filename,
+    key,
     contentType,
-    path,
+    contentLength,
   }: {
-    filename: string;
+    key: string;
     contentType: string;
-    path: string;
+    contentLength?: number;
   }): Promise<string> {
-    const key = `${path}/${filename}`;
-
     const command = new PutObjectCommand({
       Bucket: this.configService.get('S3_BUCKET_NAME', { infer: true }),
       Key: key,
       ContentType: contentType,
+      ...(contentLength === undefined ? {} : { ContentLength: contentLength }),
     });
 
-    return getSignedUrl(this.s3, command, { expiresIn: 3600 });
+    // Both headers are part of the signature, so storage refuses an upload
+    // with another content type or another size than the one signed for.
+    return getSignedUrl(this.s3, command, {
+      expiresIn: UPLOAD_URL_TTL_SECONDS,
+      signableHeaders: new Set(['content-type', 'content-length']),
+    });
   }
 
   async getPresignedDownloadUrl(key: string): Promise<string> {

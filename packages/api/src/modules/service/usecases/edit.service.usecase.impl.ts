@@ -22,6 +22,7 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { acceptImageKey } from 'src/shared/s3/image.key.guard';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
@@ -119,10 +120,23 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
 
     if (!references.ok) return err(references.error);
 
+    const serviceAvatar = acceptImageKey(
+      command.serviceAvatar,
+      found.value.serviceAvatar,
+      {
+        businessId: businessId,
+        purpose: 'service_avatar',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!serviceAvatar.ok) return err(serviceAvatar.error);
+
     const updated = found.value.update({
       title: command.title,
       description: command.description,
-      serviceAvatar: this.s3Service.extractKeyFromUrl(command.serviceAvatar),
+      serviceAvatar: serviceAvatar.value,
       durationInMins: command.durationInMins,
       bufferTimeInMins: command.bufferTimeInMins,
       cost: command.cost,
