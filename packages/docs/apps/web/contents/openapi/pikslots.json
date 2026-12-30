@@ -11714,7 +11714,7 @@
           },
           "imagesUrls": {
             "example": [],
-            "description": "Up to 5 image URLs",
+            "description": "Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image",
             "type": "array",
             "items": {
               "type": "string"
@@ -11783,7 +11783,7 @@
           },
           "imagesUrls": {
             "example": [],
-            "description": "Up to 5 image URLs",
+            "description": "Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image",
             "type": "array",
             "items": {
               "type": "string"

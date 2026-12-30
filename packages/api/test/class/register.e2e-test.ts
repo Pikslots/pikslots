@@ -3,6 +3,7 @@ import request from 'supertest';
 import { CLASS_ENDPOINTS } from '@pikslots/shared';
 
 import { authHeader, tokenFor } from '../common/auth';
+import { uploadImage } from '../common/image-upload';
 import { setupClassTestContext } from './support/class-test-context';
 import {
   createOwningBusiness,
@@ -39,6 +40,60 @@ describe(`POST ${CLASS_ENDPOINTS.REGISTER}`, () => {
   //   expect(row.images).toEqual([]);
   //   expect(row.is_deleted).toBe(false);
   // });
+
+  it('stores an image the caller uploaded for this business', async () => {
+    const token = await tokenFor(
+      ctx.sessionCacheService,
+      'Business Owner',
+      businessId,
+    );
+    const key = await uploadImage(ctx, token, {
+      businessId,
+      purpose: 'class_image',
+    });
+    const payload = registerClassPayload(businessId, { imagesUrls: [key] });
+
+    await request(ctx.app.getHttpServer())
+      .post(CLASS_ENDPOINTS.REGISTER)
+      .set(authHeader(token))
+      .send(payload)
+      .expect(201);
+
+    const row = await ctx.db
+      .selectFrom('classes')
+      .select(['id', 'images'])
+      .where('title', '=', payload.title)
+      .executeTakeFirstOrThrow();
+    ctx.createdClassIds.push(row.id);
+
+    expect(row.images).toEqual([key]);
+  });
+
+  it.each([
+    ['a file elsewhere in storage', 'customer-imports/list.csv'],
+    ['an image uploaded for another purpose', 'images/avatar/x/a.png'],
+  ])('returns 400 for %s and saves nothing', async (_label, rest) => {
+    const payload = registerClassPayload(businessId, {
+      imagesUrls: [`businesses/${businessId}/${rest}`],
+    });
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(CLASS_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload);
+
+    expect(response.status).toBe(400);
+    const rows = await ctx.db
+      .selectFrom('classes')
+      .select('id')
+      .where('title', '=', payload.title)
+      .execute();
+    expect(rows).toHaveLength(0);
+  });
 
   it('stores the class colour and defaults it to #0d9488', async () => {
     const withColour = await createClass(ctx, businessId, {

@@ -1,11 +1,11 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { ColumnType, Selectable, Insertable, Updateable } from 'kysely';
 import type { AuditFields } from './audit.table';
 
 export interface ClassTable extends AuditFields {
   id: string; // uuid primary key
   title: string; // unique per business
   description: string;
-  images: string[]; // max 5 image URLs
+  images: ColumnType<string[], string, string>; // jsonb list of up to 5 image keys, written as a JSON string
   duration_in_mins: number;
   seats: number;
   cost: number;
