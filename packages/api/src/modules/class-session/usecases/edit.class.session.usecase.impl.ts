@@ -20,6 +20,7 @@ import { SecurityContext } from 'src/shared/security/context/security.context';
 import {
   validateGuests,
   validateProvider,
+  validateProviderIsFree,
   validateTimeRange,
 } from './class.session.validation';
 
@@ -72,7 +73,11 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
     )
       return err(UNAUTHORIZED_ERROR);
 
-    const timeRange = validateTimeRange(command.startTime, command.endTime);
+    const timeRange = validateTimeRange(
+      command.startTime,
+      command.endTime,
+      command.durationInMins,
+    );
     if (!timeRange.ok) return timeRange;
 
     if (command.userId !== existing.userId) {
@@ -105,6 +110,25 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
       updatedBy: command.updatedBy,
     });
     if (!updated.ok) return updated;
+
+    // Only when the time or the provider changes, so a session that already
+    // overlaps something can still have its guests or notes edited.
+    const movedOrReassigned =
+      command.userId !== existing.userId ||
+      new Date(command.startTime).getTime() !==
+        new Date(existing.startTime).getTime() ||
+      new Date(command.endTime).getTime() !==
+        new Date(existing.endTime).getTime();
+    if (movedOrReassigned) {
+      const free = await validateProviderIsFree(this.classSessionRepository, {
+        businessId: existing.businessId,
+        userId: command.userId,
+        startTime: command.startTime,
+        endTime: command.endTime,
+        excludeSessionId: existing.id,
+      });
+      if (!free.ok) return free;
+    }
 
     const saved = await this.classSessionRepository.update(updated.value);
     if (!saved.ok) return err(saved.error);

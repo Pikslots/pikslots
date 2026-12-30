@@ -1,6 +1,7 @@
 import {
   err,
   ok,
+  type ClassSessionConflictError,
   type ClassSessionRepository,
   type CustomerNotFoundError,
   type InfrastructureError,
@@ -10,13 +11,11 @@ import {
   type ValidationError,
 } from '@pikslots/domain';
 
-/**
- * Checks shared by register and edit. Overlaps are allowed on purpose, so
- * nothing here looks at other sessions or bookings.
- */
+/** Checks shared by register and edit. */
 export function validateTimeRange(
   startTime: string,
   endTime: string,
+  durationInMins: number,
 ): Result<void, ValidationError> {
   const isUtc = (value: string) =>
     value.endsWith('Z') && !isNaN(new Date(value).getTime());
@@ -32,6 +31,51 @@ export function validateTimeRange(
     return err<ValidationError>({
       kind: 'validation',
       message: 'endTime must be after startTime',
+      timestamp: new Date(),
+    });
+  }
+  const minutes =
+    (new Date(endTime).getTime() - new Date(startTime).getTime()) / 60_000;
+  if (minutes !== durationInMins) {
+    return err<ValidationError>({
+      kind: 'validation',
+      message:
+        'durationInMins must match the time between startTime and endTime',
+      timestamp: new Date(),
+    });
+  }
+  return ok(undefined);
+}
+
+/**
+ * The provider must have no booking and no other class session in the
+ * session's time, the same rule a booking follows. Times are compared in UTC.
+ */
+export async function validateProviderIsFree(
+  classSessionRepository: ClassSessionRepository,
+  session: {
+    businessId: string;
+    userId: string;
+    startTime: string;
+    endTime: string;
+    excludeSessionId?: string;
+  },
+): Promise<Result<void, ClassSessionConflictError | InfrastructureError>> {
+  const conflict = await classSessionRepository.hasProviderConflict(
+    session.businessId,
+    session.userId,
+    session.startTime,
+    session.endTime,
+    session.excludeSessionId,
+  );
+  if (!conflict.ok) return err(conflict.error);
+
+  if (conflict.value) {
+    return err<ClassSessionConflictError>({
+      kind: 'class_session_conflict',
+      startTime: session.startTime,
+      endTime: session.endTime,
+      message: 'This team member already has a booking or class at that time',
       timestamp: new Date(),
     });
   }

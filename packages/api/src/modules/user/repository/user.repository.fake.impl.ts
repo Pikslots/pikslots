@@ -151,10 +151,11 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok([]);
   }
 
-  async findUserTimeoffsByDate(
+  async findUserTimeoffsBetween(
     _userId: string,
     _businessId: string,
-    _startDate: string,
+    _startUtc: string,
+    _endUtc: string,
   ): Promise<
     Result<
       {

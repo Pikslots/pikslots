@@ -94,7 +94,7 @@ export class RegisterClassUseCaseImpl implements RegisterClassUseCase {
     const cls = Class.create({
       id: uuidv7(),
       title: command.title,
-      description: command.description,
+      description: command.description ?? '', // optional in the request
       imagesUrls: images.value,
       durationInMins: command.durationInMins,
       seats: command.seats,

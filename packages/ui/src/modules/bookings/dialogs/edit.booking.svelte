@@ -33,9 +33,10 @@
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { EditBookingSchema } from '../validations/edit-booking-schema';
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
-	import { untrack, tick } from 'svelte';
+	import { untrack } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
-	import SlotPicker, { type Slot } from '../components/slot-picker.svelte';
+	import SlotPicker from '../components/slot-picker.svelte';
+	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import type { BookingEvent } from './view.booking.svelte';
@@ -70,7 +71,6 @@
 	let overrideCost = $state<string>('');
 	let overrideDuration = $state<string>('');
 	let durationUnit = $state<'mins' | 'hrs'>('mins');
-	let serviceSelectOpen = $state(false);
 	let bookingNotes = $state('');
 
 	// ______ service Query _______________________________
@@ -328,14 +328,6 @@
 	});
 
 	$effect(() => {
-		if (open && services.length > 0) {
-			tick().then(() => {
-				serviceSelectOpen = true;
-			});
-		}
-	});
-
-	$effect(() => {
 		const slots = freeSlots;
 		untrack(() => {
 			if (slots.length > 0 && !$form.startTime) {
@@ -384,7 +376,7 @@
 								></span>
 								{m.bookings_service()} <span class="text-destructive">*</span>
 							</FieldLabel>
-							<Select.Root type="single" bind:value={$form.serviceId} bind:open={serviceSelectOpen}>
+							<Select.Root type="single" bind:value={$form.serviceId}>
 								<Select.Trigger
 									class="w-full"
 									disabled={services.length === 0}

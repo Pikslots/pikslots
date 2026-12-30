@@ -378,10 +378,11 @@ export class UserRepositoryImpl implements UserRepository {
     }
   }
 
-  async findUserTimeoffsByDate(
+  async findUserTimeoffsBetween(
     userId: string,
     businessId: string,
-    startDate: string,
+    startUtc: string,
+    endUtc: string,
   ): Promise<
     Result<
       {
@@ -395,9 +396,8 @@ export class UserRepositoryImpl implements UserRepository {
     >
   > {
     try {
-      const dayStart = new Date(startDate);
-      const dayEnd = new Date(dayStart);
-      dayEnd.setUTCDate(dayEnd.getUTCDate() + 1);
+      const rangeStart = new Date(startUtc);
+      const rangeEnd = new Date(endUtc);
 
       const rows = await this.db
         .selectFrom('timeoffs')
@@ -410,8 +410,16 @@ export class UserRepositoryImpl implements UserRepository {
         ])
         .where('user_id', '=', userId)
         .where('business_id', '=', businessId)
-        .where('start_date_time', '<', dayEnd)
-        .where('end_date_time', '>', dayStart)
+        .where('start_date_time', '<', rangeEnd)
+        .where((eb) =>
+          eb.or([
+            eb('end_date_time', '>', rangeStart),
+            eb.and([
+              eb('all_day', '=', true),
+              eb('end_date_time', '=', rangeStart), // an all-day entry's end is the start of its last day
+            ]),
+          ]),
+        )
         .where('is_deleted', '=', false)
         .execute();
 
@@ -427,7 +435,7 @@ export class UserRepositoryImpl implements UserRepository {
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',
-        message: 'Failed to find user timeoffs by date',
+        message: 'Failed to find user timeoffs',
         timestamp: new Date(),
         cause,
       });

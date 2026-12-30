@@ -70,6 +70,36 @@ describe(`POST ${CLASS_ENDPOINTS.REGISTER}`, () => {
   });
 
   it.each([
+    ['left out', undefined],
+    ['empty', ''],
+  ])(
+    'saves an empty description when it is %s',
+    async (_label, description) => {
+      const token = await tokenFor(
+        ctx.sessionCacheService,
+        'Business Owner',
+        businessId,
+      );
+      const payload = { ...registerClassPayload(businessId), description };
+
+      await request(ctx.app.getHttpServer())
+        .post(CLASS_ENDPOINTS.REGISTER)
+        .set(authHeader(token))
+        .send(payload)
+        .expect(201);
+
+      const row = await ctx.db
+        .selectFrom('classes')
+        .select(['id', 'description'])
+        .where('title', '=', payload.title)
+        .executeTakeFirstOrThrow();
+      ctx.createdClassIds.push(row.id);
+
+      expect(row.description).toBe('');
+    },
+  );
+
+  it.each([
     ['a file elsewhere in storage', 'customer-imports/list.csv'],
     ['an image uploaded for another purpose', 'images/avatar/x/a.png'],
   ])('returns 400 for %s and saves nothing', async (_label, rest) => {

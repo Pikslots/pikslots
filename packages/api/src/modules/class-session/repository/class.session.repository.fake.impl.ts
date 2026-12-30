@@ -15,6 +15,7 @@ import {
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
 import { randomUUID } from 'crypto';
 import { CLASS_SESSION_TEST_DATA } from './class.session.test.data';
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 
 /** Booking references handed out by the fake, keyed by `${sessionId}:${customerId}`. */
 export const CLASS_SESSION_GUEST_REFS = new Map<string, string>();
@@ -210,6 +211,39 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
       termsAcceptedAt,
     );
     return ok({ bookingRef: guestRef(sessionId, customerId) });
+  }
+
+  async hasProviderConflict(
+    businessId: string,
+    userId: string,
+    startTime: string,
+    endTime: string,
+    excludeSessionId?: string,
+  ): Promise<Result<boolean, InfrastructureError>> {
+    await Promise.resolve('');
+    const start = new Date(startTime).getTime();
+    const end = new Date(endTime).getTime();
+    const overlaps = (otherStart: string, otherEnd: string) =>
+      new Date(otherStart).getTime() < end &&
+      new Date(otherEnd).getTime() > start;
+
+    return ok(
+      CLASS_SESSION_TEST_DATA.some(
+        (s) =>
+          s.id !== excludeSessionId &&
+          s.businessId === businessId &&
+          s.userId === userId &&
+          !s.isDeleted &&
+          overlaps(s.startTime, s.endTime),
+      ) ||
+        BOOKING_TEST_DATA.some(
+          (b) =>
+            b.businessId === businessId &&
+            b.userId === userId &&
+            !b.isDeleted &&
+            overlaps(b.bookingStartTime, b.bookingEndTime),
+        ),
+    );
   }
 
   async findExistingCustomerIds(

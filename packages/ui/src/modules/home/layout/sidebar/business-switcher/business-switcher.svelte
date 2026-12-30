@@ -18,6 +18,7 @@
 	import { switchBusiness } from '../../../../api/user/switch.business.mutation';
 	import type { SessionModel } from '../../../../api/session/models/session-model';
 	import { m } from '$lib/paraglide/messages';
+	import { industries } from '../../../../onboarding/utils/schema';
 
 	let newBusinessDialogOpen = $state(false);
 	let callToGetAllBusinesses = $state(false);
@@ -57,6 +58,10 @@
 	$effect(() => {
 		if (authStore.getPayloadData()?.role === 'Platform Owner') callToGetAllBusinesses = true;
 	});
+
+	function industryLabel(industry: BusinessResponse['industry'] | undefined): string {
+		return industries.find((item) => item.value === industry)?.label ?? '';
+	}
 </script>
 
 <!-- The business logo, or the first letter of its name when there's no logo or it fails to load -->
@@ -98,7 +103,7 @@
 								<span class="truncate font-medium">
 									{activeBusiness?.name}
 								</span>
-								<span class="truncate text-xs">{activeBusiness?.industry}</span>
+								<span class="truncate text-xs">{industryLabel(activeBusiness?.industry)}</span>
 							</div>
 							<ChevronsUpDownIcon class="ms-auto" />
 						</Sidebar.MenuButton>

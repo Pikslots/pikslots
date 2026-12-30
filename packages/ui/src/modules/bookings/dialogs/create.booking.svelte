@@ -36,7 +36,8 @@
 	import { untrack, tick } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import { getUsersByServiceQueryOptions } from '../../api/service-user-assignment/get.users.by.service.query';
-	import SlotPicker, { type Slot } from '../components/slot-picker.svelte';
+	import SlotPicker from '../components/slot-picker.svelte';
+	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import ClassSessionForm, {
@@ -239,6 +240,7 @@
 	);
 
 	const selectedService = $derived(services.find((s) => s.id === $form.serviceId));
+	const selectedServiceId = $derived(selectedService?.id);
 
 	const serviceTeamQuery = createQuery(() =>
 		getUsersByServiceQueryOptions($form.serviceId || null)
@@ -271,11 +273,13 @@
 		});
 	});
 
+	// Reading $form here would re-run this on every form update, such as leaving a field,
+	// and put the service's price back over a typed one. The id only changes with the service.
 	$effect(() => {
-		const _serviceId = $form.serviceId;
+		const _serviceId = selectedServiceId;
 		untrack(() => {
 			if (selectedService) {
-				overrideCost = (selectedService?.cost / 100).toFixed(2) ?? '';
+				overrideCost = (selectedService.cost / 100).toFixed(2);
 				overrideDuration =
 					durationUnit === 'mins'
 						? String(selectedService.durationInMins)

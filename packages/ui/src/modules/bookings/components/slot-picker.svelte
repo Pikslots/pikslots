@@ -2,8 +2,7 @@
 	import { intlLocale } from '$lib/i18n/locale';
 	import { m } from '$lib/paraglide/messages';
 	import { LoaderCircle, CalendarX } from '@lucide/svelte';
-
-	export type Slot = { startTime: string; endTime: string };
+	import { slotOptions, type Slot } from './slot-options';
 
 	let {
 		slots,
@@ -33,13 +32,15 @@
 		}).format(date);
 	}
 
-	// Keep the booking's current time pickable even when it isn't a free slot (edit flow)
-	const options = $derived.by(() => {
-		const list = slots.filter((s) => formatTime(s.startTime));
-		if (formatTime(startTime) && !list.some((s) => s.startTime === startTime)) {
-			list.unshift({ startTime, endTime });
-		}
-		return list;
+	// Keeps the booking's current time pickable even when it isn't a free slot (edit flow)
+	const options = $derived(slotOptions(slots, { startTime, endTime }));
+
+	let group = $state<HTMLElement>();
+
+	// The list scrolls, so bring the chosen time into view when the slots load
+	$effect(() => {
+		if (!group || options.length === 0) return;
+		group.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
 	});
 
 	const selectedRange = $derived(
@@ -78,6 +79,7 @@
 		</div>
 	{:else}
 		<div
+			bind:this={group}
 			role="radiogroup"
 			aria-label={m.bookings_slots_aria()}
 			class="grid max-h-44 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-4"

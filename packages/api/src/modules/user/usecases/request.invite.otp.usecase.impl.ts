@@ -31,7 +31,7 @@ import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
-  message: 'Otp Request in unauthorized',
+  message: 'Invite link is not valid',
   timestamp: new Date(),
 };
 
@@ -72,7 +72,12 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     const tokenResult =
       this.jwtInviteService.verifyInviteToken<InviteJwtPayload>(command.token);
 
-    if (!tokenResult.ok) return err(UNAUTHORIZED_ERROR);
+    if (!tokenResult.ok)
+      return err(
+        tokenResult.error.kind === 'unauthorized'
+          ? tokenResult.error // says why, e.g. "Invite link has expired", as accepting the invite does
+          : UNAUTHORIZED_ERROR,
+      );
 
     const { userId, jti } = tokenResult.value;
 

@@ -11,6 +11,17 @@ export type ClassSessionNotFoundError = ErrorShape & {
 };
 
 /**
+ * The team member running the session already has a booking or another class
+ * session in that time.
+ * @example { kind: 'class_session_conflict', startTime: '...', endTime: '...' }
+ */
+export type ClassSessionConflictError = ErrorShape & {
+  kind: 'class_session_conflict';
+  startTime: string;
+  endTime: string;
+};
+
+/**
  * More guests than seats on a session. The client should ask to raise the
  * seat count for this session and send the request again.
  * @example { kind: 'seats_exceeded', guests: 3, seats: 2 }

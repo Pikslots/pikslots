@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tenantHostSuffix } from '$utils/tenant-host';
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -402,7 +403,7 @@
 						<div
 							class="flex items-center rounded-r-md border border-l-0 border-input bg-muted px-3 text-xs text-muted-foreground"
 						>
-							.pikslots.com
+							{tenantHostSuffix()}
 						</div>
 					</div>
 				{/if}
