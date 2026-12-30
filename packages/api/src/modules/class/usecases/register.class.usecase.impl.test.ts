@@ -16,6 +16,8 @@ import { RegisterClassUseCaseImpl } from './register.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -27,7 +29,7 @@ function buildCommand(
   return {
     title: 'New Spin Class',
     description: 'A brand-new cycling class.',
-    imagesUrls: ['https://cdn.example.com/classes/new-spin.jpg'],
+    imagesUrls: [],
     durationInMins: 45,
     seats: 20,
     cost: 22,
@@ -67,6 +69,10 @@ describe('RegisterClassUseCaseImpl', () => {
         { provide: IClassRepository, useClass: ClassRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
+          provide: IPikslotS3Service,
+          useValue: { extractKeyFromUrl: jest.fn((value: string) => value) },
+        },
+        {
           provide: IClassGroupRepository,
           useValue: {
             allBelongToBusiness: jest.fn(() =>
@@ -94,6 +100,54 @@ describe('RegisterClassUseCaseImpl', () => {
     // instead of the bare `queue.add` property access, which trips
     // @typescript-eslint/unbound-method on jest mocks.
     addSpy = jest.spyOn(queue, 'add');
+  });
+
+  describe('images', () => {
+    it('stores an image key that was issued to the caller for this business', async () => {
+      const key = buildImageUploadKey(
+        {
+          businessId: 'business-1',
+          purpose: 'class_image',
+          uploaderId: 'user-business-owner-1',
+        },
+        'image/png',
+      );
+
+      const result = await useCase.execute(buildCommand({ imagesUrls: [key] }));
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.value.images).toEqual([key]);
+    });
+
+    it.each([
+      [
+        'a key in another business',
+        'businesses/business-2/images/class_image/user-business-owner-1/3f0e8a52-6f3b-4c55-9a4e-0d2f4b8f1c11.png',
+      ],
+      [
+        'a key issued to someone else',
+        'businesses/business-1/images/class_image/user-admin-1/3f0e8a52-6f3b-4c55-9a4e-0d2f4b8f1c11.png',
+      ],
+      [
+        'a key for another purpose',
+        'businesses/business-1/images/avatar/user-business-owner-1/3f0e8a52-6f3b-4c55-9a4e-0d2f4b8f1c11.png',
+      ],
+      [
+        'a file that is not an image',
+        'businesses/business-1/customer-imports/list.csv',
+      ],
+      ['an address outside storage', 'cdn.example.com/classes/new-spin.jpg'],
+    ])('refuses %s and saves nothing', async (_label, value) => {
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ imagesUrls: [value] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('authorization', () => {

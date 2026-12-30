@@ -17,6 +17,8 @@ import { EditClassUseCaseImpl } from './edit.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<EditClassCommand> = {},
@@ -25,7 +27,7 @@ function buildCommand(
     id: 'class-yoga-1',
     title: 'Morning Yoga Flow - Updated',
     description: 'Updated description.',
-    imagesUrls: ['https://cdn.example.com/classes/yoga-1-updated.jpg'],
+    imagesUrls: [],
     durationInMins: 75,
     seats: 18,
     cost: 25,
@@ -66,6 +68,10 @@ describe('EditClassUseCaseImpl', () => {
         EditClassUseCaseImpl,
         { provide: IClassRepository, useClass: ClassRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
+        {
+          provide: IPikslotS3Service,
+          useValue: { extractKeyFromUrl: jest.fn((value: string) => value) },
+        },
         {
           provide: IClassGroupRepository,
           useValue: { allBelongToBusiness: groupsCheckSpy },
@@ -368,6 +374,63 @@ describe('EditClassUseCaseImpl', () => {
         );
       }
       expect(addSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('images', () => {
+    it('keeps the images already stored when the form sends them back', async () => {
+      const stored = ['https://cdn.example.com/classes/yoga-1.jpg'];
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'class-yoga-1', imagesUrls: stored }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(
+        CLASS_TEST_DATA.find((c) => c.id === 'class-yoga-1')?.images,
+      ).toEqual(stored);
+    });
+
+    it('adds an image key that was issued to the caller for the class business', async () => {
+      const key = buildImageUploadKey(
+        {
+          businessId: 'business-1',
+          purpose: 'class_image',
+          uploaderId: securityContext.userId,
+        },
+        'image/webp',
+      );
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'class-yoga-1', imagesUrls: [key] }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(
+        CLASS_TEST_DATA.find((c) => c.id === 'class-yoga-1')?.images,
+      ).toEqual([key]);
+    });
+
+    it.each([
+      [
+        'a key in another business',
+        'businesses/business-2/images/class_image/user-business-owner-1/3f0e8a52-6f3b-4c55-9a4e-0d2f4b8f1c11.png',
+      ],
+      [
+        'a file that is not an image',
+        'businesses/business-1/customer-imports/list.csv',
+      ],
+      ["another class's image", 'https://cdn.example.com/classes/spin-1.jpg'],
+    ])('refuses %s and changes nothing', async (_label, value) => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'class-yoga-1', imagesUrls: [value] }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
     });
   });
 

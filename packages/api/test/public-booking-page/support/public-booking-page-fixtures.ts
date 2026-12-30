@@ -270,7 +270,7 @@ export async function insertClass(
       id,
       title,
       description: 'An e2e test class',
-      images: [],
+      images: JSON.stringify([]),
       duration_in_mins: 60,
       seats: overrides.seats ?? 10,
       cost: 2500,

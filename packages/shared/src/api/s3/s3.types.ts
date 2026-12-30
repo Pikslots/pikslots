@@ -6,6 +6,7 @@ export const IMAGE_UPLOAD_PURPOSES = [
   'brand_logo',
   'banner_image',
   'gallery_photo',
+  'class_image',
 ] as const;
 
 export type ImageUploadPurpose = (typeof IMAGE_UPLOAD_PURPOSES)[number];

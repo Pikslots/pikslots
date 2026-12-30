@@ -54,7 +54,7 @@ businesses/<business id>/images/<purpose>/<caller's user id>/<random id>.<extens
 | Field | Rule |
 | --- | --- |
 | `businessId` | Must be the caller's own business. The Platform Owner may name any business. Otherwise `401`. |
-| `purpose` | One of `avatar`, `profile_image`, `service_avatar`, `brand_logo`, `banner_image`, `gallery_photo`. |
+| `purpose` | One of `avatar`, `profile_image`, `service_avatar`, `brand_logo`, `banner_image`, `gallery_photo`, `class_image`. |
 | `contentType` | `image/png`, `image/jpeg` or `image/webp`. It decides the extension. |
 | `size` | The file's size in bytes, at most 10 MB. |
 
@@ -81,7 +81,7 @@ These use cases run the usual permission check and then check the key. A key is 
 - the key already stored on that record (a form sending back what it loaded), or
 - a key from step 1 that was issued **to the same signed-in person**, for **the record's business** and for **the matching purpose** (`avatar` for a member, `service_avatar` for a service, and so on).
 
-Anything else is answered with `400` and nothing is saved or deleted. The same check runs where a key travels inside a larger request: `serviceAvatar` when registering or editing a service, `profileImageUrl` when registering or editing a customer, and the gallery list in the appearance settings.
+Anything else is answered with `400` and nothing is saved or deleted. The same check runs where a key travels inside a larger request: `serviceAvatar` when registering or editing a service, `profileImageUrl` when registering or editing a customer, `imagesUrls` when registering or editing a class (purpose `class_image`), and the gallery list in the appearance settings.
 
 Once the key is accepted, the use case stores it and **deletes the object that was replaced** so storage doesn't fill up with orphans. For the gallery, anything no longer in the list is deleted.
 

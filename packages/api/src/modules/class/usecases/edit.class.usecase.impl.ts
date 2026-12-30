@@ -19,6 +19,11 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  IPikslotS3Service,
+  type PikslotS3Service,
+} from 'src/shared/s3/s3.service';
+import { acceptImageKeys } from 'src/shared/s3/image.key.guard';
 import { Queue } from 'bullmq';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
@@ -50,6 +55,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
     >,
     @Inject(IClassGroupRepository)
     private readonly classGroupRepository: ClassGroupRepository,
+    @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
   ) {}
 
   async execute(
@@ -96,10 +102,23 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
 
     if (!groupsBelong.value) return err(CLASS_GROUP_NOT_IN_BUSINESS_ERROR);
 
+    const images = acceptImageKeys(
+      command.imagesUrls,
+      found.value.images,
+      {
+        businessId,
+        purpose: 'class_image',
+        uploaderId: this.securityContext.userId,
+      },
+      (value) => this.s3Service.extractKeyFromUrl(value),
+    );
+
+    if (!images.ok) return err(images.error);
+
     const updated = found.value.update({
       title: command.title,
       description: command.description,
-      imagesUrls: command.imagesUrls,
+      imagesUrls: images.value,
       durationInMins: command.durationInMins,
       seats: command.seats,
       cost: command.cost,

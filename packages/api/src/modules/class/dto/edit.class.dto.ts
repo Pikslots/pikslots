@@ -8,7 +8,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  IsUrl,
   Matches,
   MaxLength,
   Min,
@@ -33,11 +32,13 @@ export class EditClassDto implements Omit<UpdateClassInput, 'id'> {
   @ApiProperty({
     type: [String],
     example: [],
-    description: 'Up to 5 image URLs',
+    description:
+      'Up to 5 image keys, each one returned by the upload URL endpoint with purpose class_image',
   })
   @IsArray()
   @ArrayMaxSize(5)
-  @IsUrl({}, { each: true })
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
   imagesUrls: string[];
 
   @ApiProperty({ example: 60, description: 'Class duration in minutes' })
