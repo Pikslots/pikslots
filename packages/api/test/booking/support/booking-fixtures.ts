@@ -16,6 +16,7 @@ import {
 import { createBusiness as createBusinessViaBusinessSuite } from '../../business/support/business-fixtures';
 import { createCustomer as createCustomerViaCustomerSuite } from '../../customer/support/customer-fixtures';
 import { createService as createServiceViaServiceSuite } from '../../service/support/service.fixtures';
+import { waitFor } from '../../common/wait-for';
 import type { BookingTestContext } from './booking-test-context';
 
 const DEFAULT_WORKING_HOURS: UserWorkingHours = {
@@ -108,15 +109,41 @@ export async function createCustomerForBusiness(
   return customer.id;
 }
 
-/** Registers a real service under the business through the real Service suite fixtures. */
+/**
+ * Registers a real service under the business through the real Service suite
+ * fixtures. The booking page only books team members listed in
+ * `associatedUsers`, at slots that follow from the duration and buffer.
+ */
 export async function createServiceForBusiness(
   ctx: BookingTestContext,
   businessId: string,
+  overrides: {
+    associatedUsers?: string[];
+    durationInMins?: number;
+    bufferTimeInMins?: number;
+    isHiddenFromBookingPage?: boolean;
+  } = {},
 ): Promise<string> {
-  return createServiceViaServiceSuite(ctx, {
+  const serviceId = await createServiceViaServiceSuite(ctx, {
     businessId,
     title: unique('E2E Service'),
+    ...overrides,
   });
+
+  // Team members are assigned by a background job, so wait for it
+  const { associatedUsers } = overrides;
+  if (associatedUsers)
+    await waitFor(async () => {
+      const rows = await ctx.db
+        .selectFrom('service_user_assignments')
+        .select('id')
+        .where('service_id', '=', serviceId)
+        .where('is_deleted', '=', false)
+        .execute();
+      return rows.length === associatedUsers.length;
+    });
+
+  return serviceId;
 }
 
 export async function tokenForRole(

@@ -106,7 +106,6 @@ export class PublicBookingPageController {
       await this.publicBookingPageUseCaseFactory.registerPublicBookingUseCase.execute(
         {
           bookingStartTime: dto.bookingStartTime,
-          bookingEndTime: dto.bookingEndTime,
           businessId: dto.businessId,
           serviceId: dto.serviceId,
           userId: dto.userId,

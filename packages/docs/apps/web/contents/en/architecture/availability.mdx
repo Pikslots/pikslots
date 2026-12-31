@@ -56,14 +56,15 @@ The response is a list of `{ startTime, endTime }` in UTC.
     <FlowStep title="Find the working window" tone="brand" meta="userWorkingHours[weekday]">If that weekday is switched off, return no slots. Otherwise convert open and close times to UTC.</FlowStep>
     <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">The bookings and class sessions that member has during working hours (found by start and end time), their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
     <FlowStep title="Work out time off" tone="amber" meta="expandTimeoff">Every repeat that falls in the range is added. An all-day entry covers whole days, its last day included.</FlowStep>
-    <FlowStep title="Respect the lead time" tone="green" meta="max(windowStart, (now + leadTime) ↑ 5 min)">The window starts no earlier than now plus the business's lead time, rounded up to the next five minutes. With `ignoreLeadTime`, it starts no earlier than now.</FlowStep>
-    <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">Emit each candidate that doesn't collide with a blocked interval.</FlowStep>
+    <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">From opening time, emit each candidate that doesn't collide with a blocked interval.</FlowStep>
+    <FlowStep title="Respect the lead time" tone="green" meta="start ≥ now + leadTime">Drop the candidates that start before now plus the business's lead time. With `ignoreLeadTime`, drop only those that start before now.</FlowStep>
   </Flow>
 </Diagram>
 
 Two details of the last step matter when you read the results:
 
 - **The step is `duration + buffer`.** Slots are consecutive blocks, not a rolling five-minute grid. With a 60-minute service and a 15-minute buffer, candidates start at 09:00, 10:15, 11:30 and so on.
+- **The grid never moves.** It always starts at opening time; the lead time only removes slots from the front. A slot shown a few minutes ago is therefore still a slot when the booking arrives, which is what lets the API [refuse every other time](#only-offered-times-can-be-booked-publicly). With a 60-minute service and work starting at 09:00, a visitor at 09:05 is offered 10:00 first.
 - **The buffer follows the appointment.** A candidate is rejected when `start < blockedEnd` and `end + buffer > blockedStart`, so the gap is kept after a slot, before whatever comes next.
 
 ### A worked example
@@ -133,6 +134,9 @@ The booking itself is stored as UTC start and end times plus a date. Both ways o
 | Label | Whatever the team member chooses | `confirmed` |
 | Conflict check | Yes | Yes |
 | Working hours, breaks and time off | Refused with `409` and `kind: "team_member_unavailable"`, unless the request sends `ignoreAvailability: true` | Refused with `409`; there is no override |
+| Slot grid and buffer | Not checked | The start must be a free slot, or `409` |
+| End time | Sent by the dashboard | Worked out from the service's duration; a `bookingEndTime` in the request is ignored |
+| Team member and service | Any team member of the business | The team member must be active and assigned to the service, or `403`; a service hidden from the booking page answers `404` |
 | Lead time and schedule window | Not checked | Rejected with `400` if the start is sooner than now plus the lead time, or after the window ends |
 | Afterwards | Confirmation email if the label is `confirmed`; team notification queued | Confirmation email if an email was given; team notification queued |
 
@@ -155,6 +159,12 @@ Staff sometimes need to book outside the schedule, so the dashboard endpoints (`
 
 The booking page and the customer's reschedule link have no override. They answer `409` with the same message as a taken slot, so the page refetches its slots.
 
+### Only offered times can be booked publicly
+
+`POST /public-booking/register` and `POST /public-booking/manage/:token/reschedule` need no session, so they don't trust the request. Both take a start time only if `free-slots` would return it for that team member, with the service's own duration and buffer: `TeamMemberSlotsService` builds the day's slots and looks for the start among them. That one check covers working hours, breaks, time off, other bookings and classes, the buffer and the slot grid. A time such as 10:37 is refused with `409`.
+
+A reschedule uses the booking's own duration, leaves the booking's current time out of the blocked intervals, and also refuses a new start that is already too close for the cancellation policy to allow a change.
+
 A booking keeps a **snapshot** of the service (`title`, `durationInMins`, `cost`, `colorCode`) so that later edits to the service don't rewrite history. Its human-readable reference, such as `BK3KX9M2P`, is derived from the id and is unique within a business.
 
 ## Current limits
@@ -166,7 +176,7 @@ The availability code is deliberately simple today. Before relying on a behaviou
 - **Repeats that land on a missing date are skipped.** Monthly time off on the 31st doesn't repeat in shorter months.
 - **Scheduling a class session doesn't check for bookings.** Bookings are rejected when the team member already has a booking or runs a class at that time, but a class can still be scheduled over an existing booking.
 - **Class sessions aren't checked against the schedule.** A class can be scheduled outside the team member's working hours, or during their break or time off.
-- **Buffer time isn't enforced when a booking is created.** The slots on offer leave the service's buffer free, but a direct API call can book a time right after another booking.
+- **The dashboard doesn't enforce the slot grid or the buffer.** Staff can book any time, after the "Book anyway?" prompt where the schedule says no. Only the public endpoints are held to the offered slots.
 - **Classes can be managed but not booked.**
 
 These are tracked in [Known limitations](/docs/reference/known-limitations).

@@ -38,8 +38,8 @@ These settings are saved and returned by the API, and most have a control in the
 
 - **A class session can be scheduled over an existing booking** for the same team member. Only creating or moving a booking checks for conflicts.
 - **Class sessions aren't checked against working hours, breaks or time off.** Bookings are: the dashboard asks before booking such a time, and the booking page refuses it.
-- **Buffer time isn't enforced when a booking is created.** The slots on offer leave the buffer free, but a direct API call can book a time right after another booking.
-- **Slots step by duration plus buffer** from the start of the working day (or from now). They aren't offered on a fixed grid such as every 15 minutes.
+- **The dashboard doesn't enforce the slot grid or the buffer.** Staff can book any time. The booking page API takes only the slots it offers.
+- **Slots step by duration plus buffer** from the start of the working day. They aren't offered on a fixed grid such as every 15 minutes, and on the day itself the next slot can be most of a service away: at 09:05, a 60-minute service that starts at 09:00 is next offered at 10:00.
 - **Editing a booking replaces its label and notes.** Send them again when you edit, or they are cleared.
 - **A booking's service snapshot isn't refreshed** when the booking is moved to another service.
 - **The bookings list** for a date range stops at the start of the end date, so pass the day after the last day you want.

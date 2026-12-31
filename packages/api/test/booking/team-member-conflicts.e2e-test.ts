@@ -35,7 +35,12 @@ describe('Booking conflicts are checked per team member', () => {
 
   async function setup() {
     const world = await createClassSessionWorld(ctx);
-    const serviceId = await createServiceForBusiness(ctx, world.businessId);
+    // Half-hour slots from 09:00 for both team members, so the booking page takes the times below
+    const serviceId = await createServiceForBusiness(ctx, world.businessId, {
+      associatedUsers: [world.providerId, world.otherStaffId],
+      durationInMins: 30,
+      bufferTimeInMins: 0,
+    });
     const token = await tokenAs(
       ctx,
       'Admin',

@@ -34,8 +34,7 @@ export interface PublicBookingContactInput {
 }
 
 export interface RegisterPublicBookingCommand {
-  bookingStartTime: string;
-  bookingEndTime: string;
+  bookingStartTime: string; // ISO 8601 UTC. The end follows from the service's duration.
   businessId: string;
   serviceId: string;
   /** Assigned team member. */

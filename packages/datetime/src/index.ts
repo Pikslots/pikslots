@@ -230,6 +230,10 @@ export function workingWindow(
  *
  * Slots are consecutive blocks of duration plus buffer from the start of the
  * working hours. The buffer is kept after a slot, before whatever comes next.
+ *
+ * The grid never moves: `earliestStartMs` only drops the slots before it. So a
+ * slot offered a few minutes ago is still on the grid when the booking arrives,
+ * and the API can refuse any start that is not one of these.
  */
 export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
   const { date, timezone, dayHours, bufferTimeInMins } = input;
@@ -253,12 +257,9 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
     ({ startMs, endMs }) => startMs < lookupEndMs && endMs > openMs,
   );
 
-  // Today starts on a clean 5-minute mark; later days start when work does.
-  const fiveMinMs = 5 * 60_000;
-  const earliestMs = Math.ceil(input.earliestStartMs / fiveMinMs) * fiveMinMs;
-
   const slots: TimeRange[] = [];
-  let startMs = Math.max(openMs, earliestMs);
+  if (durationMs <= 0) return slots;
+  let startMs = openMs;
   while (startMs + durationMs <= closeMs) {
     const slotStart = startMs;
     const slotEnd = startMs + durationMs;
@@ -266,7 +267,7 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
     const isBlocked = blocked.some(
       (time) => slotStart < time.endMs && slotEnd + bufferMs > time.startMs,
     );
-    if (!isBlocked)
+    if (!isBlocked && slotStart >= input.earliestStartMs)
       slots.push({
         startTime: millisToIso(slotStart),
         endTime: millisToIso(slotEnd),

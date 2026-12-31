@@ -11,6 +11,7 @@ import { unique } from '../../common/unique-id';
 import { authHeader, tokenFor } from '../../common/auth';
 import { waitFor } from '../../common/wait-for';
 import type { PublicBookingPageTestContext } from './public-booking-page-test-context';
+import { workingHourToUTC } from '@pikslots/datetime';
 
 const DEFAULT_WORKING_HOURS: UserWorkingHours = {
   monday: { enabled: true, openTime: '09:00', closeTime: '17:00' },
@@ -135,6 +136,9 @@ export async function registerService(
   overrides: RegisterServiceOverrides = {},
 ): Promise<{ id: string; title: string }> {
   const title = overrides.title ?? unique('E2E Service');
+  const associatedUsers = overrides.associatedUsers ?? [
+    await createTeamMember(ctx, businessId),
+  ];
 
   await request(ctx.app.getHttpServer())
     .post(SERVICE_ENDPOINTS.REGISTER)
@@ -150,9 +154,7 @@ export async function registerService(
       cost: 2500,
       businessId,
       isHiddenFromBookingPage: overrides.isHiddenFromBookingPage ?? false,
-      associatedUsers: overrides.associatedUsers ?? [
-        await createTeamMember(ctx, businessId),
-      ],
+      associatedUsers,
       associatedServiceGroups: overrides.associatedServiceGroups ?? [],
       colorCode: '#F54927',
     })
@@ -164,6 +166,14 @@ export async function registerService(
     .where('title', '=', title)
     .where('business_id', '=', businessId)
     .executeTakeFirstOrThrow();
+
+  // Team members are assigned by a background job, and the booking page only
+  // books an assigned one, so wait for it
+  await waitForActiveServiceUserAssignmentCount(
+    ctx,
+    row.id,
+    associatedUsers.length,
+  );
 
   return { id: row.id, title };
 }
@@ -406,15 +416,22 @@ export async function insertCustomer(
 }
 
 /**
- * 15:00 UTC on a Wednesday 2 to 8 days out. The test business is in New York
- * and its team members work 09:00 to 17:00 on weekdays, so this is mid-morning
- * for them, summer or winter, and inside the 10-day scheduling window. Public
- * bookings are refused outside working hours.
+ * A time the booking page offers for a service from `registerService`, as an
+ * ISO string: slot `n` of a Monday 1 to 7 days out, inside the 10-day
+ * scheduling window. The test business is in New York, its team members work
+ * 09:00 to 17:00 on weekdays, and the service takes 30 minutes plus a
+ * 10-minute buffer, so the slots are 40 minutes apart from 09:00 New York time
+ * and `n` runs from 0 to 11. Public bookings are refused at any other time.
  */
-export function workingTimeFromNow(): Date {
-  const start = new Date();
-  start.setUTCHours(15, 0, 0, 0);
-  start.setUTCDate(start.getUTCDate() + 2);
-  while (start.getUTCDay() !== 3) start.setUTCDate(start.getUTCDate() + 1);
-  return start;
+export function publicSlot(n = 3): string {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() + 1);
+  while (day.getUTCDay() !== 1) day.setUTCDate(day.getUTCDate() + 1);
+  const opening = workingHourToUTC(
+    day.toISOString().slice(0, 10),
+    '09:00',
+    'America/New_York',
+  );
+  return new Date(Date.parse(opening) + n * 40 * 60_000).toISOString();
 }

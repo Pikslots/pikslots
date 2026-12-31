@@ -78,17 +78,21 @@ export class RegisterPublicBookingDto implements RegisterPublicBookingRequest {
 
   @ApiProperty({
     example: '2026-06-16T09:00:00.000Z',
-    description: 'Booking start time as ISO 8601 UTC datetime string',
+    description:
+      'Booking start time as ISO 8601 UTC datetime string. Must be a slot the free slots endpoint offers for this team member and service.',
   })
   @PikSlotsUtcDateTimeValidation()
   bookingStartTime: string;
 
   @ApiProperty({
     example: '2026-06-16T10:00:00.000Z',
-    description: 'Booking end time as ISO 8601 UTC datetime string',
+    description:
+      "Ignored. The booking ends when the service's duration is over.",
+    required: false,
+    deprecated: true,
   })
-  @PikSlotsUtcDateTimeValidation()
-  bookingEndTime: string;
+  @IsOptional()
+  bookingEndTime?: string;
 
   @ApiProperty({ type: PublicBookingContactDto })
   @ValidateNested()
