@@ -4,7 +4,7 @@ import {
   PikSlotsEmailValidation,
   PikSlotsPasswordValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class LoginUserDto implements LoginUserInput {
   @ApiProperty({ example: 'owner@pikslots.com' })

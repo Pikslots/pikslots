@@ -2,11 +2,11 @@ import { Booking } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   BookingTableInsert,
   BookingTableSelect,
-} from 'src/shared/database/schema/booking.table';
+} from '../../../shared/database/schema/booking.table';
 
 export class BookingPersistenceMapper {
   public persistenceToDomain(row: BookingTableSelect): Booking {

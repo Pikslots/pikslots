@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { InfrastructureError, UnauthorizedError } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type AuditLogError = UnauthorizedError | InfrastructureError;
 

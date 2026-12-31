@@ -25,6 +25,7 @@ import {
   IVerifyPasswordResetOtpUseCase,
   IResetPasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
+  IUpdateAppointmentRemindersUseCase,
   IBanUserUseCase,
   IUnbanUserUseCase,
   IDeleteUserUseCase,
@@ -48,6 +49,7 @@ import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp
 import { VerifyPasswordResetOtpUseCaseImpl } from './verify.password.reset.otp.usecase.impl';
 import { ResetPasswordUseCaseImpl } from './reset.password.usecase.impl';
 import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.preferences.usecase.impl';
+import { UpdateAppointmentRemindersUseCaseImpl } from './update.appointment.reminders.usecase.impl';
 import { BanUserUseCaseImpl } from './ban.user.usecase.impl';
 import { UnbanUserUseCaseImpl } from './unban.user.usecase.impl';
 import { DeleteUserUseCaseImpl } from './delete.user.usecase.impl';
@@ -104,6 +106,10 @@ export const USER_USECASES: Provider[] = [
   {
     useClass: UpdateNotificationPreferencesUseCaseImpl,
     provide: IUpdateNotificationPreferencesUseCase,
+  },
+  {
+    useClass: UpdateAppointmentRemindersUseCaseImpl,
+    provide: IUpdateAppointmentRemindersUseCase,
   },
   { useClass: BanUserUseCaseImpl, provide: IBanUserUseCase },
   { useClass: UnbanUserUseCaseImpl, provide: IUnbanUserUseCase },

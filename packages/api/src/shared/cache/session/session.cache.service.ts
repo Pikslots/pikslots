@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Cacheable } from 'cacheable';
 import { Session } from '@pikslots/domain';
 import type { UserRole } from '@pikslots/domain';
-import { hashSessionToken } from 'src/shared/security/session.token';
+import { hashSessionToken } from '../../security/session.token';
 import { CACHE } from '../cache.tokens';
 
 const SESSION_CACHE_PREFIX = 'session-token:'; // Keyed by the token's hash, never by the session id.

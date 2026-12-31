@@ -38,17 +38,17 @@ import { v7 as uuidv7 } from 'uuid';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   IBookingPayments,
   type BookingPayments,
-} from 'src/modules/payment-transactions/services/booking.payments.port';
+} from '../../payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 
 @Injectable()

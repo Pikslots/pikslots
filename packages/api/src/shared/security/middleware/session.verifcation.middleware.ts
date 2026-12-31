@@ -2,8 +2,8 @@ import { HttpStatus, Injectable, NestMiddleware } from '@nestjs/common';
 import { NextFunction, Request, Response } from 'express';
 import { SESSION_EXPIRED_MESSAGE } from '@pikslots/shared';
 import { SecurityContext } from '../context/security.context';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { SessionCacheService } from '../../cache/session/session.cache.service';
+import { PikslotsBaseErrorResponse } from '../../types/base.error.response';
 
 // Supports exact paths ('/users/register') and wildcards ('/users/*', '/foo/*/bar').
 const PUBLIC_ROUTES: string[] = [

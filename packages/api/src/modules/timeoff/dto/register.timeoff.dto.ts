@@ -5,7 +5,7 @@ import {
   PikSlotsOptionalRecurrenceValidation,
   PikSlotsStringValidation,
   PikSlotsUUIDValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class RegisterTimeoffDto implements RegisterTimeoffInput {
   @ApiProperty({

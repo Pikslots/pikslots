@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
 import { BOOKING_PAYMENT_STATUSES } from '@pikslots/domain';
 import type { BookingPaymentStatus } from '@pikslots/domain';
-import { PikSlotsTimezoneValidation } from 'src/shared/decorators/validations';
+import { PikSlotsTimezoneValidation } from '../../../shared/decorators/validations';
 
 export class FindAllBookingsByBusinessForUserDto {
   @ApiProperty({

@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { IsOptional, MaxLength, ValidateBy } from 'class-validator';
-import { isSupportedRecurrence } from 'src/modules/timeoff/helpers/recurrence';
+import { isSupportedRecurrence } from '../../../modules/timeoff/helpers/recurrence';
 
 /** Optional repeat rule, e.g. "FREQ=WEEKLY;BYDAY=FR". */
 export const PikSlotsOptionalRecurrenceValidation = () =>

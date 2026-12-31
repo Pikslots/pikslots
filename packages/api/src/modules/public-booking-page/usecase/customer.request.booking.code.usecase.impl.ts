@@ -11,10 +11,10 @@ import type {
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_CODE_LIMITS } from '@pikslots/shared';
 import { Queue } from 'bullmq';
-import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
-import type { EmailSendJobData } from 'src/shared/queue/jobs';
-import { EMAIL_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type { EmailSendJobData } from '../../../shared/queue/jobs';
+import { EMAIL_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { maskEmail } from './mask.email';
 

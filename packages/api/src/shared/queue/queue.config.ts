@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 import {
   AUDIT_LOG_QUEUE,
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_REMINDER_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   CUSTOMER_IMPORT_QUEUE,
   REVIEW_REQUEST_QUEUE,
@@ -64,6 +65,16 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
   // customer emails for booking create / update / cancel
   {
     name: BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+    },
+  },
+  // reminder emails to the customer and the assigned team member before a
+  // booking starts. The reminder task has already marked the booking reminded,
+  // so a job is never queued twice.
+  {
+    name: BOOKING_REMINDER_QUEUE,
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },

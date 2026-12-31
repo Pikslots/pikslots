@@ -13,11 +13,11 @@ import type {
   VerifyPasswordResetOtpCommand,
   VerifyPasswordResetOtpUseCase,
 } from '@pikslots/domain';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
 import {
   PASSWORD_RESET_MAX_OTP_ATTEMPTS,
   PasswordResetCacheService,
-} from 'src/shared/cache/password-reset/password.reset.cache.service';
+} from '../../../shared/cache/password-reset/password.reset.cache.service';
 
 const INVALID_OTP_ERROR = (): InvalidOtpError => ({
   kind: 'invalid_otp',

@@ -14,9 +14,9 @@ import {
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { mapBusinessError } from './errors/business.errors.map';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
 import { BUSINESS_ENDPOINTS } from '@pikslots/shared';
 import { RegisterBusinessDto } from './dto/register.business.dto';
 import { UpdateBusinessBrandDetailsDto } from './dto/update.business.brand.details.dto';
@@ -60,8 +60,8 @@ import {
   UpdateBusinessContactDetailsDocs,
   UpdateBusinessBrandDetailsImagesDocs,
 } from './docs/business.controller.docs';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import type {
   GetAllBusinessesResponse,
   GetBusinessByIdResponse,
@@ -85,14 +85,14 @@ import type {
   UpdateBusinessContactDetailsResponse,
 } from '@pikslots/shared';
 import { BusinessUseCaseFactory } from './factroy/business.usecases.factory';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { BusinessResponseMapper } from './mappers/business.response.mapper';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+} from '../../shared/s3/s3.service';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Businesses')
 @Controller('')

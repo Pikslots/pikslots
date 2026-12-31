@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { err, ok, IUserRepository } from '@pikslots/domain';
 import type { InfrastructureError } from '@pikslots/domain';
-import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
+import { OnboardingKeyService } from '../../../shared/cache/onboarding-key/onboarding.key.service';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { VerifyOnboardingKeyUseCaseImpl } from './verify.onboarding.key.usecase.impl';
 

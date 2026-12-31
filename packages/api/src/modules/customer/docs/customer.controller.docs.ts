@@ -6,7 +6,7 @@ import {
   ApiProduces,
   ApiResponse,
 } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterCustomerDto } from '../dto/register.customer.dto';
 import { EditCustomerDto } from '../dto/edit.customer.dto';
 import { UpdateCustomerProfileImageDto } from '../dto/update.customer.profile.image.dto';

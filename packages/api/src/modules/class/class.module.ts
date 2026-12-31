@@ -5,7 +5,7 @@ import { ClassRepositoryImpl } from './repository/class.repository.impl';
 import { ClassUseCasesFactory } from './factory/class.usecases.factory';
 import { CLASS_USECASES } from './usecases';
 import { ClassController } from './class.controller';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [],

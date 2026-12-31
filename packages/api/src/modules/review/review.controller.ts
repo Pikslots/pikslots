@@ -21,13 +21,13 @@ import type {
   RequestBusinessReviewsResponse,
   UpdateReviewStatusResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import {
   FindBusinessReviewsDocs,
   ReplyToReviewDocs,
@@ -42,7 +42,7 @@ import {
 import { mapReviewError } from './errors/review.errors.map';
 import { ReviewUseCasesFactory } from './factory/review.usecases.factory';
 import { ReviewResponseMapper } from './mappers/review.response.mapper';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 /** Settings → Reviews. */
 @ApiTags('Reviews')

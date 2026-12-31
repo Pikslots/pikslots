@@ -8,13 +8,13 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { PaymentProviderMapper } from '../mappers/payment.provider.database.mapper';
 import {
   infrastructure,
   isUniqueViolation,
-} from 'src/shared/database/repository.helpers';
+} from '../../../shared/database/repository.helpers';
 
 @Injectable()
 export class PaymentProviderRepositoryImpl implements PaymentProviderRepository {

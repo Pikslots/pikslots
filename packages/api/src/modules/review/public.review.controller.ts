@@ -18,10 +18,10 @@ import type {
   ReviewLinkResponse,
   SubmitReviewResponse,
 } from '@pikslots/shared';
-import { EmailRateLimit } from 'src/shared/rate-limit/rate.limit.decorators';
-import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { EmailRateLimit } from '../../shared/rate-limit/rate.limit.decorators';
+import { RateLimitGuard } from '../../shared/rate-limit/rate.limit.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import {
   FindPublishedReviewsDocs,
   FindReviewLinkDocs,

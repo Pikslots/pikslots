@@ -7,7 +7,7 @@ import { UserUsecasesFactory } from './factory/user.usecases.factory';
 import { USER_EVENTS } from './events';
 import { SessionModule } from '../session/session.module';
 import { BusinessModule } from '../business/business.module';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [SessionModule, BusinessModule],

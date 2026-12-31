@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { validateEnv } from 'src/shared/config/env';
+import { validateEnv } from '../../src/shared/config/env';
 
 /**
  * The app's own PikslotsConfigModule hardcodes envFilePath to the dev .env,

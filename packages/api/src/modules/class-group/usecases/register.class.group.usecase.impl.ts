@@ -20,8 +20,8 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { v7 as uuidv7 } from 'uuid';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {

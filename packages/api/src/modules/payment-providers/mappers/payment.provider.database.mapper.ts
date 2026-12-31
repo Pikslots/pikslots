@@ -2,12 +2,12 @@ import { PaymentProvider } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import type {
   PaymentProviderDetailsColumn,
   PaymentProviderTableInsert,
   PaymentProviderTableSelect,
-} from 'src/shared/database/schema/payment.provider.table';
+} from '../../../shared/database/schema/payment.provider.table';
 import { readProviderConfig } from './payment.provider.details';
 
 /** pg returns jsonb already parsed; tolerate a string too. */

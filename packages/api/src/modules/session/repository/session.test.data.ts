@@ -1,5 +1,5 @@
 import { Session } from '@pikslots/domain';
-import { hashSessionToken } from 'src/shared/security/session.token';
+import { hashSessionToken } from '../../../shared/security/session.token';
 
 // The `jid` cookie values behind the sessions below, in the same order.
 export const SESSION_TEST_TOKENS = {

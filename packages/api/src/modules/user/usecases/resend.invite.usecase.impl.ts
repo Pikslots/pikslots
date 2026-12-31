@@ -23,13 +23,13 @@ import type {
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { Env } from 'src/shared/config/env';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
-import type { EmailSendJobData } from 'src/shared/queue/jobs';
-import { EMAIL_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { Env } from '../../../shared/config/env';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type { EmailSendJobData } from '../../../shared/queue/jobs';
+import { EMAIL_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 
 @Injectable()
 export class ResendInviteUseCaseImpl implements ResendInviteUseCase {

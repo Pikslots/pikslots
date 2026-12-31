@@ -6,7 +6,7 @@ import {
   type UnauthorizedError,
   type ValidationError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type ClassGroupError =
   | ClassGroupAlreadyExistsInBusinessError

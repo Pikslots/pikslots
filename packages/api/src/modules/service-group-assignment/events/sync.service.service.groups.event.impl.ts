@@ -4,13 +4,13 @@ import {
   IServiceGroupAssignmentRepository,
   ServiceGroupAssignment,
 } from '@pikslots/domain';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import type {
   SyncServiceServiceGroupsEvent,
   ServiceGroupAssignmentRepository,
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
-import { ServiceGroupAssignmentJob } from 'src/shared/queue/jobs';
+import { ServiceGroupAssignmentJob } from '../../../shared/queue/jobs';
 
 // (single) service --> sync --> service groups (multiple)
 @Processor(PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS)

@@ -18,9 +18,9 @@ import type {
   MarkNotificationAsReadResponse,
   NotificationResponse,
 } from '@pikslots/shared';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
 import { mapNotificationError } from './errors/notification.errors.map';
 import {
   FindNotificationsDocs,
@@ -29,7 +29,7 @@ import {
 } from './docs/notification.controller.docs';
 import { NotificationUsecasesFactory } from './factory/notification.usecases.factory';
 import { FindNotificationsDto } from './dto/find.notifications.dto';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 function toNotificationResponse(
   notification: Notification,

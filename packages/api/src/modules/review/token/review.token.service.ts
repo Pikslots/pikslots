@@ -3,7 +3,7 @@ import { err, ok } from '@pikslots/domain';
 import type { Result, ReviewLinkInvalidError } from '@pikslots/domain';
 import { REVIEW_LINK_EXPIRED_MESSAGE } from '@pikslots/shared';
 import * as jwt from 'jsonwebtoken';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
+import { SigningKeyService } from '../../../shared/security/signing/signing.key.service';
 
 /** How long a review link works. */
 export const REVIEW_LINK_LIFETIME = '30d';

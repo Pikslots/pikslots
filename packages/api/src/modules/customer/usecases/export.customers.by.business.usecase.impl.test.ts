@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Customer, ICustomerRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import { ExportCustomersByBusinessUseCaseImpl } from './export.customers.by.business.usecase.impl';
 

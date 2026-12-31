@@ -4,7 +4,7 @@ import type { WeekDay } from '@pikslots/shared';
 import {
   PikSlotsOptionalTimeValidation,
   PikSlotsOptionalWeekDayValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class UpdateBreakDto implements UpdateBreakRequest {
   @ApiPropertyOptional({

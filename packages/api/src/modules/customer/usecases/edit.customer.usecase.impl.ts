@@ -13,13 +13,13 @@ import {
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import type { ValidationError } from '@pikslots/domain';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',

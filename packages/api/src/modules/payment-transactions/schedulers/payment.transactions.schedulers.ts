@@ -4,12 +4,12 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { IPaymentTransactionRepository } from '@pikslots/domain';
 import type { PaymentTransactionRepository } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { PAYMENT_TRANSACTION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PAYMENT_TRANSACTION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_TRANSACTION_JOBS,
   paymentTransactionJobIds,
   type PaymentTransactionIdJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 const BATCH_SIZE = 500;
 

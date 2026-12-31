@@ -3,7 +3,7 @@ import {
   IPaymentProviderRepository,
   IPaymentSettingsRepository,
 } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { BusinessModule } from '../business/business.module';
 import { PaymentSettingsRepositoryImpl } from '../payment-settings/repository/payment.settings.repository.impl';
 import { UserModule } from '../user/user.module';

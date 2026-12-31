@@ -10,7 +10,7 @@ import type {
   VerifyOnboardingKeyResult,
   VerifyOnboardingKeyUseCase,
 } from '@pikslots/domain';
-import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
+import { OnboardingKeyService } from '../../../shared/cache/onboarding-key/onboarding.key.service';
 import {
   invalidOnboardingKey,
   onboardingAlreadyComplete,

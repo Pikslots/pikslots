@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { GetAvailableDatesForBookingInput } from '@pikslots/shared';
 import { IsInt, Min } from 'class-validator';
-import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
+import { PikSlotsStringValidation } from '../../../shared/decorators/validations';
 
 export class GetAvailableDatesDto implements GetAvailableDatesForBookingInput {
   @ApiProperty({

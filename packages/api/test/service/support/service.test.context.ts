@@ -1,8 +1,8 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { INestApplication } from '@nestjs/common';
 import { Kysely } from 'kysely';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { PikSlotsDatabase } from '../../../src/shared/database/schema';
+import { SessionCacheService } from '../../../src/shared/cache/session/session.cache.service';
 import { App } from 'supertest/types';
 import {
   closeRealInfraTestApp,

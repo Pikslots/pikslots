@@ -4,14 +4,14 @@ import { IUserRepository, ok, err, UserNotFoundError } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { RequestInviteOtpUseCaseImpl } from './request.invite.otp.usecase.impl';
-import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { InviteOtpCacheService } from '../../../shared/cache/invite/invite.otp.cache.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 import {
   AUDIT_LOG_QUEUE,
   EMAIL_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 
 describe('RequestInviteOtpUseCaseImpl', () => {
   let useCase: RequestInviteOtpUseCaseImpl;

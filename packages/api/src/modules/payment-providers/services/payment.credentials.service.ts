@@ -9,7 +9,7 @@ import type {
   ProviderError,
   Result,
 } from '@pikslots/domain';
-import { EncryptionService } from 'src/shared/security/encryption/encryption.service';
+import { EncryptionService } from '../../../shared/security/encryption/encryption.service';
 import { openProviderSecrets } from '../mappers/payment.provider.details';
 import { PaymentOwnerNotifier } from './payment.owner.notifier';
 

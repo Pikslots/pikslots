@@ -14,7 +14,7 @@ import type {
   UpdateUserWorkingHoursUseCase,
   UserRepository,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 @Injectable()
 export class UpdateUserWorkingHoursUseCaseImpl implements UpdateUserWorkingHoursUseCase {

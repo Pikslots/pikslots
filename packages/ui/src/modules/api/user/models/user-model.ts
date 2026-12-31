@@ -18,6 +18,8 @@ import type {
 	UpdateUserWorkingHoursResponse,
 	UpdateNotificationPreferencesInput as SharedUpdateNotificationPreferencesInput,
 	UpdateNotificationPreferencesResponse,
+	UpdateAppointmentRemindersInput as SharedUpdateAppointmentRemindersInput,
+	UpdateAppointmentRemindersResponse,
 	UserSummary
 } from '@pikslots/shared';
 
@@ -40,6 +42,8 @@ export type UpdateProfileInput = UpdateUserProfileInput;
 export type UpdateProfileResult = UpdateUserProfileResponse;
 export type UpdateNotificationPreferencesInput = SharedUpdateNotificationPreferencesInput;
 export type UpdateNotificationPreferencesResult = UpdateNotificationPreferencesResponse;
+export type UpdateAppointmentRemindersInput = SharedUpdateAppointmentRemindersInput;
+export type UpdateAppointmentRemindersResult = UpdateAppointmentRemindersResponse;
 export type BanUserModelInput = BanUserInput & { userId: string };
 export type BanUserResult = BanUserResponse;
 export type UnbanUserInput = { userId: string };

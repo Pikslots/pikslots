@@ -10,9 +10,9 @@ import {
   ServiceRepository,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
-import { isUniqueViolation } from 'src/shared/database/helpers/postgres.errors';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
+import { isUniqueViolation } from '../../../shared/database/helpers/postgres.errors';
 import { ServicePersistenceMapper } from '../mappers/service.database.mapper';
 
 const titleTaken = (service: Service): ServiceAlreadyExistsError => ({

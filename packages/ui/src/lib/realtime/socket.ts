@@ -4,7 +4,11 @@ import { runtimeConfig } from '$lib/config/runtime-config';
 import { notificationsStore } from '$stores/notifications.svelte';
 import NotificationToast from '../../modules/notifications/notification-toast.svelte';
 import type { NotificationItem } from '../../modules/notifications/data';
-import { playNotificationSound, setNotificationSoundPreferences } from './notification-sound';
+import {
+	playNotificationSound,
+	setNotificationSoundPreferences,
+	setReminderSoundType
+} from './notification-sound';
 
 let socket: Socket | null = null;
 
@@ -18,10 +22,12 @@ export function connectSocket(): void {
 		transports: ['websocket']
 	});
 
-	socket.on('notification', (payload: Omit<NotificationItem, 'read'>) => {
+	type IncomingNotification = Omit<NotificationItem, 'read'> & { isReminder?: boolean }; // isReminder: an appointment reminder, which has its own sound
+
+	socket.on('notification', ({ isReminder, ...payload }: IncomingNotification) => {
 		const added = notificationsStore.addNotification(payload);
 		if (!added) return;
-		playNotificationSound();
+		playNotificationSound(isReminder);
 		toast.custom(NotificationToast, {
 			id: payload.id,
 			componentProps: {
@@ -36,4 +42,5 @@ export function disconnectSocket(): void {
 	socket?.disconnect();
 	socket = null;
 	setNotificationSoundPreferences(null);
+	setReminderSoundType(null);
 }

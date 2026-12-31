@@ -1,6 +1,6 @@
 import type { Business } from '@pikslots/domain';
 import type { BusinessResponse } from '@pikslots/shared';
-import type { PikslotS3Service } from 'src/shared/s3/s3.service';
+import type { PikslotS3Service } from '../../../shared/s3/s3.service';
 
 export class BusinessResponseMapper {
   static async toBusinessResponse(

@@ -8,7 +8,7 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { BREAK_TEST_DATA } from '../repository/break.test.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { FindBreaksByUserUseCaseImpl } from './find.breaks.by.user.usecase.impl';
 import { BreakRepositoryTestImpl } from '../repository/break.repository.fake.impl';
 

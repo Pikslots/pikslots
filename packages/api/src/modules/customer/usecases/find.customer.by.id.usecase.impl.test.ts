@@ -10,7 +10,7 @@ import {
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { FindCustomerByIdUseCaseImpl } from './find.customer.by.id.usecase.impl';
 
 function buildCommand(

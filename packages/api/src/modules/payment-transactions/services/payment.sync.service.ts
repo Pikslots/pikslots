@@ -1,4 +1,4 @@
-import { PaymentProviderRegistry } from 'src/shared/payment-providers';
+import { PaymentProviderRegistry } from '../../../shared/payment-providers';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   err,
@@ -22,8 +22,8 @@ import type {
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
 import { PaymentTargetRepository } from '../repository/payment.target.repository';
-import { PaymentCredentialsService } from 'src/modules/payment-providers/services/payment.credentials.service';
-import { PaymentOwnerNotifier } from 'src/modules/payment-providers/services/payment.owner.notifier';
+import { PaymentCredentialsService } from '../../payment-providers/services/payment.credentials.service';
+import { PaymentOwnerNotifier } from '../../payment-providers/services/payment.owner.notifier';
 import { PaymentTransactionNotifier } from './payment.transaction.notifier';
 
 export const SYSTEM = 'system';

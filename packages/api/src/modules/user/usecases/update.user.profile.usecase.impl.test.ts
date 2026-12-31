@@ -9,9 +9,9 @@ import {
   type InfrastructureError,
   type UpdateUserProfileCommand,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { UpdateUserProfileUseCaseImpl } from './update.user.profile.usecase.impl';

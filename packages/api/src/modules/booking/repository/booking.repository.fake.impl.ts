@@ -3,7 +3,10 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
+  BookingReminderKind,
   BookingRepository,
+  ClaimDueBookingRemindersQuery,
+  ClaimedBookingReminder,
   err,
   InfrastructureError,
   ok,
@@ -135,27 +138,40 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     return true;
   }
 
-  private readonly remindedFor = new Map<string, string>(); // booking id -> the start time its reminder was sent for
+  private readonly remindedFor = new Map<string, string>(); // `${kind}:${booking id}` -> the start time that reminder was sent for
 
-  async claimRemindersDueBetween(
-    windowStartIso: string,
-    windowEndIso: string,
-  ): Promise<Result<Booking[], InfrastructureError>> {
+  reminderLeadMinutes: Record<BookingReminderKind, number> = {
+    customer: 24 * 60,
+    team: 24 * 60,
+    personal: 10,
+  }; // the fake has no businesses or users to read the times from; tests set them here
+
+  async claimDueReminders(
+    query: ClaimDueBookingRemindersQuery,
+  ): Promise<Result<ClaimedBookingReminder[], InfrastructureError>> {
     await Promise.resolve('');
 
-    const start = new Date(windowStartIso).getTime();
-    const end = new Date(windowEndIso).getTime();
+    const leadMinutes = this.reminderLeadMinutes[query.kind];
+    const now = query.now.getTime();
+    const graceStart = now - query.graceMinutes * 60_000;
 
     const due = BOOKING_TEST_DATA.filter((b) => {
-      if (b.isDeleted || !b.userId) return false;
+      if (b.isDeleted) return false;
+      if (query.kind !== 'customer' && !b.userId) return false;
       if (b.label?.toLowerCase() !== 'confirmed') return false;
-      if (this.remindedFor.get(b.id) === b.bookingStartTime) return false;
+      if (this.remindedFor.get(`${query.kind}:${b.id}`) === b.bookingStartTime)
+        return false;
       const startTime = new Date(b.bookingStartTime).getTime();
-      return startTime >= start && startTime < end;
+      const reminderTime = startTime - leadMinutes * 60_000;
+      return (
+        startTime > now && reminderTime <= now && reminderTime > graceStart
+      );
     });
-    due.forEach((b) => this.remindedFor.set(b.id, b.bookingStartTime));
+    due.forEach((b) =>
+      this.remindedFor.set(`${query.kind}:${b.id}`, b.bookingStartTime),
+    );
 
-    return ok(due);
+    return ok(due.map((booking) => ({ booking, leadMinutes })));
   }
 
   async updateIfFree(

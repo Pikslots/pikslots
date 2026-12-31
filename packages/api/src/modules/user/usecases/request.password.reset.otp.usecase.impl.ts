@@ -15,18 +15,21 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
 import {
   PASSWORD_RESET_OTP_EXPIRY_IN_MINS,
   PasswordResetCacheService,
-} from 'src/shared/cache/password-reset/password.reset.cache.service';
+} from '../../../shared/cache/password-reset/password.reset.cache.service';
 import {
   AUDIT_LOG_QUEUE,
   EMAIL_QUEUE,
   PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
-import type { AuditLogJobName, EmailSendJobData } from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs/pikslot.events';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type {
+  AuditLogJobName,
+  EmailSendJobData,
+} from '../../../shared/queue/jobs';
 
 @Injectable()
 export class RequestPasswordResetOtpUseCaseImpl implements RequestPasswordResetOtpUseCase {

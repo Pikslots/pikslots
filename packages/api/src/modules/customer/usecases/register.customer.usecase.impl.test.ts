@@ -13,12 +13,12 @@ import {
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { RegisterCustomerUseCaseImpl } from './register.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { IPikslotS3Service } from '../../../shared/s3/s3.service';
 import {
   buildImageUploadKey,
   type ImageUploadGrant,
-} from 'src/shared/s3/image.upload.key';
+} from '../../../shared/s3/image.upload.key';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',

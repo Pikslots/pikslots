@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { IExpirePaymentHoldUseCase } from '@pikslots/domain';
-import { YooKassaService } from 'src/shared/payment-providers/yookassa/yookassa.service';
+import { YooKassaService } from '../../src/shared/payment-providers/yookassa/yookassa.service';
 import type { ExpirePaymentHoldUseCase } from '@pikslots/domain';
 import {
   PAYMENT_PROVIDER_ENDPOINTS,
@@ -25,7 +25,7 @@ import { endpointFor } from '../common/endpoint-path';
 import { errorBody, successBody } from '../common/http-envelope';
 import { waitFor } from '../common/wait-for';
 import { setupPublicBookingPageTestContext } from '../public-booking-page/support/public-booking-page-test-context';
-import { EncryptionService } from 'src/shared/security/encryption/encryption.service';
+import { EncryptionService } from '../../src/shared/security/encryption/encryption.service';
 import {
   createBusiness,
   createTeamMember,

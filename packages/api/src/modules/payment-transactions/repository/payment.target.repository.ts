@@ -7,9 +7,9 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
-import { infrastructure } from 'src/shared/database/repository.helpers';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
+import { infrastructure } from '../../../shared/database/repository.helpers';
 
 /**
  * What the payments module changes on the booking or class seat a payment is

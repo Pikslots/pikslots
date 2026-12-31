@@ -9,6 +9,7 @@ export interface NotificationDispatchInput {
   businessId?: string | null;
   body?: string[];
   href?: string | null;
+  isReminder?: boolean; // an appointment reminder: the app plays the member's reminder sound for it. Not saved
 }
 
 // Mirrors packages/ui/src/modules/notifications/data.ts's notificationMeta icon choices,

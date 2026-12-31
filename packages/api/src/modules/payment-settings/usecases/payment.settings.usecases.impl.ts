@@ -23,8 +23,8 @@ import type {
 import {
   CANNOT_MANAGE_PAYMENTS,
   canManagePayments,
-} from 'src/modules/payment-providers/usecases/payment.access';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+} from '../../payment-providers/usecases/payment.access';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const businessNotFound = (id: string): BusinessNotFoundError => ({
   kind: 'business_not_found',

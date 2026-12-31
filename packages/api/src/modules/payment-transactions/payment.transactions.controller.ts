@@ -19,13 +19,13 @@ import type {
   FindTargetPaymentTransactionResponse,
   PaymentTransactionResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import {
   FindBusinessPaymentTransactionsDto,
   RefundPaymentTransactionDto,
@@ -36,7 +36,7 @@ import {
 } from './errors/payment.transactions.errors.map';
 import { PaymentTransactionsUseCasesFactory } from './factory/payment.transactions.usecases.factory';
 import { PaymentTransactionResponseMapper } from './mappers/payment.transaction.response.mapper';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 type Reply<T> = Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<T>>;
 

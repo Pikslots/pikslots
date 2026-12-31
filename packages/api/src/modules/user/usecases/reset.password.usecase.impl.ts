@@ -19,14 +19,14 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { PasswordResetCacheService } from 'src/shared/cache/password-reset/password.reset.cache.service';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { PasswordResetCacheService } from '../../../shared/cache/password-reset/password.reset.cache.service';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs/pikslot.events';
+import type { AuditLogJobName } from '../../../shared/queue/jobs';
 
 @Injectable()
 export class ResetPasswordUseCaseImpl implements ResetPasswordUseCase {

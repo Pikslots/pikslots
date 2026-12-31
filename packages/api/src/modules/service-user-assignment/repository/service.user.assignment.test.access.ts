@@ -4,7 +4,7 @@ import type {
   UserRepository,
   UserRole,
 } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 
 // Users and services referenced by SERVICE_USER_ASSIGNMENT_TEST_DATA and the use-case tests,
 // so the assign/remove permission checks have real targets to resolve.

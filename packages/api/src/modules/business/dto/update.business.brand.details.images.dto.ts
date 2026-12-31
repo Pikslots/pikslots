@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { UpdateBusinessBrandDetailsImagesInput } from '@pikslots/shared';
-import { PikSlotsOptionalStringValidation } from 'src/shared/decorators/validations';
+import { PikSlotsOptionalStringValidation } from '../../../shared/decorators/validations';
 
 export class UpdateBusinessBrandDetailsImagesDto implements UpdateBusinessBrandDetailsImagesInput {
   @ApiProperty({

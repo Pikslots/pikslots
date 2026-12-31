@@ -7,9 +7,9 @@ import {
   UnauthorizedError,
   User,
 } from '@pikslots/domain';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { hashSessionToken } from 'src/shared/security/session.token';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { hashSessionToken } from '../../../shared/security/session.token';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { SessionRepositoryTestImpl } from '../repository/session.repository.fake.impl';
 import { SESSION_TEST_DATA } from '../repository/session.test.data';

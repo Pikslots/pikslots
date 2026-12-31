@@ -6,12 +6,12 @@ import {
   ICustomerImportRepository,
 } from '@pikslots/domain';
 import { CUSTOMER_IMPORT_LIMITS } from '@pikslots/shared';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { CUSTOMER_IMPORT_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/s3/s3.service';
+import { CUSTOMER_IMPORT_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   CUSTOMER_IMPORT_TEST_DATA,
   CustomerImportRepositoryTestImpl,

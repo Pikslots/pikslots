@@ -14,8 +14,8 @@ import {
   FullName,
 } from '@pikslots/domain';
 import { Kysely, sql } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { CustomerPersistenceMapper } from '../mappers/customer.database.mapper';
 import { CustomerImportPersistenceMapper } from '../mappers/customer.import.database.mapper';
 

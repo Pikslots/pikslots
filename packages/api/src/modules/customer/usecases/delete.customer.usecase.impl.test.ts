@@ -11,7 +11,7 @@ import {
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { DeleteCustomerUseCaseImpl } from './delete.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 function buildCommand(
   overrides: Partial<DeleteCustomerCommand> = {},

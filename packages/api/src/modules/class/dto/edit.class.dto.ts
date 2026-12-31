@@ -11,7 +11,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { PikSlotsIntValidation } from 'src/shared/decorators/validations';
+import { PikSlotsIntValidation } from '../../../shared/decorators/validations';
 
 export class EditClassDto implements Omit<UpdateClassInput, 'id'> {
   @ApiProperty({

@@ -8,7 +8,7 @@ import {
 import { CLASS_TEST_DATA } from '../repository/class.test.data';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
 import { FindAllClassesByBusinessUseCaseImpl } from './find.all.classes.by.business.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindAllClassesByBusinessUseCaseImpl', () => {
   let securityContext: SecurityContext;

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import type { EmailJob } from 'src/shared/queue/jobs';
-import { EMAIL_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { EmailJob } from '../queue/jobs';
+import { EMAIL_QUEUE } from '../queue/jobs/pikslot.events';
 import { PikslotEmailService } from './pikslot.email.service';
 
 /**

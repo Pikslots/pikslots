@@ -6,7 +6,7 @@ import {
   type ReviewSendAfterUnit,
   type UpdateBusinessReviewSettingsInput,
 } from '@pikslots/shared';
-import { PikSlotsEnumValidation } from 'src/shared/decorators/validations';
+import { PikSlotsEnumValidation } from '../../../shared/decorators/validations';
 
 class ReviewSendAfterDto {
   @ApiProperty({

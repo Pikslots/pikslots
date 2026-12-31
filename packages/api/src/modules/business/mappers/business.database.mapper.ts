@@ -6,11 +6,11 @@ import {
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   BusinessTableInsert,
   BusinessTableSelect,
-} from 'src/shared/database/schema/business.table';
+} from '../../../shared/database/schema/business.table';
 
 export class BusinessPersistenceMapper {
   public persistenceToDomain(row: BusinessTableSelect): Business {

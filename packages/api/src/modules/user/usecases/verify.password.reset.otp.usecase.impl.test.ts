@@ -2,11 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { IUserRepository, ok, User } from '@pikslots/domain';
 import type { UserStatus } from '@pikslots/domain';
 import { VerifyPasswordResetOtpUseCaseImpl } from './verify.password.reset.otp.usecase.impl';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
 import {
   PASSWORD_RESET_MAX_OTP_ATTEMPTS,
   PasswordResetCacheService,
-} from 'src/shared/cache/password-reset/password.reset.cache.service';
+} from '../../../shared/cache/password-reset/password.reset.cache.service';
 
 const makeUser = (status: UserStatus = 'active'): User =>
   User.create({

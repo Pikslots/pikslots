@@ -14,7 +14,7 @@ import type {
   ProviderRefund,
   Result,
 } from '@pikslots/domain';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../config/env';
 import type {
   PaymentProviderService,
   ProviderOAuthGrant,

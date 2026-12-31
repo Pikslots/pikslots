@@ -10,8 +10,8 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_CODE_INVALID_MESSAGE } from '@pikslots/shared';
-import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { CUSTOMER_MANAGE_BOOKING_LINK_INVALID } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
+import { CUSTOMER_MANAGE_BOOKING_LINK_INVALID } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
 

@@ -1,4 +1,4 @@
-import { buildBookingHostUrl } from 'src/shared/utils/booking.host.url';
+import { buildBookingHostUrl } from '../utils/booking.host.url';
 
 /**
  * The "Manage booking" page on the business's booking page host, e.g.

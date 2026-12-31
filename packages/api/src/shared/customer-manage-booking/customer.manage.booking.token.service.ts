@@ -6,7 +6,7 @@ import type {
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_LINK_EXPIRED_MESSAGE } from '@pikslots/shared';
 import * as jwt from 'jsonwebtoken';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
+import { SigningKeyService } from '../security/signing/signing.key.service';
 
 /** A `purpose` no other token carries, so invite and review tokens are refused here. */
 const CUSTOMER_MANAGE_BOOKING_PURPOSE = 'manage_booking';

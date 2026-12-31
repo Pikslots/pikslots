@@ -28,9 +28,12 @@ export interface BookingTable extends AuditFields {
   // when the customer was emailed a review link; null until then. Only the
   // reviews module reads or writes it, so the booking mapper leaves it out.
   review_requested_at: Date | null;
-  // the start time the booking's reminder was sent for; null until then. Only
-  // the reminder task writes it, so the booking mapper leaves it out.
-  reminded_for: Date | null;
+  // the start time the booking's reminders were sent for, one column per kind
+  // of reminder; null until then. Only the reminder task writes them, so the
+  // booking mapper leaves them out.
+  reminded_for: Date | null; // the in-app reminder to the assigned team member
+  customer_reminded_for: Date | null; // the customer's reminder
+  team_reminded_for: Date | null; // the team reminder to the assigned team member
   // where the booking's online payment stands; null when it has none. Only the
   // payments module writes it, so the booking mapper reads it but never writes it.
   payment_status: ColumnType<

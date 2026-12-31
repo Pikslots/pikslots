@@ -6,7 +6,7 @@ import {
   type UserRepository,
   type UserRole,
 } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../context/security.context';
 
 export interface TargetAccess {
   targetRole: UserRole;

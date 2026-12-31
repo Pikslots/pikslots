@@ -24,15 +24,15 @@ import type {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
-import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
-import { issueSessionToken } from 'src/shared/security/session.token';
+} from '../../../shared/queue/jobs/pikslot.events';
+import type { AuditLogJobName } from '../../../shared/queue/jobs';
+import { SESSION_TTL_SECONDS } from '../../../shared/security/session.constants';
+import { issueSessionToken } from '../../../shared/security/session.token';
 
 type LoginError =
   | UnauthenticatedError

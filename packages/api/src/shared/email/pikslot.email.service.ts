@@ -64,6 +64,20 @@ export type EmailTemplateContextMap = {
     customerManageBookingNote?: string; // how late the booking can be changed online; shown with the button
     signature: string; // business email signature, may be empty
   };
+  /** A reminder before a booking starts, sent to the customer. */
+  'booking-reminder': {
+    firstName: string;
+    intro: string;
+    bookingRef: string;
+    serviceName: string;
+    timeRange: string;
+    teamMemberName: string; // empty hides the row
+    businessName: string;
+    /** The "Manage booking" button's link; empty hides the button. */
+    customerManageBookingUrl?: string;
+    customerManageBookingNote?: string; // how late the booking can be changed online; shown with the button
+    signature: string; // business email signature, may be empty
+  };
   'booking-team-notification': {
     firstName: string;
     heading: string;

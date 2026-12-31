@@ -1,7 +1,7 @@
 import { Business, User } from '@pikslots/domain';
-import { domainAuditToPersistence } from 'src/shared/database/mapper/audit.fields.mapper';
-import { BusinessTableSelect } from 'src/shared/database/schema/business.table';
-import { UserTableSelect } from 'src/shared/database/schema/user.table';
+import { domainAuditToPersistence } from '../../../shared/database/mapper/audit.fields.mapper';
+import { BusinessTableSelect } from '../../../shared/database/schema/business.table';
+import { UserTableSelect } from '../../../shared/database/schema/user.table';
 
 export class OnboardingPresistenceMapper {
   public userToPresistence(user: User): UserTableSelect {

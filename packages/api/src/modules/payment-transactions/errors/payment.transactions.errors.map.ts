@@ -7,8 +7,8 @@ import type {
 import {
   mapPaymentProviderError,
   type PaymentProviderError,
-} from 'src/modules/payment-providers/errors/payment.providers.errors.map';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+} from '../../payment-providers/errors/payment.providers.errors.map';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 export type PaymentTransactionError =
   | PaymentTransactionNotFoundError

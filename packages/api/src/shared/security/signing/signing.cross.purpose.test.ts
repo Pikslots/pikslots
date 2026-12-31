@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
-import { ReviewTokenService } from 'src/modules/review/token/review.token.service';
-import type { Env } from 'src/shared/config/env';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { ReviewTokenService } from '../../../modules/review/token/review.token.service';
+import type { Env } from '../../config/env';
+import { CustomerManageBookingTokenService } from '../../customer-manage-booking/customer.manage.booking.token.service';
 import { JwtInviteService } from '../jwt/jwt.invite.service';
 import { testSigningKeys } from './signing.key.testing';
 

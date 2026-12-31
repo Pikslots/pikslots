@@ -1,6 +1,6 @@
 import { Business } from '@pikslots/domain';
 import type { UnauthorizedError } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 
 /**
  * Whether the caller may change this business's settings. The business id comes

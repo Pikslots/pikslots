@@ -6,8 +6,8 @@ import type {
   OnboardingStatusResponse,
   OnboardingVerifyKeyResponse,
 } from '@pikslots/shared';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { OnboardingUseCaseFactory } from './factory/onboarding.usecases.factory';
 import { mapOnboardingError } from './errors/onboarding.errors.map';
 import {

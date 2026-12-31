@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   IServiceGroupRepository,
@@ -14,7 +14,7 @@ import type { RegisterServiceGroupCommand } from '@pikslots/domain';
 import { RegisterServiceGroupUseCaseImpl } from './register.service.group.usecase.impl';
 import { ServiceGroupRepositoryTestImpl } from '../repository/service.group.repository.fake.impl';
 import { SERVICE_GROUP_TEST_DATA } from '../repository/service.group.test.data';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',

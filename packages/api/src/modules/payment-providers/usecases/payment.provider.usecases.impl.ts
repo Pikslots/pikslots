@@ -32,17 +32,17 @@ import type {
 } from '@pikslots/domain';
 import type { Cacheable } from 'cacheable';
 import { v7 as uuidv7 } from 'uuid';
-import { CACHE } from 'src/shared/cache/cache.tokens';
-import type { Env } from 'src/shared/config/env';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { CACHE } from '../../../shared/cache/cache.tokens';
+import type { Env } from '../../../shared/config/env';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { sealProviderSecrets } from '../mappers/payment.provider.details';
-import { EncryptionService } from 'src/shared/security/encryption/encryption.service';
+import { EncryptionService } from '../../../shared/security/encryption/encryption.service';
 import {
   PaymentCredentialsService,
   providerNotFound,
 } from '../services/payment.credentials.service';
 import { webhookUrl } from '../services/payment.provider.urls';
-import { PaymentProviderRegistry } from 'src/shared/payment-providers';
+import { PaymentProviderRegistry } from '../../../shared/payment-providers';
 import { CANNOT_MANAGE_PAYMENTS, canManagePayments } from './payment.access';
 
 const oauthError = (

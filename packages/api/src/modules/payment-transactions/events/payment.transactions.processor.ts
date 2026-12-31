@@ -10,11 +10,11 @@ import type {
   HandlePaymentWebhookUseCase,
   SyncPaymentUseCase,
 } from '@pikslots/domain';
-import { PAYMENT_TRANSACTION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PAYMENT_TRANSACTION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_TRANSACTION_JOBS,
   type PaymentTransactionJob,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 /**
  * Runs the payment transaction jobs. Every job re-fetches from YooKassa and is safe to

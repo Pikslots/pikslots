@@ -15,7 +15,7 @@ import {
 import {
   PikSlotsIntValidation,
   PikSlotsUtcDateTimeValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export const MAX_CLASS_SESSION_SEATS = 1000;
 

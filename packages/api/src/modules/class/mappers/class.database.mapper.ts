@@ -2,11 +2,11 @@ import { Class } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   ClassTableInsert,
   ClassTableSelect,
-} from 'src/shared/database/schema/class.table';
+} from '../../../shared/database/schema/class.table';
 
 export class ClassPersistenceMapper {
   public persistenceToDomain(row: ClassTableSelect): Class {

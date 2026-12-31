@@ -15,7 +15,7 @@ import type {
   FindBusinessByIdUseCase,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { canViewBusiness } from './business.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {

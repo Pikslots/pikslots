@@ -9,7 +9,7 @@ import {
 } from '@pikslots/domain';
 import { UpdateBusinessTeamNotificationsUseCaseImpl } from './update.business.team.notifications.usecase.impl';
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 
 function buildCommand(

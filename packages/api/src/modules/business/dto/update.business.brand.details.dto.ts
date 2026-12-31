@@ -7,7 +7,7 @@ import {
   PikSlotsEnumValidation,
   PikSlotsSlugValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 const INDUSTRIES: BusinessIndustry[] = [
   'salon_and_beauty',

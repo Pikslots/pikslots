@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { UserJob } from 'src/shared/queue/jobs';
+import { UserJob } from '../../../shared/queue/jobs';
 import { IUserRepository, UserAssignedToBusinessEvent } from '@pikslots/domain';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import { Inject } from '@nestjs/common';
 import type { UserRepository } from '@pikslots/domain';
 

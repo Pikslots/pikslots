@@ -14,8 +14,8 @@ import {
   PlatformOwnerAlreadyExist,
   UserAlreadyExistsError,
 } from '@pikslots/domain';
-import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { OnboardingKeyService } from '../../../shared/cache/onboarding-key/onboarding.key.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { OnboardingRepositoryTestImpl } from '../repository/onboarding.repository.fake.impl';

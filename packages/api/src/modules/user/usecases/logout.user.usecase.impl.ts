@@ -7,8 +7,8 @@ import {
   SessionNotFound,
 } from '@pikslots/domain';
 import type { LogoutUserCommand, SessionRepository } from '@pikslots/domain';
-import { hashSessionToken } from 'src/shared/security/session.token';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { hashSessionToken } from '../../../shared/security/session.token';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
 
 @Injectable()
 export class LogoutUserUseCaseImpl implements LogoutUserUseCase {

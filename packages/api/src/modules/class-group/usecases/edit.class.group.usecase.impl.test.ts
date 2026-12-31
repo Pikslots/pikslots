@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { getQueueToken } from '@nestjs/bullmq';
 import {
   ClassGroupAlreadyExistsInBusinessError,
@@ -12,7 +12,7 @@ import {
 } from '@pikslots/domain';
 import type { EditClassGroupCommand } from '@pikslots/domain';
 import { ClassGroupRepositoryTestImpl } from '../repository/class.group.repository.fake.impl';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import { EditClassGroupUseCaseImpl } from './edit.class.group.usecase.impl';
 import { CLASS_GROUP_TEST_DATA } from '../repository/class.group.test.data';
 

@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../config/env';
 import { deriveSigningKey } from '../signing/signing.key';
 import type { SigningKeyService } from '../signing/signing.key.service';
 import {

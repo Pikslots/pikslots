@@ -1,4 +1,4 @@
-import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   EditTimeoffCommand,
@@ -12,7 +12,7 @@ import {
 } from '@pikslots/domain';
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { EditTimeoffByIdUseCaseImpl } from './edit.timeoff.usecase.impl';
 
 function buildCommand(

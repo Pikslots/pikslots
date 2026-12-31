@@ -5,7 +5,7 @@ import { IsUUID } from 'class-validator';
 import {
   PikSlotsTimeValidation,
   PikSlotsWeekDayValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class CreateBreakDto implements CreateBreakRequest {
   @ApiProperty({

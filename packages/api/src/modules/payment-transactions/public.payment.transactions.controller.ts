@@ -22,20 +22,20 @@ import type {
 } from '@pikslots/shared';
 import { Queue } from 'bullmq';
 import type { Request, Response } from 'express';
-import type { Env } from 'src/shared/config/env';
-import { PAYMENT_TRANSACTION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { Env } from '../../shared/config/env';
+import { PAYMENT_TRANSACTION_QUEUE } from '../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_TRANSACTION_JOBS,
   paymentTransactionJobIds,
   type PaymentWebhookJobData,
-} from 'src/shared/queue/jobs';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+} from '../../shared/queue/jobs';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { mapPaymentTransactionError } from './errors/payment.transactions.errors.map';
 import { PaymentTransactionsUseCasesFactory } from './factory/payment.transactions.usecases.factory';
 import { PaymentTransactionResponseMapper } from './mappers/payment.transaction.response.mapper';
 import { clientIp, IpAllowlist } from './webhook/ip.allowlist';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

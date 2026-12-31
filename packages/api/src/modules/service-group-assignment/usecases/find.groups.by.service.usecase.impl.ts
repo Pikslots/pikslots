@@ -9,8 +9,8 @@ import {
   ServiceGroupSummary,
 } from '@pikslots/domain';
 import type { ServiceGroupAssignmentRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { readScopeOf } from 'src/shared/security/context/read.scope';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { readScopeOf } from '../../../shared/security/context/read.scope';
 
 @Injectable()
 export class FindGroupsByServiceUseCaseImpl implements FindGroupsByServiceUseCase {

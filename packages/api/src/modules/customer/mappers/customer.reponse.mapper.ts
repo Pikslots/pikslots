@@ -3,7 +3,7 @@ import {
   FullCustomerResponse,
   PartialCustomerResponse,
 } from '@pikslots/shared';
-import { PikslotS3Service } from 'src/shared/s3/s3.service';
+import { PikslotS3Service } from '../../../shared/s3/s3.service';
 
 export class CustomerResponseMapper {
   static async toCustomerResponse(

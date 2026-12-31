@@ -21,13 +21,13 @@ import type {
   PaymentProviderSetupResponse,
   StartOAuthConnectResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { ConnectYooKassaApiKeyDto } from './dto/payment.providers.dtos';
 import {
   mapPaymentProviderError,
@@ -35,7 +35,7 @@ import {
 } from './errors/payment.providers.errors.map';
 import { PaymentProvidersUseCasesFactory } from './factory/payment.providers.usecases.factory';
 import { PaymentProviderResponseMapper } from './mappers/payment.provider.response.mapper';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 type Reply<T> = Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<T>>;
 
