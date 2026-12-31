@@ -10,6 +10,7 @@ export interface NotificationPayload {
   body: string[];
   createdAt: string;
   href?: string;
+  isReminder?: true; // an appointment reminder: the app plays the member's reminder sound for it
 }
 
 export type NotificationTarget =

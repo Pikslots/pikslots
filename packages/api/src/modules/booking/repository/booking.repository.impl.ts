@@ -3,19 +3,25 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
+  BookingReminderKind,
   BookingRepository,
+  ClaimDueBookingRemindersQuery,
+  ClaimedBookingReminder,
+  APPOINTMENT_REMINDER_MINUTES_BEFORE,
+  MAX_REMINDER_LEAD_MINUTES,
   err,
   InfrastructureError,
   ok,
   Result,
 } from '@pikslots/domain';
-import { Kysely, sql } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import { Kysely, RawBuilder, sql } from 'kysely';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
 import {
   lockProviderSchedule,
   providerIsBusy,
-} from 'src/shared/database/provider.schedule';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+} from '../../../shared/database/provider.schedule';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
+import type { BookingTableSelect } from '../../../shared/database/schema/booking.table';
 import { BookingPersistenceMapper } from '../mappers/booking.database.mapper';
 
 const bookingConflict = (booking: Booking): BookingConflictError => ({
@@ -40,6 +46,52 @@ const updateFailed = (cause: unknown): InfrastructureError => ({
   timestamp: new Date(),
   cause,
 });
+
+interface ReminderClaim {
+  column: 'reminded_for' | 'customer_reminded_for' | 'team_reminded_for'; // where this kind's reminder is marked sent
+  settings: RawBuilder<unknown>; // the table holding the reminder setting, joined to the booking `b` and narrowed to rows with the reminder on. Starts the WHERE clause
+  lead: RawBuilder<number>; // minutes before the start the reminder is set to go out
+  maxLeadMinutes: number;
+}
+
+/** Where each kind of reminder gets its time from, and where it is marked sent. */
+function reminderClaim(kind: BookingReminderKind): ReminderClaim {
+  if (kind === 'personal') {
+    return {
+      column: 'reminded_for',
+      settings: sql`users as s
+        where s.id = b.user_id
+        and s.is_deleted = false
+        and s.status = 'active'
+        and s.reminder_enabled`,
+      lead: sql<number>`s.reminder_mins_before`,
+      maxLeadMinutes: Math.max(...APPOINTMENT_REMINDER_MINUTES_BEFORE),
+    };
+  }
+
+  const time =
+    kind === 'customer'
+      ? sql`s.customer_notifications -> 'bookingRemindersTime'`
+      : sql`s.team_notifications -> 'bookingRemindersTime'`;
+
+  return {
+    column: kind === 'customer' ? 'customer_reminded_for' : 'team_reminded_for',
+    settings: sql`businesses as s
+      where s.id = b.business_id
+      and s.is_deleted = false
+      and (${time} ->> 'active')::boolean
+      ${kind === 'team' ? sql`and b.user_id is not null` : sql``}`,
+    // the same sum as the domain's reminderLeadMinutes
+    lead: sql<number>`((${time} ->> 'value')::numeric::int * case ${time} ->> 'unit'
+      when 'minutes' then 1
+      when 'hours' then 60
+      when 'days' then 1440
+      when 'weeks' then 10080
+      when 'months' then 43200
+      else 0 end)`,
+    maxLeadMinutes: MAX_REMINDER_LEAD_MINUTES,
+  };
+}
 
 @Injectable()
 export class BookingRepositoryImpl implements BookingRepository {
@@ -195,27 +247,41 @@ export class BookingRepositoryImpl implements BookingRepository {
     }
   }
 
-  async claimRemindersDueBetween(
-    windowStartIso: string,
-    windowEndIso: string,
-  ): Promise<Result<Booking[], InfrastructureError>> {
+  async claimDueReminders(
+    query: ClaimDueBookingRemindersQuery,
+  ): Promise<Result<ClaimedBookingReminder[], InfrastructureError>> {
     try {
-      // One UPDATE picks and marks the rows. A second instance running the
-      // same statement waits on the row locks, then re-checks `reminded_for`
-      // and skips what the first one took.
-      const rows = await this.db
-        .updateTable('bookings')
-        .set({ reminded_for: sql.ref('booking_start_time') })
-        .where('is_deleted', '=', false)
-        .where('user_id', 'is not', null)
-        .where('booking_start_time', '>=', new Date(windowStartIso))
-        .where('booking_start_time', '<', new Date(windowEndIso))
-        .where(sql<boolean>`lower(label) = 'confirmed'`)
-        .where(sql<boolean>`reminded_for is distinct from booking_start_time`)
-        .returningAll()
-        .execute();
+      const { column, settings, lead, maxLeadMinutes } = reminderClaim(
+        query.kind,
+      );
+      const now = query.now;
+      const graceStart = new Date(now.getTime() - query.graceMinutes * 60_000);
+      const horizon = new Date(now.getTime() + maxLeadMinutes * 60_000); // no reminder is set earlier than this before a start, so the start time index bounds the scan
+      const reminderTime = sql`b.booking_start_time - make_interval(mins => ${lead})`;
 
-      return ok(rows.map((row) => this.mapper.persistenceToDomain(row)));
+      // One UPDATE picks and marks the rows. A second instance running the
+      // same statement waits on the row locks, then re-checks the column and
+      // skips what the first one took.
+      const result = await sql<BookingTableSelect & { lead_minutes: number }>`
+        update bookings as b
+        set ${sql.ref(column)} = b.booking_start_time
+        from ${settings}
+        and b.is_deleted = false
+        and lower(b.label) = 'confirmed'
+        and b.booking_start_time > ${now}
+        and b.booking_start_time <= ${horizon}
+        and ${reminderTime} <= ${now}
+        and ${reminderTime} > ${graceStart}
+        and b.${sql.ref(column)} is distinct from b.booking_start_time
+        returning b.*, ${lead} as lead_minutes
+      `.execute(this.db);
+
+      return ok(
+        result.rows.map((row) => ({
+          booking: this.mapper.persistenceToDomain(row),
+          leadMinutes: row.lead_minutes,
+        })),
+      );
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',

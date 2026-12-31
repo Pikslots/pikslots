@@ -25,6 +25,7 @@ const SOUNDS: Record<SupportedSoundTypes, Tone[]> = {
 };
 
 let preferences: SoundPreferences | null = null;
+let reminderSoundType: SupportedSoundTypes | null = null;
 let context: AudioContext | null = null;
 
 function getContext(): AudioContext | null {
@@ -47,6 +48,11 @@ if (typeof window !== 'undefined') {
 
 export function setNotificationSoundPreferences(value: SoundPreferences | null): void {
 	preferences = value;
+}
+
+/** The sound the user chose for appointment reminders; null plays their notification sound. */
+export function setReminderSoundType(value: SupportedSoundTypes | null): void {
+	reminderSoundType = value;
 }
 
 export function playSound(soundType: SupportedSoundTypes): void {
@@ -75,8 +81,11 @@ export function playSound(soundType: SupportedSoundTypes): void {
 	}
 }
 
-/** Plays the user's selected sound, if they have notification sounds turned on. */
-export function playNotificationSound(): void {
+/**
+ * Plays the user's selected sound, if they have notification sounds turned on.
+ * An appointment reminder plays the sound they chose for reminders.
+ */
+export function playNotificationSound(isReminder = false): void {
 	if (!preferences?.soundEnabled) return;
-	playSound(preferences.soundType);
+	playSound((isReminder && reminderSoundType) || preferences.soundType);
 }

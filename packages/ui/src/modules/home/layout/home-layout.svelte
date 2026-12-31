@@ -17,7 +17,10 @@
 	import { syncLocaleWithBusiness } from '$lib/i18n/locale';
 	import { m } from '$lib/paraglide/messages';
 	import { connectSocket, disconnectSocket } from '$lib/realtime/socket';
-	import { setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
+	import {
+		setNotificationSoundPreferences,
+		setReminderSoundType
+	} from '$lib/realtime/notification-sound';
 	import { notificationsStore } from '$stores/notifications.svelte';
 	import { getUserProfile } from '../../api/user/get.user.profile.query';
 
@@ -45,7 +48,10 @@
 
 		connectSocket();
 		getUserProfile()
-			.then((profile) => setNotificationSoundPreferences(profile.notificationPreferences))
+			.then((profile) => {
+				setNotificationSoundPreferences(profile.notificationPreferences);
+				setReminderSoundType(profile.appointmentReminders.reminderSoundType);
+			})
 			.catch(() => {});
 		notificationsStore.loadNotifications().catch(() => {});
 

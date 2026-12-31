@@ -5,7 +5,6 @@ import {
   IBusinessRepository,
   ICustomerRepository,
   IUserRepository,
-  offersCustomerManageBookingLink,
 } from '@pikslots/domain';
 import type {
   Business,
@@ -14,22 +13,22 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { Env } from 'src/shared/config/env';
-import { buildCustomerManageBookingUrl } from 'src/shared/customer-manage-booking/customer.manage.booking.link';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import type { Env } from '../../../shared/config/env';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import type {
   BookingCustomerNotificationJob,
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationRecipient,
-} from 'src/shared/queue/jobs';
-import { paidLine } from 'src/shared/queue/jobs';
-import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs';
+import { paidLine } from '../../../shared/queue/jobs';
+import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   buildBookingCustomerUpdateContent,
   buildCustomerManageBookingNote,
   formatCustomerDate,
 } from './booking.customer.notification.content';
+import { customerManageBookingUrlFor } from './customer.manage.booking.url';
 
 /**
  * Emails the customer when their booking is created, changed or cancelled.
@@ -183,30 +182,18 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     });
   }
 
-  /**
-   * The "Manage booking" button's link, or empty when the business lets
-   * customers neither reschedule nor cancel. Class bookings have no manage
-   * page yet. Each email gets a link for the booking's current time, so a
-   * reschedule leaves only the newest email's link working.
-   */
   private customerManageBookingUrl(
     data: BookingCustomerNotificationJobData,
     business: Business,
   ): string {
-    const { booking } = data;
-    if (booking.isClass || !booking.bookingId) return '';
-    if (!offersCustomerManageBookingLink(business.bookingSetup)) return '';
-
-    const token = this.customerManageBookingTokens.sign({
-      bookingId: booking.bookingId,
-      businessId: data.businessId,
-      bookingStartTime: booking.bookingStartTime,
-      bookingEndTime: booking.bookingEndTime,
+    return customerManageBookingUrlFor({
+      booking: data.booking,
+      business,
+      tokens: this.customerManageBookingTokens,
+      frontendUrl: this.configService.get('FRONTEND_PUBLIC_URL', {
+        infer: true,
+      }),
     });
-    const frontendUrl = this.configService.get('FRONTEND_PUBLIC_URL', {
-      infer: true,
-    });
-    return buildCustomerManageBookingUrl(frontendUrl, business.slug, token);
   }
 
   /** The customer's saved name and email, or null when there is no one to write to. */

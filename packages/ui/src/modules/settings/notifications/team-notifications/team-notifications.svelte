@@ -5,6 +5,7 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import Plus from '@tabler/icons-svelte/icons/plus';
+	import { isValidReminderLead } from '@pikslots/shared';
 	import type { TimeUnit, NotificationType } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
@@ -71,6 +72,11 @@
 				JSON.stringify(ccEmails) !== JSON.stringify(business.teamNotifications.extraCCEmails))
 	);
 
+	// The API refuses a time outside 5 minutes to 30 days, also while the reminder is off
+	const reminderLeadValid = $derived(
+		isValidReminderLead({ unit: reminderUnit, value: Number(reminderValue) })
+	);
+
 	const updateMutation = createMutation<
 		BusinessUpdateTeamNotificationsResult,
 		AxiosError<BaseErrorResponse>,
@@ -133,7 +139,11 @@
 			>
 				{m.common_cancel()}
 			</Button>
-			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+			<Button
+				size="sm"
+				onclick={handleSave}
+				disabled={!isDirty || !reminderLeadValid || updateMutation.isPending}
+			>
 				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
@@ -223,12 +233,20 @@
 						</Select.Trigger>
 						<Select.Content>
 							{#each reminderTypes as t (t.value)}
-								<Select.Item value={t.value}>{t.label}</Select.Item>
+								<!-- SMS isn't sent yet, so it can't be chosen -->
+								<Select.Item value={t.value} disabled={t.value === 'sms'}>
+									{t.label}{t.value === 'sms' ? ` · ${m.common_coming_soon()}` : ''}
+								</Select.Item>
 							{/each}
 						</Select.Content>
 					</Select.Root>
 				</div>
 			</div>
+			{#if !reminderLeadValid}
+				<span class="text-xs text-destructive">{m.notif_settings_reminder_range()}</span>
+			{:else if emailReminder && reminderType === 'sms'}
+				<span class="text-xs text-muted-foreground">{m.notif_settings_sms_not_sent()}</span>
+			{/if}
 		</div>
 
 		<!-- CC email notifications -->

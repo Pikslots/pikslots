@@ -5,6 +5,7 @@ export * from './service.user.assignment.events';
 export * from './class.group.assignment.events';
 export * from './booking.team.notification.events';
 export * from './booking.customer.notification.events';
+export * from './booking.reminder.events';
 export * from './customer.import.events';
 export * from './review.request.events';
 export * from './payment.transaction.events';

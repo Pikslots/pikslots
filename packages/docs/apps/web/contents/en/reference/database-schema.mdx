@@ -88,7 +88,7 @@ Everyone who can be assigned work or sign in.
 | `notification_sound_enabled` | `boolean` | |
 | `notification_sound_type` | `varchar` | `chime`, `whistle` |
 | `reminder_enabled` | `boolean` | |
-| `reminder_mins_before` | `integer` | |
+| `reminder_mins_before` | `integer` | 5, 10, 15, 30 or 60 |
 | `reminder_sound_type` | `varchar` | `chime`, `whistle` |
 | `user_working_hours` | `jsonb` | One entry per weekday; see below |
 | `last_login_at` | `timestamptz`, nullable | |
@@ -272,11 +272,14 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
 | `terms_accepted_at` | `timestamptz`, nullable | When the customer accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for bookings made from the dashboard. |
 | `review_requested_at` | `timestamptz`, nullable | When the customer was emailed a review link. See [Customer reviews](/docs/backend/reviews). |
+| `reminded_for` | `timestamptz`, nullable | The start time the assigned member's in-app reminder was sent for. Null until then. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
+| `customer_reminded_for` | `timestamptz`, nullable | The same, for the customer's reminder email |
+| `team_reminded_for` | `timestamptz`, nullable | The same, for the assigned member's reminder email |
 | `payment_status` | `varchar`, nullable | `pending`, `authorized`, `paid`, `partially_refunded`, `refunded`, `failed`. Null when the booking has no online payment. Written only by the payments module. |
 
 The `restrict` rules mean a service, customer or team member that has bookings cannot be hard-deleted out from under them.
 
-Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; and `(business_id, payment_status)` for the payment status filter.
+Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; `(business_id, payment_status)` for the payment status filter; and the partial `idx_booking_start_time` on `(booking_start_time)` for the reminder task.
 
 ## class_sessions
 

@@ -14,7 +14,7 @@ These settings are saved and returned by the API, and most have a control in the
 | Setting | Where it's stored | Status |
 | --- | --- | --- |
 | Schedule window | `bookingPolicies.scheduleWindow` | <Badge tone="brand">Partly</Badge> Limits the dates offered, and public bookings past it are rejected. Bookings made from the dashboard aren't limited. |
-| Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
+| Reminder channel | A business's `bookingRemindersTime.type` | <Badge tone="brand">Partly</Badge> Reminders set to `email` are sent at the set time. One set to `sms` is not sent. |
 | Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
 | Some booking-setup switches | `bookingSetup`: customer login, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
 | Booking page switches with no control | `bookingSetup`: `showFirstAvailable`, `showBookNewButton`, `hidePikslotsBranding`; `bookingCustomization`: `showLocalTime`; `appearInSearchResults` | <Badge tone="amber">Not applied</Badge> Hidden in the dashboard until they do something. The "book another" button follows `bookingCustomization.showBookAnotherAppointmentButton`. |
@@ -28,7 +28,7 @@ These settings are saved and returned by the API, and most have a control in the
 | Integrations | Only Umami analytics for the booking page. |
 | Reports, security settings | Placeholders. |
 | Reviews | Class sessions can't be reviewed. |
-| SMS | `sms` exists as a reminder channel value; nothing sends SMS. |
+| SMS | `sms` exists as a reminder channel value; nothing sends SMS, and the settings page doesn't offer it. |
 | Custom booking statuses | A design existed for per-business statuses. What shipped is the free-text `label` on a booking. |
 | Dashboard and booking-page translations | No translation system in `packages/ui`. |
 

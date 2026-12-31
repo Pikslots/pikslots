@@ -4,14 +4,16 @@ import type {
   TimeUnit,
   NotificationType,
 } from '@pikslots/shared';
-import { PikSlotsEnumValidation } from 'src/shared/decorators/validations';
+import {
+  PikSlotsEnumValidation,
+  PikSlotsReminderLeadValidation,
+} from '../../../shared/decorators/validations';
 import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
   IsEmail,
   IsInt,
-  Min,
   ValidateNested,
 } from 'class-validator';
 
@@ -29,9 +31,13 @@ class ReminderTimeDto {
   @PikSlotsEnumValidation(TIME_UNITS)
   unit: TimeUnit;
 
-  @ApiProperty({ example: 24 })
+  @ApiProperty({
+    example: 24,
+    description:
+      'How many units before the booking. Between 5 minutes and 30 days.',
+  })
   @IsInt()
-  @Min(0)
+  @PikSlotsReminderLeadValidation()
   value: number;
 }
 

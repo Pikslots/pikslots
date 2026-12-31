@@ -5,13 +5,21 @@
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import type { AxiosError } from 'axios';
+	import { APPOINTMENT_REMINDER_MINUTES_BEFORE } from '@pikslots/shared';
 	import type { BaseErrorResponse, SupportedSoundTypes } from '@pikslots/shared';
-	import { playSound, setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
+	import {
+		playSound,
+		setNotificationSoundPreferences,
+		setReminderSoundType
+	} from '$lib/realtime/notification-sound';
 	import { toast } from 'svelte-sonner';
 	import { authStore } from '$stores/auth.svelte';
 	import { getUserProfileQueryOptions } from '../../../api/user/get.user.profile.query';
 	import { updateNotificationPreferences } from '../../../api/user/update.notification.preferences.mutation';
+	import { updateAppointmentReminders } from '../../../api/user/update.appointment.reminders.mutation';
 	import type {
+		UpdateAppointmentRemindersInput,
+		UpdateAppointmentRemindersResult,
 		UpdateNotificationPreferencesInput,
 		UpdateNotificationPreferencesResult,
 		UserProfileModel
@@ -22,6 +30,7 @@
 	const queryClient = useQueryClient();
 	const profileQuery = createQuery(() => getUserProfileQueryOptions());
 	const preferences = $derived(profileQuery.data?.notificationPreferences);
+	const reminders = $derived(profileQuery.data?.appointmentReminders);
 
 	// Standard and Enhanced users only get notifications for their own bookings, so they
 	// can't choose "All". The API treats a saved "all" as "focus" for them, so show that.
@@ -38,21 +47,36 @@
 	let soundEnabled = $state(true);
 	let soundType = $state<SupportedSoundTypes>('chime');
 
+	// ── Appointment reminders ──────────────────────────────────────
+	let reminderEnabled = $state(true);
+	let reminderMinutesBefore = $state(10);
+	let reminderSoundType = $state<SupportedSoundTypes>('chime');
+
 	function resetToSaved() {
-		if (!preferences || !savedMode) return;
+		if (!preferences || !savedMode || !reminders) return;
 		notificationMode = savedMode;
 		soundEnabled = preferences.soundEnabled;
 		soundType = preferences.soundType;
+		reminderEnabled = reminders.reminderEnabled;
+		reminderMinutesBefore = reminders.reminderMinutesBefore;
+		reminderSoundType = reminders.reminderSoundType;
 	}
 
 	$effect(resetToSaved);
 
-	const isDirty = $derived(
+	const preferencesDirty = $derived(
 		!!preferences &&
 			(notificationMode !== savedMode ||
 				soundEnabled !== preferences.soundEnabled ||
 				soundType !== preferences.soundType)
 	);
+	const remindersDirty = $derived(
+		!!reminders &&
+			(reminderEnabled !== reminders.reminderEnabled ||
+				reminderMinutesBefore !== reminders.reminderMinutesBefore ||
+				reminderSoundType !== reminders.reminderSoundType)
+	);
+	const isDirty = $derived(preferencesDirty || remindersDirty);
 
 	const updateMutation = createMutation<
 		UpdateNotificationPreferencesResult,
@@ -66,16 +90,48 @@
 				(profile) => (profile ? { ...profile, notificationPreferences } : profile)
 			);
 			setNotificationSoundPreferences(notificationPreferences);
-			toast.success(m.notif_settings_yours_saved());
-		},
-		onError: (error) => {
-			toast.error(error.response?.data?.message ?? m.common_save_failed());
 		}
 	}));
 
-	function handleSave() {
-		if (!preferences) return;
-		updateMutation.mutate({ notificationMode, soundEnabled, soundType });
+	const updateRemindersMutation = createMutation<
+		UpdateAppointmentRemindersResult,
+		AxiosError<BaseErrorResponse>,
+		UpdateAppointmentRemindersInput
+	>(() => ({
+		mutationFn: updateAppointmentReminders,
+		onSuccess: (appointmentReminders) => {
+			queryClient.setQueryData<UserProfileModel>(
+				getUserProfileQueryOptions().queryKey,
+				(profile) => (profile ? { ...profile, appointmentReminders } : profile)
+			);
+			setReminderSoundType(appointmentReminders.reminderSoundType);
+		}
+	}));
+
+	const isSaving = $derived(updateMutation.isPending || updateRemindersMutation.isPending);
+
+	// The page has one Save button for two settings, each with its own endpoint
+	async function handleSave() {
+		if (!preferences || !reminders) return;
+		try {
+			await Promise.all([
+				preferencesDirty
+					? updateMutation.mutateAsync({ notificationMode, soundEnabled, soundType })
+					: null,
+				remindersDirty
+					? updateRemindersMutation.mutateAsync({
+							reminderEnabled,
+							reminderMinutesBefore,
+							reminderSoundType
+						})
+					: null
+			]);
+			toast.success(m.notif_settings_yours_saved());
+		} catch (error) {
+			toast.error(
+				(error as AxiosError<BaseErrorResponse>).response?.data?.message ?? m.common_save_failed()
+			);
+		}
 	}
 
 	function handleCancel() {
@@ -90,12 +146,21 @@
 		notificationSounds.find((sound) => sound.value === soundType)?.label ?? ''
 	);
 
-	// ── Sound ──────────────────────────────────────────────────────
-	// Appointment reminders are not wired to the API yet (reminders are out of scope).
-	let appointmentReminders = $state(true);
-	let reminderSound = $state('Chime');
+	const reminderSoundLabel = $derived(
+		notificationSounds.find((sound) => sound.value === reminderSoundType)?.label ?? ''
+	);
 
-	const sounds = ['Chime', 'Bell', 'Ping', 'None'];
+	const reminderTimeLabel = (minutes: number) =>
+		minutes === 60
+			? m.notif_settings_reminder_hour_before()
+			: m.notif_settings_reminder_minutes_before({ minutes });
+
+	// A time saved before the choices existed still shows, next to them
+	const reminderTimes = $derived(
+		[...new Set([...APPOINTMENT_REMINDER_MINUTES_BEFORE, reminderMinutesBefore])].sort(
+			(a, b) => a - b
+		)
+	);
 </script>
 
 <div class="flex flex-col">
@@ -103,16 +168,11 @@
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
 		<h1 class="text-base font-semibold">{m.notifications_title()}</h1>
 		<div class="flex items-center gap-2">
-			<Button
-				variant="outline"
-				size="sm"
-				onclick={handleCancel}
-				disabled={!isDirty || updateMutation.isPending}
-			>
+			<Button variant="outline" size="sm" onclick={handleCancel} disabled={!isDirty || isSaving}>
 				{m.common_cancel()}
 			</Button>
-			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? m.common_saving() : m.common_save()}
+			<Button size="sm" onclick={handleSave} disabled={!isDirty || isSaving}>
+				{isSaving ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -208,7 +268,7 @@
 
 			<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
 				<div class="flex items-start gap-3">
-					<Checkbox bind:checked={appointmentReminders} class="mt-0.5" />
+					<Checkbox bind:checked={reminderEnabled} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
 						<span class="text-xs font-medium">{m.notif_settings_appointment_reminders()}</span>
 						<span class="text-xs text-muted-foreground"
@@ -216,14 +276,41 @@
 						>
 					</div>
 				</div>
-				<Select.Root type="single" bind:value={reminderSound} disabled={!appointmentReminders}>
-					<Select.Trigger class="w-32 shrink-0 text-xs">{reminderSound}</Select.Trigger>
-					<Select.Content>
-						{#each sounds as s (s)}
-							<Select.Item value={s}>{s}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				<div class="flex shrink-0 items-center gap-2">
+					<Select.Root
+						type="single"
+						bind:value={
+							() => String(reminderMinutesBefore),
+							(value) => (reminderMinutesBefore = Number(value))
+						}
+						disabled={!reminderEnabled}
+					>
+						<Select.Trigger class="w-40 text-xs">
+							{reminderTimeLabel(reminderMinutesBefore)}
+						</Select.Trigger>
+						<Select.Content>
+							{#each reminderTimes as minutes (minutes)}
+								<Select.Item value={String(minutes)}>{reminderTimeLabel(minutes)}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+					<!-- A reminder is silent while notification sounds are off -->
+					<Select.Root
+						type="single"
+						bind:value={
+							() => reminderSoundType, (value) => (reminderSoundType = value as SupportedSoundTypes)
+						}
+						onValueChange={(value) => playSound(value as SupportedSoundTypes)}
+						disabled={!reminderEnabled || !soundEnabled}
+					>
+						<Select.Trigger class="w-32 text-xs">{reminderSoundLabel}</Select.Trigger>
+						<Select.Content>
+							{#each notificationSounds as sound (sound.value)}
+								<Select.Item value={sound.value}>{sound.label}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 			</div>
 		</div>
 	</div>

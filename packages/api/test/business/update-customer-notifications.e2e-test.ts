@@ -47,4 +47,29 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_CUSTOMER_NOTIFICATIONS}`, () => {
     };
     expect(notifications.notifyBookingConfirmation).toBe(false);
   });
+
+  it.each([
+    ['closer than 5 minutes to the booking', 'minutes', 4],
+    ['more than 30 days before the booking', 'weeks', 5],
+  ])('refuses a reminder %s', async (_, unit, value) => {
+    await request(ctx.app.getHttpServer())
+      .patch(
+        endpointFor(
+          BUSINESS_ENDPOINTS.UPDATE_CUSTOMER_NOTIFICATIONS,
+          businessId,
+        ),
+      )
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send({
+        notifyBookingConfirmation: true,
+        notifyBookingChanges: true,
+        notifyBookingCancellations: true,
+        bookingRemindersTime: { active: true, type: 'email', unit, value },
+      })
+      .expect(400);
+  });
 });

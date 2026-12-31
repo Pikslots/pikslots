@@ -116,11 +116,25 @@ socket.on('notification', (payload) => {
 | `PATCH /notifications/:notificationId/read` | Mark one as read |
 | `PATCH /notifications/read-all` | Mark all as read |
 
-## Appointment reminders
+## Booking reminders
 
-`BookingReminderScheduler` runs every minute. It claims the bookings that start between 10 and 11 minutes from now and are labelled `confirmed`, and sends the assigned member an "Upcoming appointment" notification. It is in-app only: no email is sent.
+`BookingReminderScheduler` runs every minute and sends the reminders that are due. A booking labelled `confirmed` gets up to three, each at its own time:
 
-The task runs in every API instance, so it claims in Postgres: one `UPDATE … RETURNING` picks the due bookings and writes their start time to `bookings.reminded_for` in the same step. An instance that runs the same statement a moment later finds them already marked, so each reminder is sent once. A booking moved to another time no longer matches its `reminded_for` and is reminded again.
+| Reminder | Goes to | Sent | Time comes from |
+| --- | --- | --- | --- |
+| Customer | The booking's customer | By email (`booking-reminder`) | The business's `customerNotifications.bookingRemindersTime` |
+| Team | The assigned member | By email (`booking-team-notification`) | The business's `teamNotifications.bookingRemindersTime` |
+| Personal | The assigned member | In the app, as "Upcoming appointment" | The member's `appointmentReminders` |
+
+A business sets its two reminders in **Settings → Notifications**, as a number of minutes, hours, days or weeks between 5 minutes and 30 days. A member sets their own in **Your notifications**: on or off, 5, 10, 15, 30 or 60 minutes before, and the sound it plays.
+
+A reminder is due once the booking's start minus that time has passed. The task still sends it up to 10 minutes late, which covers a missed tick or a restart. A booking made or moved when its reminder time passed longer ago than that gets none: a booking made two hours ahead is not reminded "24 hours before".
+
+The task runs in every API instance, so it claims in Postgres: one `UPDATE … RETURNING` per kind of reminder picks the due bookings and writes their start time to a column in the same step (`customer_reminded_for`, `team_reminded_for`, and `reminded_for` for the personal one). An instance that runs the same statement a moment later finds them already marked, so each reminder is sent once. A booking moved to another time no longer matches the column and is reminded again. A cancelled booking is soft-deleted and never claimed.
+
+The personal reminder is sent by the task itself. The two emails go to the `booking.reminder` queue, and `BookingReminderProcessor` reads the booking and the setting again before sending, so a booking cancelled or moved in between gets nothing for the old time. The team email is skipped for a member whose notification mode is `none`.
+
+Only `email` is sent. A reminder whose channel is `sms` is skipped; the settings page no longer lets you choose it.
 
 ## Emails to customers
 
@@ -146,5 +160,5 @@ Call it from a queue worker rather than a request handler if the recipient list 
 
 ## Current limits
 
-- The reminder lead time is fixed at 10 minutes. The per-member reminder preference and the business's reminder setting are stored but not consulted.
+- Class sessions get no reminders: guests and providers are reminded of service bookings only.
 - A notification's read state is one flag on the row, so it isn't tracked per person for business-wide notifications.

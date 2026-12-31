@@ -36,7 +36,8 @@ Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with s
 | `otp` | `firstName`, `otp`, `otpExpiryInMins`, optional `intro` | Accepting an invitation; resetting a password |
 | `booking-confirmation` | `firstName`, `isTeamMember`, optional `isClass`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency`, optional `signature` | A booking is confirmed (to the customer) |
 | `booking-customer-update` | `firstName`, `intro`, `isClass`, `isCancelled`, `bookingRef`, `serviceName`, `previousServiceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `previousTeamMemberName`, `businessName`, `signature` | A booking is changed or cancelled (to the customer) |
-| `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled (to the team) |
+| `booking-reminder` | `firstName`, `intro`, `bookingRef`, `serviceName`, `timeRange`, `teamMemberName`, `businessName`, optional `customerManageBookingUrl` and `customerManageBookingNote`, `signature` | A booking's reminder time arrives (to the customer) |
+| `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled, or its reminder time arrives (to the team) |
 
 The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.email.service.ts`.
 
@@ -51,6 +52,7 @@ The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.em
 | Password reset code | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
 | Booking confirmation, change or cancellation to the customer | `booking-confirmation` or `booking-customer-update` | By a queue worker | The job is retried, up to 3 attempts |
 | Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
+| Booking reminder to the customer or the assigned member | `booking-reminder` or `booking-team-notification` | By a queue worker (`booking.reminder` queue) | The job is retried, up to 3 attempts |
 
 Members with the role `No Access` are never emailed an invitation, since they can't sign in.
 
@@ -72,6 +74,7 @@ The CSS inliner is configured with `loadRemoteStylesheets: false` in `email.conf
 | Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking is made from the dashboard with the label `confirmed` |
 | Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Label and notes edits don't count, and nothing is sent when the booking is moved to another customer. |
 | Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking is deleted |
+| Reminder (`bookingRemindersTime`) | `booking-reminder` | The set time before a confirmed booking starts. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
 
 - Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.
 - The change email shows the previous time, service or team member, struck through, next to the new value.
