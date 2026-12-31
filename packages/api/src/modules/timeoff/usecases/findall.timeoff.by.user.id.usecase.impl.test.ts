@@ -10,7 +10,7 @@ import {
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
 // import { FindAllTimeOffByUserUseCaseImpl } from './find.all.timeoff.by.user.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { FindAllTimeOffByUserUseCaseImpl } from './findall.timeoff.by.user.id.usecase.impl';
 
 function buildCommand(

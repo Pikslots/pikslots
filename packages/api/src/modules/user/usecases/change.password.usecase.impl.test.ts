@@ -9,14 +9,14 @@ import {
   User,
 } from '@pikslots/domain';
 import { ChangePasswordUseCaseImpl } from './change.password.usecase.impl';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
 import {
   AUDIT_LOG_QUEUE,
   PIKSLOT_EVENTS,
   USER_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
-import { USER_NOTIFICATION_JOBS } from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs/pikslot.events';
+import { USER_NOTIFICATION_JOBS } from '../../../shared/queue/jobs';
 
 const COMMAND = {
   userId: 'user-1',

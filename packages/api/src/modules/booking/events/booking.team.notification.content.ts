@@ -1,6 +1,7 @@
 import type { BookingTeamEvent } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { BookingTeamNotificationSnapshot } from 'src/shared/queue/jobs';
+import { formatEmailDateTimeRange } from '../../../shared/email/email.format';
+import type { EmailFormat } from '../../../shared/email/email.format';
+import type { BookingTeamNotificationSnapshot } from '../../../shared/queue/jobs';
 
 export interface BookingTeamNotificationContent {
   title: string;
@@ -8,34 +9,32 @@ export interface BookingTeamNotificationContent {
   body: string[];
 }
 
+/**
+ * Who made the change. A change made from the customer's "Manage booking" link
+ * has no team member behind it. `name` is empty when the team member can't be
+ * found, and the message then doesn't say who it was.
+ */
+export type BookingTeamNotificationActor =
+  | { kind: 'customer' }
+  | { kind: 'team'; name: string };
+
 export interface BuildBookingTeamNotificationInput {
   event: BookingTeamEvent;
   booking: BookingTeamNotificationSnapshot;
   previous?: BookingTeamNotificationSnapshot;
   recipientUserId: string | null; // null for CC recipients (not a team member)
+  actor: BookingTeamNotificationActor;
   customerName: string;
   teamMemberName: string;
-  timeZone: string;
+  format: EmailFormat;
 }
 
-export function formatTeamDate(
-  booking: BookingTeamNotificationSnapshot,
-  timeZone: string,
-): string {
-  return formatIsoInTimezone(booking.bookingStartTime, timeZone, 'yyyy-MM-dd');
-}
-
+/** The booking's date and time where the business is, e.g. "June 16, 2026, 3:00 PM – 3:30 PM (EST)". */
 export function formatTimeRange(
   booking: BookingTeamNotificationSnapshot,
-  timeZone: string,
+  format: EmailFormat,
 ): string {
-  const start = formatIsoInTimezone(
-    booking.bookingStartTime,
-    timeZone,
-    'h:mm a',
-  );
-  const end = formatIsoInTimezone(booking.bookingEndTime, timeZone, 'h:mm a');
-  return `${formatTeamDate(booking, timeZone)}, ${start} – ${end}`;
+  return formatEmailDateTimeRange(booking, format);
 }
 
 export function isRescheduled(
@@ -54,19 +53,29 @@ export function isRescheduled(
 export function buildBookingTeamNotificationContent(
   input: BuildBookingTeamNotificationInput,
 ): BookingTeamNotificationContent {
-  const { event, booking, previous, recipientUserId, customerName, timeZone } =
-    input;
+  const {
+    event,
+    booking,
+    previous,
+    recipientUserId,
+    actor,
+    customerName,
+    format,
+  } = input;
   const service = booking.serviceTitle;
-  const when = formatTimeRange(booking, timeZone);
+  const when = formatTimeRange(booking, format);
   const isAssignee =
     recipientUserId !== null && recipientUserId === booking.userId;
 
   if (event === 'booking_created') {
+    const withWhom = isAssignee ? 'you' : input.teamMemberName;
     return {
       title: 'New booking',
-      message: isAssignee
-        ? `${customerName} booked ${service} with you for ${when}.`
-        : `${customerName} booked ${service} with ${input.teamMemberName} for ${when}.`,
+      message: describeChange(actor, customerName, {
+        byCustomer: `booked ${service} with ${withWhom} for ${when}`,
+        byTeamMember: `booked ${customerName} in for ${service} with ${withWhom} for ${when}`,
+        unnamed: `${customerName} was booked in for ${service} with ${withWhom} for ${when}`,
+      }),
       body: [`Booking ${booking.bookingId} has been created.`],
     };
   }
@@ -74,7 +83,11 @@ export function buildBookingTeamNotificationContent(
   if (event === 'booking_cancelled') {
     return {
       title: 'Booking cancelled',
-      message: `${customerName}'s ${service} booking for ${when} was cancelled.`,
+      message: describeChange(actor, customerName, {
+        byCustomer: `cancelled their ${service} booking for ${when}`,
+        byTeamMember: `cancelled ${customerName}'s ${service} booking for ${when}`,
+        unnamed: `${customerName}'s ${service} booking for ${when} was cancelled`,
+      }),
       body: [`Booking ${booking.bookingId} has been cancelled.`],
     };
   }
@@ -101,10 +114,14 @@ export function buildBookingTeamNotificationContent(
   if (isRescheduled(booking, previous)) {
     return {
       title: 'Booking rescheduled',
-      message: `${customerName}'s ${service} booking was moved to ${when}.`,
+      message: describeChange(actor, customerName, {
+        byCustomer: `moved their ${service} booking to ${when}`,
+        byTeamMember: `moved ${customerName}'s ${service} booking to ${when}`,
+        unnamed: `${customerName}'s ${service} booking was moved to ${when}`,
+      }),
       body: [
         `Booking ${booking.bookingId} was rescheduled.`,
-        `Previously: ${formatTimeRange(previous!, timeZone)}`,
+        `Previously: ${formatTimeRange(previous!, format)}`,
         `Now: ${when}`,
       ],
     };
@@ -112,7 +129,23 @@ export function buildBookingTeamNotificationContent(
 
   return {
     title: 'Booking updated',
-    message: `${customerName}'s ${service} booking for ${when} was updated.`,
+    message: describeChange(actor, customerName, {
+      byCustomer: `updated their ${service} booking for ${when}`,
+      byTeamMember: `updated ${customerName}'s ${service} booking for ${when}`,
+      unnamed: `${customerName}'s ${service} booking for ${when} was updated`,
+    }),
     body: [`Booking ${booking.bookingId} has been updated.`],
   };
+}
+
+/** One sentence that starts with whoever made the change, when that is known. */
+function describeChange(
+  actor: BookingTeamNotificationActor,
+  customerName: string,
+  wording: { byCustomer: string; byTeamMember: string; unnamed: string },
+): string {
+  if (actor.kind === 'customer')
+    return `${customerName} ${wording.byCustomer}.`;
+  if (actor.name) return `${actor.name} ${wording.byTeamMember}.`;
+  return `${wording.unnamed}.`;
 }

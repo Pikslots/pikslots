@@ -46,7 +46,10 @@ interface BookingProps {
     cost: number;                // smallest currency unit
     colorCode: string;
   };
-  label: string | null;          // free text; "confirmed" has meaning
+  status: BookingStatus;         // pending, confirmed, completed, cancelled or no_show
+  cancelledAt: Date | null;      // when the status became cancelled; null while it isn't
+  cancelledBy: "customer" | "team" | null;
+  cancelledByUserId: string | null; // the team member who cancelled it; null when the customer did
   notes: string | null;
   customFieldAnswers: {           // given on the public booking page; empty otherwise
     label: string;                // copies of the field at booking time
@@ -59,7 +62,19 @@ interface BookingProps {
 
 **Custom field answers** belong to the booking they were given for: an appointment keeps them on `customFieldAnswers`, and a class guest keeps them on their seat (`class_session_guests`). Each answer copies the field's label and type, so renaming or removing a field later leaves past answers as they were. A returning customer's new answers are saved on the new booking.
 
-The **label** is free text chosen by the team. One value is special: a booking labelled `confirmed` (in any letter case) triggers the customer's confirmation email when created from the dashboard, and is the only kind the reminder task picks up. Bookings from a public page are always created as `confirmed`.
+The **status** is one of a fixed set, and the rest of the system acts on it:
+
+| Status | Meaning | Effect |
+| --- | --- | --- |
+| `pending` | Made, but not confirmed yet | No confirmation email, no reminders. Setting it to `confirmed` later emails the customer the confirmation. |
+| `confirmed` | Expected to take place. The default: the dashboard's New appointment dialog starts on it, and `POST /bookings/register` uses it when the request has no status. | The customer's confirmation email when created from the dashboard, and the only status the reminder task picks up. Bookings from a public page are always created as `confirmed`. |
+| `completed` | The visit took place | Refused with `422` before the booking has started |
+| `cancelled` | Called off, by the team or by the customer from their booking link | The booking is kept, its time is free again, and the customer is emailed that it is cancelled |
+| `no_show` | The customer didn't come | The booking is kept and its time is free again. Refused with `422` before the booking has started. |
+
+A cancelled booking records who cancelled it and when. `Booking.cancelByCustomer()` sets `cancelledBy` to `customer` when the customer cancels from their booking link, and `Booking.update()` sets it to `team` with the team member's id when an edit sets the status to `cancelled`. Later edits keep the three fields while the booking stays cancelled, and making it active again clears them. The booking responses return them as `cancellation: { at, by, userId }`, or `null`, and the dashboard shows "Cancelled by the customer" or "Cancelled by" the team member's name. Bookings cancelled before this was recorded have `null`.
+
+`Booking.blocksSlot()` is false for `cancelled` and `no_show`: conflict checks and the free slots leave those bookings out, and neither can be reviewed. Making one active again takes its time back, so it is refused with `409` when the time has been booked meanwhile. Deleting a booking is separate: it soft-deletes the row and removes it from the calendar.
 
 ## Business settings
 

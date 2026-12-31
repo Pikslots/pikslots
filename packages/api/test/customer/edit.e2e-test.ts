@@ -68,7 +68,7 @@ describe(`PATCH ${CUSTOMER_ENDPOINTS.EDIT}`, () => {
       'a-different-business',
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 
@@ -85,5 +85,46 @@ describe(`PATCH ${CUSTOMER_ENDPOINTS.EDIT}`, () => {
     );
 
     expect(response.status).toBe(200);
+  });
+
+  it('returns 409 when the email is changed to one another customer of the business has', async () => {
+    const taken = await createCustomer(ctx, businessId, {
+      email: `taken-${randomUUID()}@example.com`,
+    });
+    const customer = await createCustomer(ctx, businessId, {
+      email: `mine-${randomUUID()}@example.com`,
+    });
+
+    const response = await editCustomer(
+      ctx,
+      customer.id,
+      businessId,
+      { email: taken.email },
+      'Admin',
+    );
+
+    expect(response.status).toBe(409);
+    expect(errorBody(response).message).toMatch(/email already exists/i);
+  });
+
+  it('returns 400 for a phone longer than the 50 characters that are stored', async () => {
+    const customer = await createCustomer(ctx, businessId);
+
+    const response = await editCustomer(
+      ctx,
+      customer.id,
+      businessId,
+      { primaryPhone: '1'.repeat(80) },
+      'Admin',
+    );
+
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 400 for a customer id that is not a UUID', async () => {
+    const response = await editCustomer(ctx, 'x', businessId, {}, 'Admin');
+
+    expect(response.status).toBe(400);
+    expect(errorBody(response).message).toBe('customerId must be a UUID');
   });
 });

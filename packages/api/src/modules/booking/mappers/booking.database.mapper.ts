@@ -2,11 +2,11 @@ import { Booking } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   BookingTableInsert,
   BookingTableSelect,
-} from 'src/shared/database/schema/booking.table';
+} from '../../../shared/database/schema/booking.table';
 
 export class BookingPersistenceMapper {
   public persistenceToDomain(row: BookingTableSelect): Booking {
@@ -20,12 +20,15 @@ export class BookingPersistenceMapper {
       customerId: row.customer_id,
       userId: row.user_id,
       serviceSnapshot: row.service_snapshot,
-      label: row.label ?? null,
+      status: row.status,
       notes: row.notes ?? null,
       customFieldAnswers: row.custom_field_answers ?? [],
       termsAcceptedAt: row.terms_accepted_at ?? null,
       // written only by the payments module, so domainToPersistence leaves it out
       paymentStatus: row.payment_status ?? null,
+      cancelledAt: row.cancelled_at ?? null,
+      cancelledBy: row.cancelled_by ?? null,
+      cancelledByUserId: row.cancelled_by_user_id ?? null,
       ...persistenceAuditToDomain(row),
     });
   }
@@ -41,11 +44,14 @@ export class BookingPersistenceMapper {
       customer_id: booking.customerId,
       user_id: booking.userId,
       service_snapshot: booking.serviceSnapshot,
-      label: booking.label,
+      status: booking.status,
       notes: booking.notes,
       // A string, because `pg` would write a plain array as a Postgres array, not JSON.
       custom_field_answers: JSON.stringify(booking.customFieldAnswers),
       terms_accepted_at: booking.termsAcceptedAt,
+      cancelled_at: booking.cancelledAt,
+      cancelled_by: booking.cancelledBy,
+      cancelled_by_user_id: booking.cancelledByUserId,
       ...domainAuditToPersistence(booking),
     };
   }

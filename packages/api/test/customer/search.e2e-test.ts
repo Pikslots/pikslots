@@ -68,7 +68,7 @@ describe(`POST ${CUSTOMER_ENDPOINTS.DEBOUNCE_CUSTOMER_SEARCH_BY_BUSINESS}`, () =
         otherBusinessId,
       );
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(403);
       expect(JSON.stringify(response.body)).not.toContain('Private');
     },
   );

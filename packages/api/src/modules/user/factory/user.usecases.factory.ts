@@ -21,6 +21,7 @@ import {
   IResetPasswordUseCase,
   IChangePasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
+  IUpdateAppointmentRemindersUseCase,
   IBanUserUseCase,
   IUnbanUserUseCase,
   IDeleteUserUseCase,
@@ -49,6 +50,7 @@ import type {
   ResetPasswordUseCase,
   ChangePasswordUseCase,
   UpdateNotificationPreferencesUseCase,
+  UpdateAppointmentRemindersUseCase,
   BanUserUseCase,
   UnbanUserUseCase,
   DeleteUserUseCase,
@@ -123,6 +125,9 @@ export class UserUsecasesFactory {
 
   @Inject(IUpdateNotificationPreferencesUseCase)
   public readonly updateNotificationPreferencesUseCase: UpdateNotificationPreferencesUseCase;
+
+  @Inject(IUpdateAppointmentRemindersUseCase)
+  public readonly updateAppointmentRemindersUseCase: UpdateAppointmentRemindersUseCase;
 
   @Inject(IBanUserUseCase)
   public readonly banUserUseCase: BanUserUseCase;

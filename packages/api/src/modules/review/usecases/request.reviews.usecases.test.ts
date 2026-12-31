@@ -1,4 +1,4 @@
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { ReviewRequestRepositoryTestImpl } from '../repository/review.request.repository.fake.impl';
 import { RequestBusinessReviewsUseCaseImpl } from './request.business.reviews.usecase.impl';

@@ -21,8 +21,8 @@ import type {
 import { PAYMENT_SETTINGS_ENDPOINTS } from '@pikslots/shared';
 import type { PublicPaymentOptionsResponse } from '@pikslots/shared';
 import type { Response } from 'express';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 
 /**
  * What the booking page needs before the customer books. No session: the

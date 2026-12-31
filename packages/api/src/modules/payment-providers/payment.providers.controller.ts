@@ -5,7 +5,6 @@ import {
   Get,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Res,
   UseGuards,
@@ -22,13 +21,13 @@ import type {
   PaymentProviderSetupResponse,
   StartOAuthConnectResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { ConnectYooKassaApiKeyDto } from './dto/payment.providers.dtos';
 import {
   mapPaymentProviderError,
@@ -36,6 +35,7 @@ import {
 } from './errors/payment.providers.errors.map';
 import { PaymentProvidersUseCasesFactory } from './factory/payment.providers.usecases.factory';
 import { PaymentProviderResponseMapper } from './mappers/payment.provider.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 type Reply<T> = Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<T>>;
 
@@ -69,7 +69,7 @@ export class PaymentProvidersController {
   @Get(PAYMENT_PROVIDER_ENDPOINTS.GET_SETUP)
   async getSetup(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
   ): Reply<PaymentProviderSetupResponse> {
     const result = await this.useCases.getPaymentProviderSetupUseCase.execute({
       businessId,
@@ -95,7 +95,7 @@ export class PaymentProvidersController {
   @Post(PAYMENT_PROVIDER_ENDPOINTS.CONNECT_API_KEY)
   async connectApiKey(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
     @Body() dto: ConnectYooKassaApiKeyDto,
   ): Reply<PaymentProviderResponse> {
     const result = await this.useCases.connectWithApiKeyUseCase.execute({
@@ -121,7 +121,7 @@ export class PaymentProvidersController {
   @Delete(PAYMENT_PROVIDER_ENDPOINTS.DISCONNECT)
   async disconnect(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
   ): Reply<{ message: 'disconnected' }> {
     const result = await this.useCases.disconnectPaymentProviderUseCase.execute(
       { businessId },
@@ -137,7 +137,7 @@ export class PaymentProvidersController {
   @Get(PAYMENT_PROVIDER_ENDPOINTS.OAUTH_START)
   async startOAuth(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
   ): Reply<StartOAuthConnectResponse> {
     const result = await this.useCases.startOAuthConnectUseCase.execute({
       businessId,

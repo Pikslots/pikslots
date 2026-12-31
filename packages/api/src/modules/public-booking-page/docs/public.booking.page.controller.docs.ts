@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterPublicBookingDto } from '../dto/register.public.booking.dto';
 import { RegisterPublicClassBookingDto } from '../dto/register.public.class.booking.dto';
 
@@ -190,7 +190,8 @@ export const RegisterPublicBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'The business has turned online booking off',
+      description:
+        'The business has turned online booking off, or the chosen team member is not part of it',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -202,11 +203,6 @@ export const RegisterPublicBookingDocs = () =>
       status: HttpStatus.CONFLICT,
       description:
         'A booking already exists for this time slot, or customer already exists',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Assigned team member is not part of this business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -365,11 +361,11 @@ const manageFails = (status: HttpStatus, description: string) =>
 
 const LINK_GONE = manageFails(
   HttpStatus.GONE,
-  'The link is invalid, or a newer email replaced it (the booking moved or was cancelled)',
+  'The link is invalid, the booking was deleted, or a newer email replaced the link (the booking moved)',
 );
 const NOT_ALLOWED = manageFails(
   HttpStatus.FORBIDDEN,
-  'The business does not offer this action, or it is too late under the cancellation policy',
+  'The booking is already cancelled, the business does not offer this action, or it is too late under the cancellation policy',
 );
 const SERVER_ERROR = manageFails(
   HttpStatus.INTERNAL_SERVER_ERROR,
@@ -401,6 +397,7 @@ export const CustomerFindBookingDocs = () =>
       teamMemberName: 'Amina Khan',
       bookingStartTime: '2026-12-28T10:00:00.000Z',
       bookingEndTime: '2026-12-28T10:15:00.000Z',
+      status: 'confirmed',
       timeZone: 'Europe/London',
       customerName: 'Jane Doe',
       maskedEmail: 'ja***@example.com',

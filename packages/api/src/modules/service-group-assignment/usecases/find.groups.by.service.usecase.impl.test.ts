@@ -8,7 +8,7 @@ import {
 import { FindGroupsByServiceUseCaseImpl } from './find.groups.by.service.usecase.impl';
 import { ServiceGroupAssignmentRepositoryTestImpl } from '../repository/service.group.assignment.respository.fake.impl';
 import { SERVICE_GROUP_ASSIGNMENT_TEST_DATA } from '../repository/service.group.assignment.fake.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindGroupsByServiceUseCaseImpl', () => {
   let securityContext: SecurityContext;

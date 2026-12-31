@@ -24,10 +24,13 @@ export interface FindAllBookingsByBusinessForUserUseCase {
         | 'serviceSnapshot'
         | 'serviceId'
         | 'customerId'
-        | 'label'
+        | 'status'
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
+        | 'cancelledAt'
+        | 'cancelledBy'
+        | 'cancelledByUserId'
       >[],
       UnauthorizedError | InfrastructureError
     >

@@ -16,11 +16,11 @@ import type {
   ReviewRequestRepository,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { REVIEW_REQUEST_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { REVIEW_REQUEST_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   REVIEW_REQUEST_JOBS,
   type ReviewRequestSendJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 /**
  * "Write a review" on the booking page: emails a review link for the

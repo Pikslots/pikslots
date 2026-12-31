@@ -5,7 +5,6 @@ import {
   HttpStatus,
   Inject,
   Param,
-  ParseUUIDPipe,
   Put,
   Res,
   UseGuards,
@@ -20,13 +19,13 @@ import type {
   GetPaymentSettingsResponse,
   PaymentSettingsResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { UpdatePaymentSettingsDto } from './dto/payment.settings.dtos';
 import {
   mapPaymentSettingsError,
@@ -34,6 +33,7 @@ import {
 } from './errors/payment.settings.errors.map';
 import { PaymentSettingsUseCasesFactory } from './factory/payment.settings.usecases.factory';
 import { PaymentSettingsResponseMapper } from './mappers/payment.settings.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 type Reply<T> = Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<T>>;
 
@@ -70,7 +70,7 @@ export class PaymentSettingsController {
   @Get(PAYMENT_SETTINGS_ENDPOINTS.GET_SETTINGS)
   async getSettings(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
   ): Reply<GetPaymentSettingsResponse> {
     const result = await this.useCases.getPaymentSettingsUseCase.execute({
       businessId,
@@ -97,7 +97,7 @@ export class PaymentSettingsController {
   @Put(PAYMENT_SETTINGS_ENDPOINTS.UPDATE_SETTINGS)
   async updateSettings(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
     @Body() dto: UpdatePaymentSettingsDto,
   ): Reply<PaymentSettingsResponse> {
     const result = await this.useCases.updatePaymentSettingsUseCase.execute({

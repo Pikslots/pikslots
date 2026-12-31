@@ -29,9 +29,10 @@ describe('CustomerRescheduleBooking', () => {
     expect(result.value.booking.updatedBy).toBe('customer-1');
     const [jobName, job] = ctx.customerQueue.add.mock.calls[0] as [
       string,
-      { previous?: { bookingStartTime: string } },
+      { actor?: string; previous?: { bookingStartTime: string } },
     ];
     expect(jobName).toBe('booking_updated');
+    expect(job.actor).toBe('customer'); // their email says they did it, not the business
     expect(job.previous?.bookingStartTime).toBe(booking.bookingStartTime);
 
     // the old link now points at an old time; the new one works
@@ -63,6 +64,78 @@ describe('CustomerRescheduleBooking', () => {
       bookingStartTime: hoursFromNow(72),
     });
     expect(fine.ok).toBe(true);
+  });
+
+  it('refuses a time that is not a free slot, without using the code', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const code = ctx.lastEmailedCode();
+    ctx.slots.free = false;
+
+    const off = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(!off.ok && off.error.kind).toBe(
+      'customer_manage_booking_time_unavailable',
+    );
+
+    ctx.slots.free = true;
+    const fine = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(fine.ok).toBe(true);
+  });
+
+  it('refuses a time the cancellation policy would no longer let them change', async () => {
+    ctx.settings({ cancellationPolicy: { unit: 'days', value: 2 } });
+    const { token } = ctx.seed(hoursFromNow(96));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const code = ctx.lastEmailedCode();
+
+    const tooSoon = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(24),
+    });
+    expect(!tooSoon.ok && tooSoon.error.kind).toBe(
+      'customer_manage_booking_time_unavailable',
+    );
+
+    const fine = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(fine.ok).toBe(true);
+  });
+
+  it("asks for a slot of the booking's length, leaving out its own time", async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const check = jest.spyOn(ctx.slots, 'isFreeSlot');
+    const newStart = hoursFromNow(72);
+
+    await ctx.reschedule.execute({
+      token,
+      code: ctx.lastEmailedCode(),
+      bookingStartTime: newStart,
+    });
+
+    expect(check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: booking.userId,
+        startTime: newStart,
+        durationInMins: booking.serviceSnapshot.durationInMins,
+        ignore: {
+          startTime: booking.bookingStartTime,
+          endTime: booking.bookingEndTime,
+        },
+      }),
+    );
   });
 
   it('refuses a time already taken', async () => {

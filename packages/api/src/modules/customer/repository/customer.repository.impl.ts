@@ -2,6 +2,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
   ok,
+  comparableCustomerPhone,
+  normalizeCustomerEmail,
   Customer,
   CustomerAlreadyExistsError,
   CustomerNotFoundError,
@@ -14,8 +16,8 @@ import {
   FullName,
 } from '@pikslots/domain';
 import { Kysely, sql } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { CustomerPersistenceMapper } from '../mappers/customer.database.mapper';
 import { CustomerImportPersistenceMapper } from '../mappers/customer.import.database.mapper';
 
@@ -30,6 +32,31 @@ function hasPgErrorCode(cause: unknown): cause is { code: string } {
     typeof cause.code === 'string'
   );
 }
+
+/** The customer's value that collided, read from the name of the unique index. */
+function duplicateCustomerError(
+  cause: { code: string },
+  customer: Customer,
+): CustomerAlreadyExistsError {
+  const index = (cause as { constraint?: unknown }).constraint;
+  const field =
+    typeof index === 'string' && index.includes('phone') ? 'phone' : 'email';
+
+  return {
+    kind: 'customer_already_exists',
+    message: `A customer with this ${field} already exists for this business`,
+    timestamp: new Date(),
+    email: customer.email ?? '',
+    businessId: customer.businessId,
+  };
+}
+
+/**
+ * primary_phone as `comparableCustomerPhone` reduces it: digits and a leading
+ * `+`. Written exactly like the expression of idx_customer_business_id_phone_digits,
+ * so the lookup can use that index.
+ */
+const COMPARABLE_PRIMARY_PHONE = sql`(case when btrim(primary_phone) like '+%' then '+' else '' end || regexp_replace(primary_phone, '[^0-9]', '', 'g'))`;
 
 @Injectable()
 export class CustomerRepositoryImpl implements CustomerRepository {
@@ -149,16 +176,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
         .execute();
       return ok(undefined);
     } catch (cause) {
-      // unique constraint violation (email + business_id)
-      if (hasPgErrorCode(cause) && cause.code === '23505') {
-        return err<CustomerAlreadyExistsError>({
-          kind: 'customer_already_exists',
-          message: `A customer with this email already exists for this business`,
-          timestamp: new Date(),
-          email: customer.email ?? '',
-          businessId: customer.businessId,
-        });
-      }
+      if (hasPgErrorCode(cause) && cause.code === '23505')
+        return err(duplicateCustomerError(cause, customer));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to save customer',
@@ -244,6 +264,7 @@ export class CustomerRepositoryImpl implements CustomerRepository {
   async findContactConflicts(
     businessId: string,
     values: CustomerContactValues,
+    excludeCustomerId?: string,
   ): Promise<Result<CustomerContactValues, InfrastructureError>> {
     const found: CustomerContactValues = {
       emails: [],
@@ -276,6 +297,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
         ])
         .where('business_id', '=', businessId)
         .where('is_deleted', '=', false)
+        .$if(excludeCustomerId !== undefined, (query) =>
+          query.where('id', '!=', excludeCustomerId!),
+        )
         .where((eb) => eb.or(checks))
         .execute();
 
@@ -313,8 +337,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
   ): Promise<Result<CustomerImport, InfrastructureError>> {
     try {
       const saved = await this.db.transaction().execute(async (trx) => {
-        // A bare ON CONFLICT DO NOTHING also covers the partial unique
-        // indexes, so a customer added concurrently is skipped, not fatal.
+        // A bare ON CONFLICT DO NOTHING also covers the partial unique indexes
+        // (additional email and phone), so a customer added concurrently with
+        // one of those is skipped, not fatal.
         const inserted =
           customers.length > 0
             ? await trx
@@ -351,7 +376,12 @@ export class CustomerRepositoryImpl implements CustomerRepository {
 
   async update(
     customer: Customer,
-  ): Promise<Result<void, CustomerNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError
+    >
+  > {
     try {
       const result = await this.db
         .updateTable('customers')
@@ -372,6 +402,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
 
       return ok(undefined);
     } catch (cause) {
+      if (hasPgErrorCode(cause) && cause.code === '23505')
+        return err(duplicateCustomerError(cause, customer));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to update customer',
@@ -435,52 +468,40 @@ export class CustomerRepositoryImpl implements CustomerRepository {
     }
   }
 
-  async findByEmailOrName(
-    email: string | null,
-    fullName: { firstName: string; lastName: string },
+  async findByEmailAndPhone(
     businessId: string,
+    email: string | null,
+    phone: string | null,
   ): Promise<Result<Customer | null, InfrastructureError>> {
+    const emailToMatch = normalizeCustomerEmail(email);
+    const phoneToMatch = comparableCustomerPhone(phone);
+    if (!emailToMatch && !phoneToMatch) return ok(null);
+
     try {
-      const firstName = fullName.firstName;
-      const lastName = fullName.lastName;
-      const emailExist = email ? true : false;
+      const row = await this.db
+        .selectFrom('customers')
+        .selectAll()
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .where(
+          emailToMatch
+            ? sql<boolean>`lower(email) = ${emailToMatch}`
+            : sql<boolean>`email is null`,
+        )
+        .where(
+          phoneToMatch
+            ? sql<boolean>`${COMPARABLE_PRIMARY_PHONE} = ${phoneToMatch}`
+            : sql<boolean>`primary_phone is null`,
+        )
+        .orderBy('created_at')
+        .limit(1)
+        .executeTakeFirst();
 
-      if (emailExist) {
-        const row = await this.db
-          .selectFrom('customers')
-          .selectAll()
-          .where((eb) =>
-            eb.and([
-              eb('email', '=', email),
-              eb('first_name', '=', firstName),
-              eb('last_name', '=', lastName),
-            ]),
-          )
-          .where('business_id', '=', businessId)
-          .where('is_deleted', '=', false)
-          .executeTakeFirst();
-
-        return ok(row ? this.mapper.persistenceToDomain(row) : null);
-      } else {
-        const row = await this.db
-          .selectFrom('customers')
-          .selectAll()
-          .where((eb) =>
-            eb.and([
-              eb('first_name', '=', firstName),
-              eb('last_name', '=', lastName),
-            ]),
-          )
-          .where('business_id', '=', businessId)
-          .where('is_deleted', '=', false)
-          .executeTakeFirst();
-
-        return ok(row ? this.mapper.persistenceToDomain(row) : null);
-      }
+      return ok(row ? this.mapper.persistenceToDomain(row) : null);
     } catch (cause) {
       return err<InfrastructureError>({
         kind: 'infrastructure',
-        message: 'Failed to find customer by email',
+        message: 'Failed to find customer by email and phone',
         timestamp: new Date(),
         cause,
       });

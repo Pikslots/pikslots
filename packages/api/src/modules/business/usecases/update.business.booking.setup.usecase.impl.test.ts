@@ -8,7 +8,7 @@ import {
   UpdateBusinessBookingSetupCommand,
 } from '@pikslots/domain';
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { UpdateBusinessBookingSetupUseCaseImpl } from './update.business.booking.setup.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 

@@ -1,4 +1,5 @@
 import { Inject, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import {
   IBusinessRepository,
@@ -12,22 +13,23 @@ import type {
   User,
   UserRepository,
 } from '@pikslots/domain';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
+import type { Env } from '../../../shared/config/env';
+import { emailFormatOf } from '../../../shared/email/email.format';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
 import type {
   BookingTeamNotificationJob,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   buildBookingTeamNotificationContent,
-  formatTeamDate,
   formatTimeRange,
   isRescheduled,
 } from './booking.team.notification.content';
-
-const BOOKINGS_HREF = '/home/bookings';
+import type { BookingTeamNotificationActor } from './booking.team.notification.content';
+import { teamBookingPath, teamBookingUrl } from './team.booking.url';
 
 /**
  * Fans a booking create / update / cancel out to the business's team over
@@ -51,6 +53,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     private readonly customerRepository: CustomerRepository,
     private readonly notificationDispatchService: NotificationDispatchService,
     private readonly emailService: PikslotEmailService,
+    private readonly configService: ConfigService<Env, true>,
   ) {
     super();
   }
@@ -79,6 +82,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     );
 
     const teamMemberName = resolveTeamMemberName(team, data.booking.userId);
+    const actor = resolveActor(team, data);
 
     const assigneeIds = new Set(
       [data.booking.userId, data.previous?.userId].filter(
@@ -101,6 +105,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
           business,
           customerName,
           teamMemberName,
+          actor,
         ),
       ),
     );
@@ -110,6 +115,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
       business,
       customerName,
       teamMemberName,
+      actor,
     );
   }
 
@@ -119,15 +125,17 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     business: Business,
     customerName: string,
     teamMemberName: string,
+    actor: BookingTeamNotificationActor,
   ): Promise<void> {
     const content = buildBookingTeamNotificationContent({
       event: data.event,
       booking: data.booking,
       previous: data.previous,
       recipientUserId: user.id,
+      actor,
       customerName,
       teamMemberName,
-      timeZone: business.locationDetails.timeZone,
+      format: emailFormatOf(business, 'team'),
     });
 
     // dispatch() logs and swallows its own failures
@@ -139,7 +147,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
       title: content.title,
       message: content.message,
       body: content.body,
-      href: BOOKINGS_HREF,
+      href: teamBookingPath(data.booking),
     });
 
     if (user.email) {
@@ -161,6 +169,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     business: Business,
     customerName: string,
     teamMemberName: string,
+    actor: BookingTeamNotificationActor,
   ): Promise<void> {
     const ccEmails = business.teamNotifications.extraCCEmails;
     if (ccEmails.length === 0) return;
@@ -170,9 +179,10 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
       booking: data.booking,
       previous: data.previous,
       recipientUserId: null,
+      actor,
       customerName,
       teamMemberName,
-      timeZone: business.locationDetails.timeZone,
+      format: emailFormatOf(business, 'team'),
     });
 
     await Promise.all(
@@ -201,7 +211,7 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     customerName: string,
     teamMemberName: string,
   ): Promise<void> {
-    const timeZone = business.locationDetails.timeZone;
+    const format = emailFormatOf(business, 'team');
     const { emailSenderName, emailSignature } =
       business.notificationCustomization;
 
@@ -216,14 +226,17 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
         intro,
         bookingRef: data.booking.bookingId,
         serviceName: data.booking.serviceTitle,
-        bookingDate: formatTeamDate(data.booking, timeZone),
-        timeRange: formatTimeRange(data.booking, timeZone),
+        timeRange: formatTimeRange(data.booking, format),
         previousTimeRange: isRescheduled(data.booking, data.previous)
-          ? formatTimeRange(data.previous!, timeZone)
+          ? formatTimeRange(data.previous!, format)
           : '',
         teamMemberName,
         customerName,
         businessName: business.name,
+        bookingUrl: teamBookingUrl(
+          this.configService.get('FRONTEND_PUBLIC_URL', { infer: true }),
+          data.booking,
+        ),
         signature: emailSignature,
       },
     });
@@ -240,6 +253,20 @@ export class BookingTeamNotificationProcessor extends WorkerHost {
     if (!result.ok || !result.value) return 'A customer';
     return fullName(result.value.name) || 'A customer';
   }
+}
+
+/**
+ * Who made the change. A booking is created without a team member only from
+ * the public page, and changed or cancelled without one only from the
+ * customer's "Manage booking" link.
+ */
+function resolveActor(
+  team: User[],
+  data: BookingTeamNotificationJobData,
+): BookingTeamNotificationActor {
+  if (!data.actorUserId) return { kind: 'customer' };
+  const member = team.find((user) => user.id === data.actorUserId);
+  return { kind: 'team', name: member ? fullName(member.name) : '' };
 }
 
 function resolveTeamMemberName(team: User[], userId: string | null): string {

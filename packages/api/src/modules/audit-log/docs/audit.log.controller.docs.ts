@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 export const FindAllAuditLogsDocs = () =>
   applyDecorators(
@@ -78,13 +78,9 @@ export const FindAllAuditLogsDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller is not authorized to view these audit logs',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Caller role is not permitted to view audit logs',
+      description:
+        'Caller role is not permitted to view audit logs, or the logs belong to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

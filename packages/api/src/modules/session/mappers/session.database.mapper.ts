@@ -1,7 +1,7 @@
 import type {
   SessionTableInsert,
   SessionTableSelect,
-} from 'src/shared/database/schema/session.table';
+} from '../../../shared/database/schema/session.table';
 import { Session } from '@pikslots/domain';
 
 export class SessionPersistenceMapper {

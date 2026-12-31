@@ -11,9 +11,9 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import type { SessionRepository, UserRepository } from '@pikslots/domain';
-import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',

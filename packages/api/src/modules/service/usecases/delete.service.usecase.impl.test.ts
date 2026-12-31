@@ -10,7 +10,7 @@ import {
 import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { DeleteServiceUseCaseImpl } from './delete.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('DeleteServiceUseCaseImpl', () => {
   let useCase: DeleteServiceUseCaseImpl;

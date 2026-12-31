@@ -27,3 +27,15 @@ export interface CustomerRescheduleBookingCommand {
   bookingStartTime: string;
 }
 ```
+
+## Imports: relative, not `src/`
+
+- In `packages/api`, import other files of the package by relative path, never through the `src/` alias. This holds in new files and in any file you change.
+
+```ts
+// Do
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+
+// Don't
+import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+```

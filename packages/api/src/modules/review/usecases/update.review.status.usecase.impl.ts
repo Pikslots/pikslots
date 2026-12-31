@@ -10,7 +10,7 @@ import type {
   UpdateReviewStatusCommand,
   UpdateReviewStatusUseCase,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   CANNOT_MANAGE_REVIEWS,
   canManageReviews,

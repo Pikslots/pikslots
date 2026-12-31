@@ -11,3 +11,6 @@ export * from './uuid.validations';
 export * from './week.day.validation';
 export * from './time.validation';
 export * from './recurrence.validations';
+export * from './int.validations';
+export * from './datetime.validations';
+export * from './reminder.lead.validations';

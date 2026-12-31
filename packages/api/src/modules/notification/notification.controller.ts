@@ -18,9 +18,9 @@ import type {
   MarkNotificationAsReadResponse,
   NotificationResponse,
 } from '@pikslots/shared';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
 import { mapNotificationError } from './errors/notification.errors.map';
 import {
   FindNotificationsDocs,
@@ -29,6 +29,7 @@ import {
 } from './docs/notification.controller.docs';
 import { NotificationUsecasesFactory } from './factory/notification.usecases.factory';
 import { FindNotificationsDto } from './dto/find.notifications.dto';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 function toNotificationResponse(
   notification: Notification,
@@ -97,7 +98,7 @@ export class NotificationController {
   @Patch(NOTIFICATION_ENDPOINTS.MARK_AS_READ)
   async markNotificationAsRead(
     @Res({ passthrough: true }) res: Response,
-    @Param('notificationId') notificationId: string,
+    @Param('notificationId', UuidParamPipe) notificationId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<MarkNotificationAsReadResponse>

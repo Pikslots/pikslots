@@ -53,7 +53,7 @@ businesses/<business id>/images/<purpose>/<caller's user id>/<random id>.<extens
 
 | Field | Rule |
 | --- | --- |
-| `businessId` | Must be the caller's own business. The Platform Owner may name any business. Otherwise `401`. |
+| `businessId` | Must be the caller's own business. The Platform Owner may name any business. Otherwise `403`. |
 | `purpose` | One of `avatar`, `profile_image`, `service_avatar`, `brand_logo`, `banner_image`, `gallery_photo`, `class_image`. |
 | `contentType` | `image/png`, `image/jpeg` or `image/webp`. It decides the extension. |
 | `size` | The file's size in bytes, at most 10 MB. |

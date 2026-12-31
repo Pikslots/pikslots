@@ -13,6 +13,8 @@ import {
   ICustomerRepository,
   IServiceRepository,
   IUserRepository,
+  IServiceUserAssignmentRepository,
+  type ServiceUserAssignmentRepository,
   type Business,
   type BusinessRepository,
   type InfrastructureError,
@@ -38,18 +40,19 @@ import { v7 as uuidv7 } from 'uuid';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   IBookingPayments,
   type BookingPayments,
-} from 'src/modules/payment-transactions/services/booking.payments.port';
+} from '../../payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
 
 @Injectable()
 export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUseCase {
@@ -62,6 +65,9 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     private readonly serviceRepository: ServiceRepository,
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
+    @Inject(IServiceUserAssignmentRepository)
+    private readonly assignments: ServiceUserAssignmentRepository,
+    private readonly slots: TeamMemberSlotsService,
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
@@ -159,7 +165,12 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     if (!serviceResult.ok) return err(serviceResult.error);
 
     const service = serviceResult.value;
-    if (!service || service.businessId !== command.businessId) {
+    // A service hidden from the booking page can't be booked from it
+    if (
+      !service ||
+      service.businessId !== command.businessId ||
+      service.isHiddenFromBookingPage
+    ) {
       return err<ServiceNotFoundError>({
         kind: 'service_not_found',
         by: 'id',
@@ -175,12 +186,55 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       return err(userResult.error as InfrastructureError);
     }
 
+    const cannotBook = err<UnauthorizedError>({
+      kind: 'unauthorized',
+      message: 'Cannot assign booking to this team member',
+      timestamp: new Date(),
+    });
+
+    // The page lists only active team members who offer the service
     const user = userResult.value;
-    if (!user || user.businessId !== command.businessId) {
-      return err<UnauthorizedError>({
-        kind: 'unauthorized',
-        message: 'Cannot assign booking to this team member',
+    if (
+      !user ||
+      user.businessId !== command.businessId ||
+      user.status === 'inactive' ||
+      user.status === 'suspended'
+    )
+      return cannotBook;
+
+    const assigned = await this.assignments.existsByServiceAndUser(
+      service.id,
+      user.id,
+    );
+    if (!assigned.ok) return err(assigned.error);
+    if (!assigned.value) return cannotBook;
+
+    // The booking lasts as long as the service does, whatever the request says
+    const bookingStartTime = command.bookingStartTime;
+    const bookingEndTime = new Date(
+      Date.parse(bookingStartTime) + service.durationInMins * 60_000,
+    ).toISOString();
+
+    // Only a slot the page would offer can be booked: on the slot grid, inside
+    // the working hours, clear of breaks, time off, other bookings and their
+    // buffer. Checked before the customer is saved, so a refused time leaves
+    // nothing behind.
+    const isFreeSlot = await this.slots.isFreeSlot({
+      userId: user.id,
+      businessId: command.businessId,
+      startTime: bookingStartTime,
+      timeZone: business.locationDetails.timeZone,
+      durationInMins: service.durationInMins,
+      bufferTimeInMins: service.bufferTimeInMins,
+    });
+    if (!isFreeSlot.ok) return err(isFreeSlot.error);
+    if (!isFreeSlot.value) {
+      return err<BookingConflictError>({
+        kind: 'booking_conflict',
+        message: 'This time is not available. Please pick another one.',
         timestamp: new Date(),
+        startTime: bookingStartTime,
+        endTime: bookingEndTime,
       });
     }
 
@@ -197,8 +251,8 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     const conflict = await this.bookingRepository.hasConflict(
       command.businessId,
       command.userId,
-      command.bookingStartTime,
-      command.bookingEndTime,
+      bookingStartTime,
+      bookingEndTime,
     );
 
     if (!conflict.ok) return err(conflict.error);
@@ -208,8 +262,8 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         kind: 'booking_conflict',
         message: 'This team member already has a booking or class at this time',
         timestamp: new Date(),
-        startTime: command.bookingStartTime,
-        endTime: command.bookingEndTime,
+        startTime: bookingStartTime,
+        endTime: bookingEndTime,
       });
     }
 
@@ -217,8 +271,8 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     const booking = Booking.create({
       id,
       bookingId: Booking.createUniqueBookingId(id),
-      bookingStartTime: command.bookingStartTime,
-      bookingEndTime: command.bookingEndTime,
+      bookingStartTime,
+      bookingEndTime,
       businessId: command.businessId,
       serviceId: command.serviceId,
       userId: command.userId,
@@ -230,7 +284,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       },
       customerId: customer.id,
       createdBy: customer.id,
-      label: 'confirmed',
+      status: 'confirmed',
       notes: null,
       customFieldAnswers: answers.value,
       termsAcceptedAt,

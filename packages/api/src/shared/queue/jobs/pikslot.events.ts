@@ -3,11 +3,13 @@ export const BOOKING_TEAM_NOTIFICATION_QUEUE =
   'booking.team.notification' as const;
 export const BOOKING_CUSTOMER_NOTIFICATION_QUEUE =
   'booking.customer.notification' as const;
+export const BOOKING_REMINDER_QUEUE = 'booking.reminder' as const;
 export const CUSTOMER_IMPORT_QUEUE = 'customer.import' as const;
 export const REVIEW_REQUEST_QUEUE = 'review.request' as const;
 export const PAYMENT_TRANSACTION_QUEUE = 'payment.transaction' as const;
 export const PAYMENT_PROVIDER_QUEUE = 'payment.provider' as const;
 export const USER_NOTIFICATION_QUEUE = 'user.notification' as const;
+export const EMAIL_QUEUE = 'email' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {
@@ -44,6 +46,8 @@ export const PIKSLOT_EVENTS = {
     USER_WORKING_HOURS_UPDATED: 'audit.log.user.working.hours.updated',
     USER_NOTIFICATION_PREFERENCES_UPDATED:
       'audit.log.user.notification.preferences.updated',
+    USER_APPOINTMENT_REMINDERS_UPDATED:
+      'audit.log.user.appointment.reminders.updated',
     BUSINESS_REGISTERED: 'audit.log.business.registered',
     BUSINESS_GENERAL_UPDATED: 'audit.log.business.general.updated',
     BUSINESS_BRAND_DETAILS_UPDATED: 'audit.log.business.brand.details.updated',

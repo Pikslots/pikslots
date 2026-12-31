@@ -14,24 +14,28 @@ import type {
   InviteLinkReplacedError,
   RequestInviteOtpCommand,
   RequestInviteOtpUseCase,
-  UnauthorizedError,
+  UnauthenticatedError,
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
-import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { InviteOtpCacheService } from '../../../shared/cache/invite/invite.otp.cache.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 import {
   AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
   PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs/pikslot.events';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type {
+  AuditLogJobName,
+  EmailSendJobData,
+} from '../../../shared/queue/jobs';
 
-const UNAUTHORIZED_ERROR: UnauthorizedError = {
-  kind: 'unauthorized',
+const INVALID_INVITE_LINK: UnauthenticatedError = {
+  kind: 'unauthenticated',
   message: 'Invite link is not valid',
   timestamp: new Date(),
 };
@@ -49,7 +53,12 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
     private readonly inviteOtpCache: InviteOtpCacheService,
-    private readonly emailService: PikslotEmailService,
+    @InjectQueue(EMAIL_QUEUE)
+    private readonly emailQueue: Queue<
+      EmailSendJobData,
+      void,
+      typeof EMAIL_JOBS.SEND
+    >,
     private readonly jwtInviteService: JwtInviteService,
     @InjectQueue(AUDIT_LOG_QUEUE)
     private readonly auditLogQueue: Queue<
@@ -64,7 +73,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      | UnauthorizedError
+      | UnauthenticatedError
       | UserNotFoundError
       | InviteAlreadyAcceptedError
       | InviteLinkReplacedError
@@ -76,9 +85,9 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
 
     if (!tokenResult.ok)
       return err(
-        tokenResult.error.kind === 'unauthorized'
+        tokenResult.error.kind === 'unauthenticated'
           ? tokenResult.error // says why, e.g. "Invite link has expired", as accepting the invite does
-          : UNAUTHORIZED_ERROR,
+          : INVALID_INVITE_LINK,
       );
 
     const { userId, jti } = tokenResult.value;
@@ -115,7 +124,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
     );
     await this.inviteOtpCache.resetAttempts(userId); // a new code starts with a clean count
 
-    const emailResult = await this.emailService.sendEmail({
+    await this.emailQueue.add(EMAIL_JOBS.SEND, {
       to: user.email,
       subject: 'Your Pikslots verification code',
       template: 'otp',
@@ -125,15 +134,6 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
         otpExpiryInMins: 5,
       },
     });
-
-    if (!emailResult.ok) {
-      return err<InfrastructureError>({
-        kind: 'infrastructure',
-        message: 'Failed to send OTP email. Please try again.',
-        timestamp: new Date(),
-        cause: 'Failed to send OTP email',
-      });
-    }
 
     await this.logInviteOtpRequestedAudit(user);
 

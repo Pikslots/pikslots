@@ -2,11 +2,11 @@ import { Break } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   BreakTableInsert,
   BreakTableSelect,
-} from 'src/shared/database/schema/break.table';
+} from '../../../shared/database/schema/break.table';
 
 export class BreakPersistenceMapper {
   public persistenceToDomain(row: BreakTableSelect): Break {

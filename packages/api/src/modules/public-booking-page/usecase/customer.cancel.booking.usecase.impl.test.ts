@@ -18,15 +18,20 @@ describe('CustomerCancelBooking', () => {
 
     expect(result.ok).toBe(true);
     const stored = BOOKING_TEST_DATA.find((b) => b.id === booking.id);
-    expect(stored?.isDeleted).toBe(true);
-    expect(stored?.deletedBy).toBe('customer-1');
+    expect(stored?.status).toBe('cancelled');
+    expect(stored?.isDeleted).toBe(false); // kept, so the link can say it is cancelled
+    expect(stored?.blocksSlot()).toBe(false);
+    expect(stored?.updatedBy).toBe('customer-1');
+    expect(stored?.cancelledBy).toBe('customer'); // so the dashboard can say who cancelled it
+    expect(stored?.cancelledByUserId).toBeNull();
+    expect(stored?.cancelledAt).toBeInstanceOf(Date);
     expect(ctx.teamQueue.add).toHaveBeenCalledWith(
       'booking_cancelled',
       expect.objectContaining({ actorUserId: null }),
     );
     expect(ctx.customerQueue.add).toHaveBeenCalledWith(
       'booking_cancelled',
-      expect.anything(),
+      expect.objectContaining({ actor: 'customer' }), // their email says they did it, not the business
     );
   });
 
@@ -40,8 +45,8 @@ describe('CustomerCancelBooking', () => {
     expect(!result.ok && result.error.kind).toBe(
       'customer_manage_booking_code_invalid',
     );
-    expect(BOOKING_TEST_DATA.find((b) => b.id === booking.id)?.isDeleted).toBe(
-      false,
+    expect(BOOKING_TEST_DATA.find((b) => b.id === booking.id)?.status).toBe(
+      'confirmed',
     );
   });
 
@@ -59,7 +64,7 @@ describe('CustomerCancelBooking', () => {
     );
   });
 
-  it('works only once: the link expires with the booking', async () => {
+  it('works only once: a cancelled booking is not cancelled again', async () => {
     const { token } = ctx.seed(hoursFromNow(48));
     await ctx.requestCode.execute({ token, action: 'cancel' });
     const code = ctx.lastEmailedCode();
@@ -69,9 +74,11 @@ describe('CustomerCancelBooking', () => {
     expect(again.ok).toBe(false);
     if (!again.ok)
       expect(again.error).toMatchObject({
-        kind: 'customer_manage_booking_link_invalid',
-        reason: 'expired',
+        kind: 'customer_manage_booking_not_allowed',
+        action: 'cancel',
+        reason: 'cancelled',
       });
+    expect(ctx.customerQueue.add).toHaveBeenCalledTimes(1);
   });
 
   it('throws the code away after five wrong guesses', async () => {

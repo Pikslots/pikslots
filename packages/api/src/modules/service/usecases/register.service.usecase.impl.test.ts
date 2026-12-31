@@ -15,10 +15,10 @@ import {
 import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { RegisterServiceUseCaseImpl } from './register.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from '../../../shared/s3/s3.service';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -324,15 +324,7 @@ describe('RegisterServiceUseCaseImpl', () => {
       expect(userAddSpy).not.toHaveBeenCalled();
     });
 
-    // NOTE: same gap as RegisterClassUseCaseImpl -- ServiceProps documents
-    // "title should be unique per business," and
-    // ServiceRepositoryImpl.existsByTitle exists to check that, but this
-    // use case never calls it. A duplicate title is only ever caught (if
-    // at all) by the database's own unique constraint, surfacing as a
-    // generic InfrastructureError rather than a domain conflict error.
-    it('a duplicate title is not checked before saving (no existsByTitle call)', async () => {
-      const existsByTitleSpy = jest.spyOn(repository, 'existsByTitle');
-
+    it('returns service_already_exists for a title the business already uses', async () => {
       // service-haircut-1 already has the title "Haircut & Style" in business-1
       const result = await useCase.execute(
         buildCommand({
@@ -341,8 +333,13 @@ describe('RegisterServiceUseCaseImpl', () => {
         }),
       );
 
-      expect(existsByTitleSpy).not.toHaveBeenCalled();
-      expect(result.ok).toBe(true);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('service_already_exists');
+        expect(result.error.message).toContain('Haircut & Style');
+      }
+      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(userAddSpy).not.toHaveBeenCalled();
     });
   });
 

@@ -2,10 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IBusinessRepository, IUserRepository } from '@pikslots/domain';
 import type { BusinessRepository, UserRepository } from '@pikslots/domain';
-import type { Env } from 'src/shared/config/env';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
+import type { Env } from '../../../shared/config/env';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
 
 /**
  * Notices to the business owner about online payments: the shop stopped

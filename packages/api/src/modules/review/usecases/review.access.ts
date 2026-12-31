@@ -1,6 +1,6 @@
 import { Review } from '@pikslots/domain';
 import type { UnauthorizedError } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 
 /** Whether the caller may publish, hide, reply to or request this business's reviews. */
 export function canManageReviews(

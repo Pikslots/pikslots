@@ -15,11 +15,14 @@ export type ValidationError = ErrorShape & { kind: 'validation' };
 /** Actor lacks permission for the operation. Prefer over `NotFoundError` when hiding resource existence is a security requirement. @example { kind: 'unauthorized', message: 'Only superAdmin can assign roles', timestamp } */
 export type UnauthorizedError = ErrorShape & { kind: 'unauthorized' };
 
+/** The caller could not be identified: wrong credentials, or a link or token that is expired or not accepted. For a known caller who lacks permission use `UnauthorizedError`. @example { kind: 'unauthenticated', message: 'Invite link has expired', timestamp } */
+export type UnauthenticatedError = ErrorShape & { kind: 'unauthenticated' };
+
 /**
  * Full vocabulary of domain errors. Each layer narrows to only what it can produce:
  * - repository    → InfrastructureError | NotFoundError | ConflictError
  * - entity method → ValidationError
- * - domain service → UnauthorizedError | ConflictError
+ * - domain service → UnauthorizedError | UnauthenticatedError | ConflictError
  *
  * Always returned as values via `Result<T, E>`, never thrown.
  */
@@ -28,4 +31,5 @@ export type DomainError =
   | NotFoundError
   | ConflictError
   | ValidationError
-  | UnauthorizedError;
+  | UnauthorizedError
+  | UnauthenticatedError;

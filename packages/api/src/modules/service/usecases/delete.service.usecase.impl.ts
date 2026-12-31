@@ -13,11 +13,11 @@ import type {
   ServiceRepository,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
-  message: 'Can not register service : unauthorized!!!',
+  message: 'Can not delete service : unauthorized!!!',
   timestamp: new Date(),
 };
 

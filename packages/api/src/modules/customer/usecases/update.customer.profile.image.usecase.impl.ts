@@ -15,9 +15,9 @@ import {
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import type { ValidationError } from '@pikslots/domain';
 
 export class UpdateCustomerProfileImageUseCaseImpl implements UpdateCustomerProfileImageUseCase {
@@ -86,7 +86,10 @@ export class UpdateCustomerProfileImageUseCaseImpl implements UpdateCustomerProf
     const updated = target.updateProfileImageUrl(imageKey.value);
 
     const updateResult = await this.customerRepository.update(updated);
-    if (!updateResult.ok) return err(updateResult.error);
+    if (!updateResult.ok)
+      return err(
+        updateResult.error as CustomerNotFoundError | InfrastructureError, // only the image changes, so no email or phone can collide
+      );
 
     if (
       target.profileImageUrl &&

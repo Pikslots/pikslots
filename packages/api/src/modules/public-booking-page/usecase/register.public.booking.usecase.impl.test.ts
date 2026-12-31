@@ -1,14 +1,14 @@
 import { ok } from '@pikslots/domain';
-import { IBookingPayments } from 'src/modules/payment-transactions/services/booking.payments.port';
+import { IBookingPayments } from '../../payment-transactions/services/booking.payments.port';
 import { getQueueToken } from '@nestjs/bullmq';
 import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BookingConflictError,
@@ -19,6 +19,9 @@ import {
   ICustomerRepository,
   InfrastructureError,
   IServiceRepository,
+  IServiceUserAssignmentRepository,
+  User,
+  type UserProps,
   IUserRepository,
   type CustomContactField,
   type InvalidCustomFieldAnswerError,
@@ -44,6 +47,8 @@ import { ServiceRepositoryTestImpl } from '../../service/repository/service.repo
 import { SERVICE_TEST_DATA } from '../../service/repository/service.test.data';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../../user/repository/user.test.data';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
+import { TeamMemberSlotsFake } from '../../user/services/team.member.slots.service.fake';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -72,7 +77,6 @@ function buildCommand(
     serviceId: 'service-haircut-1',
     userId: 'user-standard-1',
     bookingStartTime: '2026-06-16T15:00:00.000Z',
-    bookingEndTime: '2026-06-16T15:45:00.000Z',
     contact: {
       firstName: 'Jane',
       lastName: 'Doe',
@@ -99,6 +103,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   let originalServices: typeof SERVICE_TEST_DATA;
   let originalUsers: typeof USER_TEST_DATA;
   let originalBusinesses: typeof BUSINESS_TEST_DATA;
+  let slots: TeamMemberSlotsFake;
+  let assigned: jest.Mock; // whether the team member offers the service
 
   beforeEach(async () => {
     if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
@@ -127,6 +133,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
 
+    assigned = jest.fn().mockResolvedValue(ok(true));
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterPublicBookingUseCaseImpl,
@@ -134,6 +142,14 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        {
+          provide: IServiceUserAssignmentRepository,
+          useValue: { existsByServiceAndUser: assigned },
+        },
+        {
+          provide: TeamMemberSlotsService,
+          useClass: TeamMemberSlotsFake,
+        },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -157,6 +173,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterPublicBookingUseCaseImpl);
     bookingRepository = moduleRef.get(IBookingRepository);
+    slots = moduleRef.get(TeamMemberSlotsService);
     customerRepository = moduleRef.get(ICustomerRepository);
   });
 
@@ -185,10 +202,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     });
     expect(booking.notes).toBeNull();
 
-    const created = await customerRepository.findByEmailOrName(
-      'jane.doe@example.com',
-      { firstName: 'Jane', lastName: 'Doe' },
+    const created = await customerRepository.findByEmailAndPhone(
       'business-1',
+      'jane.doe@example.com',
+      '+1-555-9999',
     );
     expect(created.ok && created.value).toBeTruthy();
     expect(created.ok && created.value?.name).toEqual({
@@ -203,15 +220,15 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     ]);
   });
 
-  it('finds an existing customer by email instead of creating a duplicate', async () => {
+  it('books for the existing customer when email and phone are both theirs, however they are typed', async () => {
     const before = CUSTOMER_TEST_DATA.length;
     const result = await useCase.execute(
       buildCommand({
         contact: {
-          firstName: 'Alice',
-          lastName: 'Walker',
-          email: 'alice.walker@example.com',
-          phone: '+1-555-2222',
+          firstName: 'alice',
+          lastName: 'WALKER',
+          email: ' Alice.Walker@Example.com ',
+          phone: '+1 (555) 0101',
           address: null,
         },
       }),
@@ -221,6 +238,52 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     if (!result.ok) return;
     expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
+    // The saved name stays as it was.
+    expect(CUSTOMER_TEST_DATA[0].name).toEqual({
+      firstName: 'Alice',
+      lastName: 'Walker',
+    });
+  });
+
+  it('makes a new customer for a known email with another phone', async () => {
+    const before = CUSTOMER_TEST_DATA.length;
+    const result = await useCase.execute(
+      buildCommand({
+        contact: {
+          firstName: 'Alice',
+          lastName: 'Walker',
+          email: 'ALICE.WALKER@example.com',
+          phone: '+1-555-2222',
+          address: null,
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.customerId).toBe('mock-generated-id');
+    expect(CUSTOMER_TEST_DATA.length).toBe(before + 1);
+    expect(CUSTOMER_TEST_DATA[before].email).toBe('alice.walker@example.com');
+  });
+
+  it('makes a new customer for a family member who shares a phone', async () => {
+    const before = CUSTOMER_TEST_DATA.length;
+    const result = await useCase.execute(
+      buildCommand({
+        contact: {
+          firstName: 'Ben',
+          lastName: 'Walker',
+          email: 'ben.walker@example.com',
+          phone: '+1-555-0101',
+          address: null,
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.customerId).toBe('mock-generated-id');
+    expect(CUSTOMER_TEST_DATA.length).toBe(before + 1);
   });
 
   it("saves a returning customer's answers on the new booking and leaves the customer as it was", async () => {
@@ -232,7 +295,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           firstName: 'Alice',
           lastName: 'Walker',
           email: 'alice.walker@example.com',
-          phone: '+1-555-2222',
+          phone: '+1-555-0101',
           address: null,
           customFields: { 'Preferred stylist': 'Bob', 'Hair length': 'Long' },
         },
@@ -244,10 +307,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
 
-    const updated = await customerRepository.findByEmailOrName(
-      'alice.walker@example.com',
-      { firstName: 'Alice', lastName: 'Walker' },
+    const updated = await customerRepository.findByEmailAndPhone(
       'business-1',
+      'alice.walker@example.com',
+      '+1-555-0101',
     );
     expect(updated.ok && updated.value?.additionalFields).toEqual({
       'Preferred stylist': 'Any',
@@ -258,7 +321,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     ]);
   });
 
-  it('always creates a new customer when no email is provided', async () => {
+  it('creates a new customer when no email is given and the phone is new', async () => {
     const before = CUSTOMER_TEST_DATA.length;
     const result = await useCase.execute(
       buildCommand({
@@ -348,6 +411,92 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.value.booking.userId).toBe('user-enhanced-1');
   });
 
+  it('refuses a time that is not a free slot, and saves no customer', async () => {
+    slots.free = false;
+    const saveSpy = jest.spyOn(bookingRepository, 'save');
+    const customerSpy = jest.spyOn(customerRepository, 'save');
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok)
+      expect(result.error).toMatchObject({
+        kind: 'booking_conflict',
+        message: 'This time is not available. Please pick another one.',
+      });
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(customerSpy).not.toHaveBeenCalled();
+  });
+
+  it('asks for a slot of the service, with its duration and buffer', async () => {
+    const service = SERVICE_TEST_DATA.find(
+      (s) => s.id === 'service-haircut-1',
+    )!;
+    const check = jest.spyOn(slots, 'isFreeSlot');
+
+    await useCase.execute(buildCommand());
+
+    expect(check).toHaveBeenCalledWith({
+      userId: 'user-standard-1',
+      businessId: 'business-1',
+      startTime: '2026-06-16T15:00:00.000Z',
+      timeZone: BUSINESS_TEST_DATA.find((b) => b.id === 'business-1')!
+        .locationDetails.timeZone,
+      durationInMins: service.durationInMins,
+      bufferTimeInMins: service.bufferTimeInMins,
+    });
+  });
+
+  it("ends the booking when the service's duration is over", async () => {
+    const service = SERVICE_TEST_DATA.find(
+      (s) => s.id === 'service-haircut-1',
+    )!;
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.bookingEndTime).toBe(
+      new Date(
+        Date.parse('2026-06-16T15:00:00.000Z') +
+          service.durationInMins * 60_000,
+      ).toISOString(),
+    );
+  });
+
+  it('refuses a service hidden from the booking page', async () => {
+    const result = await useCase.execute(
+      buildCommand({ serviceId: 'service-massage-1' }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('service_not_found');
+  });
+
+  it('refuses a team member who is not assigned to the service', async () => {
+    assigned.mockResolvedValue(ok(false));
+    const customerSpy = jest.spyOn(customerRepository, 'save');
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(!result.ok && result.error.kind).toBe('unauthorized');
+    expect(customerSpy).not.toHaveBeenCalled();
+  });
+
+  it.each(['suspended', 'inactive'] as const)(
+    'refuses a %s team member',
+    async (status) => {
+      const index = USER_TEST_DATA.findIndex((u) => u.id === 'user-standard-1');
+      USER_TEST_DATA[index] = User.reconstitute({
+        ...(USER_TEST_DATA[index] as unknown as { props: UserProps }).props,
+        status,
+      });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(!result.ok && result.error.kind).toBe('unauthorized');
+    },
+  );
+
   it('returns booking_conflict when the slot is already taken', async () => {
     // The taken slot is a 2024 fixture, so "now" is set just before it.
     jest
@@ -357,7 +506,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const result = await useCase.execute(
       buildCommand({
         bookingStartTime: '2024-08-10T09:15:00.000Z',
-        bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
     );
 
@@ -378,7 +526,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       buildCommand({
         userId: 'user-enhanced-1',
         bookingStartTime: '2024-08-10T09:15:00.000Z',
-        bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
     );
 
@@ -393,7 +540,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const result = await useCase.execute(
       buildCommand({
         bookingStartTime: '2026-12-16T09:15:00.000Z',
-        bookingEndTime: '2026-12-16T10:00:00.000Z',
       }),
     );
 
@@ -441,7 +587,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       cause: new Error('boom'),
     };
     jest
-      .spyOn(customerRepository, 'findByEmailOrName')
+      .spyOn(customerRepository, 'findByEmailAndPhone')
       .mockResolvedValueOnce(err(infra));
 
     const result = await useCase.execute(buildCommand());
@@ -542,10 +688,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     // business-1 accepts bookings up to 10 days ahead.
     const slotDaysFromNow = (days: number) => {
       const start = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-      const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
         bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
       };
     };
 
@@ -587,10 +731,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     };
     const slotMinutesFromNow = (minutes: number) => {
       const start = new Date(Date.now() + minutes * 60 * 1000);
-      const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
         bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
       };
     };
 

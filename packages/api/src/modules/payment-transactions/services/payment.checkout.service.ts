@@ -1,4 +1,4 @@
-import { PaymentProviderRegistry } from 'src/shared/payment-providers';
+import { PaymentProviderRegistry } from '../../../shared/payment-providers';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
@@ -25,14 +25,14 @@ import type {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
-import { PAYMENT_TRANSACTION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PAYMENT_TRANSACTION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_TRANSACTION_JOBS,
   paymentTransactionJobIds,
   type PaymentTransactionIdJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { PaymentTargetRepository } from '../repository/payment.target.repository';
-import { PaymentCredentialsService } from 'src/modules/payment-providers/services/payment.credentials.service';
+import { PaymentCredentialsService } from '../../payment-providers/services/payment.credentials.service';
 import { buildReceipt } from './payment.receipt';
 import { SYSTEM } from './payment.sync.service';
 

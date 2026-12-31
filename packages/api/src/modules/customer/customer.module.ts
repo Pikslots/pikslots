@@ -8,7 +8,7 @@ import {
   ICustomerImportRepository,
   ICustomerRepository,
 } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { CustomerImportProcessor } from './events/customer.import.processor';
 
 @Module({

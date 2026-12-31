@@ -1,8 +1,8 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { IUserRepository, User } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { UnbanUserUseCaseImpl } from './unban.user.usecase.impl';

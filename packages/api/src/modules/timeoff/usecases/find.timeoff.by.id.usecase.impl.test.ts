@@ -10,7 +10,7 @@ import {
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
 import { FindTimeOffByIdUseCaseImpl } from './find.timeoff.by.id.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindTimeOffByIdUseCaseImpl', () => {
   let useCase: FindTimeOffByIdUseCaseImpl;

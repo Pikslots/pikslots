@@ -9,9 +9,9 @@ import {
   type InfrastructureError,
   type UpdateUserProfileCommand,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { UpdateUserProfileUseCaseImpl } from './update.user.profile.usecase.impl';
@@ -78,6 +78,29 @@ describe('UpdateUserProfileUseCaseImpl', () => {
     }).compile();
 
     useCase = moduleRef.get(UpdateUserProfileUseCaseImpl);
+  });
+
+  describe('an email another user already has', () => {
+    it('returns user_already_exists and leaves the email as it was', async () => {
+      const result = await useCase.execute(
+        buildCommand('user-admin-1', { email: 'bob@acme.com' }), // user-business-owner-1's email
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('user_already_exists');
+        expect(result.error).toMatchObject({ field: 'email' });
+      }
+      expect(findUser('user-admin-1')?.email).toBe('carol@acme.com');
+    });
+
+    it('lets a user keep their own email', async () => {
+      const result = await useCase.execute(
+        buildCommand('user-admin-1', { firstName: 'Renamed' }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
   });
 
   describe('who can be edited', () => {

@@ -137,7 +137,7 @@ describe(`PATCH ${BREAK_ENDPOINTS.UPDATE}`, () => {
       .expect(200);
   });
 
-  it("returns 401 when a different Standard user tries to update someone else's break", async () => {
+  it("returns 403 when a different Standard user tries to update someone else's break", async () => {
     const { id: businessId } = await createBusiness(ctx);
     const userId = await createUser(ctx, businessId, 'Standard');
     const otherUserId = await createUser(ctx, businessId, 'Standard');
@@ -161,9 +161,9 @@ describe(`PATCH ${BREAK_ENDPOINTS.UPDATE}`, () => {
         ),
       )
       .send({ day: 'monday', startTime: '15:00', endTime: '15:30' })
-      .expect(401);
+      .expect(403);
 
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 404 when updating a break that does not exist', async () => {

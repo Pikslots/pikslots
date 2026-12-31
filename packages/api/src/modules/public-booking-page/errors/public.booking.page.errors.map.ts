@@ -6,7 +6,7 @@ import {
   type RegisterPublicBookingError,
   type RegisterPublicClassBookingError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type PublicBookingPageError =
   | PublicBookingPageDetailsNotFound
@@ -87,7 +87,7 @@ const errorMap: Record<
       'already_joined_class_session',
     ),
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   online_payments_unavailable: (error) =>

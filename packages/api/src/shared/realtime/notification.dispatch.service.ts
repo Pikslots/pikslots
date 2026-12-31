@@ -19,7 +19,8 @@ export class NotificationDispatchService {
   ) {}
 
   async dispatch(input: NotificationDispatchInput): Promise<void> {
-    const notification = Notification.create({ id: uuidv7(), ...input });
+    const { isReminder, ...content } = input;
+    const notification = Notification.create({ id: uuidv7(), ...content });
 
     const saved = await this.notificationRepository.save(notification);
 
@@ -42,6 +43,7 @@ export class NotificationDispatchService {
         body: notification.body,
         createdAt: notification.createdAt.toISOString(),
         href: notification.href ?? undefined,
+        ...(isReminder ? { isReminder: true as const } : {}),
       },
     );
   }

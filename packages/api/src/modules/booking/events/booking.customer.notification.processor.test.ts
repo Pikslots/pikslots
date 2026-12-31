@@ -14,15 +14,15 @@ import {
   PikslotEmailService,
   type SendEmailOptions,
   type SupportedEmailTemplates,
-} from 'src/shared/email/pikslot.email.service';
+} from '../../../shared/email/pikslot.email.service';
 import type {
   BookingCustomerNotificationJob,
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationSnapshot,
-} from 'src/shared/queue/jobs';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
-import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
+} from '../../../shared/queue/jobs';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from '../../../shared/security/signing/signing.key.service';
+import { testSigningKeys } from '../../../shared/security/signing/signing.key.testing';
 import { withCustomerManageBookingSettings } from '../../business/repository/business.test.helpers';
 import { BookingCustomerNotificationProcessor } from './booking.customer.notification.processor';
 
@@ -147,7 +147,6 @@ describe('BookingCustomerNotificationProcessor', () => {
     it("sends the confirmation to the customer's saved email, from the business", async () => {
       await processor.process(buildJob());
 
-      const business = buildBusiness();
       expect(sentEmail()).toEqual({
         to: 'alice@example.com',
         subject: 'Your booking is confirmed — BK0000001',
@@ -162,12 +161,10 @@ describe('BookingCustomerNotificationProcessor', () => {
           businessName: 'Acme Salon',
           serviceName: 'Haircut',
           bookingRef: 'BK0000001',
-          bookingDate: '2026-06-16',
-          startTime: '10:00 AM',
-          endTime: '10:30 AM',
+          bookingDate: 'June 16, 2026',
+          time: '10:00 AM – 10:30 AM (EDT)',
           teamMemberName: 'Eve Davis',
-          price: 25,
-          currency: business.locationDetails.currency,
+          price: '$25.00',
           customerManageBookingUrl: '',
           customerManageBookingNote: '',
           signature: 'See you soon,\nAcme',
@@ -222,6 +219,46 @@ describe('BookingCustomerNotificationProcessor', () => {
       expect(sentEmail().fromName).toBe('Acme Salon');
     });
 
+    it("writes times on the 24-hour clock when that is the business's time format", async () => {
+      const business = buildBusiness();
+      jest.spyOn(business, 'bookingCustomization', 'get').mockReturnValue({
+        ...business.bookingCustomization,
+        timeFormat: '24 hours',
+      });
+      findBusiness.mockResolvedValue(ok(business));
+
+      await processor.process(
+        buildJob({
+          booking: {
+            ...SNAPSHOT,
+            bookingStartTime: '2026-06-16T19:00:00.000Z',
+            bookingEndTime: '2026-06-16T19:30:00.000Z',
+          },
+        }),
+      );
+
+      expect(sentEmail().context).toMatchObject({
+        time: '15:00 – 15:30 (EDT)',
+      });
+    });
+
+    it('writes what was paid online as money', async () => {
+      await processor.process(
+        buildJob({
+          payment: {
+            amount: '12.50',
+            currency: 'USD',
+            kind: 'deposit',
+            status: 'paid',
+          },
+        }),
+      );
+
+      expect(sentEmail().context).toMatchObject({
+        paid: 'Deposit paid: $12.50',
+      });
+    });
+
     it('leaves the team member empty when the booking is unassigned', async () => {
       await processor.process(
         buildJob({ booking: { ...SNAPSHOT, userId: null } }),
@@ -261,8 +298,8 @@ describe('BookingCustomerNotificationProcessor', () => {
           bookingRef: 'BK0000001',
           serviceName: 'Haircut & Style',
           previousServiceName: 'Haircut',
-          timeRange: '2026-06-17, 11:00 AM – 11:45 AM',
-          previousTimeRange: '2026-06-16, 10:00 AM – 10:30 AM',
+          timeRange: 'June 17, 2026, 11:00 AM – 11:45 AM (EDT)',
+          previousTimeRange: 'June 16, 2026, 10:00 AM – 10:30 AM (EDT)',
           teamMemberName: 'Sam Lee',
           previousTeamMemberName: 'Eve Davis',
           businessName: 'Acme Salon',
@@ -270,6 +307,28 @@ describe('BookingCustomerNotificationProcessor', () => {
           customerManageBookingNote: '',
           signature: 'See you soon,\nAcme',
         },
+      });
+    });
+
+    it('says the customer did it when they rescheduled from their own link', async () => {
+      await processor.process(
+        buildJob({
+          event: 'booking_updated',
+          actor: 'customer',
+          booking: {
+            ...SNAPSHOT,
+            bookingStartTime: '2026-06-17T15:00:00.000Z',
+            bookingEndTime: '2026-06-17T15:30:00.000Z',
+          },
+          previous: SNAPSHOT,
+        }),
+      );
+
+      const email = sentEmail();
+      expect(email.subject).toBe('You rescheduled your booking — BK0000001');
+      expect(email.context).toMatchObject({
+        intro:
+          'You rescheduled your booking at Acme Salon. The new details are below.',
       });
     });
 
@@ -292,7 +351,7 @@ describe('BookingCustomerNotificationProcessor', () => {
   });
 
   describe('booking_cancelled', () => {
-    it('tells the customer which booking was cancelled', async () => {
+    it('tells the customer which booking the business cancelled', async () => {
       await processor.process(buildJob({ event: 'booking_cancelled' }));
 
       const email = sentEmail();
@@ -300,11 +359,27 @@ describe('BookingCustomerNotificationProcessor', () => {
       expect(email.template).toBe('booking-customer-update');
       expect(email.context).toMatchObject({
         intro:
-          'Your booking for Haircut at Acme Salon on 2026-06-16, 10:00 AM – 10:30 AM has been cancelled.',
+          'Acme Salon has cancelled your booking for Haircut on June 16, 2026, 10:00 AM – 10:30 AM (EDT).',
         isCancelled: true,
-        timeRange: '2026-06-16, 10:00 AM – 10:30 AM',
+        timeRange: 'June 16, 2026, 10:00 AM – 10:30 AM (EDT)',
         previousTimeRange: '',
         teamMemberName: 'Eve Davis',
+      });
+    });
+  });
+
+  describe('booking_cancelled by the customer', () => {
+    it('says the customer cancelled it', async () => {
+      await processor.process(
+        buildJob({ event: 'booking_cancelled', actor: 'customer' }),
+      );
+
+      const email = sentEmail();
+      expect(email.subject).toBe('You cancelled your booking — BK0000001');
+      expect(email.context).toMatchObject({
+        intro:
+          'You cancelled your booking for Haircut at Acme Salon on June 16, 2026, 10:00 AM – 10:30 AM (EDT).',
+        isCancelled: true,
       });
     });
   });
@@ -491,7 +566,7 @@ describe('BookingCustomerNotificationProcessor', () => {
           );
 
           expect(noteOf()).toBe(
-            'You can reschedule or cancel online until 2026-06-15, 10:00 AM, using the button above.',
+            'You can reschedule or cancel online until June 15, 2026, 10:00 AM (EDT), using the button above.',
           );
         },
       );

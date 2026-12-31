@@ -3,7 +3,6 @@ import type { EditClassSessionRequest } from '@pikslots/shared';
 import {
   ArrayMaxSize,
   IsArray,
-  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -13,6 +12,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import {
+  PikSlotsIntValidation,
+  PikSlotsUtcDateTimeValidation,
+} from '../../../shared/decorators/validations';
 import { MAX_CLASS_SESSION_SEATS } from './register.class.session.dto';
 
 /** Same as register minus businessId and classId: the class can't change. */
@@ -22,21 +25,19 @@ export class EditClassSessionDto implements EditClassSessionRequest {
   userId: string;
 
   @ApiProperty({ example: '2026-12-16T15:00:00.000Z' })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   startTime: string;
 
   @ApiProperty({ example: '2026-12-16T16:00:00.000Z' })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   endTime: string;
 
   @ApiProperty({ example: 1500 })
-  @IsInt()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   cost: number;
 
   @ApiProperty({ example: 60 })
-  @IsInt()
-  @Min(1)
+  @PikSlotsIntValidation(1)
   durationInMins: number;
 
   @ApiProperty({ example: 10 })

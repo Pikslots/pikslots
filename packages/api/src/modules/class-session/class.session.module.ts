@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IClassSessionRepository } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { ClassModule } from '../class/class.module';
 import { UserModule } from '../user/user.module';
 import { ClassSessionController } from './class.session.controller';

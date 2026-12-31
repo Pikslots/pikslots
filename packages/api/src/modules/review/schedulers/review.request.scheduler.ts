@@ -4,12 +4,12 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { IReviewRequestRepository } from '@pikslots/domain';
 import type { ReviewRequestRepository } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { REVIEW_REQUEST_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { REVIEW_REQUEST_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   REVIEW_REQUEST_JOBS,
   reviewRequestJobId,
   type ReviewRequestSendJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 /**
  * A booking whose send time passed longer ago than this isn't emailed on its

@@ -52,11 +52,7 @@ async function bootstrap() {
 
   const corsOptions: CorsOptions = {
     origin: (origin, callback) => {
-      if (isAllowedOrigin(origin, corsOriginMatchers)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`Not allowed by CORS: ${origin}`));
-      }
+      callback(null, isAllowedOrigin(origin, corsOriginMatchers)); // false sends no CORS headers, so the browser blocks the call; an Error here would answer 500
     },
     credentials: true,
   };

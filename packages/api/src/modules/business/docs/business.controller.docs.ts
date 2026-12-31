@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterBusinessDto } from '../dto/register.business.dto';
 import { UpdateBusinessBrandDetailsDto } from '../dto/update.business.brand.details.dto';
 import { UpdateBusinessAppearanceDto } from '../dto/update.business.appearance.dto';
@@ -49,12 +49,12 @@ export const GetBusinessByIdDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Business suspended or inactive',
+      description: "Business suspended or inactive, or not the caller's own",
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
-      description: 'Unauthorized',
+      description: 'Missing, invalid, or expired session cookie',
       type: PikslotsBaseErrorResponse,
     }),
   );

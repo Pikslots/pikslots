@@ -10,7 +10,7 @@ import {
   type UnauthorizedError,
   type ValidationError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type BusinessError =
   | BusinessAlreadyExistsError
@@ -40,7 +40,7 @@ const businessErrorMap: Record<
   invalid_analytics_settings: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   infrastructure: () => {

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/websockets';
 import type { DefaultEventsMap, Server, Socket } from 'socket.io';
 import { User } from '@pikslots/domain';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { SessionCacheService } from '../cache/session/session.cache.service';
 
 interface NotificationSocketData {
   userId: string;

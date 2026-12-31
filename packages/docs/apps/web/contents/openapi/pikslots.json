@@ -7967,7 +7967,8 @@
                         },
                         "serviceId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
                         "customerId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
-                        "label": "Confirmed",
+                        "status": "confirmed",
+                        "cancellation": null,
                         "notes": null
                       }
                     ],
@@ -12556,10 +12557,17 @@
           "serviceSnapshot": {
             "$ref": "#/components/schemas/ServiceSnapshotDto"
           },
-          "label": {
+          "status": {
             "type": "string",
-            "example": "Confirmed",
-            "description": "Booking label"
+            "enum": [
+              "pending",
+              "confirmed",
+              "completed",
+              "cancelled",
+              "no_show"
+            ],
+            "example": "confirmed",
+            "description": "Where the booking stands. Defaults to `confirmed`. Only a `confirmed` booking is confirmed to the customer and gets reminders. `completed` and `no_show` are refused with 422 before the booking has started."
           },
           "notes": {
             "type": "string",
@@ -12603,10 +12611,17 @@
             "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
             "description": "User this booking is assigned to"
           },
-          "label": {
+          "status": {
             "type": "string",
-            "example": "Confirmed",
-            "description": "Booking label"
+            "enum": [
+              "pending",
+              "confirmed",
+              "completed",
+              "cancelled",
+              "no_show"
+            ],
+            "example": "confirmed",
+            "description": "Where the booking stands. Left out, the status is kept. `cancelled` and `no_show` free the booking's time; `cancelled` also emails the customer that the booking is cancelled, and `confirmed` on a `pending` or `cancelled` booking emails them a confirmation, unless `notifyCustomer` is false. `completed` and `no_show` are refused with 422 before the booking has started."
           },
           "notes": {
             "type": "string",

@@ -97,7 +97,7 @@ describe(`PATCH ${SERVICE_GROUP_ENDPOINTS.EDIT}`, () => {
     expect(errorBody(response).statusCode).toBe(400);
   });
 
-  it('returns 401 for an Admin editing a group of another business, even when the body names their own business', async () => {
+  it('returns 403 for an Admin editing a group of another business, even when the body names their own business', async () => {
     const { id: ownBusinessId } = await createBusiness(ctx);
     const { id: otherBusinessId } = await createBusiness(ctx);
     const { id, name } = await registerServiceGroup(ctx, otherBusinessId);
@@ -106,7 +106,7 @@ describe(`PATCH ${SERVICE_GROUP_ENDPOINTS.EDIT}`, () => {
       .patch(editServiceGroupPath(id))
       .set(authHeader(await tokenForRole(ctx, 'Admin', ownBusinessId)))
       .send({ name: 'Taken Over', businessId: ownBusinessId, serviceIds: [] })
-      .expect(401);
+      .expect(403);
 
     const row = await ctx.db
       .selectFrom('service_groups')

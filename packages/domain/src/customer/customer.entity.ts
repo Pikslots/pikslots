@@ -4,6 +4,26 @@ import type { FullName } from '../shared';
 import type { UserRole } from '../user';
 import type { CustomerLinks } from './value-objects/customer.links.vo';
 
+/**
+ * How a customer's email is saved and compared: trimmed and in lower case, so
+ * `Cara@Example.com` and `cara@example.com` are one address. Empty becomes null.
+ */
+export function normalizeCustomerEmail(email: string | null | undefined): string | null {
+  return email?.trim().toLowerCase() || null;
+}
+
+/**
+ * A phone number reduced to what identifies it: its digits, and a leading `+`.
+ * `+1 (555) 010-0100` and `+15550100100` compare equal. Empty becomes null.
+ * Only for comparing; the number is saved as it was typed.
+ */
+export function comparableCustomerPhone(phone: string | null | undefined): string | null {
+  const trimmed = phone?.trim() ?? '';
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return null;
+  return trimmed.startsWith('+') ? `+${digits}` : digits;
+}
+
 export interface CustomerProps {
   readonly id: string;
   readonly name: FullName;
@@ -74,8 +94,8 @@ export class Customer {
     return new Customer({
       id: input.id,
       name: input.name,
-      email: input.email,
-      additionalEmail: input.additionalEmail,
+      email: normalizeCustomerEmail(input.email),
+      additionalEmail: normalizeCustomerEmail(input.additionalEmail),
       primaryPhone: input.primaryPhone,
       additionalPhone: input.additionalPhone,
       company: input.company,
@@ -212,8 +232,8 @@ export class Customer {
     return new Customer({
       ...this.props,
       name: input.name,
-      email: input.email,
-      additionalEmail: input.additionalEmail,
+      email: normalizeCustomerEmail(input.email),
+      additionalEmail: normalizeCustomerEmail(input.additionalEmail),
       primaryPhone: input.primaryPhone,
       additionalPhone: input.additionalPhone,
       company: input.company,

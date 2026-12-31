@@ -1,9 +1,9 @@
 import * as jwt from 'jsonwebtoken';
-import { deriveSigningKey } from 'src/shared/security/signing/signing.key';
+import { deriveSigningKey } from '../security/signing/signing.key';
 import {
   TEST_SIGNING_SECRET,
   testSigningKeys,
-} from 'src/shared/security/signing/signing.key.testing';
+} from '../security/signing/signing.key.testing';
 import { CustomerManageBookingTokenService } from './customer.manage.booking.token.service';
 
 const SECRET = deriveSigningKey(TEST_SIGNING_SECRET, 'manage_booking');

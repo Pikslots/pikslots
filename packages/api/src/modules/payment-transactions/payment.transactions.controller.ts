@@ -4,7 +4,6 @@ import {
   Get,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   Res,
@@ -20,13 +19,13 @@ import type {
   FindTargetPaymentTransactionResponse,
   PaymentTransactionResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import {
   FindBusinessPaymentTransactionsDto,
   RefundPaymentTransactionDto,
@@ -37,6 +36,7 @@ import {
 } from './errors/payment.transactions.errors.map';
 import { PaymentTransactionsUseCasesFactory } from './factory/payment.transactions.usecases.factory';
 import { PaymentTransactionResponseMapper } from './mappers/payment.transaction.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 type Reply<T> = Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<T>>;
 
@@ -69,7 +69,7 @@ export class PaymentTransactionsController {
   @Get(PAYMENT_TRANSACTION_ENDPOINTS.FIND_BY_BUSINESS)
   async findTransactions(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
     @Query() query: FindBusinessPaymentTransactionsDto,
   ): Reply<FindBusinessPaymentTransactionsResponse> {
     const result =
@@ -94,8 +94,8 @@ export class PaymentTransactionsController {
   @Get(PAYMENT_TRANSACTION_ENDPOINTS.FIND_FOR_BOOKING)
   async findForBooking(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
-    @Param('bookingId', new ParseUUIDPipe()) bookingId: string,
+    @Param('id', UuidParamPipe) businessId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
   ): Reply<FindTargetPaymentTransactionResponse> {
     return this.findForTarget(res, businessId, { kind: 'booking', bookingId });
   }
@@ -104,9 +104,9 @@ export class PaymentTransactionsController {
   @Get(PAYMENT_TRANSACTION_ENDPOINTS.FIND_FOR_CLASS_SEAT)
   async findForClassSeat(
     @Res({ passthrough: true }) res: Response,
-    @Param('id', new ParseUUIDPipe()) businessId: string,
-    @Param('classSessionId', new ParseUUIDPipe()) classSessionId: string,
-    @Param('customerId', new ParseUUIDPipe()) customerId: string,
+    @Param('id', UuidParamPipe) businessId: string,
+    @Param('classSessionId', UuidParamPipe) classSessionId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Reply<FindTargetPaymentTransactionResponse> {
     return this.findForTarget(res, businessId, {
       kind: 'class_seat',
@@ -144,7 +144,7 @@ export class PaymentTransactionsController {
   @Post(PAYMENT_TRANSACTION_ENDPOINTS.CAPTURE)
   async capture(
     @Res({ passthrough: true }) res: Response,
-    @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
+    @Param('transactionId', UuidParamPipe) transactionId: string,
   ): Reply<PaymentTransactionResponse> {
     const result = await this.useCases.capturePaymentUseCase.execute({
       transactionId,
@@ -171,7 +171,7 @@ export class PaymentTransactionsController {
   @Post(PAYMENT_TRANSACTION_ENDPOINTS.CANCEL)
   async cancel(
     @Res({ passthrough: true }) res: Response,
-    @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
+    @Param('transactionId', UuidParamPipe) transactionId: string,
   ): Reply<PaymentTransactionResponse> {
     const result = await this.useCases.cancelPaymentUseCase.execute({
       transactionId,
@@ -199,7 +199,7 @@ export class PaymentTransactionsController {
   @Post(PAYMENT_TRANSACTION_ENDPOINTS.REFUND)
   async refund(
     @Res({ passthrough: true }) res: Response,
-    @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
+    @Param('transactionId', UuidParamPipe) transactionId: string,
     @Body() dto: RefundPaymentTransactionDto,
   ): Reply<PaymentTransactionResponse> {
     const result = await this.useCases.refundPaymentUseCase.execute({

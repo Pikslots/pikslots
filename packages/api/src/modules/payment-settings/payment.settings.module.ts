@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IPaymentSettingsRepository } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { BusinessModule } from '../business/business.module';
 import { PaymentProvidersModule } from '../payment-providers/payment.providers.module';
 import { PaymentSettingsUseCasesFactory } from './factory/payment.settings.usecases.factory';

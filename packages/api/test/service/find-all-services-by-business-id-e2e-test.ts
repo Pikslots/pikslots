@@ -91,7 +91,7 @@ describe(`GET ${SERVICE_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
             await tokenFor(ctx.sessionCacheService, role, otherBusinessId),
           ),
         )
-        .expect(401);
+        .expect(403);
     },
   );
 });

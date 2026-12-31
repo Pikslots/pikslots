@@ -3,9 +3,9 @@ import { Reflector } from '@nestjs/core';
 import type { Queue } from 'bullmq';
 import { firstValueFrom, of } from 'rxjs';
 import type { AuditLogJobDataShape } from '@pikslots/domain';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import { PIKSLOT_EVENTS } from '../queue/jobs/pikslot.events';
+import type { AuditLogJobName } from '../queue/jobs';
+import type { SecurityContext } from '../security/context/security.context';
 import { AuditLogInterceptor } from './audit.log.interceptor';
 import type { AuditLogOptions } from './audit.log.decorator';
 

@@ -11,11 +11,11 @@ import {
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 
 /**
  * Tells the team and the customer about a change the customer made from their
@@ -48,6 +48,7 @@ export class CustomerManageBookingNotifications {
     await this.customerQueue.add('booking_cancelled', {
       event: 'booking_cancelled',
       businessId: booking.businessId,
+      actor: 'customer',
       booking: toBookingCustomerNotificationSnapshot(booking),
     });
   }
@@ -63,6 +64,7 @@ export class CustomerManageBookingNotifications {
     await this.customerQueue.add('booking_updated', {
       event: 'booking_updated',
       businessId: booking.businessId,
+      actor: 'customer',
       booking: toBookingCustomerNotificationSnapshot(booking),
       previous: toBookingCustomerNotificationSnapshot(previous),
     });

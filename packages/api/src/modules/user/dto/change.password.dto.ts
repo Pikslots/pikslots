@@ -3,7 +3,7 @@ import type { ChangePasswordInput } from '@pikslots/shared';
 import {
   PikSlotsNewPasswordValidation,
   PikSlotsPasswordValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class ChangePasswordDto implements ChangePasswordInput {
   @ApiProperty({ description: 'The password used to sign in today' })

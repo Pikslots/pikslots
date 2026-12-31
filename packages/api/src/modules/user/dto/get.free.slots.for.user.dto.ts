@@ -1,14 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Matches,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PikSlotsTimezoneValidation } from 'src/shared/decorators/validations';
+import {
+  PikSlotsDateValidation,
+  PikSlotsTimezoneValidation,
+} from '../../../shared/decorators/validations';
 import type { GetFreeSlotsForUserInput } from '@pikslots/shared';
 
 export class GetFreeSlotsForUserDto implements GetFreeSlotsForUserInput {
@@ -23,10 +19,7 @@ export class GetFreeSlotsForUserDto implements GetFreeSlotsForUserInput {
     description: 'Date in YYYY-MM-DD format',
     example: '2026-06-26',
   })
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'date must be in YYYY-MM-DD format',
-  })
+  @PikSlotsDateValidation()
   date: string;
 
   @ApiProperty({

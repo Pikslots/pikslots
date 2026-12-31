@@ -1,4 +1,11 @@
+import type { EmailFormat } from '../../../shared/email/email.format';
 import { buildCustomerManageBookingNote } from './booking.customer.notification.content';
+
+const FORMAT: EmailFormat = {
+  timeZone: 'Asia/Karachi',
+  locale: 'en-US',
+  timeFormat: '12 hours',
+};
 
 describe('buildCustomerManageBookingNote', () => {
   const note = (
@@ -11,21 +18,21 @@ describe('buildCustomerManageBookingNote', () => {
       setup: { allowRescheduling: true, allowCancellations: true },
       cancellationPolicy: { unit: 'hours', value: 24 },
       businessName: 'Acme Salon',
-      timeZone: 'Asia/Karachi',
+      format: FORMAT,
       now: new Date('2026-12-20T00:00:00.000Z'),
       ...overrides,
     });
 
   it('gives the cutoff in the business time zone', () => {
     expect(note()).toBe(
-      'You can reschedule or cancel online until 2026-12-22, 9:00 AM, using the button above.',
+      'You can reschedule or cancel online until December 22, 2026, 9:00 AM (GMT+5), using the button above.',
     );
   });
 
   it("uses the business's date when it differs from the UTC date", () => {
-    expect(note({ timeZone: 'America/New_York' })).toContain(
-      'until 2026-12-21, 11:00 PM',
-    );
+    expect(
+      note({ format: { ...FORMAT, timeZone: 'America/New_York' } }),
+    ).toContain('until December 21, 2026, 11:00 PM (EST)');
   });
 
   it.each([null, { unit: 'hours', value: 0 } as const])(

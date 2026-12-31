@@ -2,12 +2,12 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Queue } from 'bullmq';
-import { PAYMENT_PROVIDER_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PAYMENT_PROVIDER_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_PROVIDER_JOBS,
   paymentProviderJobIds,
   type CheckTokensJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 /**
  * The cron tick only queues a job with a fixed id, so when several API

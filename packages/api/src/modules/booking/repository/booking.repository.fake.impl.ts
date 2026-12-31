@@ -3,7 +3,10 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
+  BookingReminderKind,
   BookingRepository,
+  ClaimDueBookingRemindersQuery,
+  ClaimedBookingReminder,
   err,
   InfrastructureError,
   ok,
@@ -23,7 +26,8 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  * - hasConflict uses strict overlap semantics: start < otherEnd AND end > otherStart
  *   (matches the real repo's `<`/`>` comparisons, not `<=`/`>=`), and supports
  *   excludeBookingId for self-exclusion during updates. It only looks at the
- *   given team member's bookings and class sessions.
+ *   given team member's bookings and class sessions, and skips cancelled
+ *   and no-show bookings.
  */
 const bookingConflict = (booking: Booking): BookingConflictError => ({
   kind: 'booking_conflict',
@@ -135,27 +139,40 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     return true;
   }
 
-  private readonly remindedFor = new Map<string, string>(); // booking id -> the start time its reminder was sent for
+  private readonly remindedFor = new Map<string, string>(); // `${kind}:${booking id}` -> the start time that reminder was sent for
 
-  async claimRemindersDueBetween(
-    windowStartIso: string,
-    windowEndIso: string,
-  ): Promise<Result<Booking[], InfrastructureError>> {
+  reminderLeadMinutes: Record<BookingReminderKind, number> = {
+    customer: 24 * 60,
+    team: 24 * 60,
+    personal: 10,
+  }; // the fake has no businesses or users to read the times from; tests set them here
+
+  async claimDueReminders(
+    query: ClaimDueBookingRemindersQuery,
+  ): Promise<Result<ClaimedBookingReminder[], InfrastructureError>> {
     await Promise.resolve('');
 
-    const start = new Date(windowStartIso).getTime();
-    const end = new Date(windowEndIso).getTime();
+    const leadMinutes = this.reminderLeadMinutes[query.kind];
+    const now = query.now.getTime();
+    const graceStart = now - query.graceMinutes * 60_000;
 
     const due = BOOKING_TEST_DATA.filter((b) => {
-      if (b.isDeleted || !b.userId) return false;
-      if (b.label?.toLowerCase() !== 'confirmed') return false;
-      if (this.remindedFor.get(b.id) === b.bookingStartTime) return false;
+      if (b.isDeleted) return false;
+      if (query.kind !== 'customer' && !b.userId) return false;
+      if (b.status !== 'confirmed') return false;
+      if (this.remindedFor.get(`${query.kind}:${b.id}`) === b.bookingStartTime)
+        return false;
       const startTime = new Date(b.bookingStartTime).getTime();
-      return startTime >= start && startTime < end;
+      const reminderTime = startTime - leadMinutes * 60_000;
+      return (
+        startTime > now && reminderTime <= now && reminderTime > graceStart
+      );
     });
-    due.forEach((b) => this.remindedFor.set(b.id, b.bookingStartTime));
+    due.forEach((b) =>
+      this.remindedFor.set(`${query.kind}:${b.id}`, b.bookingStartTime),
+    );
 
-    return ok(due);
+    return ok(due.map((booking) => ({ booking, leadMinutes })));
   }
 
   async updateIfFree(
@@ -211,7 +228,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
 
   /** As the real repository: the team member's time is checked as the booking is written. */
   private isBusyFor(booking: Booking, excludeBookingId?: string): boolean {
-    if (!booking.userId) return false;
+    if (!booking.userId || !booking.blocksSlot()) return false;
     return this.overlapsExisting(
       booking.businessId,
       booking.userId,
@@ -253,7 +270,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     const conflict = BOOKING_TEST_DATA.some((b) => {
       if (b.businessId !== businessId) return false;
       if (b.userId !== userId) return false;
-      if (b.isDeleted) return false;
+      if (b.isDeleted || !b.blocksSlot()) return false;
       if (excludeBookingId && b.id === excludeBookingId) return false;
 
       const existingStart = new Date(b.bookingStartTime).getTime();

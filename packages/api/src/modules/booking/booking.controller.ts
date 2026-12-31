@@ -14,15 +14,15 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapBookingError } from './errors/booking.errors.map';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
 import { BOOKING_ENDPOINTS } from '@pikslots/shared';
 import type {
   DeleteBookingResponse,
@@ -44,6 +44,8 @@ import { BookingUseCasesFactory } from './factory/booking.usecases.factory';
 import { RegisterBookingDto } from './dto/register.booking.dto';
 import { EditBookingDto } from './dto/edit.booking.dto';
 import { FindAllBookingsByBusinessForUserDto } from './dto/find.all.bookings.by.business.for.user.dto';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
+import { toBookingCancellationResponse } from './mappers/booking.cancellation.response.mapper';
 
 @ApiTags('Bookings')
 @Controller('')
@@ -81,8 +83,9 @@ export class BookingController {
         customerId: dto.customerId,
         serviceSnapshot: dto.serviceSnapshot,
         createdBy: this.securityContext.userId,
-        label: dto.label,
+        status: dto.status,
         notes: dto.notes,
+        ignoreAvailability: dto.ignoreAvailability,
       });
 
     if (!result.ok) {
@@ -108,8 +111,8 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER)
   async findAllBookingsByBusinessForUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
-    @Param('userId') userId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Query() query: FindAllBookingsByBusinessForUserDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -146,10 +149,11 @@ export class BookingController {
           serviceSnapshot: b.serviceSnapshot,
           serviceId: b.serviceId,
           customerId: b.customerId,
-          label: b.label,
+          status: b.status,
           notes: b.notes,
           customFieldAnswers: [...b.customFieldAnswers],
           paymentStatus: b.paymentStatus ?? null,
+          cancellation: toBookingCancellationResponse(b),
         })),
       HttpStatus.OK,
     );
@@ -161,8 +165,8 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER)
   async findAllBookingsByBusinessForCustomer(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
-    @Param('customerId') customerId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllBookingsByBusinessForCustomerResponse>
@@ -190,10 +194,11 @@ export class BookingController {
         serviceSnapshot: b.serviceSnapshot,
         serviceId: b.serviceId,
         customerId: b.customerId,
-        label: b.label,
+        status: b.status,
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
         paymentStatus: b.paymentStatus ?? null,
+        cancellation: toBookingCancellationResponse(b),
       })),
       HttpStatus.OK,
     );
@@ -205,7 +210,7 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_BY_ID)
   async findBookingById(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindBookingByIdResponse>
   > {
@@ -233,10 +238,11 @@ export class BookingController {
         serviceId: b.serviceId,
         customerId: b.customerId,
         userId: b.userId,
-        label: b.label,
+        status: b.status,
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
         paymentStatus: b.paymentStatus ?? null,
+        cancellation: toBookingCancellationResponse(b),
         createdAt: b.createdAt.toISOString(),
         createdBy: b.createdBy,
         updatedAt: b.updatedAt.toISOString(),
@@ -262,7 +268,7 @@ export class BookingController {
   @Patch(BOOKING_ENDPOINTS.EDIT)
   async editBooking(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
     @Body() dto: EditBookingDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<EditBookingResponse>
@@ -276,9 +282,10 @@ export class BookingController {
         customerId: dto.customerId,
         userId: dto.userId,
         updatedBy: this.securityContext.userId,
-        label: dto.label,
+        status: dto.status,
         notes: dto.notes,
         notifyCustomer: dto.notifyCustomer,
+        ignoreAvailability: dto.ignoreAvailability,
         cost: dto.cost,
         durationInMins: dto.durationInMins,
       },
@@ -310,7 +317,7 @@ export class BookingController {
   @Delete(BOOKING_ENDPOINTS.DELETE)
   async deleteBooking(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteBookingResponse>
   > {

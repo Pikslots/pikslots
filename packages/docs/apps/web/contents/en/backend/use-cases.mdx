@@ -38,7 +38,7 @@ export interface ErrorShape {
 }
 ```
 
-The domain defines five general kinds, and each feature adds its own specific ones.
+The domain defines six general kinds, and each feature adds its own specific ones.
 
 | Kind | Type | Produced by | Means |
 | --- | --- | --- | --- |
@@ -46,12 +46,13 @@ The domain defines five general kinds, and each feature adds its own specific on
 | `not_found` | `NotFoundError` | Repositories | A lookup returned nothing |
 | `conflict` | `ConflictError` | Repositories | Valid input collides with existing state |
 | `validation` | `ValidationError` | Entities | A domain invariant was broken |
-| `unauthorized` | `UnauthorizedError` | Use cases | The caller may not do this |
+| `unauthorized` | `UnauthorizedError` | Use cases | The caller is known but may not do this |
+| `unauthenticated` | `UnauthenticatedError` | Use cases, services | The caller could not be identified: wrong credentials, or an expired link |
 
 Feature-specific errors follow the same shape with a more precise `kind` and extra fields, for example `booking_conflict` (with `startTime` and `endTime`), `service_not_found`, `user_suspended` (with the reason), `invalid_otp`.
 
 <Callout title="Not found, or not allowed?">
-When revealing that a record exists would itself be a leak, return `unauthorized` rather than `not_found`. Sign-in does this: an unknown user and a wrong password produce the same error.
+When revealing that a record exists would itself be a leak, return `unauthorized` rather than `not_found`. Sign-in does the same with `unauthenticated`: an unknown user and a wrong password produce the same error.
 </Callout>
 
 ## Writing a use case
@@ -149,7 +150,7 @@ Each module has one file that turns error kinds into responses. It is a `Record`
 const bookingErrorMap: Record<BookingError['kind'], (error: BookingError) => PikslotsBaseErrorResponse> = {
   booking_not_found: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   booking_conflict: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
-  unauthorized: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  unauthorized: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse('Something went wrong. Please try again later.', HttpStatus.INTERNAL_SERVER_ERROR),
 };
@@ -158,7 +159,8 @@ const bookingErrorMap: Record<BookingError['kind'], (error: BookingError) => Pik
 | Error kind | Status |
 | --- | --- |
 | `validation`, `invalid_otp`, and similar | 400 |
-| `unauthorized` | 401 |
+| `unauthenticated` | 401 |
+| `unauthorized` | 403 |
 | `*_not_found` | 404 |
 | `*_already_exists`, `*_conflict` | 409 |
 | `infrastructure` | 500, always with a generic message |

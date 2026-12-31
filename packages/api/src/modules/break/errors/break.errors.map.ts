@@ -5,7 +5,7 @@ import type {
   InfrastructureError,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type BreakError =
   | BreakNotFoundError
@@ -22,7 +22,7 @@ const breakErrorMap: Record<
   break_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

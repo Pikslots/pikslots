@@ -18,8 +18,8 @@ import type {
   UpdateBusinessAnalyticsCommand,
   UpdateBusinessAnalyticsUseCase,
 } from '@pikslots/domain';
-import type { Env } from 'src/shared/config/env';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import type { Env } from '../../../shared/config/env';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,

@@ -12,16 +12,16 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { SERVICE_USER_ASSIGNMENT_ENDPOINTS } from '@pikslots/shared';
 import { mapServiceUserAssignmentError } from './errors/service.user.assignment.errors.map';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
 
 import {
   AssignUserToServiceDocs,
@@ -36,6 +36,7 @@ import type {
   ServiceTitleResponse,
   ServiceUserAssignmentResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Service User Assignments')
 @Controller('')
@@ -107,8 +108,8 @@ export class ServiceUserAssignmentController {
   @Delete(SERVICE_USER_ASSIGNMENT_ENDPOINTS.REMOVE_USER)
   async removeUserFromService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
-    @Param('userId') userId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
       await this.useCasesFactory.removeUserFromServiceUseCase.execute({
@@ -133,7 +134,7 @@ export class ServiceUserAssignmentController {
   @Get(SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_BY_SERVICE)
   async findUsersByService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UserNameResponse[]>
   > {
@@ -163,7 +164,7 @@ export class ServiceUserAssignmentController {
   @Get(SERVICE_USER_ASSIGNMENT_ENDPOINTS.FIND_SERVICES_BY_USER)
   async findServicesByUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ServiceTitleResponse[]>
   > {

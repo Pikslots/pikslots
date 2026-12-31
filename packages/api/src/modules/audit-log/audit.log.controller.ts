@@ -11,12 +11,12 @@ import {
   AUDIT_LOG_ENDPOINTS,
   FindAllAuditLogsResponse,
 } from '@pikslots/shared';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import type { Response } from 'express';
 import { FindAllAuditLogsDto } from './dto/find.all.audit.logs.dto';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { AuditLogUsecasesFactory } from './factory/audit.log.usecases.factory';
 import { mapAuditLogError } from './errors/audit.log.error.map';
 

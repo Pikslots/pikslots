@@ -10,15 +10,16 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_CODE_INVALID_MESSAGE } from '@pikslots/shared';
-import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { CUSTOMER_MANAGE_BOOKING_LINK_INVALID } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
+import { CUSTOMER_MANAGE_BOOKING_LINK_INVALID } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
 
 /**
  * The customer cancels their own booking from the "Manage booking" link, after
- * typing the code emailed to them. It is soft-deleted like a cancellation from
- * the dashboard, and the team and the customer are both emailed.
+ * typing the code emailed to them. Its status becomes cancelled, as when the
+ * team cancels it from the dashboard: the booking is kept, its time is free
+ * again, and the team and the customer are both emailed.
  */
 @Injectable()
 export class CustomerCancelBookingUseCaseImpl implements CustomerCancelBookingUseCase {
@@ -47,13 +48,12 @@ export class CustomerCancelBookingUseCaseImpl implements CustomerCancelBookingUs
         timestamp: new Date(),
       });
 
-    // the customer is the actor, as on bookings they make on the public page
-    const cancelled = booking.softDelete(booking.customerId);
+    const cancelled = booking.cancelByCustomer();
     const saved = await this.bookingRepository.update(cancelled);
     if (!saved.ok)
       return err(
         saved.error.kind === 'booking_not_found'
-          ? CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired') // cancelled meanwhile
+          ? CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired') // deleted meanwhile
           : saved.error,
       );
 

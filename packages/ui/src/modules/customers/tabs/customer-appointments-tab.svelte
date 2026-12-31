@@ -9,6 +9,12 @@
 	import { getBookingsByBusinessForCustomerQueryOptions } from '../../api/booking/get.bookings.by.business.for.customer.query';
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
 	import { LABEL_COLORS, labelText } from '../../bookings/components/labels';
+	import {
+		BOOKING_STATUS_COLORS,
+		bookingStatusFreesSlot,
+		bookingCancelledByText,
+		bookingStatusText
+	} from '../../bookings/components/statuses';
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
 	import ViewBookingDialog, { type BookingEvent } from '../../bookings/dialogs/view.booking.svelte';
 	import ViewClassSessionDialog from '../../bookings/dialogs/view.class.session.svelte';
@@ -24,7 +30,7 @@
 		end: string;
 		title: string;
 		color: string;
-		label: string | null;
+		label: string | null; // a class session's free-text label; null for a booking, which has a status
 		userId: string | null;
 		booking?: BookingItemResponse;
 		session?: ClassSessionResponse;
@@ -53,7 +59,7 @@
 			end: booking.bookingEndTime,
 			title: booking.serviceSnapshot.title,
 			color: booking.serviceSnapshot.colorCode,
-			label: booking.label,
+			label: null,
 			userId: booking.userId,
 			booking
 		})),
@@ -130,7 +136,9 @@
 			bookingId: booking.bookingId,
 			source: m.bookings_source_web_app(),
 			color: booking.serviceSnapshot.colorCode || '#0d9488',
-			label: booking.label ?? undefined,
+			status: booking.status,
+			cancelledBy: cancelledByText(booking) || undefined,
+			cancelledAt: booking.cancellation ? new Date(booking.cancellation.at) : undefined,
 			notes: booking.notes ?? undefined,
 			customFieldAnswers: booking.customFieldAnswers,
 			paymentStatus: booking.paymentStatus ?? null,
@@ -155,6 +163,13 @@
 	}
 
 	const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+
+	/** "Cancelled by ..." for a cancelled booking; empty when who cancelled it wasn't recorded. */
+	function cancelledByText(booking: BookingItemResponse): string {
+		return bookingCancelledByText(booking.cancellation, (userId) =>
+			users.some((u) => u.id === userId) ? teamMember(userId).name : undefined
+		);
+	}
 
 	function teamMember(userId: string | null): { name: string; initial: string } {
 		if (!userId) return { name: m.customers_unassigned(), initial: '?' };
@@ -186,7 +201,8 @@
 {/snippet}
 
 {#snippet appointmentRow(group: DayGroup, booking: Appointment, showDate: boolean)}
-	{@const cancelled = booking.label === 'Cancelled'}
+	{@const status = booking.booking?.status}
+	{@const cancelled = status ? bookingStatusFreesSlot(status) : booking.label === 'Cancelled'}
 	{@const member = teamMember(booking.userId)}
 	<button
 		type="button"
@@ -215,7 +231,18 @@
 				<span class="font-medium">{customer.firstName} {customer.lastName}</span>
 				<span class="text-muted-foreground">{booking.title}</span>
 			</p>
-			{#if booking.label}
+			{#if status}
+				<span
+					class="inline-flex shrink-0 items-center gap-1 border px-1.5 py-0.5 text-[11px] font-medium"
+					style="border-color: {BOOKING_STATUS_COLORS[status]}"
+				>
+					<span
+						class="size-1.5 rounded-full"
+						style="background-color: {BOOKING_STATUS_COLORS[status]}"
+					></span>
+					{(booking.booking && cancelledByText(booking.booking)) || bookingStatusText(status)}
+				</span>
+			{:else if booking.label}
 				<span
 					class="inline-flex shrink-0 items-center gap-1 border px-1.5 py-0.5 text-[11px] font-medium"
 					style="border-color: {LABEL_COLORS[booking.label] ?? 'var(--border)'}"

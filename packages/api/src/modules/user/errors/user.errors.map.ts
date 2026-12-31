@@ -6,6 +6,7 @@ import {
   type InvalidOtpError,
   type InviterNotAuthorizedError,
   type RoleQueryNotAuthorizedError,
+  type UnauthenticatedError,
   type UnauthorizedError,
   type UserAlreadyExistsError,
   type UserNotFoundError,
@@ -24,13 +25,14 @@ import {
   type IncorrectPasswordError,
   type PasswordUnchangedError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type UserError =
   | UserAlreadyExistsError
   | InviterNotAuthorizedError
   | RoleQueryNotAuthorizedError
   | UnauthorizedError
+  | UnauthenticatedError
   | UserNotFoundError
   | UserInactiveError
   | UserNoAccessError
@@ -78,6 +80,8 @@ const userErrorMap: Record<
   user_no_access: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   unauthorized: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  unauthenticated: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),

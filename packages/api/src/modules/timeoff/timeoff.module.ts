@@ -5,7 +5,7 @@ import { ITimeoffRepository } from '@pikslots/domain';
 import { TimeoffUsecasesFactory } from './factory/timeoff.usecases.factory';
 import { TIMEOFF_USECASES } from './usecases';
 import { UserModule } from '../user/user.module';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [UserModule],

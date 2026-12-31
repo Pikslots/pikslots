@@ -19,7 +19,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { PikSlotsEmailValidation } from 'src/shared/decorators/validations/email.validations';
+import { PikSlotsEmailValidation } from '../../../shared/decorators/validations/email.validations';
 
 const STATUSES: ReviewStatus[] = ['pending', 'published', 'hidden'];
 

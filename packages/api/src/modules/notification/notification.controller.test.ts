@@ -1,7 +1,7 @@
 import type { Response } from 'express';
 import { ok } from '@pikslots/domain';
 import type { UserRole } from '@pikslots/shared';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../shared/security/context/security.context';
 import type { NotificationUsecasesFactory } from './factory/notification.usecases.factory';
 import { NotificationController } from './notification.controller';
 

@@ -5,7 +5,7 @@
 	import { Check, ChevronDown, Tag, X } from '@lucide/svelte';
 	import { LABEL_COLORS, PREDEFINED_LABELS, labelText } from './labels';
 
-	let { value = $bindable(''), invalid = false }: { value: string; invalid?: boolean } = $props();
+	let { value = $bindable('') }: { value: string } = $props();
 
 	let showCustomInput = $state(false);
 	let customValue = $state('');
@@ -44,11 +44,9 @@
 	<div class="flex items-center gap-1">
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger
-				class="flex h-7 cursor-pointer items-center gap-1.5 border px-2 text-xs transition-colors hover:bg-muted {invalid
-					? 'border-destructive text-destructive'
-					: value
-						? 'text-foreground'
-						: 'border-dashed text-muted-foreground'}"
+				class="flex h-7 cursor-pointer items-center gap-1.5 border px-2 text-xs transition-colors hover:bg-muted {value
+					? 'text-foreground'
+					: 'border-dashed text-muted-foreground'}"
 			>
 				{#if value}
 					<span

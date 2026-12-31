@@ -8,11 +8,11 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { SERVICE_GROUP_ASSIGNMENT_ENDPOINTS } from '@pikslots/shared';
 import { mapServiceGroupAssignmentError } from './errors/service.group.assignment.errors.map';
 import {
@@ -25,6 +25,7 @@ import type {
   ServiceGroupNameResponse,
   ServiceNameResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Service Group Assignments')
 @Controller('')
@@ -40,7 +41,7 @@ export class ServiceGroupAssignmentController {
   @Get(SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_GROUPS_BY_SERVICE)
   async findGroupsByService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ServiceGroupNameResponse[]>
   > {
@@ -66,7 +67,7 @@ export class ServiceGroupAssignmentController {
   @Get(SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP)
   async findServicesByGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceGroupId') serviceGroupId: string,
+    @Param('serviceGroupId', UuidParamPipe) serviceGroupId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindServicesByGroupResponse>

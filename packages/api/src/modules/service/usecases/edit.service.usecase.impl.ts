@@ -10,6 +10,7 @@ import {
   EditServiceUseCase,
   Result,
   Service,
+  ServiceAlreadyExistsError,
 } from '@pikslots/domain';
 import type {
   SyncServiceServiceGroupsEvent,
@@ -21,15 +22,15 @@ import type {
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../../shared/s3/s3.service';
 import { checkServiceReferences } from '../service.references';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -78,6 +79,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
     Result<
       void,
       | ServiceNotFoundError
+      | ServiceAlreadyExistsError
       | UnauthorizedError
       | InfrastructureError
       | ValidationError

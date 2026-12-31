@@ -14,14 +14,15 @@ import {
   UserRole,
   WeekDay,
   BookingTimePolicies,
+  SLOT_FREEING_BOOKING_STATUSES,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
 import {
   isUniqueViolation,
   getUniqueViolationField,
-} from 'src/shared/database/helpers';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+} from '../../../shared/database/helpers';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { UserPersistenceMapper } from '../mappers/user.database.mapper';
 
 @Injectable()
@@ -208,6 +209,27 @@ export class UserRepositoryImpl implements UserRepository {
     }
   }
 
+  async updateProfile(
+    user: User,
+  ): Promise<
+    Result<
+      void,
+      UserNotFoundError | UserAlreadyExistsError | InfrastructureError
+    >
+  > {
+    const result = await this.update(user);
+    if (result.ok || result.error.kind !== 'infrastructure') return result;
+    if (!isUniqueViolation(result.error.cause)) return result;
+
+    const field = getUniqueViolationField(result.error.cause);
+    return err<UserAlreadyExistsError>({
+      kind: 'user_already_exists',
+      message: `A user with this ${field} already exists`,
+      timestamp: new Date(),
+      field,
+    });
+  }
+
   async existsByEmail(
     email: string,
   ): Promise<Result<boolean, InfrastructureError>> {
@@ -267,6 +289,7 @@ export class UserRepositoryImpl implements UserRepository {
         .where('booking_start_time', '<', new Date(endDateTime))
         .where('booking_end_time', '>', new Date(startDateTime))
         .where('is_deleted', '=', false)
+        .where('status', 'not in', [...SLOT_FREEING_BOOKING_STATUSES]) // a cancelled or no-show booking's time is free again
         .execute();
 
       return ok(

@@ -5,13 +5,23 @@ import {
   InfrastructureError,
   Result,
   Service,
+  ServiceAlreadyExistsError,
   ServiceNotFoundError,
   ServiceRepository,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
+import { isUniqueViolation } from '../../../shared/database/helpers/postgres.errors';
 import { ServicePersistenceMapper } from '../mappers/service.database.mapper';
+
+const titleTaken = (service: Service): ServiceAlreadyExistsError => ({
+  kind: 'service_already_exists',
+  title: service.title,
+  businessId: service.businessId,
+  message: `A service titled '${service.title}' already exists for this business`,
+  timestamp: new Date(),
+});
 
 @Injectable()
 export class ServiceRepositoryImpl implements ServiceRepository {
@@ -21,7 +31,9 @@ export class ServiceRepositoryImpl implements ServiceRepository {
     @Inject(PIKSLOTS_DB) private readonly db: Kysely<PikSlotsDatabase>,
   ) {}
 
-  async save(service: Service): Promise<Result<void, InfrastructureError>> {
+  async save(
+    service: Service,
+  ): Promise<Result<void, ServiceAlreadyExistsError | InfrastructureError>> {
     try {
       await this.db
         .insertInto('services')
@@ -29,6 +41,8 @@ export class ServiceRepositoryImpl implements ServiceRepository {
         .execute();
       return ok(undefined);
     } catch (cause) {
+      if (isUniqueViolation(cause)) return err(titleTaken(service));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to save service',
@@ -88,7 +102,12 @@ export class ServiceRepositoryImpl implements ServiceRepository {
 
   async update(
     service: Service,
-  ): Promise<Result<void, ServiceNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      ServiceNotFoundError | ServiceAlreadyExistsError | InfrastructureError
+    >
+  > {
     try {
       const result = await this.db
         .updateTable('services')
@@ -109,6 +128,8 @@ export class ServiceRepositoryImpl implements ServiceRepository {
 
       return ok(undefined);
     } catch (cause) {
+      if (isUniqueViolation(cause)) return err(titleTaken(service));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to update service',

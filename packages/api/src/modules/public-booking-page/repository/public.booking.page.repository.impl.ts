@@ -12,8 +12,8 @@ import {
   TeamMemberDetails,
 } from '@pikslots/domain';
 import { Kysely, sql } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { PublicBookingPagePresistenceMapper } from '../mappers/public.booking.page.database.mapper';
 
 @Injectable()

@@ -13,6 +13,7 @@ import { UserModule } from '../user/user.module';
 import { PaymentTransactionsModule } from '../payment-transactions/payment.transactions.module';
 import { CustomerManageBookingLoader } from './usecase/customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './usecase/customer.manage.booking.notifications';
+import { ServiceUserAssignmentModule } from '../service-user-assignment/service.user.assignment.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { CustomerManageBookingNotifications } from './usecase/customer.manage.bo
     ClassSessionModule,
     CustomerModule,
     ServiceModule,
+    ServiceUserAssignmentModule,
     UserModule,
     PaymentTransactionsModule,
   ],

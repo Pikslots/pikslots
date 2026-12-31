@@ -20,6 +20,7 @@ export const USER_ENDPOINTS = {
   UPDATE_AVATAR: '/users/:userId/avatar',
   UPDATE_PROFILE: '/users/me',
   UPDATE_NOTIFICATION_PREFERENCES: '/users/me/notification-preferences',
+  UPDATE_APPOINTMENT_REMINDERS: '/users/me/appointment-reminders',
   BAN_USER: '/users/:userId/ban',
   UNBAN_USER: '/users/:userId/unban',
   DELETE_USER: '/users/:userId',

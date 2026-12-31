@@ -73,14 +73,19 @@ export function millisToIso(ms: number): string {
  * @param isoString - UTC ISO 8601 string, e.g. "2025-06-16T14:00:00.000Z"
  * @param timezone  - IANA timezone, e.g. "America/New_York"
  * @param format    - Luxon format tokens, defaults to "d MMM yyyy", e.g. "16 Jun 2025"
+ * @param locale    - BCP 47 tag for month names and localized tokens such as "DDD", e.g. "ru". English when omitted
  * @returns the formatted date/time string in the target timezone
  */
 export function formatIsoInTimezone(
   isoString: string,
   timezone: string,
   format: string = 'd MMM yyyy',
+  locale: string = 'en-US',
 ): string {
-  return DateTime.fromISO(isoString, { zone: 'utc' }).setZone(timezone).toFormat(format);
+  return DateTime.fromISO(isoString, { zone: 'utc' })
+    .setZone(timezone)
+    .setLocale(locale)
+    .toFormat(format);
 }
 
 /**
@@ -230,6 +235,10 @@ export function workingWindow(
  *
  * Slots are consecutive blocks of duration plus buffer from the start of the
  * working hours. The buffer is kept after a slot, before whatever comes next.
+ *
+ * The grid never moves: `earliestStartMs` only drops the slots before it. So a
+ * slot offered a few minutes ago is still on the grid when the booking arrives,
+ * and the API can refuse any start that is not one of these.
  */
 export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
   const { date, timezone, dayHours, bufferTimeInMins } = input;
@@ -253,12 +262,9 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
     ({ startMs, endMs }) => startMs < lookupEndMs && endMs > openMs,
   );
 
-  // Today starts on a clean 5-minute mark; later days start when work does.
-  const fiveMinMs = 5 * 60_000;
-  const earliestMs = Math.ceil(input.earliestStartMs / fiveMinMs) * fiveMinMs;
-
   const slots: TimeRange[] = [];
-  let startMs = Math.max(openMs, earliestMs);
+  if (durationMs <= 0) return slots;
+  let startMs = openMs;
   while (startMs + durationMs <= closeMs) {
     const slotStart = startMs;
     const slotEnd = startMs + durationMs;
@@ -266,7 +272,7 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
     const isBlocked = blocked.some(
       (time) => slotStart < time.endMs && slotEnd + bufferMs > time.startMs,
     );
-    if (!isBlocked)
+    if (!isBlocked && slotStart >= input.earliestStartMs)
       slots.push({
         startTime: millisToIso(slotStart),
         endTime: millisToIso(slotEnd),
@@ -274,4 +280,56 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
     startMs += durationMs + bufferMs;
   }
   return slots;
+}
+
+/** Why a team member can't take a booking at a time, apart from other bookings. */
+export type UnavailableReason = 'outside_working_hours' | 'break' | 'time_off';
+
+export interface AvailabilityInput {
+  startTime: string; // ISO 8601 UTC
+  endTime: string; // ISO 8601 UTC
+  timezone: string; // IANA timezone the working hours and breaks are in
+  workingHours: Record<string, { enabled: boolean; openTime: string; closeTime: string }>; // by lowercase weekday, local 'HH:mm'
+  breaks: { day: string; startTime: string; endTime: string }[]; // of any weekday, in local 'HH:mm'
+  timeOff: BlockedTime[];
+}
+
+/**
+ * The reasons a time is outside a team member's availability; empty when it is
+ * inside. Follows the same rules as `findFreeSlots`, without the buffer: the
+ * time must fit in the working hours of the day it starts on, and may touch a
+ * break or time off but not overlap it.
+ */
+export function findUnavailableReasons(input: AvailabilityInput): UnavailableReason[] {
+  const { timezone } = input;
+  const startMs = isoToMillis(input.startTime);
+  const endMs = isoToMillis(input.endTime);
+  const overlaps = (time: BlockedTime) => startMs < time.endMs && endMs > time.startMs;
+
+  const date = formatIsoInTimezone(input.startTime, timezone, 'yyyy-MM-dd');
+  const weekDay = getWeekDay(date);
+  const dayHours = input.workingHours[weekDay];
+
+  const reasons: UnavailableReason[] = [];
+
+  // A time that runs past midnight ends after closing, so it is outside too
+  const insideWorkingHours =
+    !!dayHours?.enabled &&
+    startMs >= isoToMillis(workingHourToUTC(date, dayHours.openTime, timezone)) &&
+    endMs <= isoToMillis(workingHourToUTC(date, dayHours.closeTime, timezone));
+  if (!insideWorkingHours) reasons.push('outside_working_hours');
+
+  const breaks = toBlockedTimes(
+    input.breaks
+      .filter((brk) => brk.day === weekDay)
+      .map((brk) => ({
+        startTime: workingHourToUTC(date, brk.startTime, timezone),
+        endTime: workingHourToUTC(date, brk.endTime, timezone),
+      })),
+  );
+  if (breaks.some(overlaps)) reasons.push('break');
+
+  if (input.timeOff.some(overlaps)) reasons.push('time_off');
+
+  return reasons;
 }

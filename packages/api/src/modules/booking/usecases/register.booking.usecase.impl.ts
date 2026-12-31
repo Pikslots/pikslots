@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
+  type BookingStatusNotAllowedError,
   type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
@@ -17,27 +18,34 @@ import {
   RegisterBookingUseCase,
   Result,
   type ServiceNotFoundError,
+  type TeamMemberUnavailableError,
+  type TeamMemberUnavailableReason,
   UnauthorizedError,
   type UserNotFoundError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
+import { bookingStatusNotAllowed } from '../errors/booking.status.errors';
 import {
   customerNotInBusiness,
   serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
+import {
+  TeamMemberAvailabilityService,
+  teamMemberUnavailable,
+} from '../../user/services/team.member.availability.service';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -53,6 +61,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
+    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
@@ -73,6 +82,8 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     Result<
       Booking,
       | BookingConflictError
+      | TeamMemberUnavailableError
+      | BookingStatusNotAllowedError
       | CustomerNotFoundError
       | ServiceNotFoundError
       | UserNotFoundError
@@ -88,6 +99,11 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     if (!Booking.canRegisterBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    const status = command.status ?? 'confirmed';
+    if (!Booking.canHaveStatus(status, command.bookingStartTime))
+      return err(bookingStatusNotAllowed(status, command.bookingStartTime));
+    const holdsSlot = !Booking.statusFreesSlot(status); // a booking recorded as cancelled or no-show takes no time, so nothing can be in its way
 
     const teamMemberBelongs =
       await this.businessRepository.doesTeamMemberBelongToBusiness(
@@ -122,12 +138,29 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     if (!customerBelongs.value)
       return err(customerNotInBusiness(command.customerId));
 
-    const conflict = await this.bookingRepository.hasConflict(
-      command.businessId,
-      command.userId,
-      command.bookingStartTime,
-      command.bookingEndTime,
-    );
+    // Staff can book a time the team member is off, but only knowingly: the
+    // dashboard asks first, then sends the booking again with the flag.
+    if (holdsSlot && !command.ignoreAvailability) {
+      const unavailable = await this.findUnavailableReasons(command);
+      if (!unavailable.ok) return err(unavailable.error);
+      if (unavailable.value.length > 0)
+        return err(
+          teamMemberUnavailable(
+            unavailable.value,
+            command.bookingStartTime,
+            command.bookingEndTime,
+          ),
+        );
+    }
+
+    const conflict = holdsSlot
+      ? await this.bookingRepository.hasConflict(
+          command.businessId,
+          command.userId,
+          command.bookingStartTime,
+          command.bookingEndTime,
+        )
+      : ok(false);
 
     if (!conflict.ok) return err(conflict.error);
 
@@ -154,7 +187,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       serviceSnapshot: command.serviceSnapshot,
       customerId: command.customerId,
       createdBy: command.createdBy,
-      label: command.label ?? null,
+      status,
       notes: command.notes ?? null,
     });
 
@@ -168,6 +201,23 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     return ok(booking);
   }
 
+  /** Why the team member is off at the booking's time; empty when they aren't. */
+  private async findUnavailableReasons(
+    command: RegisterBookingCommand,
+  ): Promise<Result<TeamMemberUnavailableReason[], InfrastructureError>> {
+    const business = await this.businessRepository.findById(command.businessId);
+    if (!business.ok) return err(business.error as InfrastructureError);
+    if (!business.value) return ok([]); // the parties were just found in it
+
+    return this.teamMemberAvailability.findUnavailableReasons({
+      userId: command.userId,
+      businessId: command.businessId,
+      startTime: command.bookingStartTime,
+      endTime: command.bookingEndTime,
+      timeZone: business.value.locationDetails.timeZone,
+    });
+  }
+
   private async notifyTeam(booking: Booking): Promise<void> {
     await this.teamNotificationQueue.add('booking_created', {
       event: 'booking_created',
@@ -177,9 +227,14 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     });
   }
 
-  /** Only bookings made as confirmed get a confirmation; the worker checks the business's switch. */
+  /**
+   * Only bookings made as confirmed get a confirmation; the worker checks the
+   * business's switch. One entered after it started is a record of a visit,
+   * not something to confirm.
+   */
   private async notifyCustomer(booking: Booking): Promise<void> {
-    if (booking.label?.toLowerCase() !== 'confirmed') return;
+    if (booking.status !== 'confirmed') return;
+    if (booking.hasStarted()) return;
 
     await this.customerNotificationQueue.add('booking_created', {
       event: 'booking_created',

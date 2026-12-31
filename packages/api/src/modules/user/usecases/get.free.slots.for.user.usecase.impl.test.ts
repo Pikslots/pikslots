@@ -13,6 +13,7 @@ import {
 import { getWeekDay, workingHourToUTC } from '@pikslots/datetime';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { GetFreeSlotsForUserUseCaseImpl } from './get.free.slots.for.user.usecase.impl';
+import { TeamMemberSlotsService } from '../services/team.member.slots.service';
 
 const TEST_DATE = '2026-08-10';
 const TEST_TIMEZONE = 'UTC';
@@ -123,6 +124,7 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         GetFreeSlotsForUserUseCaseImpl,
+        TeamMemberSlotsService,
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
       ],
     }).compile();
@@ -606,8 +608,8 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       if (result.ok) expect(result.value).toEqual([]);
     });
 
-    it('clamps the window start to the next 5-minute boundary at or after now', async () => {
-      const nowIso = toUtc('11:15'); // already a clean 5-minute mark
+    it('keeps the grid from opening time and drops the slots that start before now', async () => {
+      const nowIso = toUtc('11:15');
       jest.spyOn(Date, 'now').mockReturnValue(new Date(nowIso).getTime());
 
       const result = await useCase.execute(
@@ -618,11 +620,11 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
       if (!result.ok) return;
 
       expect(result.value).toEqual([
-        { startTime: toUtc('11:15'), endTime: toUtc('12:15') },
-        { startTime: toUtc('12:15'), endTime: toUtc('13:15') },
-        { startTime: toUtc('13:15'), endTime: toUtc('14:15') },
-        { startTime: toUtc('14:15'), endTime: toUtc('15:15') },
-        { startTime: toUtc('15:15'), endTime: toUtc('16:15') },
+        { startTime: toUtc('12:00'), endTime: toUtc('13:00') },
+        { startTime: toUtc('13:00'), endTime: toUtc('14:00') },
+        { startTime: toUtc('14:00'), endTime: toUtc('15:00') },
+        { startTime: toUtc('15:00'), endTime: toUtc('16:00') },
+        { startTime: toUtc('16:00'), endTime: toUtc('17:00') },
       ]);
     });
 
@@ -654,22 +656,22 @@ describe('GetFreeSlotsForUserUseCaseImpl', () => {
         .mockReturnValue(new Date(toUtc('09:00')).getTime());
     });
 
-    it('starts at now plus a lead time in minutes', async () => {
+    it('starts at the first slot on the grid after now plus a lead time in minutes', async () => {
       withLeadTime({ unit: 'minutes', value: 30 });
 
       const result = await useCase.execute(buildCommand());
 
       expect(result.ok).toBe(true);
-      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('09:30'));
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('10:00'));
     });
 
-    it('rounds a lead time end up to the next 5-minute mark', async () => {
-      withLeadTime({ unit: 'minutes', value: 7 });
+    it('offers a slot that starts exactly when the lead time ends', async () => {
+      withLeadTime({ unit: 'minutes', value: 60 });
 
       const result = await useCase.execute(buildCommand());
 
       expect(result.ok).toBe(true);
-      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('09:10'));
+      if (result.ok) expect(result.value[0].startTime).toBe(toUtc('10:00'));
     });
 
     it('starts at now plus a lead time in hours', async () => {

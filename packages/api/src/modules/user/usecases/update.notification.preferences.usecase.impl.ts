@@ -13,7 +13,7 @@ import type {
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 @Injectable()
 export class UpdateNotificationPreferencesUseCaseImpl implements UpdateNotificationPreferencesUseCase {

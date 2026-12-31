@@ -3,6 +3,7 @@ import {
   bookingWindowRange,
   diffInCalendarDays,
   findFreeSlots,
+  findUnavailableReasons,
   formatIsoInTimezone,
   getCurrentTimeInUTC,
   getWeekDay,
@@ -125,6 +126,15 @@ describe('formatIsoInTimezone', () => {
   it('shifts the date across the day boundary for the target timezone', () => {
     expect(formatIsoInTimezone('2025-06-16T02:00:00.000Z', 'America/New_York', 'd MMM yyyy')).toBe(
       '15 Jun 2025',
+    );
+  });
+
+  it('writes the date in the given locale', () => {
+    expect(formatIsoInTimezone('2025-06-16T14:00:00.000Z', 'America/New_York', 'DDD')).toBe(
+      'June 16, 2025',
+    );
+    expect(formatIsoInTimezone('2025-06-16T14:00:00.000Z', 'Europe/Moscow', 'DDD', 'ru')).toBe(
+      '16 июня 2025 г.',
     );
   });
 });
@@ -260,10 +270,100 @@ describe('findFreeSlots', () => {
     expect(starts({ breaks: [{ day: 'monday', ...lunch }] })).toHaveLength(3);
   });
 
-  it('starts at the next 5-minute mark after the earliest start', () => {
+  it('keeps the grid where it is and drops the slots before the earliest start', () => {
     expect(starts({ earliestStartMs: isoToMillis(at('09:31')) })).toEqual([
-      at('09:35'),
-      at('10:35'),
+      at('10:00'),
+      at('11:00'),
+    ]);
+    expect(starts({ earliestStartMs: isoToMillis(at('10:00')) })).toEqual([
+      at('10:00'),
+      at('11:00'),
+    ]);
+  });
+
+  it('steps by duration plus buffer from opening time', () => {
+    expect(starts({ durationInMins: 45, bufferTimeInMins: 10 })).toEqual([
+      at('09:00'),
+      at('09:55'),
+      at('10:50'),
+    ]);
+  });
+
+  it('returns nothing for a duration of zero', () => {
+    expect(starts({ durationInMins: 0 })).toEqual([]);
+  });
+});
+
+describe('findUnavailableReasons', () => {
+  const at = (time: string) => `2026-12-23T${time}:00.000Z`; // a Wednesday
+  const open = { enabled: true, openTime: '09:00', closeTime: '17:00' };
+  const closed = { ...open, enabled: false };
+  const reasons = (
+    start: string,
+    end: string,
+    overrides: Partial<Parameters<typeof findUnavailableReasons>[0]> = {},
+  ) =>
+    findUnavailableReasons({
+      startTime: at(start),
+      endTime: at(end),
+      timezone: 'UTC',
+      workingHours: { wednesday: open, thursday: open, tuesday: closed },
+      breaks: [],
+      timeOff: [],
+      ...overrides,
+    });
+  const lunch = [{ day: 'wednesday', startTime: '12:00', endTime: '13:00' }];
+  const timeOff = toBlockedTimes([{ startTime: at('14:00'), endTime: at('15:00') }]);
+
+  it('finds nothing wrong with a time inside the working hours', () => {
+    expect(reasons('09:00', '10:00')).toEqual([]);
+    expect(reasons('16:00', '17:00')).toEqual([]);
+  });
+
+  it('reports a time before opening, past closing, or on a day off', () => {
+    expect(reasons('08:30', '09:30')).toEqual(['outside_working_hours']);
+    expect(reasons('16:30', '17:30')).toEqual(['outside_working_hours']);
+    expect(
+      findUnavailableReasons({
+        startTime: '2026-12-22T10:00:00.000Z', // the Tuesday
+        endTime: '2026-12-22T11:00:00.000Z',
+        timezone: 'UTC',
+        workingHours: { tuesday: closed },
+        breaks: [],
+        timeOff: [],
+      }),
+    ).toEqual(['outside_working_hours']);
+  });
+
+  it('reads the working hours of the day the time starts on where the business is', () => {
+    // 23:00 UTC on Wednesday is 09:00 on Thursday in Sydney
+    const sydney = { timezone: 'Australia/Sydney' };
+    expect(reasons('23:00', '23:30', sydney)).toEqual([]);
+    expect(reasons('10:00', '11:00', sydney)).toEqual(['outside_working_hours']); // 20:00 there
+  });
+
+  it('reports a time that overlaps a break, but not one that touches it', () => {
+    expect(reasons('12:30', '13:30', { breaks: lunch })).toEqual(['break']);
+    expect(reasons('11:00', '12:00', { breaks: lunch })).toEqual([]);
+    expect(reasons('13:00', '14:00', { breaks: lunch })).toEqual([]);
+  });
+
+  it("ignores another weekday's break", () => {
+    const breaks = [{ ...lunch[0], day: 'monday' }];
+    expect(reasons('12:00', '13:00', { breaks })).toEqual([]);
+  });
+
+  it('reports a time that overlaps time off, but not one that touches it', () => {
+    expect(reasons('14:30', '15:30', { timeOff })).toEqual(['time_off']);
+    expect(reasons('15:00', '16:00', { timeOff })).toEqual([]);
+  });
+
+  it('reports every reason that applies', () => {
+    const allDayOff = toBlockedTimes([{ startTime: at('00:00'), endTime: at('23:59') }]);
+    expect(reasons('12:30', '17:30', { breaks: lunch, timeOff: allDayOff })).toEqual([
+      'outside_working_hours',
+      'break',
+      'time_off',
     ]);
   });
 });

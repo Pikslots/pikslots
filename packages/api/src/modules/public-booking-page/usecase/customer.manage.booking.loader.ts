@@ -24,7 +24,7 @@ import type {
 import {
   CUSTOMER_MANAGE_BOOKING_LINK_INVALID,
   CustomerManageBookingTokenService,
-} from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+} from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 
 export interface LoadedCustomerManageBooking {
   booking: Booking;
@@ -37,7 +37,8 @@ export interface LoadedCustomerManageBooking {
 
 /**
  * Turns the token in a "Manage booking" link into its booking, business and
- * customer. The link stops working when the booking is cancelled, or when its
+ * customer. A cancelled booking is still found, so the page can say it is
+ * cancelled. The link stops working when the booking is deleted, or when its
  * time changed after the email was sent: only the newest email's link works.
  */
 @Injectable()
@@ -67,7 +68,7 @@ export class CustomerManageBookingLoader {
     const bookingResult = await this.bookingRepository.findById(bookingId);
     if (!bookingResult.ok) return err(bookingResult.error);
     const booking = bookingResult.value;
-    // The token is ours, so a missing booking was cancelled since it was sent.
+    // The token is ours, so a missing booking was deleted since it was sent.
     if (!booking) return err(CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired'));
     if (booking.businessId !== businessId)
       return err(CUSTOMER_MANAGE_BOOKING_LINK_INVALID('invalid'));
@@ -123,6 +124,7 @@ export class CustomerManageBookingLoader {
     const reason = state.blockedReason ?? 'disabled';
     const verb = action === 'reschedule' ? 'rescheduled' : 'cancelled';
     const message = {
+      cancelled: `This booking is already cancelled`,
       disabled: `This booking can't be ${verb} online`,
       started: `This booking has already started and can't be ${verb}`,
       too_late: `It's too late to have this booking ${verb} online`,

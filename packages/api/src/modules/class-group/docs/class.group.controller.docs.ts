@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterClassGroupDto } from '../dto/create.class.group.dto';
 import { EditClassGroupDto } from '../dto/edit.class.group.dto';
 
@@ -34,7 +34,7 @@ export const CreateClassGroupDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
@@ -85,7 +85,7 @@ export const EditClassGroupDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
@@ -121,7 +121,7 @@ export const DeleteClassGroupDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'The group belongs to another business',
       type: PikslotsBaseErrorResponse,
     }),
@@ -158,7 +158,7 @@ export const FindAllClassGroupsByBusinessDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description:
         "The business is not the caller's own (a Platform Owner may read any business)",
       type: PikslotsBaseErrorResponse,

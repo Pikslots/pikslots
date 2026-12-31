@@ -1,3 +1,4 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -20,19 +21,15 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
+import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { Env } from 'src/shared/config/env';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-
-const EMAIL_FAILED_ERROR = (): InfrastructureError => ({
-  kind: 'infrastructure',
-  message: 'Failed to send invite email. Please try again.',
-  timestamp: new Date(),
-  cause: 'Failed to send invite email',
-});
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { Env } from '../../../shared/config/env';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type { EmailSendJobData } from '../../../shared/queue/jobs';
+import { EMAIL_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 
 @Injectable()
 export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
@@ -42,7 +39,12 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
-    private readonly emailService: PikslotEmailService,
+    @InjectQueue(EMAIL_QUEUE)
+    private readonly emailQueue: Queue<
+      EmailSendJobData,
+      void,
+      typeof EMAIL_JOBS.SEND
+    >,
     private readonly jwtInviteService: JwtInviteService,
     private readonly otpService: OtpService,
     private readonly configService: ConfigService<Env, true>,
@@ -122,19 +124,20 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     // A code requested through an older link must not finish the invite either
     await this.otpService.delete(`invite:otp:${reinvited.id}`);
 
-    const sent = await this.sendInviteEmail(reinvited);
-    if (!sent.ok) return sent;
+    const queued = await this.queueInviteEmail(reinvited);
+    if (!queued.ok) return queued;
 
     return ok({ message: 'success' });
   }
 
-  private async sendInviteEmail(
+  private async queueInviteEmail(
     user: User,
   ): Promise<Result<void, InfrastructureError>> {
     const acceptUrl = this.buildInviteUrl(user);
+    const expiresIn = this.jwtInviteService.inviteLifetimeText();
 
     if (user.role === 'Business Owner') {
-      const result = await this.emailService.sendEmail({
+      await this.emailQueue.add(EMAIL_JOBS.SEND, {
         to: user.email,
         subject: 'Welcome to Pikslots',
         template: 'welcome',
@@ -143,10 +146,11 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
           email: user.email,
           role: user.role,
           acceptUrl,
+          expiresIn,
         },
       });
 
-      return result.ok ? ok(undefined) : err(EMAIL_FAILED_ERROR());
+      return ok(undefined);
     }
 
     const businessResult = await this.businessRepository.findById(
@@ -163,7 +167,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
       });
     }
 
-    const result = await this.emailService.sendEmail({
+    await this.emailQueue.add(EMAIL_JOBS.SEND, {
       to: user.email,
       subject: 'Welcome to Pikslots',
       template: 'user-invite',
@@ -171,10 +175,11 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
         firstName: user.name.firstName,
         businessName: businessResult.value.name,
         acceptUrl,
+        expiresIn,
       },
     });
 
-    return result.ok ? ok(undefined) : err(EMAIL_FAILED_ERROR());
+    return ok(undefined);
   }
 
   private buildInviteUrl(user: User): string {

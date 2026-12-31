@@ -16,11 +16,11 @@ import {
   type UnauthorizedError,
 } from '@pikslots/domain';
 import { CUSTOMER_IMPORT_LIMITS } from '@pikslots/shared';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../../shared/s3/s3.service';
 import { v7 as uuidv7 } from 'uuid';
 import {
   CUSTOMER_IMPORT_CONTENT_TYPE,

@@ -2,8 +2,8 @@ import { HttpStatus, ValidationPipe } from '@nestjs/common';
 import type { Response } from 'express';
 import { IMAGE_UPLOAD_MAX_BYTES } from '@pikslots/shared';
 import type { PresignedUrlResponse } from '@pikslots/shared';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
-import type { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import type { SecurityContext } from '../security/context/security.context';
+import type { PikslotsBaseResponse } from '../types/base.response';
 import { GetPresignedUploadUrlDto } from './dto/get.presigned.upload.url.dto';
 import { S3Controller } from './s3.controller';
 import type { PikslotS3Service } from './s3.service';
@@ -85,8 +85,8 @@ describe('S3Controller presigned upload', () => {
       body({ businessId: OTHER_BUSINESS }),
     );
 
-    expect(result.statusCode).toBe(HttpStatus.UNAUTHORIZED);
-    expect(status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(result.statusCode).toBe(HttpStatus.FORBIDDEN);
+    expect(status).toHaveBeenCalledWith(HttpStatus.FORBIDDEN);
     expect(getPresignedUploadUrl).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('S3Controller presigned upload', () => {
 
     const result = await controller.getPresignedUploadUrl(res, body());
 
-    expect(result.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(result.statusCode).toBe(HttpStatus.FORBIDDEN);
     expect(getPresignedUploadUrl).not.toHaveBeenCalled();
   });
 

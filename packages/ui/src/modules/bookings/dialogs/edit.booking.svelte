@@ -36,11 +36,14 @@
 	import { untrack } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import SlotPicker from '../components/slot-picker.svelte';
+	import AvailabilityOverridePrompt from '../components/availability-override-prompt.svelte';
+	import { teamMemberUnavailableReasons } from '../../api/booking/team.member.unavailable';
+	import type { TeamMemberUnavailableReason } from '@pikslots/shared';
 	import type { Slot } from '../components/slot-options';
-	import LabelPicker from '../components/label-picker.svelte';
+	import StatusPicker from '../components/status-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import type { BookingEvent } from './view.booking.svelte';
-	import type { EditBookingRequest } from '@pikslots/shared';
+	import type { BookingStatus, EditBookingRequest } from '@pikslots/shared';
 
 	let {
 		open = $bindable(false),
@@ -59,12 +62,12 @@
 	const businessCurrency = $derived(businessStore.selectedBusiness?.locationDetails.currency);
 	const assigneeUserId = $derived(selectedUserId || '');
 
-	// ── Label ──────────────────────────────────────────────────────────────────
-	let selectedLabel = $state('');
-	let labelError = $state(false);
+	// ── Status ─────────────────────────────────────────────────────────────────
+	let selectedStatus = $state<BookingStatus | ''>('');
+	let statusError = $state(false);
 
 	$effect(() => {
-		if (selectedLabel) labelError = false;
+		if (selectedStatus) statusError = false;
 	});
 
 	// ── Cost / Duration overrides ──────────────────────────────────────────────
@@ -99,6 +102,21 @@
 
 	const editMutation = createMutation(editBookingMutationOptions);
 
+	// ── "Book anyway?" for a time the team member is off ────────────────────────
+	let lastEdit = $state<{ bookingId: string; input: EditBookingRequest } | null>(null); // the edit last sent, kept to send again with the override
+	let unavailableReasons = $state<TeamMemberUnavailableReason[]>([]);
+	let overridePromptOpen = $state(false);
+
+	function saveEdit(edit: { bookingId: string; input: EditBookingRequest }) {
+		lastEdit = edit;
+		editMutation.mutate(edit);
+	}
+
+	function saveAnyway() {
+		overridePromptOpen = false;
+		if (lastEdit) saveEdit({ ...lastEdit, input: { ...lastEdit.input, ignoreAvailability: true } });
+	}
+
 	let bookingDate = $state<DateValue>(today(getLocalTimeZone()));
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
@@ -110,32 +128,52 @@
 		`${bookingDate.year}-${String(bookingDate.month).padStart(2, '0')}-${String(bookingDate.day).padStart(2, '0')}`
 	);
 
-	// ── Notify prompt for appointments that have already started ────────────────
+	// ── Notify prompt: for a cancellation, and for changes to an appointment that has already started ──
 	let notifyPromptOpen = $state(false);
+	let notifyPromptAbout = $state<'cancellation' | 'confirmation' | 'changes'>('changes');
 	let pendingInput = $state<EditBookingRequest | null>(null);
 
 	/**
-	 * Ask before emailing the customer about an appointment that has already
-	 * started. Only asked when the API would send the change email anyway: the
-	 * Changes switch is on, the customer is the same and the time, service or
-	 * team member changed.
+	 * What to ask the user before saving, if anything. Only asked when the API
+	 * would email the customer anyway:
+	 * - `cancellation`: the status becomes Cancelled, the Cancellations switch
+	 *   is on and the customer is the same
+	 * - `confirmation`: a pending or cancelled booking becomes Confirmed, the
+	 *   Confirmations switch is on and the customer is the same
+	 * - `changes`: the appointment has already started, the Changes switch is
+	 *   on, the customer is the same and the time, service or team member changed
 	 */
-	function shouldAskToNotifyCustomer(current: BookingEvent, input: EditBookingRequest): boolean {
-		const hasStarted = current.start.getTime() <= Date.now();
-		const changesOn =
-			businessStore.selectedBusiness?.customerNotifications.notifyBookingChanges ?? true;
+	function customerEmailToAskAbout(
+		current: BookingEvent,
+		input: EditBookingRequest
+	): 'cancellation' | 'confirmation' | 'changes' | null {
+		const notifications = businessStore.selectedBusiness?.customerNotifications;
 		const sameCustomer = input.customerId === current.customerId;
+		if (!sameCustomer) return null;
+
+		if (input.status === 'cancelled')
+			return current.status !== 'cancelled' && (notifications?.notifyBookingCancellations ?? true)
+				? 'cancellation'
+				: null;
+		if (input.status === 'no_show') return null; // the customer hears nothing about a no-show
+		const wasUnconfirmed = current.status === 'cancelled' || current.status === 'pending';
+		if (wasUnconfirmed && input.status === 'confirmed')
+			return (notifications?.notifyBookingConfirmation ?? true) ? 'confirmation' : null; // the confirmation carries the new details, so no separate email about changes
+		if (current.status === 'cancelled') return null; // made active again without being confirmed: nobody is emailed
+
+		const hasStarted = current.start.getTime() <= Date.now();
+		const changesOn = notifications?.notifyBookingChanges ?? true;
 		const customerFacingChange =
 			Date.parse(input.bookingStartTime) !== current.start.getTime() ||
 			Date.parse(input.bookingEndTime) !== current.end.getTime() ||
 			input.serviceId !== current.serviceId ||
 			input.userId !== current.userId;
-		return hasStarted && changesOn && sameCustomer && customerFacingChange;
+		return hasStarted && changesOn && customerFacingChange ? 'changes' : null;
 	}
 
 	function saveWithNotify(notifyCustomer: boolean) {
 		if (!booking || !pendingInput) return;
-		editMutation.mutate({
+		saveEdit({
 			bookingId: booking.id,
 			input: { ...pendingInput, notifyCustomer }
 		});
@@ -181,7 +219,7 @@
 						serviceId: form.data.serviceId,
 						userId: assigneeUserId,
 						customerId: form.data.customerId,
-						...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
+						...(selectedStatus ? { status: selectedStatus } : {}),
 						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {}),
 						...(cost !== undefined && !Number.isNaN(cost) ? { cost } : {}),
 						...(durationInMins !== undefined && !Number.isNaN(durationInMins)
@@ -189,13 +227,15 @@
 							: {})
 					};
 
-					if (shouldAskToNotifyCustomer(booking, input)) {
+					const askAbout = customerEmailToAskAbout(booking, input);
+					if (askAbout) {
+						notifyPromptAbout = askAbout;
 						pendingInput = input;
 						notifyPromptOpen = true;
 						return;
 					}
 
-					editMutation.mutate({ bookingId: booking.id, input });
+					saveEdit({ bookingId: booking.id, input });
 				}
 			}
 		}
@@ -250,8 +290,8 @@
 		bookingDate = today(getLocalTimeZone());
 		bookingType = 'service';
 		customerSearch = '';
-		selectedLabel = '';
-		labelError = false;
+		selectedStatus = '';
+		statusError = false;
 		overrideCost = '';
 		overrideDuration = '';
 		durationUnit = 'mins';
@@ -301,7 +341,12 @@
 
 		if (editMutation.isError) {
 			const error = editMutation.error;
-			if (axios.isAxiosError(error)) {
+			const reasons = teamMemberUnavailableReasons(error);
+			if (reasons) {
+				unavailableReasons = reasons;
+				overridePromptOpen = true;
+				editMutation.reset();
+			} else if (axios.isAxiosError(error)) {
 				toast.error(error?.response?.data?.message ?? m.bookings_update_failed());
 			}
 		}
@@ -317,7 +362,7 @@
 			$form.customerId = booking.customerId;
 			$form.startTime = booking.start.toISOString();
 			$form.endTime = booking.end.toISOString();
-			selectedLabel = booking.label ?? '';
+			selectedStatus = booking.status;
 			bookingNotes = booking.notes ?? '';
 
 			// Pre-fill customer search display
@@ -359,7 +404,11 @@
 							>{m.bookings_service()}</Tabs.Trigger
 						>
 					</Tabs.List>
-					<LabelPicker bind:value={selectedLabel} invalid={labelError} />
+					<StatusPicker
+						bind:value={selectedStatus}
+						invalid={statusError}
+						start={$form.startTime ? new Date($form.startTime) : null}
+					/>
 				</div>
 
 				<!-- ── Services Tab ────────────────────────────────────────────── -->
@@ -494,6 +543,10 @@
 								timezone={businessTimezone}
 								loading={freeSlotsQuery.isFetching && !!selectedService}
 								disabled={!selectedService}
+								customTime={{
+									date: dateString,
+									durationInMins: selectedService?.durationInMins ?? 60
+								}}
 								onSelect={onSlotSelect}
 							/>
 							<FieldError
@@ -538,12 +591,12 @@
 				class="flex flex-col-reverse gap-2 border-t bg-muted/30 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
 			>
 				<p
-					class="text-xs text-muted-foreground {labelError && !selectedLabel.trim()
+					class="text-xs text-muted-foreground {statusError && !selectedStatus
 						? ''
 						: 'hidden sm:block'}"
 				>
-					{#if labelError && !selectedLabel.trim()}
-						<span class="text-destructive">{m.bookings_label_required_save()}</span>
+					{#if statusError && !selectedStatus}
+						<span class="text-destructive">{m.bookings_status_required_save()}</span>
 					{:else}
 						<span class="text-destructive">*</span> {m.common_required()}
 					{/if}
@@ -563,11 +616,11 @@
 							type="button"
 							class="flex-1 sm:flex-none"
 							onclick={() => {
-								if (!selectedLabel.trim()) {
-									labelError = true;
+								if (!selectedStatus) {
+									statusError = true;
 									return;
 								}
-								labelError = false;
+								statusError = false;
 								submit();
 							}}
 							disabled={editMutation.isPending}
@@ -597,9 +650,19 @@
 		<Dialog.Header>
 			<Dialog.Title class="text-sm font-semibold">{m.bookings_notify_past_title()}</Dialog.Title>
 			<Dialog.Description class="text-xs text-muted-foreground">
-				{m.bookings_notify_past_description({
-					name: booking?.guests[0]?.name ?? ''
-				})}
+				{#if notifyPromptAbout === 'cancellation'}
+					{m.bookings_notify_cancel_description({
+						name: booking?.guests[0]?.name ?? ''
+					})}
+				{:else if notifyPromptAbout === 'confirmation'}
+					{m.bookings_notify_confirm_description({
+						name: booking?.guests[0]?.name ?? ''
+					})}
+				{:else}
+					{m.bookings_notify_past_description({
+						name: booking?.guests[0]?.name ?? ''
+					})}
+				{/if}
 			</Dialog.Description>
 		</Dialog.Header>
 		<Dialog.Footer class="flex justify-end gap-2">
@@ -612,3 +675,9 @@
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<AvailabilityOverridePrompt
+	bind:open={overridePromptOpen}
+	reasons={unavailableReasons}
+	onConfirm={saveAnyway}
+/>

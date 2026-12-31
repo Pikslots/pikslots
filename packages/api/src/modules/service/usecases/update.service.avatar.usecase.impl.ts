@@ -15,9 +15,9 @@ import {
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import type { ValidationError } from '@pikslots/domain';
 
 export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCase {
@@ -84,7 +84,10 @@ export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCas
     const updated = target.updateAvatarUrl(avatarKey.value);
 
     const updateAvatar = await this.serviceRepository.update(updated);
-    if (!updateAvatar.ok) return err(updateAvatar.error);
+    if (!updateAvatar.ok)
+      return err(
+        updateAvatar.error as ServiceNotFoundError | InfrastructureError, // only the avatar changes, so the title can't collide
+      );
 
     if (
       target.serviceAvatar &&

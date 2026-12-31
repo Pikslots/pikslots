@@ -9,7 +9,7 @@ import {
   PikSlotsStringValidation,
   PikSlotsUUIDValidation,
   PikSlotsUsernameValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import type { UserRole } from '@pikslots/domain';
 
 export class FullNameDto implements FullNameInput {

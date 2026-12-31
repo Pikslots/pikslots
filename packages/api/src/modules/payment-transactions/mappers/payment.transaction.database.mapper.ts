@@ -7,13 +7,13 @@ import type { PaymentContact, PaymentTarget } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import type {
   PaymentRefundTableInsert,
   PaymentRefundTableSelect,
   PaymentTransactionTableInsert,
   PaymentTransactionTableSelect,
-} from 'src/shared/database/schema/payment.transaction.table';
+} from '../../../shared/database/schema/payment.transaction.table';
 
 function jsonObject<T>(value: unknown, fallback: T): T {
   if (typeof value === 'string') {

@@ -3,7 +3,7 @@ import {
   CUSTOMER_CSV_COLUMNS,
   CUSTOMER_CSV_SOCIAL_COLUMNS,
 } from '@pikslots/shared';
-import { toCsv, toCsvRow, type CsvValue } from 'src/shared/csv/csv.util';
+import { toCsv, toCsvRow, type CsvValue } from '../../../shared/csv/csv.util';
 
 export { CUSTOMER_CSV_COLUMNS };
 

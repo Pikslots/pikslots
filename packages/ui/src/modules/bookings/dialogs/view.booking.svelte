@@ -27,10 +27,10 @@
 	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { businessStore } from '$stores/business.svelte';
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
-	import { LABEL_COLORS, labelText } from '../components/labels';
+	import { BOOKING_STATUS_COLORS, bookingStatusText } from '../components/statuses';
 	import EditBookingDialog from './edit.booking.svelte';
 	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
-	import type { BookingPaymentStatus, CustomFieldAnswer } from '@pikslots/shared';
+	import type { BookingPaymentStatus, BookingStatus, CustomFieldAnswer } from '@pikslots/shared';
 	import PaymentPanel from '../../payments/components/payment-panel.svelte';
 	import BookingPaymentStatusBadge from '../../payments/components/booking-payment-status-badge.svelte';
 
@@ -45,7 +45,9 @@
 		bookingId: string;
 		source: string;
 		color?: string;
-		label?: string;
+		status: BookingStatus;
+		cancelledBy?: string; // "Cancelled by ...", when the booking is cancelled and who did it was recorded
+		cancelledAt?: Date;
 		notes?: string;
 		/** The customer's answers to the custom fields, when booked online. */
 		customFieldAnswers?: CustomFieldAnswer[];
@@ -117,8 +119,10 @@
 				? booking.guests.map((guest) => guest.name).join(', ')
 				: m.bookings_no_customer()
 		});
+		// No email goes out about a booking that has already started
 		const emailsCustomer =
 			booking.guests.length > 0 &&
+			booking.start.getTime() > Date.now() &&
 			businessStore.selectedBusiness?.customerNotifications?.notifyBookingCancellations;
 		return emailsCustomer ? `${description} ${m.bookings_delete_email_notice()}` : description;
 	});
@@ -159,24 +163,29 @@
 					{#if booking.paymentStatus}
 						<BookingPaymentStatusBadge status={booking.paymentStatus} />
 					{/if}
-					{#if booking.label}
+					<span
+						class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
+						style="border-color: {BOOKING_STATUS_COLORS[booking.status]}"
+					>
 						<span
-							class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
-							style="border-color: {LABEL_COLORS[booking.label] ?? 'var(--border)'}"
-						>
-							<span
-								class="size-1.5 rounded-full"
-								style="background-color: {LABEL_COLORS[booking.label] ?? 'var(--primary)'}"
-							></span>
-							<span class="max-w-28 truncate">{labelText(booking.label)}</span>
-						</span>
-					{/if}
+							class="size-1.5 rounded-full"
+							style="background-color: {BOOKING_STATUS_COLORS[booking.status]}"
+						></span>
+						<span class="max-w-28 truncate">{bookingStatusText(booking.status)}</span>
+					</span>
 				</div>
 				<Dialog.Title class="text-lg leading-tight font-semibold">{booking.title}</Dialog.Title>
 				<Dialog.Description class="flex items-center gap-1.5 text-sm text-muted-foreground">
 					<CalendarDays class="size-3.5 shrink-0" />
 					{formatDate(booking.start)} · {formatTime(booking.start)} – {formatTime(booking.end)}
 				</Dialog.Description>
+				{#if booking.cancelledBy}
+					<p class="text-xs text-muted-foreground">
+						{booking.cancelledBy}{booking.cancelledAt
+							? ` · ${formatDate(booking.cancelledAt)}, ${formatTime(booking.cancelledAt)}`
+							: ''}
+					</p>
+				{/if}
 			</Dialog.Header>
 
 			<Tabs.Root value="details" class="flex min-h-0 flex-1 flex-col gap-0">

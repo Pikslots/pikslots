@@ -4,15 +4,38 @@ import {
   ok,
   Result,
   Service,
+  ServiceAlreadyExistsError,
   ServiceNotFoundError,
   ServiceRepository,
 } from '@pikslots/domain';
 import { SERVICE_TEST_DATA } from './service.test.data';
 
+/** Mirrors the unique index on a service's business and title. */
+const titleTaken = (service: Service): boolean =>
+  SERVICE_TEST_DATA.some(
+    (item) =>
+      item.id !== service.id &&
+      item.title === service.title &&
+      item.businessId === service.businessId &&
+      item.isDeleted === false,
+  );
+
+const titleTakenError = (service: Service): ServiceAlreadyExistsError => ({
+  kind: 'service_already_exists',
+  title: service.title,
+  businessId: service.businessId,
+  message: `A service titled '${service.title}' already exists for this business`,
+  timestamp: new Date(),
+});
+
 export class ServiceRepositoryTestImpl implements ServiceRepository {
-  async save(service: Service): Promise<Result<void, InfrastructureError>> {
+  async save(
+    service: Service,
+  ): Promise<Result<void, ServiceAlreadyExistsError | InfrastructureError>> {
     try {
       await Promise.resolve();
+
+      if (titleTaken(service)) return err(titleTakenError(service));
 
       SERVICE_TEST_DATA.push(service);
       return ok(undefined);
@@ -72,9 +95,16 @@ export class ServiceRepositoryTestImpl implements ServiceRepository {
 
   async update(
     service: Service,
-  ): Promise<Result<void, ServiceNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      ServiceNotFoundError | ServiceAlreadyExistsError | InfrastructureError
+    >
+  > {
     try {
       await Promise.resolve();
+
+      if (titleTaken(service)) return err(titleTakenError(service));
 
       const index = SERVICE_TEST_DATA.findIndex(
         (item) => item.id === service.id && item.isDeleted === false,

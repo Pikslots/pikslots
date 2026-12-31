@@ -42,6 +42,7 @@ export interface CustomerRepository {
   findContactConflicts(
     businessId: string,
     values: CustomerContactValues,
+    excludeCustomerId?: string, // the customer being edited, whose own values are no conflict
   ): Promise<Result<CustomerContactValues, InfrastructureError>>;
   /**
    * Inserts one import chunk and saves the import's progress in the same
@@ -71,13 +72,24 @@ export interface CustomerRepository {
       InfrastructureError
     >
   >;
-  update(customer: Customer): Promise<Result<void, CustomerNotFoundError | InfrastructureError>>;
+  update(
+    customer: Customer,
+  ): Promise<
+    Result<void, CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError>
+  >; // CustomerAlreadyExistsError when the new email or phone belongs to another customer of the business
   delete(id: string): Promise<Result<void, CustomerNotFoundError | InfrastructureError>>;
   existsByEmail(email: string, businessId: string): Promise<Result<boolean, InfrastructureError>>;
-  findByEmailOrName(
-    email: string | null,
-    fullname: { firstName: string; lastName: string },
+  /**
+   * The customer a booking page visitor is, if they have been here before: the
+   * oldest active customer of the business whose email and phone are both the
+   * ones given. An email or phone that was left out (null) only matches a
+   * customer who has none. Emails are compared in lower case and phones by
+   * their digits; the name plays no part. With neither, there is no match.
+   */
+  findByEmailAndPhone(
     businessId: string,
+    email: string | null,
+    phone: string | null,
   ): Promise<Result<Customer | null, InfrastructureError>>;
   /**
    * The answers from the customer's most recently made booking, appointment or

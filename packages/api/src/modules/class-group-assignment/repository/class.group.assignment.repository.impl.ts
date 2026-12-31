@@ -10,8 +10,8 @@ import {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { ClassGroupAssignmentPersistenceMapper } from '../mappers/class.group.assignment.database.mapper';
 
 @Injectable()

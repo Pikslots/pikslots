@@ -148,7 +148,6 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
   "serviceId": "0197a3c5-…",
   "userId": "0197a3c9-…",
   "bookingStartTime": "2026-06-26T04:00:00.000Z",
-  "bookingEndTime": "2026-06-26T05:00:00.000Z",
   "contact": {
     "firstName": "Sara",
     "lastName": "Khan",
@@ -163,13 +162,30 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
 }
 ```
 
-The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then checks that the service is on the booking page, that the team member is active and assigned to it, and that the start is a slot `free-slots` offers for them. It then finds or creates the customer, checks for a conflicting booking, saves the booking with the status `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
 
 ```json
 { "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }
 ```
 
-A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means the start is not a free slot: someone took it in the meantime, or the team member's hours, breaks or time off changed. The booking ends when the service's duration is over, so the request carries no end time. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+
+### Returning customers
+
+A service booking and a class booking decide who the visitor is the same way, in `findOrCreatePublicCustomer`. The visitor is an existing customer only when **both** the email and the phone they typed are that customer's. Anything else makes a new customer, and a booking is never refused because of contact details.
+
+| The visitor types | Result |
+| --- | --- |
+| The email and phone of an existing customer | Booked for that customer. Their saved name stays, whatever name was typed. |
+| A known email with a different phone | A new customer |
+| A known phone with a different email, such as a family member | A new customer |
+| No email, and a phone that a customer without an email has | Booked for that customer |
+| The same name as a customer, but another email or phone | A new customer. The name is never used to match. |
+| Neither an email nor a phone | A new customer |
+
+Emails are compared without letter case and are saved trimmed and in lower case. Phones are compared by their digits and a leading `+`, so `+1 (555) 010-0100` and `+15550100100` are the same number; the phone is saved as it was typed. Only the customer's main email and primary phone are compared, not the additional ones. When several customers match, the oldest is used.
+
+This means two customers of a business can share an email or a phone, and the same person can appear twice if they book with a new phone number. In the dashboard, adding a customer by hand, or changing a customer's email or phone, is still refused with `customer_already_exists` when another customer has that email or phone.
 
 ## Required fields and terms
 

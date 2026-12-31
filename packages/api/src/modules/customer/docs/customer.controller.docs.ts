@@ -6,7 +6,7 @@ import {
   ApiProduces,
   ApiResponse,
 } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterCustomerDto } from '../dto/register.customer.dto';
 import { EditCustomerDto } from '../dto/edit.customer.dto';
 import { UpdateCustomerProfileImageDto } from '../dto/update.customer.profile.image.dto';
@@ -35,7 +35,7 @@ export const RegisterCustomerDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to register a customer',
       type: PikslotsBaseErrorResponse,
     }),
@@ -77,7 +77,7 @@ export const EditCustomerDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this customer',
       type: PikslotsBaseErrorResponse,
     }),
@@ -113,7 +113,7 @@ export const DeleteCustomerDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this customer',
       type: PikslotsBaseErrorResponse,
     }),
@@ -167,7 +167,7 @@ export const FindCustomerByIdDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this customer',
       type: PikslotsBaseErrorResponse,
     }),
@@ -254,8 +254,8 @@ export const UpdateCustomerProfileImageDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'unauthorized',
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not authorized to change this customer',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -302,7 +302,7 @@ export const DebounceCustomerSearchDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to search customers',
       type: PikslotsBaseErrorResponse,
     }),
@@ -347,12 +347,7 @@ export const ExportCustomersByBusinessDocs = () =>
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description:
-        'Only a Platform Owner or Business Owner may import or export customers',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller is not authorized to view this business customers',
+        'Only a Platform Owner or Business Owner may import or export customers, and only for their own business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -399,7 +394,7 @@ export const FindLatestBookingAnswersDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this customer',
       type: PikslotsBaseErrorResponse,
     }),
@@ -455,12 +450,7 @@ export const CreateCustomerImportDocs = () =>
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description:
-        'Only a Platform Owner or Business Owner may import or export customers',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller may not add customers to this business',
+        'Only a Platform Owner or Business Owner may import or export customers, and only for their own business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -492,12 +482,7 @@ export const StartCustomerImportDocs = () =>
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description:
-        'Only a Platform Owner or Business Owner may import or export customers',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller may not start this import',
+        'Only a Platform Owner or Business Owner may import or export customers, and only for their own business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -528,12 +513,7 @@ export const FindCustomerImportDocs = () =>
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description:
-        'Only a Platform Owner or Business Owner may import or export customers',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller may not view this business customers',
+        'Only a Platform Owner or Business Owner may import or export customers, and only for their own business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

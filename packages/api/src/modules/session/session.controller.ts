@@ -16,10 +16,10 @@ import {
   SESSION_ENDPOINTS,
   SESSION_EXPIRED_MESSAGE,
 } from '@pikslots/shared';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import {
   DeleteSessionDocs,
   GetCurrentSessionDocs,
@@ -27,8 +27,9 @@ import {
 } from './docs/session.controller.docs';
 import { SessionUsecasesFactory } from './factory/session.usecases.factory';
 import { mapSessionError } from './errors/session.error.map';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { SessionResponseMapper } from '../../shared/security/session.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Sessions')
 @Controller('')
@@ -92,7 +93,7 @@ export class SessionController {
   @Get(SESSION_ENDPOINTS.FIND)
   async findById(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
   > {
@@ -121,7 +122,7 @@ export class SessionController {
   @Delete(SESSION_ENDPOINTS.DELETE)
   async delete(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteSessionResponse>
   > {

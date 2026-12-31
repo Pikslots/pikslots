@@ -3,8 +3,8 @@ import { Test } from '@nestjs/testing';
 import { IUserRepository } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.preferences.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 const PREFERENCES = {
   notificationMode: 'focus',

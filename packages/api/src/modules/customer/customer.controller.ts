@@ -15,15 +15,15 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapCustomerError } from './errors/customer.errors.map';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
 import { CUSTOMER_ENDPOINTS } from '@pikslots/shared';
 import { RegisterCustomerDto } from './dto/register.customer.dto';
 import { EditCustomerDto } from './dto/edit.customer.dto';
@@ -60,16 +60,17 @@ import { CustomerResponseMapper } from './mappers/customer.reponse.mapper';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../shared/s3/s3.service';
 import { DebounceCustomerSearchDto } from './dto/debounce.customer.search.dto';
 import {
   CUSTOMER_CSV_HEADER_LINE,
   toCustomerCsvLine,
 } from './mappers/customer.csv.mapper';
-import { CSV_BOM } from 'src/shared/csv/csv.util';
+import { CSV_BOM } from '../../shared/csv/csv.util';
 import { CreateCustomerImportDto } from './dto/create.customer.import.dto';
 import { toCustomerImportResponse } from './mappers/customer.import.response.mapper';
-import { writeWithBackpressure } from 'src/shared/http/write.with.backpressure';
+import { writeWithBackpressure } from '../../shared/http/write.with.backpressure';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 /** Export lines are batched into writes of about this many characters. */
 const EXPORT_WRITE_BATCH = 64 * 1024;
@@ -145,7 +146,7 @@ export class CustomerController {
   @Post(CUSTOMER_ENDPOINTS.CREATE_IMPORT)
   async createCustomerImport(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
     @Body() dto: CreateCustomerImportDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -187,7 +188,7 @@ export class CustomerController {
   @Post(CUSTOMER_ENDPOINTS.START_IMPORT)
   async startCustomerImport(
     @Res({ passthrough: true }) res: Response,
-    @Param('importId') importId: string,
+    @Param('importId', UuidParamPipe) importId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<StartCustomerImportResponse>
@@ -216,7 +217,7 @@ export class CustomerController {
   @Get(CUSTOMER_ENDPOINTS.FIND_IMPORT)
   async findCustomerImport(
     @Res({ passthrough: true }) res: Response,
-    @Param('importId') importId: string,
+    @Param('importId', UuidParamPipe) importId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<CustomerImportResponse>
   > {
@@ -252,7 +253,7 @@ export class CustomerController {
   @Patch(CUSTOMER_ENDPOINTS.EDIT)
   async editCustomer(
     @Res({ passthrough: true }) res: Response,
-    @Param('customerId') customerId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
     @Body() dto: EditCustomerDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<EditCustomerResponse>
@@ -304,7 +305,7 @@ export class CustomerController {
   @Delete(CUSTOMER_ENDPOINTS.DELETE)
   async deleteCustomer(
     @Res({ passthrough: true }) res: Response,
-    @Param('customerId') customerId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteCustomerResponse>
   > {
@@ -333,7 +334,7 @@ export class CustomerController {
   @Get(CUSTOMER_ENDPOINTS.FIND_BY_ID)
   async findCustomerById(
     @Res({ passthrough: true }) res: Response,
-    @Param('customerId') customerId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindCustomerByIdResponse>
   > {
@@ -387,7 +388,7 @@ export class CustomerController {
   @Get(CUSTOMER_ENDPOINTS.FIND_LATEST_BOOKING_ANSWERS)
   async findLatestBookingAnswers(
     @Res({ passthrough: true }) res: Response,
-    @Param('customerId') customerId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindLatestBookingAnswersResponse>
@@ -416,7 +417,7 @@ export class CustomerController {
   @Get(CUSTOMER_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllCustomersByBusinessResponse>
@@ -466,7 +467,7 @@ export class CustomerController {
   @Get(CUSTOMER_ENDPOINTS.EXPORT_BY_BUSINESS)
   async exportCustomersByBusiness(
     @Res() res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<void> {
     const result =
       await this.customerUseCasesFactory.exportCustomersByBusinessUseCase.execute(
@@ -514,7 +515,7 @@ export class CustomerController {
   @Patch(CUSTOMER_ENDPOINTS.UPDATE_PROFILE_IMAGE)
   async updateProfileImage(
     @Res({ passthrough: true }) res: Response,
-    @Param('customerId') customerId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
     @Body() dto: UpdateCustomerProfileImageDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -547,7 +548,7 @@ export class CustomerController {
   @Post(CUSTOMER_ENDPOINTS.DEBOUNCE_CUSTOMER_SEARCH_BY_BUSINESS)
   async debounceCustomerSearch(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
     @Body() dto: DebounceCustomerSearchDto,
   ): Promise<
     | PikslotsBaseErrorResponse

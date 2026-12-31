@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Calendar } from '@fullcalendar/core';
+	import { Calendar, type EventApi } from '@fullcalendar/core';
 	import dayGridPlugin from '@fullcalendar/daygrid';
 	import timeGridPlugin from '@fullcalendar/timegrid';
 	import listPlugin from '@fullcalendar/list';
@@ -12,6 +12,7 @@
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
 	import { getCustomerByIdQueryOptions } from '../api/customer/get.customer.by.id.query';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
+	import { getBookingByIdQueryOptions } from '../api/booking/get.booking.by.id.query';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
 	import ViewBookingDialog from './dialogs/view.booking.svelte';
@@ -21,9 +22,16 @@
 	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
 	import { LABEL_COLORS, labelText } from './components/labels';
+	import {
+		BOOKING_STATUS_COLORS,
+		bookingCancelledByText,
+		bookingStatusFreesSlot,
+		bookingStatusText
+	} from './components/statuses';
 	import type {
 		BookingItemResponse,
 		BookingPaymentStatus,
+		BookingStatus,
 		CustomFieldAnswer
 	} from '@pikslots/shared';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -88,6 +96,10 @@
 
 	// helper for find user role
 	const getUserRole = (userId: string) => users.find((u) => u.id === userId)?.role ?? '';
+	const memberName = (userId: string) => {
+		const user = users.find((u) => u.id === userId);
+		return user ? `${user.name.firstName} ${user.name.lastName}` : undefined;
+	};
 
 	// find business timezone
 	const businessTimezone = $derived(
@@ -203,7 +215,9 @@
 						: [{ name: m.bookings_customer() }],
 					bookingId: booking.bookingId,
 					source: m.bookings_source_web_app(),
-					label: booking.label ?? undefined,
+					status: booking.status,
+					cancelledBy: bookingCancelledByText(booking.cancellation, memberName) || undefined,
+					cancelledAt: booking.cancellation ? new Date(booking.cancellation.at) : undefined,
 					notes: booking.notes ?? undefined,
 					customFieldAnswers: booking.customFieldAnswers,
 					paymentStatus: booking.paymentStatus ?? null,
@@ -257,6 +271,82 @@
 		if (!createDialogOpen) initialCustomerId = undefined;
 	});
 
+	// Opens the booking's dialog from its calendar event
+	function openBooking(
+		id: string,
+		title: string,
+		start: Date,
+		end: Date,
+		p: EventApi['extendedProps']
+	) {
+		selectedBooking = {
+			id: id,
+			title: title,
+			start: start,
+			end: end,
+			durationMins: p.durationMins,
+			host: p.host,
+			guests: p.guests,
+			bookingId: p.bookingId,
+			source: p.source,
+			color: p.serviceColor as string,
+			status: p.status as BookingStatus,
+			cancelledBy: p.cancelledBy as string | undefined,
+			cancelledAt: p.cancelledAt as Date | undefined,
+			notes: p.notes as string | undefined,
+			customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
+			paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
+			serviceId: p.serviceId as string,
+			customerId: p.customerId as string,
+			userId: p.userId as string,
+			serviceSnapshot: p.serviceSnapshot as {
+				title: string;
+				durationInMins: number;
+				cost: number;
+				colorCode: string;
+			}
+		};
+		dialogOpen = true;
+	}
+
+	// ── Booking opened from a link (`?bookingId=`, as in the team's booking emails) ──
+
+	let linkedBookingId = $state<string | null>(null);
+
+	$effect(() => {
+		const id = $page.url.searchParams.get('bookingId');
+		if (!id) return;
+		linkedBookingId = id;
+		goto(resolve('/home/bookings'), { replaceState: true, keepFocus: true });
+	});
+
+	const linkedBookingQuery = createQuery(() => ({
+		...getBookingByIdQueryOptions(linkedBookingId ?? '', !!linkedBookingId),
+		retry: false
+	}));
+
+	// Show the booking's day, so the calendar loads the bookings around it
+	$effect(() => {
+		const linked = linkedBookingQuery.data;
+		if (!linked || linked.id !== linkedBookingId) return;
+		untrack(() => fullCalendar?.gotoDate(linked.bookingStartTime));
+	});
+
+	// A deleted booking, or one of another business, opens nothing
+	$effect(() => {
+		if (linkedBookingQuery.isError) linkedBookingId = null;
+	});
+
+	// Open it once it is on the calendar, with the names of its customer and team member loaded
+	$effect(() => {
+		if (!linkedBookingId) return;
+		if (usersQuery.isPending || customersQuery.isPending) return;
+		const event = bookingEvents.find((e) => e.id === linkedBookingId);
+		if (!event) return;
+		linkedBookingId = null;
+		untrack(() => openBooking(event.id, event.title, event.start, event.end, event.extendedProps));
+	});
+
 	const allEvents = $derived(
 		paymentFilter === 'all' ? [...bookingEvents, ...classSessionEvents] : bookingEvents
 	);
@@ -304,7 +394,13 @@
 						.serviceColor as string;
 					const label = (info.event.extendedProps as Record<string, unknown>).label as
 						| string
-						| undefined;
+						| undefined; // a class session's free-text label
+					const status = (info.event.extendedProps as Record<string, unknown>).status as
+						| BookingStatus
+						| undefined; // a booking's status
+					const cancelledBy = (info.event.extendedProps as Record<string, unknown>).cancelledBy as
+						| string
+						| undefined; // "Cancelled by ...", when it was recorded
 
 					const seg = (el: string, cls: string, text: string): HTMLElement => {
 						const node = document.createElement(el);
@@ -319,8 +415,8 @@
 					const time = seg('span', 'fc-booking-time', fmt(start));
 					const title = seg('span', 'fc-booking-title', info.event.title);
 
-					// Cancelled bookings stay on the calendar but are struck through and faded
-					if (label === 'Cancelled') {
+					// Cancelled and no-show bookings stay on the calendar but are struck through and faded
+					if (status ? bookingStatusFreesSlot(status) : label === 'Cancelled') {
 						for (const node of [time, title]) {
 							node.style.textDecoration = 'line-through';
 							node.style.opacity = '0.6';
@@ -343,7 +439,11 @@
 						nodes.push(mark);
 					}
 
-					if (info.view.type === 'listWeek' && label) {
+					if (info.view.type === 'listWeek' && status) {
+						const badge = seg('span', 'fc-booking-label', cancelledBy || bookingStatusText(status));
+						badge.style.backgroundColor = BOOKING_STATUS_COLORS[status];
+						nodes.push(badge);
+					} else if (info.view.type === 'listWeek' && label) {
 						const badge = seg('span', 'fc-booking-label', labelText(label));
 						badge.style.backgroundColor = LABEL_COLORS[label] ?? 'var(--primary)';
 						nodes.push(badge);
@@ -371,32 +471,7 @@
 						return;
 					}
 
-					selectedBooking = {
-						id: info.event.id,
-						title: info.event.title,
-						start: info.event.start!,
-						end: info.event.end!,
-						durationMins: p.durationMins,
-						host: p.host,
-						guests: p.guests,
-						bookingId: p.bookingId,
-						source: p.source,
-						color: p.serviceColor as string,
-						label: p.label as string | undefined,
-						notes: p.notes as string | undefined,
-						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
-						paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
-						serviceId: p.serviceId as string,
-						customerId: p.customerId as string,
-						userId: p.userId as string,
-						serviceSnapshot: p.serviceSnapshot as {
-							title: string;
-							durationInMins: number;
-							cost: number;
-							colorCode: string;
-						}
-					};
-					dialogOpen = true;
+					openBooking(info.event.id, info.event.title, info.event.start!, info.event.end!, p);
 				},
 				height: '100%',
 				expandRows: true,

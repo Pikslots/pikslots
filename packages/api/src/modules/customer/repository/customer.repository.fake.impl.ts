@@ -1,4 +1,6 @@
 import {
+  comparableCustomerPhone,
+  normalizeCustomerEmail,
   Customer,
   CustomerAlreadyExistsError,
   CustomerContactValues,
@@ -17,13 +19,11 @@ import { CUSTOMER_IMPORT_TEST_DATA } from './customer.import.repository.fake.imp
 
 const lower = (value: string | null) => value?.toLowerCase() ?? null;
 
-/** Mirrors the four partial unique contact indexes of the customers table. */
+/** Mirrors the two partial unique contact indexes of the customers table. */
 function collides(a: Customer, b: Customer): boolean {
   if (a.businessId !== b.businessId || b.isDeleted) return false;
   return (
-    (a.email !== null && a.email === b.email) ||
     (a.additionalEmail !== null && a.additionalEmail === b.additionalEmail) ||
-    (a.primaryPhone !== null && a.primaryPhone === b.primaryPhone) ||
     (a.additionalPhone !== null && a.additionalPhone === b.additionalPhone)
   );
 }
@@ -140,10 +140,14 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
   async findContactConflicts(
     businessId: string,
     values: CustomerContactValues,
+    excludeCustomerId?: string,
   ): Promise<Result<CustomerContactValues, InfrastructureError>> {
     await Promise.resolve();
     const active = CUSTOMER_TEST_DATA.filter(
-      (c) => c.businessId === businessId && !c.isDeleted,
+      (c) =>
+        c.businessId === businessId &&
+        !c.isDeleted &&
+        c.id !== excludeCustomerId,
     );
     const existing = (pick: (c: Customer) => string | null) =>
       new Set(active.map(pick).filter((v): v is string => v !== null));
@@ -188,7 +192,12 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
 
   async update(
     customer: Customer,
-  ): Promise<Result<void, CustomerNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError
+    >
+  > {
     await Promise.resolve();
 
     const index = CUSTOMER_TEST_DATA.findIndex(
@@ -202,6 +211,23 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
         value: customer.id,
         message: `Customer not found against ${customer.id}`,
         timestamp: new Date(),
+      });
+    }
+
+    const duplicate = CUSTOMER_TEST_DATA.find(
+      (item) =>
+        item.id !== customer.id &&
+        !customer.isDeleted &&
+        collides(customer, item),
+    );
+
+    if (duplicate) {
+      return err<CustomerAlreadyExistsError>({
+        kind: 'customer_already_exists',
+        message: 'A customer with this email already exists for this business',
+        timestamp: new Date(),
+        email: customer.email ?? '',
+        businessId: customer.businessId,
       });
     }
 
@@ -301,21 +327,23 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
     return ok(exists);
   }
 
-  async findByEmailOrName(
-    email: string | null,
-    fullName: { firstName: string; lastName: string },
+  async findByEmailAndPhone(
     businessId: string,
+    email: string | null,
+    phone: string | null,
   ): Promise<Result<Customer | null, InfrastructureError>> {
     await Promise.resolve();
+    const emailToMatch = normalizeCustomerEmail(email);
+    const phoneToMatch = comparableCustomerPhone(phone);
+    if (!emailToMatch && !phoneToMatch) return ok(null);
 
     const customer =
       CUSTOMER_TEST_DATA.find(
         (item) =>
-          item.name.firstName === fullName.firstName &&
-          item.name.lastName === fullName.lastName &&
           item.businessId === businessId &&
           item.isDeleted === false &&
-          (email ? item.email === email : true),
+          normalizeCustomerEmail(item.email) === emailToMatch &&
+          comparableCustomerPhone(item.primaryPhone) === phoneToMatch,
       ) ?? null;
 
     return ok(customer);

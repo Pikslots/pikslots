@@ -88,7 +88,7 @@ Everyone who can be assigned work or sign in.
 | `notification_sound_enabled` | `boolean` | |
 | `notification_sound_type` | `varchar` | `chime`, `whistle` |
 | `reminder_enabled` | `boolean` | |
-| `reminder_mins_before` | `integer` | |
+| `reminder_mins_before` | `integer` | 5, 10, 15, 30 or 60 |
 | `reminder_sound_type` | `varchar` | `chime`, `whistle` |
 | `user_working_hours` | `jsonb` | One entry per weekday; see below |
 | `last_login_at` | `timestamptz`, nullable | |
@@ -224,15 +224,16 @@ All their foreign keys cascade on delete. Rows are written by the [sync jobs](/d
 | `id` | `uuid` | Primary key |
 | `business_id` | `uuid` | → `businesses.id`, cascade |
 | `first_name`, `last_name` | `varchar` | |
-| `email`, `additional_email` | `varchar`, nullable | Each unique within a business |
-| `primary_phone`, `additional_phone` | `varchar`, nullable | Each unique within a business |
+| `email` | `varchar`, nullable | Saved trimmed and in lower case. Two customers of a business may share one. |
+| `primary_phone` | `varchar`, nullable | Two customers of a business may share one. |
+| `additional_email`, `additional_phone` | `varchar`, nullable | Each unique within a business |
 | `profile_image_url` | `varchar`, nullable | An object-storage key |
 | `company`, `country`, `address`, `city`, `state`, `zip_code` | `varchar`, nullable | |
 | `notes` | `text`, nullable | |
 | `customer_social_links` | `jsonb` | |
 | `additional_fields` | `jsonb`, nullable | Extra details sent when a customer is created through the API. Public bookings save their custom field answers on the booking instead. |
 
-Indexes: four unique indexes, one per contact column paired with `business_id`; `(business_id, first_name)` for search.
+Indexes: unique on `additional_email` and on `additional_phone`, each paired with `business_id`; `idx_customer_business_id_email_lower` on `(business_id, lower(email))` and `idx_customer_business_id_phone_digits` on `business_id` and the phone reduced to its digits and a leading `+`, both for [matching a returning customer](/frontend/public-booking-page#returning-customers); `(business_id, first_name)` for search.
 
 ## customer_imports
 
@@ -267,16 +268,23 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `user_id` | `uuid`, nullable | → `users.id`, restrict. The assigned team member. |
 | `booking_start_time`, `booking_end_time` | `timestamptz` | UTC. The booking's date is the start time's date in the business's time zone; it isn't stored separately. |
 | `service_snapshot` | `jsonb` | `{ title, durationInMins, cost, colorCode }` as they were when booked |
-| `label` | `varchar`, nullable | Free text, for example `confirmed` |
+| `status` | `varchar(20)`, default `pending` | `pending`, `confirmed`, `completed`, `cancelled` or `no_show`, kept to those by a check constraint. A `cancelled` or `no_show` booking no longer holds its time. |
+| `label` | `varchar`, nullable | The free text `status` replaced. No longer read or written; a later migration drops it. |
+| `cancelled_at` | `timestamptz`, nullable | When the status became `cancelled`. Null while it isn't, and cleared when the booking is made active again. |
+| `cancelled_by` | `varchar(20)`, nullable | `customer` (from their booking link) or `team` (from the dashboard), kept to those by a check constraint. Null on bookings cancelled before this was recorded. |
+| `cancelled_by_user_id` | `uuid`, nullable | The team member who cancelled it. Null when the customer did. |
 | `notes` | `text`, nullable | |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
 | `terms_accepted_at` | `timestamptz`, nullable | When the customer accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for bookings made from the dashboard. |
 | `review_requested_at` | `timestamptz`, nullable | When the customer was emailed a review link. See [Customer reviews](/docs/backend/reviews). |
+| `reminded_for` | `timestamptz`, nullable | The start time the assigned member's in-app reminder was sent for. Null until then. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
+| `customer_reminded_for` | `timestamptz`, nullable | The same, for the customer's reminder email |
+| `team_reminded_for` | `timestamptz`, nullable | The same, for the assigned member's reminder email |
 | `payment_status` | `varchar`, nullable | `pending`, `authorized`, `paid`, `partially_refunded`, `refunded`, `failed`. Null when the booking has no online payment. Written only by the payments module. |
 
 The `restrict` rules mean a service, customer or team member that has bookings cannot be hard-deleted out from under them.
 
-Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; and `(business_id, payment_status)` for the payment status filter.
+Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `is_deleted`; the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review; `(business_id, payment_status)` for the payment status filter; and the partial `idx_booking_start_time` on `(booking_start_time)` for the reminder task.
 
 ## class_sessions
 
@@ -536,5 +544,6 @@ Applied in filename order. The API runs any that are pending when it starts.
 | `20261108T120000-notification_table` | Creates `notifications` |
 | `20261216T120100-class_session_tables` | Creates `class_sessions` and `class_session_guests` |
 | `20261219T120000-class_session_guest_booking_ref` | Adds `class_session_guests.booking_ref` |
+| `20270102T120000-booking_status` | Adds `bookings.status` and fills it from `bookings.label` |
 
 To change the schema, see [Database and migrations](/docs/backend/database#changing-the-schema).

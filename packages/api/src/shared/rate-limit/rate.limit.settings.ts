@@ -5,7 +5,7 @@ import type { Env } from '../config/env';
 import {
   clientIp,
   IpAllowlist,
-} from 'src/modules/payment-transactions/webhook/ip.allowlist';
+} from '../../modules/payment-transactions/webhook/ip.allowlist';
 
 /** Whether rate limits are on, and who a request counts against. */
 @Injectable()

@@ -7,7 +7,7 @@ import {
   PikSlotsEnumValidation,
   PikSlotsStringValidation,
   PikSlotsTimezoneValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 const CURRENCIES: SupportedCurrencies[] = ['USD', 'PKR', 'RUB'];
 

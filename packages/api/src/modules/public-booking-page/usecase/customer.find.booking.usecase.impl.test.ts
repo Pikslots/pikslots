@@ -1,3 +1,4 @@
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import {
   hoursFromNow,
   useCustomerManageBookingTestModule,
@@ -20,6 +21,43 @@ describe('CustomerFindBooking', () => {
       blockedReason: null,
     });
     expect(result.value.cancel.allowed).toBe(true);
+    expect(result.value.status).toBe('confirmed');
+  });
+
+  it('still shows a booking the team cancelled, with neither action offered', async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(48));
+    const index = BOOKING_TEST_DATA.findIndex((b) => b.id === booking.id);
+    BOOKING_TEST_DATA[index] = booking.cancelByCustomer();
+
+    const result = await ctx.find.execute({ token });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.status).toBe('cancelled');
+    expect(result.value.reschedule).toEqual({
+      allowed: false,
+      blockedReason: 'cancelled',
+    });
+    expect(result.value.cancel).toEqual({
+      allowed: false,
+      blockedReason: 'cancelled',
+    });
+  });
+
+  it('sends no code for a cancelled booking', async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(48));
+    const index = BOOKING_TEST_DATA.findIndex((b) => b.id === booking.id);
+    BOOKING_TEST_DATA[index] = booking.cancelByCustomer();
+
+    const result = await ctx.requestCode.execute({
+      token,
+      action: 'reschedule',
+    });
+
+    expect(!result.ok && result.error).toMatchObject({
+      kind: 'customer_manage_booking_not_allowed',
+      reason: 'cancelled',
+    });
   });
 
   it('marks an action the business switched off', async () => {

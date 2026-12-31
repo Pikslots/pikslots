@@ -7,10 +7,10 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { PaymentRefundMapper } from '../mappers/payment.transaction.database.mapper';
-import { infrastructure } from 'src/shared/database/repository.helpers';
+import { infrastructure } from '../../../shared/database/repository.helpers';
 
 @Injectable()
 export class PaymentRefundRepositoryImpl implements PaymentRefundRepository {

@@ -26,7 +26,7 @@ A request passes two different permission checks.
 | --- | --- | --- |
 | Where | `@Roles(...)` on the controller handler | A static `can*` function in `packages/domain` |
 | Knows | Only the caller's role | The caller's role, the target's role, whether it's the caller's own record, whether both are in the same business |
-| Fails with | 403 `Access denied.` | An `unauthorized` error, mapped to 401 |
+| Fails with | 403 `Access denied.` | An `unauthorized` error, mapped to 403 |
 | Purpose | Turn away roles that can never use an endpoint | Decide this particular case |
 
 ```ts title="Layer 1, on the controller"
@@ -122,7 +122,7 @@ if (
 
 `resolveTargetAccess` (in `modules/user/internal`) loads the target user and returns `targetRole`, `targetBusinessId`, `isSelf` and `isPartOfSameBusiness`, all read from the database.
 
-Business settings work the same way, with the business itself as the target. `Business.canUpdateSettings` and `Business.canView` compare the business id in the URL with the caller's business from their session, through `canUpdateBusinessSettings` and `canViewBusiness` in `modules/business/usecases/business.access.ts`. Every business use case checks them before loading the business, so a caller from another business gets `unauthorized` (401) whether or not that business exists.
+Business settings work the same way, with the business itself as the target. `Business.canUpdateSettings` and `Business.canView` compare the business id in the URL with the caller's business from their session, through `canUpdateBusinessSettings` and `canViewBusiness` in `modules/business/usecases/business.access.ts`. Every business use case checks them before loading the business, so a caller from another business gets `unauthorized` (403) whether or not that business exists.
 
 ## Adding a rule
 

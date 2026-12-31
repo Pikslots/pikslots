@@ -1,5 +1,5 @@
 import { Review } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { ReviewRepositoryTestImpl } from '../repository/review.repository.fake.impl';
 import { buildReview } from '../repository/review.test.data';

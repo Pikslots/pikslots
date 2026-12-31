@@ -6,21 +6,21 @@ import {
   IBookingRepository,
   IBusinessRepository,
   ICustomerRepository,
+  IServiceRepository,
   IUserRepository,
-  ok,
 } from '@pikslots/domain';
 import { Cacheable } from 'cacheable';
-import { CACHE } from 'src/shared/cache/cache.tokens';
-import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
-import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
+import { CACHE } from '../../../shared/cache/cache.tokens';
+import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from '../../../shared/security/signing/signing.key.service';
+import { testSigningKeys } from '../../../shared/security/signing/signing.key.testing';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+  EMAIL_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
@@ -34,6 +34,9 @@ import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
 import { CustomerRequestBookingCodeUseCaseImpl } from './customer.request.booking.code.usecase.impl';
 import { CustomerRescheduleBookingUseCaseImpl } from './customer.reschedule.booking.usecase.impl';
+import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
+import { TeamMemberSlotsFake } from '../../user/services/team.member.slots.service.fake';
 
 const HOUR = 3_600_000;
 
@@ -63,7 +66,7 @@ export function futureBooking(
       cost: 25,
       colorCode: '#F54927',
     },
-    label: 'confirmed',
+    status: 'confirmed',
     notes: null,
     customFieldAnswers: [],
     createdAt: new Date(),
@@ -85,7 +88,8 @@ export interface CustomerManageBookingTestContext {
   reschedule: CustomerRescheduleBookingUseCaseImpl;
   tokens: CustomerManageBookingTokenService;
   codes: CustomerManageBookingCodeService;
-  sendEmail: jest.Mock;
+  slots: TeamMemberSlotsFake; // set `free` to false to leave the team member no free slot
+  emailQueue: { add: jest.Mock }; // the code emails the use case queued
   teamQueue: { add: jest.Mock };
   customerQueue: { add: jest.Mock };
   settings(overrides?: Partial<ManageSettings>): void; // turns reschedule and cancel on for business-1, with a 1 hour policy
@@ -100,7 +104,7 @@ export interface CustomerManageBookingTestContext {
  */
 export function useCustomerManageBookingTestModule(): CustomerManageBookingTestContext {
   let module: TestingModule;
-  const sendEmail = jest.fn();
+  const emailQueue = { add: jest.fn() };
   const teamQueue = { add: jest.fn() };
   const customerQueue = { add: jest.fn() };
 
@@ -111,7 +115,7 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
   const originalBusiness = BUSINESS_TEST_DATA[businessIndex];
 
   const ctx = {
-    sendEmail,
+    emailQueue,
     teamQueue,
     customerQueue,
     settings(overrides: Partial<ManageSettings> = {}) {
@@ -137,15 +141,16 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
       return { booking, token };
     },
     lastEmailedCode() {
-      const call = sendEmail.mock.calls.at(-1) as [
+      const call = emailQueue.add.mock.calls.at(-1) as [
+        string,
         { context: { otp: string } },
       ];
-      return call[0].context.otp;
+      return call[1].context.otp;
     },
   } as CustomerManageBookingTestContext;
 
   beforeEach(async () => {
-    sendEmail.mockReset().mockResolvedValue(ok(undefined));
+    emailQueue.add.mockReset().mockResolvedValue(undefined);
     teamQueue.add.mockReset();
     customerQueue.add.mockReset();
     ctx.settings();
@@ -167,11 +172,16 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
           provide: ConfigService,
           useValue: { getOrThrow: () => 'test-secret', get: () => '' },
         },
-        { provide: PikslotEmailService, useValue: { sendEmail } },
+        { provide: getQueueToken(EMAIL_QUEUE), useValue: emailQueue },
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
+        {
+          provide: TeamMemberSlotsService,
+          useClass: TeamMemberSlotsFake,
+        },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: teamQueue,
@@ -189,6 +199,7 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
     ctx.reschedule = module.get(CustomerRescheduleBookingUseCaseImpl);
     ctx.tokens = module.get(CustomerManageBookingTokenService);
     ctx.codes = module.get(CustomerManageBookingCodeService);
+    ctx.slots = module.get(TeamMemberSlotsService);
   });
 
   afterEach(async () => {

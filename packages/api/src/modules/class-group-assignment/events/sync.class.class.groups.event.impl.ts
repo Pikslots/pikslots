@@ -5,8 +5,8 @@ import {
   IClassGroupAssignmentRepository,
 } from '@pikslots/domain';
 import type { SyncClassClassGroupsEvent } from '@pikslots/domain';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { ClassGroupAssignmentJob } from 'src/shared/queue/jobs';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import { ClassGroupAssignmentJob } from '../../../shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
 import type { ClassGroupAssignmentRepository } from '@pikslots/domain';
 

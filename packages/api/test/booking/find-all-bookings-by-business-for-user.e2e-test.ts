@@ -135,7 +135,7 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER}`, () => {
     expect(successBody(response).data).toEqual([]);
   });
 
-  it("returns 401 when a different Standard user tries to view someone else's bookings", async () => {
+  it("returns 403 when a different Standard user tries to view someone else's bookings", async () => {
     const businessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
     const otherUser = await createStaffUser(ctx, businessId, 'Standard');
@@ -152,11 +152,11 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER}`, () => {
       },
     );
 
-    expect(response.status).toBe(401);
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(response.status).toBe(403);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
-  it('returns 401 when the caller belongs to a different business', async () => {
+  it('returns 403 when the caller belongs to a different business', async () => {
     const businessId = await createOwningBusiness(ctx);
     const otherBusinessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
@@ -173,8 +173,8 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER}`, () => {
       },
     );
 
-    expect(response.status).toBe(401);
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(response.status).toBe(403);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   describe('route param binding sanity check', () => {

@@ -423,6 +423,16 @@ export class User {
     return new User({ ...this.props, notificationPreferences, updatedAt: new Date(), updatedBy });
   }
 
+  updateAppointmentReminders({
+    appointmentReminders,
+    updatedBy,
+  }: {
+    appointmentReminders: AppointmentReminders;
+    updatedBy: string;
+  }): User {
+    return new User({ ...this.props, appointmentReminders, updatedAt: new Date(), updatedBy });
+  }
+
   /** Bans the user: login is refused while suspended (see LoginUserUseCase). */
   suspend({ reason, suspendedBy }: { reason: string | null; suspendedBy: string }): User {
     return new User({

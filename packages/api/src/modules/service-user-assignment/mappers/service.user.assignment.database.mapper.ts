@@ -2,11 +2,11 @@ import { ServiceUserAssignment } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   ServiceUserAssignmentTableInsert,
   ServiceUserAssignmentTableSelect,
-} from 'src/shared/database/schema/service.user.assignment.table';
+} from '../../../shared/database/schema/service.user.assignment.table';
 
 export class ServiceUserAssignmentPersistenceMapper {
   public persistenceToDomain(

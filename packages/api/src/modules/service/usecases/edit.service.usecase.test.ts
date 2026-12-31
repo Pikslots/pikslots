@@ -16,10 +16,10 @@ import {
 import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { EditServiceUseCaseImpl } from './edit.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from '../../../shared/s3/s3.service';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<EditServiceCommand> = {},

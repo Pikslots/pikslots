@@ -170,7 +170,7 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
       expect(response.status).toBe(201);
     });
 
-    it('returns 401 when a Business Owner books outside their own business', async () => {
+    it('returns 403 when a Business Owner books outside their own business', async () => {
       const businessId = await createOwningBusiness(ctx);
       const otherBusinessId = await createOwningBusiness(ctx);
       const standard = await createStaffUser(ctx, businessId, 'Standard');
@@ -188,11 +188,11 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
         ),
       );
 
-      expect(response.status).toBe(401);
-      expect(errorBody(response).statusCode).toBe(401);
+      expect(response.status).toBe(403);
+      expect(errorBody(response).statusCode).toBe(403);
     });
 
-    it('returns 401 when a Standard user tries to book for someone else', async () => {
+    it('returns 403 when a Standard user tries to book for someone else', async () => {
       const businessId = await createOwningBusiness(ctx);
       const standard = await createStaffUser(ctx, businessId, 'Standard');
       const otherStandard = await createStaffUser(ctx, businessId, 'Standard');
@@ -210,11 +210,11 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
         await tokenForRole(ctx, 'Standard', businessId, standard.id),
       );
 
-      expect(response.status).toBe(401);
-      expect(errorBody(response).statusCode).toBe(401);
+      expect(response.status).toBe(403);
+      expect(errorBody(response).statusCode).toBe(403);
     });
 
-    it('returns 401 when a Standard user books for themselves under a mismatched business context', async () => {
+    it('returns 403 when a Standard user books for themselves under a mismatched business context', async () => {
       const businessId = await createOwningBusiness(ctx);
       const otherBusinessId = await createOwningBusiness(ctx);
       const standard = await createStaffUser(ctx, businessId, 'Standard');
@@ -227,8 +227,8 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
         await tokenForRole(ctx, 'Standard', otherBusinessId, standard.id),
       );
 
-      expect(response.status).toBe(401);
-      expect(errorBody(response).statusCode).toBe(401);
+      expect(response.status).toBe(403);
+      expect(errorBody(response).statusCode).toBe(403);
     });
   });
 
@@ -251,6 +251,28 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
       );
 
       expect(response.status).toBe(400);
+    });
+
+    it.each([
+      ['a start time with an offset', '2026-06-16T14:00:00+05:00'],
+      ['a start time with no time zone', '2026-06-16T09:00:00'],
+      ['a start day that does not exist', '2026-02-30T09:00:00.000Z'],
+    ])('returns 400 for %s', async (_, bookingStartTime) => {
+      const businessId = await createOwningBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+      const customerId = await createCustomerForBusiness(ctx, businessId);
+      const serviceId = await createServiceForBusiness(ctx, businessId);
+
+      const response = await registerBooking(
+        ctx,
+        registerBookingPayload(businessId, serviceId, userId, customerId, {
+          bookingStartTime,
+        }),
+        await tokenForRole(ctx, 'Standard', businessId, userId),
+      );
+
+      expect(response.status).toBe(400);
+      expect(errorBody(response).message).toMatch(/bookingStartTime/);
     });
   });
 

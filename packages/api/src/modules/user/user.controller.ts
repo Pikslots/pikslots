@@ -19,13 +19,13 @@ import {
   AuthRateLimit,
   InviteResendRateLimit,
   LoginRateLimit,
-} from 'src/shared/rate-limit/rate.limit.decorators';
-import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
+} from '../../shared/rate-limit/rate.limit.decorators';
+import { RateLimitGuard } from '../../shared/rate-limit/rate.limit.guard';
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { mapUserError } from './errors/user.errors.map';
 import {
   SESSION_ENDPOINTS,
@@ -53,14 +53,15 @@ import {
   ResetPasswordDocs,
   ChangePasswordDocs,
   UpdateNotificationPreferencesDocs,
+  UpdateAppointmentRemindersDocs,
   BanUserDocs,
   UnbanUserDocs,
   DeleteUserDocs,
   GetSessionsByUserIdDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import type {
   AcceptInviteResponse,
   GetAvailableDatesForBookingResponse,
@@ -81,6 +82,7 @@ import type {
   ResetPasswordResponse,
   ChangePasswordResponse,
   UpdateNotificationPreferencesResponse,
+  UpdateAppointmentRemindersResponse,
   BanUserResponse,
   UnbanUserResponse,
   DeleteUserResponse,
@@ -90,6 +92,7 @@ import { UpdateUserWorkingHoursDto } from './dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from './dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from './dto/update.user.profile.dto';
 import { UpdateNotificationPreferencesDto } from './dto/update.notification.preferences.dto';
+import { UpdateAppointmentRemindersDto } from './dto/update.appointment.reminders.dto';
 import { BanUserDto } from './dto/ban.user.dto';
 import { RequestInviteOtpDto } from './dto/request.invite.otp.dto';
 import { AcceptInviteDto } from './dto/accept.invite.dto';
@@ -98,20 +101,21 @@ import { VerifyPasswordResetOtpDto } from './dto/verify.password.reset.otp.dto';
 import { ResetPasswordDto } from './dto/reset.password.dto';
 import { ChangePasswordDto } from './dto/change.password.dto';
 import { GetFreeSlotsForUserDto } from './dto/get.free.slots.for.user.dto';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { JwtInviteService } from '../../shared/security/jwt/jwt.invite.service';
 import { ConfigService } from '@nestjs/config';
-import { Env } from 'src/shared/config/env';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { Env } from '../../shared/config/env';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../shared/s3/s3.service';
 import { GetAvailableDatesDto } from './dto/get.available.dates.for.booking.dto';
 import { SwitchBusinessDto } from './dto/switch.business.dto';
-import { jidCookieOptions } from 'src/shared/security/session.constants';
-import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
+import { jidCookieOptions } from '../../shared/security/session.constants';
+import { SessionResponseMapper } from '../../shared/security/session.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Users')
 @Controller('')
@@ -201,7 +205,7 @@ export class UserController {
   @Roles('Platform Owner', 'Business Owner', 'Admin', 'Standard', 'Enhanced')
   @Get(USER_ENDPOINTS.BUSINESS_USERS)
   async getBusinessUsers(
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<UserSummary[]>> {
     const result =
@@ -336,6 +340,44 @@ export class UserController {
     );
   }
 
+  @UpdateAppointmentRemindersDocs()
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.USER_APPOINTMENT_REMINDERS_UPDATED,
+    description: 'Appointment reminders were updated',
+    entityType: 'user',
+    entityId: ({ securityContext }) => securityContext.userId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Patch(USER_ENDPOINTS.UPDATE_APPOINTMENT_REMINDERS)
+  async updateAppointmentReminders(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: UpdateAppointmentRemindersDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<UpdateAppointmentRemindersResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.updateAppointmentRemindersUseCase.execute({
+        appointmentReminders: {
+          reminderEnabled: dto.reminderEnabled,
+          reminderMinutesBefore: dto.reminderMinutesBefore,
+          reminderSoundType: dto.reminderSoundType,
+        },
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<UpdateAppointmentRemindersResponse>(
+      { ...result.value.appointmentReminders },
+      HttpStatus.OK,
+    );
+  }
+
   @InviteUserDocs()
   @Post(USER_ENDPOINTS.INVITE)
   @Roles('Platform Owner', 'Business Owner', 'Admin')
@@ -412,7 +454,7 @@ export class UserController {
   @Patch(USER_ENDPOINTS.UPDATE_WORKING_HOURS)
   async updateWorkingHours(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Body() dto: UpdateUserWorkingHoursDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -461,7 +503,7 @@ export class UserController {
   @Patch(USER_ENDPOINTS.BAN_USER)
   async banUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Body() dto: BanUserDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<BanUserResponse>
@@ -497,7 +539,7 @@ export class UserController {
   @Patch(USER_ENDPOINTS.UNBAN_USER)
   async unbanUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UnbanUserResponse>
   > {
@@ -531,7 +573,7 @@ export class UserController {
   @Delete(USER_ENDPOINTS.DELETE_USER)
   async deleteUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteUserResponse>
   > {
@@ -558,7 +600,7 @@ export class UserController {
   @Patch(USER_ENDPOINTS.UPDATE_AVATAR)
   async updateUserAvatar(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Body() dto: UpdateUserAvatarDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateUserAvatarResponse>
@@ -651,7 +693,7 @@ export class UserController {
   @Post(USER_ENDPOINTS.RESEND_INVITE)
   async resendInvite(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ResendInviteResponse>
   > {
@@ -805,7 +847,7 @@ export class UserController {
   @GetFreeSlotsForUserDocs()
   @Get(USER_ENDPOINTS.FREE_SLOTS)
   async getFreeSlotsForUser(
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Query() query: GetFreeSlotsForUserDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<
@@ -839,7 +881,7 @@ export class UserController {
 
   @Post(USER_ENDPOINTS.AVAILABLE_DATES)
   async getAvailableDatesForBooking(
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Body() query: GetAvailableDatesDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<
@@ -956,7 +998,7 @@ export class UserController {
   @Get(SESSION_ENDPOINTS.FIND_BY_USER)
   async findByUserId(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
+    @Param('userId', UuidParamPipe) userId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<GetSessionsByUserIdResponse>

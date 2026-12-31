@@ -10,10 +10,10 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Observable, tap } from 'rxjs';
 import type { AuditLogJobDataShape } from '@pikslots/domain';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { enqueueAuditLog } from 'src/shared/utils/audit.log.util';
+import { AUDIT_LOG_QUEUE } from '../queue/jobs/pikslot.events';
+import type { AuditLogJobName } from '../queue/jobs';
+import { SecurityContext } from '../security/context/security.context';
+import { enqueueAuditLog } from '../utils/audit.log.util';
 import {
   AUDIT_LOG_METADATA_KEY,
   type AuditLogOptions,

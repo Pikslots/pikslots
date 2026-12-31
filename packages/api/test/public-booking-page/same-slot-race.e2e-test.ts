@@ -1,3 +1,4 @@
+import type { Server } from 'node:http';
 import request from 'supertest';
 import { PUBLIC_BOOKING_PAGE_ENDPOINTS } from '@pikslots/shared';
 
@@ -6,9 +7,9 @@ import {
   createBusiness,
   createTeamMember,
   registerService,
+  publicSlot,
 } from './support/public-booking-page-fixtures';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CUSTOMERS = 10;
 
 /**
@@ -25,20 +26,22 @@ describe('Customers booking the same time at once', () => {
       title: 'Race Haircut',
       associatedUsers: [userId],
     });
-    const start = new Date(Date.now() + 3 * DAY_MS);
-    start.setUTCSeconds(0, 0);
-    const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+    // Supertest starts the server for each request and stops it when that
+    // request ends, which cuts off the others still connecting. Listening for
+    // the whole test keeps it up until every customer has an answer.
+    const server = ctx.app.getHttpServer() as Server;
+    await new Promise<void>((resolve) => server.listen(0, resolve));
 
     const responses = await Promise.all(
       Array.from({ length: CUSTOMERS }, (_, i) =>
-        request(ctx.app.getHttpServer())
+        request(server)
           .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
           .send({
             businessId: business.id,
             userId,
             serviceId: service.id,
-            bookingStartTime: start.toISOString(),
-            bookingEndTime: end.toISOString(),
+            bookingStartTime: publicSlot(),
             contact: {
               firstName: 'Racer',
               lastName: `Number${i}`,
@@ -48,6 +51,8 @@ describe('Customers booking the same time at once', () => {
           }),
       ),
     );
+
+    await new Promise((resolve) => server.close(resolve));
 
     const statuses = responses.map((response) => response.status).sort();
     expect(statuses).toEqual([201, ...Array<number>(CUSTOMERS - 1).fill(409)]);

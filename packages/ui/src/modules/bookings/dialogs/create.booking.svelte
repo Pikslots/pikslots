@@ -37,8 +37,16 @@
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import { getUsersByServiceQueryOptions } from '../../api/service-user-assignment/get.users.by.service.query';
 	import SlotPicker from '../components/slot-picker.svelte';
+	import AvailabilityOverridePrompt from '../components/availability-override-prompt.svelte';
+	import { teamMemberUnavailableReasons } from '../../api/booking/team.member.unavailable';
+	import type {
+		BookingStatus,
+		RegisterBookingRequest,
+		TeamMemberUnavailableReason
+	} from '@pikslots/shared';
 	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
+	import StatusPicker from '../components/status-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import ClassSessionForm, {
 		type ClassSessionFormInitial,
@@ -74,13 +82,11 @@
 	const businessCurrency = $derived(businessStore.selectedBusiness?.locationDetails.currency);
 	const signedInUserId = $derived(jwtPayload?.userId ?? '');
 
-	// ── Label ──────────────────────────────────────────────────────────────────
-	let selectedLabel = $state('');
-	let labelError = $state(false);
-
-	$effect(() => {
-		if (selectedLabel) labelError = false;
-	});
+	// ── Status (a booking) and label (a class session) ─────────────────────────
+	const DEFAULT_STATUS: BookingStatus = 'confirmed'; // a new booking is confirmed to the customer unless the user picks otherwise
+	const DEFAULT_LABEL = 'Confirmed'; // stored as typed; the user can change or clear it
+	let selectedStatus = $state<BookingStatus | ''>(DEFAULT_STATUS);
+	let selectedLabel = $state(DEFAULT_LABEL);
 
 	// ── Cost / Duration overrides ──────────────────────────────────────────────
 	let overrideCost = $state<string>('');
@@ -176,9 +182,27 @@
 
 	const registerMutation = createMutation(registerBookingMutationOptions);
 
+	// ── "Book anyway?" for a time the team member is off ────────────────────────
+	let pendingBooking = $state<RegisterBookingRequest | null>(null); // the booking last sent, kept to send again with the override
+	let unavailableReasons = $state<TeamMemberUnavailableReason[]>([]);
+	let overridePromptOpen = $state(false);
+
+	function registerBooking(input: RegisterBookingRequest) {
+		pendingBooking = input;
+		registerMutation.mutate(input);
+	}
+
+	function bookAnyway() {
+		overridePromptOpen = false;
+		if (pendingBooking) registerBooking({ ...pendingBooking, ignoreAvailability: true });
+	}
+
+	let customStartTime = $state(''); // the start time staff typed in, which the free slots don't have
+
 	let bookingDate = $state<DateValue>(today(getLocalTimeZone()));
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
+
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails.timeZone || getLocalTimeZone()
 	);
@@ -218,14 +242,14 @@
 								: parseInt(overrideDuration, 10)
 							: service.durationInMins;
 
-					registerMutation.mutate({
+					registerBooking({
 						bookingStartTime: form.data.startTime,
 						bookingEndTime: form.data.endTime,
 						businessId,
 						serviceId: form.data.serviceId,
 						userId: assigneeUserId,
 						customerId: form.data.customerId,
-						...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
+						...(selectedStatus ? { status: selectedStatus } : {}),
 						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {}),
 						serviceSnapshot: {
 							title: service.title,
@@ -315,8 +339,8 @@
 		bookingDate = today(getLocalTimeZone());
 		bookingType = 'service';
 		customerSearch = '';
-		selectedLabel = '';
-		labelError = false;
+		selectedStatus = DEFAULT_STATUS;
+		selectedLabel = DEFAULT_LABEL;
 		overrideCost = '';
 		overrideDuration = '';
 		durationUnit = 'mins';
@@ -351,9 +375,21 @@
 
 	/** Picking a slot sets both start and end time. */
 	function onSlotSelect(slot: Slot) {
+		customStartTime = freeSlots.some((s) => s.startTime === slot.startTime) ? '' : slot.startTime;
 		$form.startTime = slot.startTime;
 		$form.endTime = slot.endTime;
 	}
+
+	// A typed-in time belongs to the day, service and team member it was typed for
+	$effect(() => {
+		void [dateString, selectedServiceId, assigneeUserId];
+		untrack(() => {
+			if (!customStartTime) return;
+			customStartTime = '';
+			$form.startTime = freeSlots[0]?.startTime ?? '';
+			$form.endTime = freeSlots[0]?.endTime ?? '';
+		});
+	});
 
 	$effect(() => {
 		if (registerMutation.isSuccess) {
@@ -367,7 +403,12 @@
 
 		if (registerMutation.isError) {
 			const error = registerMutation.error;
-			if (axios.isAxiosError(error)) {
+			const reasons = teamMemberUnavailableReasons(error);
+			if (reasons) {
+				unavailableReasons = reasons;
+				overridePromptOpen = true;
+				registerMutation.reset();
+			} else if (axios.isAxiosError(error)) {
 				toast.error(error?.response?.data?.message ?? m.bookings_create_failed());
 			}
 		}
@@ -402,6 +443,7 @@
 		const slots = freeSlots;
 		untrack(() => {
 			if (slots.some((s) => s.startTime === $form.startTime)) return;
+			if (customStartTime && $form.startTime === customStartTime) return; // a typed-in time stays
 			$form.startTime = slots[0]?.startTime ?? '';
 			$form.endTime = slots[0]?.endTime ?? '';
 		});
@@ -432,7 +474,14 @@
 							>{m.class_sessions_tab()}</Tabs.Trigger
 						>
 					</Tabs.List>
-					<LabelPicker bind:value={selectedLabel} invalid={labelError} />
+					{#if bookingType === 'service'}
+						<StatusPicker
+							bind:value={selectedStatus}
+							start={$form.startTime ? new Date($form.startTime) : null}
+						/>
+					{:else}
+						<LabelPicker bind:value={selectedLabel} />
+					{/if}
 				</div>
 
 				<!-- ── Services Tab ────────────────────────────────────────────── -->
@@ -598,6 +647,10 @@
 								timezone={businessTimezone}
 								loading={freeSlotsQuery.isFetching && !!selectedService}
 								disabled={!selectedService}
+								customTime={{
+									date: dateString,
+									durationInMins: selectedService?.durationInMins ?? 60
+								}}
 								onSelect={onSlotSelect}
 							/>
 							<FieldError
@@ -656,16 +709,9 @@
 			<div
 				class="flex flex-col-reverse gap-2 border-t bg-muted/30 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
 			>
-				<p
-					class="text-xs text-muted-foreground {labelError && !selectedLabel.trim()
-						? ''
-						: 'hidden sm:block'}"
-				>
-					{#if labelError && !selectedLabel.trim()}
-						<span class="text-destructive">{m.bookings_label_required_create()}</span>
-					{:else}
-						<span class="text-destructive">*</span> {m.common_required()}
-					{/if}
+				<p class="hidden text-xs text-muted-foreground sm:block">
+					<span class="text-destructive">*</span>
+					{m.common_required()}
 				</p>
 				<div class="flex gap-2">
 					<Button
@@ -681,14 +727,7 @@
 						<Button
 							type="button"
 							class="flex-1 sm:flex-none"
-							onclick={() => {
-								if (!selectedLabel.trim()) {
-									labelError = true;
-									return;
-								}
-								labelError = false;
-								submit();
-							}}
+							onclick={() => submit()}
 							disabled={registerMutation.isPending || (!!selectedService && !assigneeUserId)}
 						>
 							{#if registerMutation.isPending}
@@ -701,14 +740,7 @@
 						<Button
 							type="button"
 							class="flex-1 sm:flex-none"
-							onclick={() => {
-								if (!selectedLabel.trim()) {
-									labelError = true;
-									return;
-								}
-								labelError = false;
-								classForm?.submit();
-							}}
+							onclick={() => classForm?.submit()}
 							disabled={registerClassSessionMutation.isPending}
 						>
 							{#if registerClassSessionMutation.isPending}
@@ -723,3 +755,9 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+<AvailabilityOverridePrompt
+	bind:open={overridePromptOpen}
+	reasons={unavailableReasons}
+	onConfirm={bookAnyway}
+/>

@@ -3,19 +3,18 @@ import { UpdateServiceInput } from '@pikslots/shared';
 import {
   ArrayNotEmpty,
   IsArray,
-  IsNumber,
   IsString,
   IsUUID,
-  Min,
   MaxLength,
   MinLength,
   IsBoolean,
   IsOptional,
 } from 'class-validator';
 import {
+  PikSlotsIntValidation,
   PikSlotsOptionalStringValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class EditServiceDto implements Omit<UpdateServiceInput, 'id'> {
   @ApiProperty({
@@ -39,24 +38,21 @@ export class EditServiceDto implements Omit<UpdateServiceInput, 'id'> {
   serviceAvatar: string;
 
   @ApiProperty({ example: 30, description: 'Service duration in minutes' })
-  @IsNumber()
-  @Min(1)
+  @PikSlotsIntValidation(1)
   durationInMins: number;
 
   @ApiProperty({
     example: 10,
     description: 'Buffer time between bookings in minutes',
   })
-  @IsNumber()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   bufferTimeInMins: number;
 
   @ApiProperty({
     example: 2500,
     description: 'Cost in smallest currency unit (e.g. cents)',
   })
-  @IsNumber()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   cost: number;
 
   @ApiProperty({

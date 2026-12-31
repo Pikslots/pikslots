@@ -12,7 +12,7 @@ import {
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -61,7 +61,8 @@ export class DeleteCustomerUseCaseImpl implements DeleteCustomerUseCase {
 
     const saved = await this.customerRepository.update(softDeleted);
 
-    if (!saved.ok) return err(saved.error);
+    if (!saved.ok)
+      return err(saved.error as CustomerNotFoundError | InfrastructureError); // a soft delete changes no email or phone, so it can't collide
 
     return ok(undefined);
   }

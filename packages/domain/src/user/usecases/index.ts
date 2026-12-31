@@ -19,6 +19,7 @@ export * from './verify.password.reset.otp.usecase.ts';
 export * from './reset.password.usecase.ts';
 export * from './change.password.usecase.ts';
 export * from './update.notification.preferences.usecase.ts';
+export * from './update.appointment.reminders.usecase.ts';
 export * from './ban.user.usecase.ts';
 export * from './delete.user.usecase.ts';
 export * from './unban.user.usecase.ts';

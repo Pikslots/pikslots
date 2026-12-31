@@ -10,7 +10,7 @@ import {
 import { CLASS_TEST_DATA } from '../repository/class.test.data';
 import { DeleteClassUseCaseImpl } from './delete.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('DeleteClassUseCaseImpl', () => {
   let useCase: DeleteClassUseCaseImpl;

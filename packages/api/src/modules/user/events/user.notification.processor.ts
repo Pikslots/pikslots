@@ -3,9 +3,9 @@ import { Inject, Logger } from '@nestjs/common';
 import { formatIsoInTimezone } from '@pikslots/datetime';
 import { IBusinessRepository } from '@pikslots/domain';
 import type { BusinessRepository } from '@pikslots/domain';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { UserNotificationJob } from 'src/shared/queue/jobs';
-import { USER_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import { UserNotificationJob } from '../../../shared/queue/jobs';
+import { USER_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 const FALLBACK_TIME_ZONE = 'UTC';
 

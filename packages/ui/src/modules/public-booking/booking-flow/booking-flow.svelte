@@ -149,7 +149,6 @@
 				serviceId: service.id,
 				userId: flow.selectedTeamMember!.id,
 				bookingStartTime: slot.startTime,
-				bookingEndTime: slot.endTime,
 				contact,
 				termsAccepted,
 				payNow:

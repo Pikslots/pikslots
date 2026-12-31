@@ -13,12 +13,12 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import type { TimeOffRepository, UserRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
-  message: 'Can not edit customer : unauthorized!!!',
+  message: 'Can not edit timeoff : unauthorized!!!',
   timestamp: new Date(),
 };
 

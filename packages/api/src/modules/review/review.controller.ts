@@ -21,13 +21,13 @@ import type {
   RequestBusinessReviewsResponse,
   UpdateReviewStatusResponse,
 } from '@pikslots/shared';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import {
   FindBusinessReviewsDocs,
   ReplyToReviewDocs,
@@ -42,6 +42,7 @@ import {
 import { mapReviewError } from './errors/review.errors.map';
 import { ReviewUseCasesFactory } from './factory/review.usecases.factory';
 import { ReviewResponseMapper } from './mappers/review.response.mapper';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 /** Settings → Reviews. */
 @ApiTags('Reviews')
@@ -54,7 +55,7 @@ export class ReviewController {
   @Get(REVIEW_ENDPOINTS.FIND_BY_BUSINESS)
   async findBusinessReviews(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
     @Query() query: FindBusinessReviewsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -97,7 +98,7 @@ export class ReviewController {
   @Post(REVIEW_ENDPOINTS.REQUEST)
   async requestBusinessReviews(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') businessId: string,
+    @Param('id', UuidParamPipe) businessId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<RequestBusinessReviewsResponse>
@@ -133,7 +134,7 @@ export class ReviewController {
   @Patch(REVIEW_ENDPOINTS.UPDATE_STATUS)
   async updateReviewStatus(
     @Res({ passthrough: true }) res: Response,
-    @Param('reviewId') reviewId: string,
+    @Param('reviewId', UuidParamPipe) reviewId: string,
     @Body() dto: UpdateReviewStatusDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateReviewStatusResponse>
@@ -170,7 +171,7 @@ export class ReviewController {
   @Put(REVIEW_ENDPOINTS.REPLY)
   async replyToReview(
     @Res({ passthrough: true }) res: Response,
-    @Param('reviewId') reviewId: string,
+    @Param('reviewId', UuidParamPipe) reviewId: string,
     @Body() dto: ReplyToReviewDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ReplyToReviewResponse>

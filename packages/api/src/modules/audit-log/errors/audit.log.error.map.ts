@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { InfrastructureError, UnauthorizedError } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type AuditLogError = UnauthorizedError | InfrastructureError;
 
@@ -9,7 +9,7 @@ const auditLogErrorMap: Record<
   (error: AuditLogError) => PikslotsBaseErrorResponse
 > = {
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

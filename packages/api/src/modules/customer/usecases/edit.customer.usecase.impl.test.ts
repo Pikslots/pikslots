@@ -13,12 +13,12 @@ import {
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { EditCustomerUseCaseImpl } from './edit.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { IPikslotS3Service } from '../../../shared/s3/s3.service';
 import {
   buildImageUploadKey,
   type ImageUploadGrant,
-} from 'src/shared/s3/image.upload.key';
+} from '../../../shared/s3/image.upload.key';
 
 const SOCIAL_LINKS: CustomerLinks = {
   Website: 'https://updated-example.com',
@@ -441,6 +441,45 @@ describe('EditCustomerUseCaseImpl', () => {
       const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
       expect(persisted).toBeDefined();
       expect(persisted?.profileImageUrl).toBeNull();
+    });
+  });
+
+  describe('a value another customer already has', () => {
+    it('returns customer_already_exists for the email of another customer in the business', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'brian.chen@example.com',
+          profileImageUrl: issuedKey(),
+        }), // customer-2's email
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('customer_already_exists');
+
+      const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
+      expect(persisted?.email).toBe('alice.walker@example.com');
+    });
+
+    it('lets a customer keep their own email', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'alice.walker@example.com',
+          profileImageUrl: issuedKey(),
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('lets a customer take an email used in another business', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'derek.owusu@example.com',
+          profileImageUrl: issuedKey(),
+        }), // belongs to business-2
+      );
+
+      expect(result.ok).toBe(true);
     });
   });
 

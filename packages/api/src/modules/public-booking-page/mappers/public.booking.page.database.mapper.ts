@@ -5,13 +5,13 @@ import {
   TeamMemberDetails,
   normalizeContactFields,
 } from '@pikslots/domain';
-import { ClassTableSelect } from 'src/shared/database/schema/class.table';
-import { BusinessTableSelect } from 'src/shared/database/schema/business.table';
-import { ServiceGroupAssignmentTableSelect } from 'src/shared/database/schema/service.group.assignment.table';
-import { ServiceGroupTableSelect } from 'src/shared/database/schema/service.group.table';
-import { ServiceTableSelect } from 'src/shared/database/schema/service.table';
-import { ServiceUserAssignmentTableSelect } from 'src/shared/database/schema/service.user.assignment.table';
-import { UserTableSelect } from 'src/shared/database/schema/user.table';
+import { ClassTableSelect } from '../../../shared/database/schema/class.table';
+import { BusinessTableSelect } from '../../../shared/database/schema/business.table';
+import { ServiceGroupAssignmentTableSelect } from '../../../shared/database/schema/service.group.assignment.table';
+import { ServiceGroupTableSelect } from '../../../shared/database/schema/service.group.table';
+import { ServiceTableSelect } from '../../../shared/database/schema/service.table';
+import { ServiceUserAssignmentTableSelect } from '../../../shared/database/schema/service.user.assignment.table';
+import { UserTableSelect } from '../../../shared/database/schema/user.table';
 
 export class PublicBookingPagePresistenceMapper {
   public businessToDomain(row: BusinessTableSelect): BusinessDetails {

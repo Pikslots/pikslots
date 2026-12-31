@@ -3,7 +3,7 @@ import type { ReceiptTaxSystemCode, ReceiptVatCode } from '@pikslots/domain';
 import type {
   PaymentSettingsTableInsert,
   PaymentSettingsTableSelect,
-} from 'src/shared/database/schema/payment.settings.table';
+} from '../../../shared/database/schema/payment.settings.table';
 
 export const PaymentSettingsMapper = {
   toDomain(row: PaymentSettingsTableSelect): PaymentSettings {

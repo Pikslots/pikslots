@@ -7,9 +7,30 @@ Work that doesn't need to finish before the response is sent goes through [BullM
 
 <Diagram title="Producer, queue, worker">
   <Flow columns="3" numbered="false">
-    <FlowStep title="A use case adds a job" tag="Producer" tone="brand" meta="@InjectQueue(name) → queue.add(jobName, data)">The request continues and returns.</FlowStep>
-    <FlowStep title="Redis holds it" tag="Queue" tone="amber" meta="removeOnComplete: true · removeOnFail: false">Finished jobs are removed. Failed jobs stay for inspection.</FlowStep>
-    <FlowStep title="A processor handles it" tag="Worker" tone="green" meta="@Processor(name) extends WorkerHost">Throwing marks the job failed, and BullMQ retries if the queue allows it.</FlowStep>
+    <FlowStep
+      title="A use case adds a job"
+      tag="Producer"
+      tone="brand"
+      meta="@InjectQueue(name) → queue.add(jobName, data)"
+    >
+      The request continues and returns.
+    </FlowStep>
+    <FlowStep
+      title="Redis holds it"
+      tag="Queue"
+      tone="amber"
+      meta="removeOnComplete: true · removeOnFail: false"
+    >
+      Finished jobs are removed. Failed jobs stay for inspection.
+    </FlowStep>
+    <FlowStep
+      title="A processor handles it"
+      tag="Worker"
+      tone="green"
+      meta="@Processor(name) extends WorkerHost"
+    >
+      Throwing marks the job failed, and BullMQ retries if the queue allows it.
+    </FlowStep>
   </Flow>
 </Diagram>
 
@@ -17,23 +38,25 @@ Work that doesn't need to finish before the response is sent goes through [BullM
 
 Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; registration is in `queue.config.ts`.
 
-| Queue | Added when | The worker |
-| --- | --- | --- |
-| `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
-| `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
-| `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds. |
-| `user.notification` | A signed-in user changes their password | Emails that user. 3 attempts, exponential backoff from 5 seconds. |
-| `payment.transaction` | A YooKassa webhook arrives, a booking page payment is created, or the reconciliation cron ticks | Applies YooKassa's state to a transaction, or ends an unpaid hold. See [Payments](#payments). |
-| `payment.provider` | The daily token cron ticks | Checks OAuth tokens and warns the business owner. See [Payments](#payments). |
-| `customer.import` | A customer CSV import is started | Adds the file's customers in chunks of 500 and records progress. 3 attempts, exponential backoff from 10 seconds. See [The customer import](#the-customer-import). |
-| `sync.service.to.users` | A service is created or edited | Makes the service's team members match the submitted list |
-| `sync.service.service.groups` | A service is created or edited | Makes the service's groups match the submitted list |
-| `sync.service.group.services` | A service group is created or edited | Makes the group's services match the submitted list |
-| `sync.class.class.groups` | A class is created or edited | Makes the class's groups match the submitted list |
-| `sync.class.group.classes` | A class group is created or edited | Makes the group's classes match the submitted list |
-| `user.assign.to.business` | A user is assigned to a business | Applies the assignment |
+| Queue                           | Added when                                                                                                                         | The worker                                                                                                                                                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit.log`                     | An audited handler succeeds; also sign-in, invitation and password-reset steps                                                     | Writes a row to `audit_logs`                                                                                                                                                                                                                          |
+| `booking.team.notification`     | A booking is created, updated or cancelled                                                                                         | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds.                                                                                                                                                                |
+| `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds.                                                                                                              |
+| `user.notification`             | A signed-in user changes their password                                                                                            | Emails that user. 3 attempts, exponential backoff from 5 seconds.                                                                                                                                                                                     |
+| `booking.reminder`              | The reminder task finds a customer or team reminder due                                                                            | Emails the customer or the assigned member, if the booking is still confirmed at that time and the reminder is still on. 3 attempts, exponential backoff from 5 seconds. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
+| `email`                         | A member is invited or re-invited, or an invitation, password reset or manage-booking code is requested                            | Sends one email exactly as queued. 3 attempts, exponential backoff from 5 seconds. Finished and failed jobs are removed, since the job holds the email's content.                                                                                     |
+| `payment.transaction`           | A YooKassa webhook arrives, a booking page payment is created, or the reconciliation cron ticks                                    | Applies YooKassa's state to a transaction, or ends an unpaid hold. See [Payments](#payments).                                                                                                                                                         |
+| `payment.provider`              | The daily token cron ticks                                                                                                         | Checks OAuth tokens and warns the business owner. See [Payments](#payments).                                                                                                                                                                          |
+| `customer.import`               | A customer CSV import is started                                                                                                   | Adds the file's customers in chunks of 500 and records progress. 3 attempts, exponential backoff from 10 seconds. See [The customer import](#the-customer-import).                                                                                    |
+| `sync.service.to.users`         | A service is created or edited                                                                                                     | Makes the service's team members match the submitted list                                                                                                                                                                                             |
+| `sync.service.service.groups`   | A service is created or edited                                                                                                     | Makes the service's groups match the submitted list                                                                                                                                                                                                   |
+| `sync.service.group.services`   | A service group is created or edited                                                                                               | Makes the group's services match the submitted list                                                                                                                                                                                                   |
+| `sync.class.class.groups`       | A class is created or edited                                                                                                       | Makes the class's groups match the submitted list                                                                                                                                                                                                     |
+| `sync.class.group.classes`      | A class group is created or edited                                                                                                 | Makes the group's classes match the submitted list                                                                                                                                                                                                    |
+| `user.assign.to.business`       | A user is assigned to a business                                                                                                   | Applies the assignment                                                                                                                                                                                                                                |
 
-Only `booking.team.notification`, `booking.customer.notification` and `customer.import` configure retries. The others get BullMQ's default of one attempt.
+Only `booking.team.notification`, `booking.customer.notification`, `booking.reminder`, `email`, `customer.import` and the payment queues configure retries. The others get BullMQ's default of one attempt.
 
 ### The sync jobs
 
@@ -90,15 +113,18 @@ Mark a handler and the rest is automatic:
 
 ## Scheduled tasks
 
-`@nestjs/schedule` is enabled in the root module. 
+`@nestjs/schedule` is enabled in the root module.
 | Task | Schedule | Does |
 | --- | --- | --- |
-| `BookingReminderScheduler.scanUpcomingBookings` | Every minute | Sends an in-app reminder for confirmed bookings starting in 10 minutes |
+| `BookingReminderScheduler.scanUpcomingBookings` | Every minute | Sends the in-app reminders that are due, and queues the reminder emails to customers and team members |
 | Payment reconciliation | Every 5 minutes | Re-checks `pending` payments past their hold with YooKassa ([Payments](#payments)) |
 | OAuth token expiry check | Daily | Warns about and marks expiring YooKassa OAuth providers ([Payments](#payments)) |
 
 <Callout type="warning" title="Cron runs in every instance">
-A `@Cron` method fires in each API process. If you run more than one instance, either make the task idempotent or guard it with a lock. The reminder task claims each booking in Postgres as it picks it, so a reminder is sent once however many instances run ([Appointment reminders](/docs/architecture/notifications#appointment-reminders)).
+  A `@Cron` method fires in each API process. If you run more than one instance, either make the
+  task idempotent or guard it with a lock. The reminder task claims each booking in Postgres as it
+  picks it, so a reminder is sent once however many instances run ([Booking
+  reminders](/docs/architecture/notifications#booking-reminders)).
 </Callout>
 
 ## Adding a queue

@@ -21,7 +21,7 @@ import type {
 import type {
   PaymentProviderService,
   ProviderOAuthGrant,
-} from 'src/shared/payment-providers';
+} from '../../../src/shared/payment-providers';
 
 export const GOOD_SECRET = 'test_fake_secret_key_0001';
 

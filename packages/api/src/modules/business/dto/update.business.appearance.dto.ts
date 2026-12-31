@@ -7,7 +7,7 @@ import type {
 import {
   PikSlotsEnumValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import { IsArray, IsString, ArrayMaxSize } from 'class-validator';
 
 const BUTTON_SHAPES: BrandButtonShape[] = ['pill', 'rounded', 'rectangle'];

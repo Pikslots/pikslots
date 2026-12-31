@@ -16,17 +16,17 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -84,8 +84,14 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
     const saved = await this.bookingRepository.update(softDeleted);
     if (!saved.ok) return err(saved.error);
 
-    await this.notifyTeam(softDeleted);
-    await this.notifyCustomer(softDeleted);
+    // Deleting a booking that still held its time cancels it. One already
+    // cancelled or a no-show is only tidied away, so nobody is told again.
+    // The customer isn't told about one that has already started either:
+    // nothing they were expecting is cancelled.
+    if (found.value.blocksSlot()) {
+      await this.notifyTeam(softDeleted);
+      if (!found.value.hasStarted()) await this.notifyCustomer(softDeleted);
+    }
 
     return ok(undefined);
   }
@@ -103,6 +109,7 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
     await this.customerNotificationQueue.add('booking_cancelled', {
       event: 'booking_cancelled',
       businessId: booking.businessId,
+      actor: 'team',
       booking: toBookingCustomerNotificationSnapshot(booking),
     });
   }

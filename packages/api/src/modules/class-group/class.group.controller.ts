@@ -12,11 +12,11 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapClassGroupError } from './errors/class.group.errors.map';
 import { CLASS_GROUP_ENDPOINTS } from '@pikslots/shared';
 import { RegisterClassGroupDto } from './dto/create.class.group.dto';
@@ -32,6 +32,7 @@ import type {
   ClassGroupResponse,
   RegisterClassGroupResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Class Groups')
 @Controller('')
@@ -78,7 +79,7 @@ export class ClassGroupController {
   @Patch(CLASS_GROUP_ENDPOINTS.EDIT)
   async editClassGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('classGroupId') classGroupId: string,
+    @Param('classGroupId', UuidParamPipe) classGroupId: string,
     @Body() dto: EditClassGroupDto,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
@@ -106,7 +107,7 @@ export class ClassGroupController {
   @Delete(CLASS_GROUP_ENDPOINTS.DELETE)
   async deleteClassGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('classGroupId') classGroupId: string,
+    @Param('classGroupId', UuidParamPipe) classGroupId: string,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
       await this.classGroupUseCasesFactory.deleteClassGroupUseCase.execute(
@@ -129,7 +130,7 @@ export class ClassGroupController {
   @Get(CLASS_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ClassGroupResponse[]>
   > {

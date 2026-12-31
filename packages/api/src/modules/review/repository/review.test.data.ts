@@ -11,11 +11,11 @@ import type {
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
-import { deriveSigningKey } from 'src/shared/security/signing/signing.key';
+import { deriveSigningKey } from '../../../shared/security/signing/signing.key';
 import {
   TEST_SIGNING_SECRET,
   testSigningKeys,
-} from 'src/shared/security/signing/signing.key.testing';
+} from '../../../shared/security/signing/signing.key.testing';
 import { ReviewTokenService } from '../token/review.token.service';
 
 export const REVIEW_TEST_SECRET = deriveSigningKey(
@@ -28,7 +28,7 @@ export function reviewTokenService(): ReviewTokenService {
 }
 
 /**
- * A booking of business-1 by customer-1 (Alice Walker), labelled Completed,
+ * A booking of business-1 by customer-1 (Alice Walker), completed,
  * that ended two hours ago. Customer and business come from the shared
  * customer and business test data.
  */
@@ -52,7 +52,7 @@ export function completedBooking(
       cost: 2500,
       colorCode: '#F54927',
     },
-    label: 'Completed',
+    status: 'completed',
     notes: null,
     customFieldAnswers: [],
     createdAt: start,

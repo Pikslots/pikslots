@@ -3,7 +3,6 @@ import type { RegisterClassSessionRequest } from '@pikslots/shared';
 import {
   ArrayMaxSize,
   IsArray,
-  IsDateString,
   IsInt,
   IsOptional,
   IsString,
@@ -13,6 +12,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import {
+  PikSlotsIntValidation,
+  PikSlotsUtcDateTimeValidation,
+} from '../../../shared/decorators/validations';
 
 export const MAX_CLASS_SESSION_SEATS = 1000;
 
@@ -36,27 +39,25 @@ export class RegisterClassSessionDto implements RegisterClassSessionRequest {
     example: '2026-12-16T15:00:00.000Z',
     description: 'Start time as ISO 8601 UTC datetime string',
   })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   startTime: string;
 
   @ApiProperty({
     example: '2026-12-16T16:00:00.000Z',
     description: 'End time as ISO 8601 UTC datetime string',
   })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   endTime: string;
 
   @ApiProperty({
     example: 1500,
     description: 'Cost for this session in smallest currency unit',
   })
-  @IsInt()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   cost: number;
 
   @ApiProperty({ example: 60, description: 'Duration for this session' })
-  @IsInt()
-  @Min(1)
+  @PikSlotsIntValidation(1)
   durationInMins: number;
 
   @ApiProperty({ example: 10, description: 'Seats for this session' })

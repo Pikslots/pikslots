@@ -1,5 +1,5 @@
 import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
-import type { ServiceNotFoundError } from '../errors';
+import type { ServiceAlreadyExistsError, ServiceNotFoundError } from '../errors';
 
 export interface EditServiceCommand {
   id: string;
@@ -23,6 +23,13 @@ export interface EditServiceUseCase {
   execute(
     command: EditServiceCommand,
   ): Promise<
-    Result<void, ServiceNotFoundError | UnauthorizedError | InfrastructureError | ValidationError>
+    Result<
+      void,
+      | ServiceNotFoundError
+      | ServiceAlreadyExistsError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
+    >
   >;
 }

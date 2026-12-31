@@ -1,7 +1,7 @@
 import {
   AuditLogTableInsert,
   AuditLogTableSelect,
-} from 'src/shared/database/schema/audit.log.table';
+} from '../../../shared/database/schema/audit.log.table';
 import { AuditLog } from '@pikslots/domain';
 
 export class AuditLogPersistenceMapper {

@@ -35,15 +35,15 @@ import { Queue } from 'bullmq';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   IBookingPayments,
   type BookingPayments,
-} from 'src/modules/payment-transactions/services/booking.payments.port';
+} from '../../payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 
 const sessionNotFound = (
@@ -286,6 +286,7 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
         actorUserId: null, // booked by a customer on the public page
         booking: {
           id: session.id,
+          isClass: true,
           bookingId: bookingRef,
           bookingStartTime: session.startTime,
           bookingEndTime: session.endTime,

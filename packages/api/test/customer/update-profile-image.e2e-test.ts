@@ -178,6 +178,6 @@ describe(`PATCH ${CUSTOMER_ENDPOINTS.UPDATE_PROFILE_IMAGE}`, () => {
     // This use case's message reads "Can not perform the operation Role
     // <role>" rather than including the word "unauthorized" like
     // register/edit/delete do — asserting on status is the stable check here.
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 });

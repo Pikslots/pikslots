@@ -20,7 +20,7 @@ import type {
 } from '@pikslots/domain';
 import { PaymentTargetRepository } from '../repository/payment.target.repository';
 import { receiptContactMissing } from './payment.receipt';
-import { validation } from 'src/modules/payment-providers/usecases/payment.access';
+import { validation } from '../../payment-providers/usecases/payment.access';
 import type {
   BookingPaymentPlan,
   BookingPayments,

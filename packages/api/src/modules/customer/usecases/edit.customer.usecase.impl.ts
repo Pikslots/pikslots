@@ -3,6 +3,7 @@ import {
   err,
   ok,
   Customer,
+  CustomerAlreadyExistsError,
   CustomerNotFoundError,
   EditCustomerCommand,
   EditCustomerUseCase,
@@ -12,13 +13,14 @@ import {
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import type { ValidationError } from '@pikslots/domain';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
+import { checkCustomerContactFree } from './customer.contact.taken';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -41,6 +43,7 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
     Result<
       void,
       | CustomerNotFoundError
+      | CustomerAlreadyExistsError
       | UnauthorizedError
       | InfrastructureError
       | ValidationError
@@ -98,6 +101,22 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
       customerSocialLinks: command.customerSocialLinks,
       updatedBy: command.updatedBy,
     });
+
+    // Only a value that changes is checked, so a customer who already shares
+    // an email or phone with another can still be edited.
+    const free = await checkCustomerContactFree(
+      this.customerRepository,
+      updated.businessId,
+      {
+        email: updated.email === found.value.email ? null : updated.email,
+        primaryPhone:
+          updated.primaryPhone === found.value.primaryPhone
+            ? null
+            : updated.primaryPhone,
+      },
+      updated.id,
+    );
+    if (!free.ok) return err(free.error);
 
     const saved = await this.customerRepository.update(updated);
 

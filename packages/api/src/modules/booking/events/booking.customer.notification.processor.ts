@@ -5,7 +5,6 @@ import {
   IBusinessRepository,
   ICustomerRepository,
   IUserRepository,
-  offersCustomerManageBookingLink,
 } from '@pikslots/domain';
 import type {
   Business,
@@ -13,23 +12,27 @@ import type {
   CustomerRepository,
   UserRepository,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { Env } from 'src/shared/config/env';
-import { buildCustomerManageBookingUrl } from 'src/shared/customer-manage-booking/customer.manage.booking.link';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import type { Env } from '../../../shared/config/env';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import {
+  emailFormatOf,
+  formatEmailDate,
+  formatEmailMoney,
+  formatEmailTimeRange,
+} from '../../../shared/email/email.format';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import type {
   BookingCustomerNotificationJob,
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationRecipient,
-} from 'src/shared/queue/jobs';
-import { paidLine } from 'src/shared/queue/jobs';
-import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs';
+import { paidLine } from '../../../shared/queue/jobs';
+import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   buildBookingCustomerUpdateContent,
   buildCustomerManageBookingNote,
-  formatCustomerDate,
 } from './booking.customer.notification.content';
+import { customerManageBookingUrlFor } from './customer.manage.booking.url';
 
 /**
  * Emails the customer when their booking is created, changed or cancelled.
@@ -92,7 +95,7 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     teamMemberName: string,
   ) {
     const { booking } = data;
-    const timeZone = business.locationDetails.timeZone;
+    const format = emailFormatOf(business, 'customer');
     const kind = booking.isClass ? 'class booking' : 'booking';
     const manageUrl = this.customerManageBookingUrl(data, business);
 
@@ -109,21 +112,24 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
         businessName: business.name,
         serviceName: booking.serviceTitle,
         bookingRef: booking.bookingRef,
-        bookingDate: formatCustomerDate(booking, timeZone),
-        startTime: formatIsoInTimezone(
-          booking.bookingStartTime,
-          timeZone,
-          'h:mm a',
-        ),
-        endTime: formatIsoInTimezone(
-          booking.bookingEndTime,
-          timeZone,
-          'h:mm a',
-        ),
+        bookingDate: formatEmailDate(booking.bookingStartTime, format),
+        time: formatEmailTimeRange(booking, format),
         teamMemberName,
-        price: booking.price / 100,
-        currency: business.locationDetails.currency,
-        paid: data.payment ? paidLine(data.payment) : '',
+        price: formatEmailMoney(
+          booking.price / 100,
+          business.locationDetails.currency,
+          format.locale,
+        ),
+        paid: data.payment
+          ? paidLine(
+              data.payment,
+              formatEmailMoney(
+                data.payment.amount,
+                data.payment.currency,
+                format.locale,
+              ),
+            )
+          : '',
         customerManageBookingUrl: manageUrl,
         customerManageBookingNote: manageUrl ? manageNote(data, business) : '',
         signature: business.notificationCustomization.emailSignature,
@@ -148,10 +154,11 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
       event,
       booking: data.booking,
       previous: data.previous,
+      actor: data.actor ?? 'team',
       businessName: business.name,
       teamMemberName,
       previousTeamMemberName,
-      timeZone: business.locationDetails.timeZone,
+      format: emailFormatOf(business, 'customer'),
     });
     const manageUrl =
       event === 'booking_cancelled'
@@ -183,30 +190,18 @@ export class BookingCustomerNotificationProcessor extends WorkerHost {
     });
   }
 
-  /**
-   * The "Manage booking" button's link, or empty when the business lets
-   * customers neither reschedule nor cancel. Class bookings have no manage
-   * page yet. Each email gets a link for the booking's current time, so a
-   * reschedule leaves only the newest email's link working.
-   */
   private customerManageBookingUrl(
     data: BookingCustomerNotificationJobData,
     business: Business,
   ): string {
-    const { booking } = data;
-    if (booking.isClass || !booking.bookingId) return '';
-    if (!offersCustomerManageBookingLink(business.bookingSetup)) return '';
-
-    const token = this.customerManageBookingTokens.sign({
-      bookingId: booking.bookingId,
-      businessId: data.businessId,
-      bookingStartTime: booking.bookingStartTime,
-      bookingEndTime: booking.bookingEndTime,
+    return customerManageBookingUrlFor({
+      booking: data.booking,
+      business,
+      tokens: this.customerManageBookingTokens,
+      frontendUrl: this.configService.get('FRONTEND_PUBLIC_URL', {
+        infer: true,
+      }),
     });
-    const frontendUrl = this.configService.get('FRONTEND_PUBLIC_URL', {
-      infer: true,
-    });
-    return buildCustomerManageBookingUrl(frontendUrl, business.slug, token);
   }
 
   /** The customer's saved name and email, or null when there is no one to write to. */
@@ -253,7 +248,7 @@ function manageNote(
     setup: business.bookingSetup,
     cancellationPolicy: business.bookingPolicies.cancellationPolicy,
     businessName: business.name,
-    timeZone: business.locationDetails.timeZone,
+    format: emailFormatOf(business, 'customer'),
   });
 }
 

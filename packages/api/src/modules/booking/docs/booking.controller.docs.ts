@@ -6,7 +6,7 @@ import {
   ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterBookingDto } from '../dto/register.booking.dto';
 import { EditBookingDto } from '../dto/edit.booking.dto';
 
@@ -33,11 +33,18 @@ export const RegisterBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'A booking already exists for this time slot',
+      description:
+        'A booking already exists for this time slot. Cancelled and no-show bookings do not count',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description:
+        'The status is `completed` or `no_show` and the booking has not started yet',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to register this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -109,7 +116,7 @@ export const FindAllBookingsByBusinessForUserDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view these bookings',
       type: PikslotsBaseErrorResponse,
     }),
@@ -155,7 +162,8 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
               },
               serviceId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c',
               customerId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d',
-              label: 'Confirmed',
+              status: 'confirmed',
+              cancellation: null,
               notes: null,
             },
           ],
@@ -165,7 +173,7 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this customer bookings',
       type: PikslotsBaseErrorResponse,
     }),
@@ -222,7 +230,7 @@ export const FindBookingByIdDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -261,11 +269,18 @@ export const EditBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'A booking already exists for this time slot',
+      description:
+        'A booking already exists for this time slot. Cancelled and no-show bookings do not count',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description:
+        'The status is `completed` or `no_show` and the booking has not started yet',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -301,7 +316,7 @@ export const DeleteBookingDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this booking',
       type: PikslotsBaseErrorResponse,
     }),

@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { IExpirePaymentHoldUseCase } from '@pikslots/domain';
-import { YooKassaService } from 'src/shared/payment-providers/yookassa/yookassa.service';
+import { YooKassaService } from '../../src/shared/payment-providers/yookassa/yookassa.service';
 import type { ExpirePaymentHoldUseCase } from '@pikslots/domain';
 import {
   PAYMENT_PROVIDER_ENDPOINTS,
@@ -25,13 +25,13 @@ import { endpointFor } from '../common/endpoint-path';
 import { errorBody, successBody } from '../common/http-envelope';
 import { waitFor } from '../common/wait-for';
 import { setupPublicBookingPageTestContext } from '../public-booking-page/support/public-booking-page-test-context';
-import { EncryptionService } from 'src/shared/security/encryption/encryption.service';
+import { EncryptionService } from '../../src/shared/security/encryption/encryption.service';
 import {
   createBusiness,
   createTeamMember,
   registerService,
+  publicSlot,
 } from '../public-booking-page/support/public-booking-page-fixtures';
-import { futureDateOnWeekday } from '../user/support/user-fixtures';
 import {
   FakeYooKassaService,
   GOOD_SECRET,
@@ -108,27 +108,19 @@ describe('Online payments', () => {
   const manage = (method: 'get' | 'post' | 'put' | 'delete', path: string) =>
     request(server())[method](path).set(authHeader(ownerToken));
 
-  // 1-7 days out: inside the test business's 10-day scheduling window,
-  // which public bookings must respect.
-  const monday = futureDateOnWeekday(1, 1);
-
-  /** A new 30-minute slot each call, all on that Monday. */
+  /** A new slot each call, all on one Monday. */
   function book(
     contact: { email?: string; phone?: string } = {},
     payNow?: boolean,
   ) {
     slot += 1;
-    const start = new Date(`${monday}T08:00:00.000Z`);
-    start.setUTCHours(8 + slot);
-    const end = new Date(start.getTime() + 30 * 60_000);
     return request(server())
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
       .send({
         businessId,
         serviceId,
         userId,
-        bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
+        bookingStartTime: publicSlot(slot),
         contact: {
           firstName: 'Pay',
           lastName: 'Guest',
@@ -237,7 +229,7 @@ describe('Online payments', () => {
       await request(server())
         .get(endpointFor(PAYMENT_PROVIDER_ENDPOINTS.GET_SETUP, businessId))
         .set(authHeader(outsider))
-        .expect(401);
+        .expect(403);
 
       const staff = await tokenFor(
         ctx.sessionCacheService,
@@ -416,7 +408,12 @@ describe('Online payments', () => {
         (transaction) => transaction.id === transactionId,
       );
       expect(listed?.refunds).toHaveLength(2);
-      expect(JSON.stringify(page)).not.toContain('ct-');
+      // No confirmation token, by its name or its value. The value is matched
+      // from its opening quote: the fake's ids hold a base-36 timestamp, which
+      // can end in "ct" right before a dash.
+      const json = JSON.stringify(page);
+      expect(json).not.toContain('confirmationToken');
+      expect(json).not.toContain('"ct-');
     });
   });
 

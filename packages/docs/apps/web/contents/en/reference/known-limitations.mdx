@@ -14,9 +14,10 @@ These settings are saved and returned by the API, and most have a control in the
 | Setting | Where it's stored | Status |
 | --- | --- | --- |
 | Schedule window | `bookingPolicies.scheduleWindow` | <Badge tone="brand">Partly</Badge> Limits the dates offered, and public bookings past it are rejected. Bookings made from the dashboard aren't limited. |
-| Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
+| Reminder channel | A business's `bookingRemindersTime.type` | <Badge tone="brand">Partly</Badge> Reminders set to `email` are sent at the set time. One set to `sms` is not sent. |
 | Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
 | Some booking-setup switches | `bookingSetup`: customer login, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
+| Booking page switches with no control | `bookingSetup`: `showFirstAvailable`, `showBookNewButton`, `hidePikslotsBranding`; `bookingCustomization`: `showLocalTime`; `appearInSearchResults` | <Badge tone="amber">Not applied</Badge> Hidden in the dashboard until they do something. The "book another" button follows `bookingCustomization.showBookAnotherAppointmentButton`. |
 | Business status and subscription | `status`, `subscriptionPlan`, `subscriptionStatus`, `trialEndsAt` | <Badge tone="amber">Not applied</Badge> Nothing is gated on them. |
 
 ## Not built yet
@@ -28,7 +29,7 @@ These settings are saved and returned by the API, and most have a control in the
 | Reports | Placeholder. |
 | Two-factor authentication | Shown as coming soon on the Security page. |
 | Reviews | Class sessions can't be reviewed. |
-| SMS | `sms` exists as a reminder channel value; nothing sends SMS. |
+| SMS | `sms` exists as a reminder channel value; nothing sends SMS, and the settings page doesn't offer it. |
 | Custom booking statuses | A design existed for per-business statuses. What shipped is the free-text `label` on a booking. |
 | Dashboard and booking-page translations | No translation system in `packages/ui`. |
 
@@ -37,8 +38,9 @@ These settings are saved and returned by the API, and most have a control in the
 ### Scheduling
 
 - **A class session can be scheduled over an existing booking** for the same team member. Only creating or moving a booking checks for conflicts.
-- **Creating a booking doesn't re-check availability.** It checks for a conflicting booking or class session, but not working hours, breaks or time off. The booking page only offers valid slots.
-- **Slots step by duration plus buffer** from the start of the working day (or from now). They aren't offered on a fixed grid such as every 15 minutes.
+- **Class sessions aren't checked against working hours, breaks or time off.** Bookings are: the dashboard asks before booking such a time, and the booking page refuses it.
+- **The dashboard doesn't enforce the slot grid or the buffer.** Staff can book any time. The booking page API takes only the slots it offers.
+- **Slots step by duration plus buffer** from the start of the working day. They aren't offered on a fixed grid such as every 15 minutes, and on the day itself the next slot can be most of a service away: at 09:05, a 60-minute service that starts at 09:00 is next offered at 10:00.
 - **Editing a booking replaces its label and notes.** Send them again when you edit, or they are cleared.
 - **A booking's service snapshot isn't refreshed** when the booking is moved to another service.
 - **The bookings list** for a date range stops at the start of the end date, so pass the day after the last day you want.
@@ -59,6 +61,7 @@ These settings are saved and returned by the API, and most have a control in the
 
 - **Deletion isn't uniform.** Users, customers, bookings and breaks are soft-deleted. Services, classes, their groups, the join tables, sessions and time off are removed.
 - **Custom field answers given before they moved onto bookings stay on the customer.** Those older answers are in `customers.additional_fields` and aren't shown anywhere; only answers saved on a booking are.
+- **The booking page can make duplicate customers, and there is no merge.** A visitor is taken for an existing customer only when both their email and phone match, so someone who books with a new phone number gets a second record. See [Returning customers](/frontend/public-booking-page#returning-customers).
 - **Lists aren't paginated.** Customers, notifications and the audit log return every matching row. The customer CSV export is streamed, so it isn't limited by memory.
 - **Few queues retry.** Team notifications, customer notifications and customer imports get 3 attempts. Other jobs get one; a failed one stays in Redis for inspection.
 

@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterServiceDto } from '../dto/register.service.dto';
 import { EditServiceDto } from '../dto/edit.service.dto';
 import { UpdateServiceAvatarDto } from '../dto/update.service.avatar.dto';
@@ -96,7 +96,7 @@ export const EditServiceDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this service',
       type: PikslotsBaseErrorResponse,
     }),
@@ -140,7 +140,7 @@ export const FindAllServicesByBusinessDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description:
         "The business is not the caller's own (a Platform Owner may read any business)",
       type: PikslotsBaseErrorResponse,

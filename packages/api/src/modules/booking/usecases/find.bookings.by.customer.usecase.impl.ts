@@ -11,7 +11,7 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import type { BookingProps } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -42,10 +42,13 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         | 'serviceSnapshot'
         | 'serviceId'
         | 'customerId'
-        | 'label'
+        | 'status'
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
+        | 'cancelledAt'
+        | 'cancelledBy'
+        | 'cancelledByUserId'
       >[],
       UnauthorizedError | InfrastructureError
     >
@@ -75,10 +78,13 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         serviceSnapshot: b.serviceSnapshot,
         serviceId: b.serviceId,
         customerId: b.customerId,
-        label: b.label,
+        status: b.status,
         notes: b.notes,
         customFieldAnswers: b.customFieldAnswers,
         paymentStatus: b.paymentStatus,
+        cancelledAt: b.cancelledAt,
+        cancelledBy: b.cancelledBy,
+        cancelledByUserId: b.cancelledByUserId,
       })),
     );
   }

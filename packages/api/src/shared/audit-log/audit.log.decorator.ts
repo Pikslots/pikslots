@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { AuditLogJobName } from '../queue/jobs';
+import type { SecurityContext } from '../security/context/security.context';
 
 export const AUDIT_LOG_METADATA_KEY = 'audit_log';
 

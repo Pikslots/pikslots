@@ -18,8 +18,8 @@ import {
   insertClass,
   insertClassSession,
   registerService,
+  publicSlot,
 } from './support/public-booking-page-fixtures';
-import { futureDateOnWeekday } from '../user/support/user-fixtures';
 
 const FIELDS: CustomContactField[] = [
   {
@@ -79,9 +79,6 @@ describe('Custom field answers on public bookings', () => {
       associatedUsers: [userId],
     });
     const email = `answers.${Date.now()}@example.com`;
-    // 1-7 days out: inside the test business's 10-day scheduling window,
-    // which public bookings must respect.
-    const monday = futureDateOnWeekday(1, 1);
 
     // First visit: an appointment.
     await request(ctx.app.getHttpServer())
@@ -90,8 +87,7 @@ describe('Custom field answers on public bookings', () => {
         businessId,
         serviceId: service.id,
         userId,
-        bookingStartTime: `${monday}T14:00:00.000Z`,
-        bookingEndTime: `${monday}T14:30:00.000Z`,
+        bookingStartTime: publicSlot(6), // early afternoon, clear of the class below
         contact: {
           firstName: 'Rae',
           lastName: 'Guest',
@@ -122,7 +118,7 @@ describe('Custom field answers on public bookings', () => {
     expect(await latestAnswers(businessId, booking.customerId)).toEqual({
       bookingRef: expect.stringMatching(/^BK/) as string,
       title: 'Answers Haircut',
-      startTime: `${monday}T14:00:00.000Z`,
+      startTime: publicSlot(6),
       answers: booking.custom_field_answers,
     });
 

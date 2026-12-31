@@ -1,4 +1,4 @@
-import { PaymentProviderRegistry } from 'src/shared/payment-providers';
+import { PaymentProviderRegistry } from '../../../shared/payment-providers';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   err,
@@ -40,14 +40,14 @@ import type {
 import { v7 as uuidv7 } from 'uuid';
 import { PaymentTargetRepository } from '../repository/payment.target.repository';
 import { PaymentCheckoutService } from '../services/payment.checkout.service';
-import { PaymentCredentialsService } from 'src/modules/payment-providers/services/payment.credentials.service';
+import { PaymentCredentialsService } from '../../payment-providers/services/payment.credentials.service';
 import { receiptContactMissing } from '../services/payment.receipt';
 import {
   PaymentSyncService,
   paymentNotFound,
   SYSTEM,
 } from '../services/payment.sync.service';
-import { validation } from 'src/modules/payment-providers/usecases/payment.access';
+import { validation } from '../../payment-providers/usecases/payment.access';
 import { paymentState } from './payment.transaction.helpers';
 
 type ProviderFailure = PaymentProviderAuthError | PaymentProviderRejectedError;

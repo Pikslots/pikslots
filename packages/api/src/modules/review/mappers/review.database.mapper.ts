@@ -2,11 +2,11 @@ import { Review } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import type {
   ReviewTableInsert,
   ReviewTableSelect,
-} from 'src/shared/database/schema/review.table';
+} from '../../../shared/database/schema/review.table';
 
 export class ReviewPersistenceMapper {
   public persistenceToDomain(row: ReviewTableSelect): Review {

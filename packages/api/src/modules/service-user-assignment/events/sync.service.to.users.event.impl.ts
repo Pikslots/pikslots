@@ -4,10 +4,10 @@ import {
   IServiceUserAssignmentRepository,
   ServiceUserAssignment,
 } from '@pikslots/domain';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import type { ServiceUserAssignmentRepository } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
-import { ServiceUserAssignmentJob } from 'src/shared/queue/jobs';
+import { ServiceUserAssignmentJob } from '../../../shared/queue/jobs';
 
 // (single) service --> sync --> users (multiple)
 @Processor(PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS)

@@ -11,8 +11,9 @@ import { ServiceModule } from '../service/service.module';
 import { BookingReminderScheduler } from './schedulers/booking.reminder.scheduler';
 import { BookingTeamNotificationProcessor } from './events/booking.team.notification.processor';
 import { BookingCustomerNotificationProcessor } from './events/booking.customer.notification.processor';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+import { BookingReminderProcessor } from './events/booking.reminder.processor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { CustomerManageBookingTokenService } from '../../shared/customer-manage-booking/customer.manage.booking.token.service';
 
 @Module({
   imports: [BusinessModule, CustomerModule, UserModule, ServiceModule],
@@ -24,6 +25,7 @@ import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-bo
     BookingReminderScheduler,
     BookingTeamNotificationProcessor,
     BookingCustomerNotificationProcessor,
+    BookingReminderProcessor,
     AuditLogInterceptor,
     CustomerManageBookingTokenService,
   ],

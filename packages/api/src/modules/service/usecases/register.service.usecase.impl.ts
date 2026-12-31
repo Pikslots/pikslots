@@ -10,6 +10,7 @@ import {
   RegisterServiceUseCase,
   Result,
   Service,
+  ServiceAlreadyExistsError,
 } from '@pikslots/domain';
 import type {
   SyncServiceServiceGroupsEvent,
@@ -20,16 +21,16 @@ import type {
   UserRepository,
   ValidationError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { acceptImageKey } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import { v7 as uuidv7 } from 'uuid';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 import { checkServiceReferences } from '../service.references';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -75,7 +76,13 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
   async execute(
     command: RegisterServiceCommand,
   ): Promise<
-    Result<Service, UnauthorizedError | InfrastructureError | ValidationError>
+    Result<
+      Service,
+      | ServiceAlreadyExistsError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
+    >
   > {
     const callerRole = this.securityContext.role;
     const callerBusinessId = this.securityContext.businessId;

@@ -1,6 +1,6 @@
 import { Service } from '@pikslots/domain';
 import { ServiceResponse } from '@pikslots/shared';
-import { PikslotS3Service } from 'src/shared/s3/s3.service';
+import { PikslotS3Service } from '../../../shared/s3/s3.service';
 
 export class ResponseMapper {
   static async toServiceResponse(

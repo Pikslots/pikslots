@@ -12,15 +12,15 @@ import {
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { UpdateCustomerProfileImageUseCaseImpl } from './update.customer.profile.image.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../../shared/s3/s3.service';
 import {
   buildImageUploadKey,
   type ImageUploadGrant,
-} from 'src/shared/s3/image.upload.key';
+} from '../../../shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<UpdateCustomerProfileImageCommand> = {},

@@ -191,6 +191,8 @@
 
 	function blockedText(state: CustomerManageBookingActionState, businessName: string): string {
 		switch (state.blockedReason) {
+			case 'cancelled':
+				return m.manage_booking_blocked_cancelled({ business: businessName });
 			case 'started':
 				return m.manage_booking_blocked_started();
 			case 'too_late':
@@ -281,7 +283,11 @@
 			<div class="flex flex-col gap-6 border bg-card p-6 shadow-sm">
 				<div class="flex flex-col gap-1">
 					<span class="text-sm text-muted-foreground">{booking.businessName}</span>
-					<h1 class="text-2xl font-bold">{m.manage_booking_title()}</h1>
+					<h1 class="text-2xl font-bold">
+						{booking.status === 'cancelled'
+							? m.manage_booking_title_cancelled()
+							: m.manage_booking_title()}
+					</h1>
 					{#if booking.customerName}
 						<p class="text-sm text-muted-foreground">
 							{booking.customerName}{booking.maskedEmail ? ` · ${booking.maskedEmail}` : ''}
@@ -299,7 +305,9 @@
 					{@render detailRow(m.manage_booking_ref(), booking.bookingRef)}
 				</dl>
 
-				<p class="text-sm text-muted-foreground">{policyText(booking.cancellationPolicy)}</p>
+				{#if booking.status !== 'cancelled'}
+					<p class="text-sm text-muted-foreground">{policyText(booking.cancellationPolicy)}</p>
+				{/if}
 
 				<div class="flex flex-col gap-2 sm:flex-row">
 					{#if booking.reschedule.allowed}

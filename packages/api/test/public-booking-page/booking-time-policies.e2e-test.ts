@@ -12,6 +12,7 @@ import {
   createBusiness,
   createTeamMember,
   registerService,
+  publicSlot,
 } from './support/public-booking-page-fixtures';
 import { futureDateOnWeekday } from '../user/support/user-fixtures';
 
@@ -45,16 +46,13 @@ describe('Lead time on public bookings', () => {
 
   const register = (
     ids: { businessId: string; userId: string; serviceId: string },
-    startsInMs: number,
+    bookingStartTime: string,
   ) => {
-    const start = new Date(Date.now() + startsInMs);
-    const end = new Date(start.getTime() + 30 * 60 * 1000);
     return request(ctx.app.getHttpServer())
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
       .send({
         ...ids,
-        bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
+        bookingStartTime,
         contact: {
           firstName: 'Lee',
           lastName: 'Guest',
@@ -67,7 +65,10 @@ describe('Lead time on public bookings', () => {
   it('rejects a direct booking inside the lead time with 400 and saves nothing', async () => {
     const ids = await businessWithLeadTime({ unit: 'days', value: 1 });
 
-    await register(ids, 2 * HOUR_MS).expect(400);
+    await register(
+      ids,
+      new Date(Date.now() + 2 * HOUR_MS).toISOString(),
+    ).expect(400);
 
     const bookings = await ctx.db
       .selectFrom('bookings')
@@ -80,7 +81,7 @@ describe('Lead time on public bookings', () => {
   it('accepts a booking after the lead time', async () => {
     const ids = await businessWithLeadTime({ unit: 'hours', value: 2 });
 
-    await register(ids, 3 * 24 * HOUR_MS).expect(201);
+    await register(ids, publicSlot()).expect(201);
   });
 
   it('offers no slots inside the lead time, unless the dashboard asks to ignore it', async () => {

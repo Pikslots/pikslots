@@ -1,7 +1,7 @@
 import type {
   NotificationTableInsert,
   NotificationTableSelect,
-} from 'src/shared/database/schema/notification.table';
+} from '../../../shared/database/schema/notification.table';
 import { Notification } from '@pikslots/domain';
 import { sql, type RawBuilder } from 'kysely';
 

@@ -7,7 +7,7 @@ Customers review a booking from a link in an email. They have no account, so the
 
 ## Which bookings can be reviewed
 
-A booking can be reviewed when it has ended, it isn't deleted, and it isn't labelled `Cancelled` or `No Show` (case, spaces and punctuation ignored, so `no-show` counts too). Nothing sets `Completed` on its own, so a past booking counts as completed whatever else its label says. `Booking.isReviewable()` holds the rule. Each booking gets one review: `reviews.booking_id` is unique.
+A booking can be reviewed when it has ended, it isn't deleted, and its status isn't `cancelled` or `no_show`. Nothing sets `completed` on its own, so a past booking counts as completed whatever else its status says. `Booking.isReviewable()` holds the rule. Each booking gets one review: `reviews.booking_id` is unique.
 
 ## How customers are asked
 

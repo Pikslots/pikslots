@@ -4,7 +4,7 @@ import { sql, type RawBuilder } from 'kysely';
 import type {
   CustomerImportTableInsert,
   CustomerImportTableSelect,
-} from 'src/shared/database/schema/customer.import.table';
+} from '../../../shared/database/schema/customer.import.table';
 
 export class CustomerImportPersistenceMapper {
   public persistenceToDomain(row: CustomerImportTableSelect): CustomerImport {

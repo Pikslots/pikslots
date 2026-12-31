@@ -3,7 +3,6 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { RegisterPublicBookingRequest } from '@pikslots/shared';
 import {
   IsBoolean,
-  IsDateString,
   IsEmail,
   IsNotEmpty,
   IsObject,
@@ -14,6 +13,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
 import { Type } from 'class-transformer';
 
 export class PublicBookingContactDto {
@@ -34,16 +34,19 @@ export class PublicBookingContactDto {
   @ApiProperty({ example: 'jane@example.com', nullable: true, required: false })
   @IsOptional()
   @IsEmail()
+  @MaxLength(255)
   email?: string | null;
 
   @ApiProperty({ example: '+15551234567', nullable: true, required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   phone?: string | null;
 
   @ApiProperty({ example: '123 Main St', nullable: true, required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(500)
   address?: string | null;
 
   @ApiProperty({
@@ -75,17 +78,21 @@ export class RegisterPublicBookingDto implements RegisterPublicBookingRequest {
 
   @ApiProperty({
     example: '2026-06-16T09:00:00.000Z',
-    description: 'Booking start time as ISO 8601 UTC datetime string',
+    description:
+      'Booking start time as ISO 8601 UTC datetime string. Must be a slot the free slots endpoint offers for this team member and service.',
   })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   bookingStartTime: string;
 
   @ApiProperty({
     example: '2026-06-16T10:00:00.000Z',
-    description: 'Booking end time as ISO 8601 UTC datetime string',
+    description:
+      "Ignored. The booking ends when the service's duration is over.",
+    required: false,
+    deprecated: true,
   })
-  @IsDateString()
-  bookingEndTime: string;
+  @IsOptional()
+  bookingEndTime?: string;
 
   @ApiProperty({ type: PublicBookingContactDto })
   @ValidateNested()

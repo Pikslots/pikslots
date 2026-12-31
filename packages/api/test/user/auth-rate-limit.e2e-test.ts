@@ -8,6 +8,7 @@ import {
   createStaffUser,
   extractInviteToken,
   extractOtp,
+  waitForPasswordResetOtp,
   forgotPassword,
   inviteUser,
   inviteUserPayload,
@@ -139,7 +140,7 @@ describe('Guessing passwords and codes', () => {
       expect((await forgotPassword(ctx, email)).status).toBe(200);
       const verified = await verifyPasswordResetOtp(ctx, {
         email,
-        otp: extractOtp(ctx, email),
+        otp: await waitForPasswordResetOtp(ctx, email),
       });
       const { resetToken } = (verified.body as { data: { resetToken: string } })
         .data;

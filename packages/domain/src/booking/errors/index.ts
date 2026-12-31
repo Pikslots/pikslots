@@ -1,4 +1,5 @@
 import type { ErrorShape } from '../../shared';
+import type { BookingStatus } from '../booking.entity';
 
 /**
  * No booking was found for the given lookup value.
@@ -18,4 +19,30 @@ export type BookingConflictError = ErrorShape & {
   kind: 'booking_conflict';
   startTime: string;
   endTime: string;
+};
+
+/** Why a team member can't take a booking at a time, apart from other bookings. */
+export type TeamMemberUnavailableReason = 'outside_working_hours' | 'break' | 'time_off';
+
+/**
+ * The requested time is outside the team member's working hours, or during
+ * their break or time off. Staff can book it anyway; a customer can't.
+ * @example { kind: 'team_member_unavailable', reasons: ['time_off'], startTime: '...', endTime: '...' }
+ */
+export type TeamMemberUnavailableError = ErrorShape & {
+  kind: 'team_member_unavailable';
+  reasons: TeamMemberUnavailableReason[];
+  startTime: string;
+  endTime: string;
+};
+
+/**
+ * The booking can't have this status yet: Completed and No Show are only for a
+ * booking that has started.
+ * @example { kind: 'booking_status_not_allowed', status: 'completed', bookingStartTime: '...' }
+ */
+export type BookingStatusNotAllowedError = ErrorShape & {
+  kind: 'booking_status_not_allowed';
+  status: BookingStatus;
+  bookingStartTime: string;
 };

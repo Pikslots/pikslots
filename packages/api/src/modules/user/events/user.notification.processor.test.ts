@@ -1,7 +1,7 @@
 import { err, ok } from '@pikslots/domain';
 import type { BusinessRepository } from '@pikslots/domain';
-import type { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import type { UserNotificationJob } from 'src/shared/queue/jobs';
+import type { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import type { UserNotificationJob } from '../../../shared/queue/jobs';
 import { UserNotificationProcessor } from './user.notification.processor';
 
 const JOB = {

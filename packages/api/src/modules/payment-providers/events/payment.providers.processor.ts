@@ -2,12 +2,12 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import { IPaymentProviderRepository } from '@pikslots/domain';
 import type { PaymentProviderRepository } from '@pikslots/domain';
-import { PAYMENT_PROVIDER_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PAYMENT_PROVIDER_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   PAYMENT_PROVIDER_JOBS,
   type CheckTokensJobData,
   type PaymentProviderJob,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { PaymentOwnerNotifier } from '../services/payment.owner.notifier';
 
 const BATCH_SIZE = 200;

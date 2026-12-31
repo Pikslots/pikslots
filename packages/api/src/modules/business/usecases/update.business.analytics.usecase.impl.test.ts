@@ -11,7 +11,7 @@ import {
 } from '@pikslots/domain';
 import { UpdateBusinessAnalyticsUseCaseImpl } from './update.business.analytics.usecase.impl';
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
 
 const WEBSITE_ID = '94db1cb1-74f4-4a40-ad6c-962362670409';

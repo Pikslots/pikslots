@@ -96,7 +96,7 @@ Because the websocket joins its rooms when it connects, the client has to reconn
 | Place | How |
 | --- | --- |
 | Tables | A `business_id` column, usually with `ON DELETE CASCADE`. Join tables repeat it so they can be filtered without a join. |
-| Uniqueness | Scoped to the business: service titles, group names, customer emails and phones, booking references. |
+| Uniqueness | Scoped to the business: service titles, group names, customer additional emails and phones, booking references. |
 | Sessions | `business_id` stored on the session row and in the cache. |
 | Websocket rooms | `business:<id>` and `user:<id>`. |
 | Audit log | Each entry records the business it concerns; `null` for platform-level actions. |

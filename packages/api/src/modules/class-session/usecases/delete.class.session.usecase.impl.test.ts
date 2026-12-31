@@ -1,6 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { IClassSessionRepository, type UserRole } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { ClassSessionRepositoryTestImpl } from '../repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../repository/class.session.test.data';
 import { DeleteClassSessionUseCaseImpl } from './delete.class.session.usecase.impl';

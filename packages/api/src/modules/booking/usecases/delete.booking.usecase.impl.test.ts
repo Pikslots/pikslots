@@ -11,15 +11,15 @@ import {
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { DeleteBookingUseCaseImpl } from './delete.booking.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -326,6 +326,36 @@ describe('DeleteBookingUseCaseImpl', () => {
       expect(payload.booking.id).toBe('booking-1');
     });
 
+    it.each(['cancelled', 'no_show'] as const)(
+      'tells nobody when the deleted booking was already %s',
+      async (status) => {
+        Object.assign(securityContext, {
+          userId: 'user-business-owner-1',
+          role: 'Business Owner',
+          businessId: 'business-1',
+        });
+        const index = BOOKING_TEST_DATA.findIndex((b) => b.id === 'booking-1');
+        const booking = BOOKING_TEST_DATA[index];
+        BOOKING_TEST_DATA[index] = booking.update({
+          bookingStartTime: booking.bookingStartTime,
+          bookingEndTime: booking.bookingEndTime,
+          serviceId: booking.serviceId,
+          customerId: booking.customerId,
+          userId: booking.userId!,
+          updatedBy: 'user-business-owner-1',
+          status,
+        });
+
+        const result = await useCase.execute(
+          buildCommand({ id: 'booking-1', deletedBy: 'user-business-owner-1' }),
+        );
+
+        expect(result.ok).toBe(true);
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
     it('does not enqueue when the booking does not exist', async () => {
       Object.assign(securityContext, {
         userId: 'user-business-owner-1',
@@ -339,6 +369,17 @@ describe('DeleteBookingUseCaseImpl', () => {
   });
 
   describe('customer notifications', () => {
+    // the fixtures are dated 2024: put the clock before them so they are upcoming
+    beforeEach(() => {
+      jest.useFakeTimers({
+        now: new Date('2024-08-01T00:00:00.000Z'),
+        advanceTimers: true,
+      });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it('enqueues booking_cancelled for the customer with the booking reference and price', async () => {
       Object.assign(securityContext, {
         userId: 'user-business-owner-1',
@@ -359,6 +400,7 @@ describe('DeleteBookingUseCaseImpl', () => {
       expect(payload).toEqual({
         event: 'booking_cancelled',
         businessId: 'business-1',
+        actor: 'team',
         booking: {
           bookingId: 'booking-1',
           bookingRef: 'BK0000001',
@@ -371,6 +413,23 @@ describe('DeleteBookingUseCaseImpl', () => {
           isClass: false,
         },
       });
+    });
+
+    it('does not tell the customer about a booking that already started, but still tells the team', async () => {
+      jest.setSystemTime(new Date('2024-08-10T09:00:00.000Z')); // the moment booking-1 starts
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'booking-1', deletedBy: 'user-business-owner-1' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
     });
 
     it('does not enqueue when the delete is rejected', async () => {

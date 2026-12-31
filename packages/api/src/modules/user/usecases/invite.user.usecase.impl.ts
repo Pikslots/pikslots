@@ -1,3 +1,4 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -16,10 +17,13 @@ import {
 } from '@pikslots/domain';
 import type { BusinessRepository, UserRepository } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
-import { Env } from 'src/shared/config/env';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { Queue } from 'bullmq';
+import { Env } from '../../../shared/config/env';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type { EmailSendJobData } from '../../../shared/queue/jobs';
+import { EMAIL_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 import { v7 as uuidv7 } from 'uuid';
 
 @Injectable()
@@ -29,7 +33,12 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
-    private readonly emailService: PikslotEmailService,
+    @InjectQueue(EMAIL_QUEUE)
+    private readonly emailQueue: Queue<
+      EmailSendJobData,
+      void,
+      typeof EMAIL_JOBS.SEND
+    >,
     private readonly jwtInviteService: JwtInviteService,
     private readonly configService: ConfigService<Env, true>,
   ) {}
@@ -132,9 +141,11 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
 
     if (!saved.ok) return err(saved.error);
 
-    // No Access users can't log in, so they never get an invite email
+    // No Access users can't log in, so they never get an invite email.
+    // The email is queued: the member is saved, and "Resend invite" covers a
+    // send that fails after its retries.
     if (user.role === 'Business Owner') {
-      const result = await this.emailService.sendEmail({
+      await this.emailQueue.add(EMAIL_JOBS.SEND, {
         to: user.email,
         subject: 'Welcome to Pikslots',
         template: 'welcome',
@@ -143,16 +154,15 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           email: user.email,
           role: user.role,
           acceptUrl: this.buildInviteUrl(user, business.id),
+          expiresIn: this.jwtInviteService.inviteLifetimeText(),
         },
       });
-
-      if (!result.ok) throw new Error(result.error.message);
     } else if (
       user.role === 'Enhanced' ||
       user.role === 'Admin' ||
       user.role === 'Standard'
     ) {
-      const result = await this.emailService.sendEmail({
+      await this.emailQueue.add(EMAIL_JOBS.SEND, {
         to: user.email,
         subject: 'Welcome to Pikslots',
         template: 'user-invite',
@@ -160,10 +170,9 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           firstName: user.name.firstName,
           businessName: business.name, // the stored name, never one from the request
           acceptUrl: this.buildInviteUrl(user, business.id),
+          expiresIn: this.jwtInviteService.inviteLifetimeText(),
         },
       });
-
-      if (!result.ok) throw new Error(result.error.message);
     }
 
     return ok({ message: 'success', id: user.id });

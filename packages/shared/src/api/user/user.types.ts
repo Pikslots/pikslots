@@ -167,6 +167,14 @@ export type UpdateNotificationPreferencesInput = UserNotificationPreferences;
 
 export type UpdateNotificationPreferencesResponse = UserNotificationPreferences;
 
+// --- Appointment reminders ---
+
+export const APPOINTMENT_REMINDER_MINUTES_BEFORE = [5, 10, 15, 30, 60] as const; // the times a member can choose from. Mirrors @pikslots/domain's
+
+export type UpdateAppointmentRemindersInput = UserAppointmentReminders;
+
+export type UpdateAppointmentRemindersResponse = UserAppointmentReminders;
+
 // --- Invite acceptance ---
 
 export interface RequestInviteOtpInput {

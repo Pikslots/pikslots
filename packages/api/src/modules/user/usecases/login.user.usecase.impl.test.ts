@@ -11,10 +11,10 @@ import {
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
-import { hashSessionToken } from 'src/shared/security/session.token';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { hashSessionToken } from '../../../shared/security/session.token';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a92',
@@ -108,9 +108,9 @@ describe('LoginUserUseCaseImpl', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    if (!result.ok) expect(result.error.kind).toBe('unauthenticated');
     if (!result.ok) {
-      expect(result.error.kind).toBe('unauthorized');
+      expect(result.error.kind).toBe('unauthenticated');
       expect(result.error.message).toBeDefined();
     }
   });
@@ -127,7 +127,7 @@ describe('LoginUserUseCaseImpl', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    if (!result.ok) expect(result.error.kind).toBe('unauthenticated');
   });
 
   it('returns user_no_access when user role is No Access', async () => {

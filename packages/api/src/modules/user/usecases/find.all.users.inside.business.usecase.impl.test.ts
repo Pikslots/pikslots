@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { IUserRepository } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
 import { FindAllUsersInsideBusinessUseCaseImpl } from './find.all.users.inside.business.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindAllUsersInsideBusinessUseCaseImpl', () => {
   let useCase: FindAllUsersInsideBusinessUseCaseImpl;

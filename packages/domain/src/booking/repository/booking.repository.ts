@@ -2,11 +2,31 @@ import type { InfrastructureError, Result } from '../../shared';
 import type { BookingNotFoundError, BookingConflictError } from '../errors';
 import type { Booking, BookingProps } from '../booking.entity';
 
+/**
+ * The reminders a booking can get, each sent once per start time:
+ * - `customer`: to the customer, at the time the business set for customers
+ * - `team`: to the assigned team member, at the time the business set for the team
+ * - `personal`: in the app to the assigned team member, at the time they chose
+ */
+export type BookingReminderKind = 'customer' | 'team' | 'personal';
+
+export interface ClaimDueBookingRemindersQuery {
+  kind: BookingReminderKind;
+  now: Date;
+  graceMinutes: number; // how long after its reminder time a booking is still reminded
+}
+
+export interface ClaimedBookingReminder {
+  booking: Booking;
+  leadMinutes: number; // how long before the start the reminder was set to go out
+}
+
 export interface BookingRepository {
   /**
    * Saves a new booking. Checking that the team member is free and saving are
    * one step: of several bookings for the same time arriving together, one is
-   * saved and the others get `booking_conflict`.
+   * saved and the others get `booking_conflict`. A booking saved as cancelled
+   * or no-show holds no time, so it is saved without the check.
    */
   save(booking: Booking): Promise<Result<void, BookingConflictError | InfrastructureError>>;
   findById(id: string): Promise<Result<Booking | null, InfrastructureError>>;
@@ -26,22 +46,25 @@ export interface BookingRepository {
     customerId: string,
   ): Promise<Result<Booking[], InfrastructureError>>;
   /**
-   * Claims the reminders that are due and returns their bookings: confirmed,
-   * not deleted, assigned to a team member, starting within
-   * [windowStartIso, windowEndIso), across all businesses, and not yet
-   * reminded for that start time. Picking a booking and marking it reminded is
-   * one step, so each booking is returned to one caller only, however many API
-   * instances ask at once. A booking moved to another time is returned again.
+   * Claims the reminders of one kind that are due and returns their bookings:
+   * confirmed, not deleted, across all businesses, whose reminder time (the
+   * start minus the lead set by the business or the team member) fell within
+   * the last `graceMinutes`, and not yet reminded for that start time.
+   *
+   * Picking a booking and marking it reminded is one step, so each booking is
+   * returned to one caller only, however many API instances ask at once. A
+   * booking moved to another time is returned again. A booking made or moved
+   * when its reminder time had passed longer ago than the grace gets none.
    */
-  claimRemindersDueBetween(
-    windowStartIso: string,
-    windowEndIso: string,
-  ): Promise<Result<Booking[], InfrastructureError>>;
+  claimDueReminders(
+    query: ClaimDueBookingRemindersQuery,
+  ): Promise<Result<ClaimedBookingReminder[], InfrastructureError>>;
   /** Updates a booking as given. Doesn't look at what else the team member has at that time. */
   update(booking: Booking): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
   /**
    * Updates a booking that moves to another time or team member. Checking that
-   * the team member is free and saving are one step, as in `save`.
+   * the team member is free and saving are one step, as in `save`. Also for a
+   * cancelled or no-show booking that is made active again.
    */
   updateIfFree(
     booking: Booking,
@@ -49,7 +72,8 @@ export interface BookingRepository {
   delete(id: string): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
   /**
    * True when the team member already has a booking or runs a class session
-   * overlapping [startTime, endTime). Other team members are not considered.
+   * overlapping [startTime, endTime). Other team members are not considered,
+   * and neither are cancelled or no-show bookings.
    */
   hasConflict(
     businessId: string,

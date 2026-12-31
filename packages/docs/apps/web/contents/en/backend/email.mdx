@@ -29,46 +29,61 @@ Transport settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` 
 
 Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with shared pieces in `partials/` (the logo). Handlebars runs in strict mode, so a variable missing from the context is an error rather than an empty string.
 
-| Template | Context | Sent when |
-| --- | --- | --- |
-| `welcome` | `firstName`, `email`, `role`, `acceptUrl` | A Business Owner is invited |
-| `user-invite` | `firstName`, `businessName`, `acceptUrl` | An Admin, Enhanced or Standard member is invited |
-| `otp` | `firstName`, `otp`, `otpExpiryInMins`, optional `intro` | Accepting an invitation; resetting a password |
-| `password-changed` | `firstName`, `email`, `changedAt` | A signed-in user changes their password (to that user) |
-| `booking-confirmation` | `firstName`, `isTeamMember`, optional `isClass`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency`, optional `signature` | A booking is confirmed (to the customer) |
-| `booking-customer-update` | `firstName`, `intro`, `isClass`, `isCancelled`, `bookingRef`, `serviceName`, `previousServiceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `previousTeamMemberName`, `businessName`, `signature` | A booking is changed or cancelled (to the customer) |
-| `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled (to the team) |
+| Template                    | Context                                                                                                                                                                                                                                                   | Sent when                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `welcome`                   | `firstName`, `email`, `role`, `acceptUrl`, `expiresIn`                                                                                                                                                                                                    | A Business Owner is invited                                                            |
+| `user-invite`               | `firstName`, `businessName`, `acceptUrl`, `expiresIn`                                                                                                                                                                                                     | An Admin, Enhanced or Standard member is invited                                       |
+| `otp`                       | `firstName`, `otp`, `otpExpiryInMins`, optional `intro`                                                                                                                                                                                                   | Accepting an invitation; resetting a password                                          |
+| `password-changed`          | `firstName`, `email`, `changedAt`                                                                                                                                                                                                                         | A signed-in user changes their password (to that user)                                 |
+| `booking-confirmation`      | `firstName`, `isTeamMember`, optional `isClass`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `time`, `teamMemberName`, `price`, optional `paid`, `customerManageBookingUrl`, `customerManageBookingNote` and `signature` | A booking is confirmed (to the customer)                                               |
+| `booking-customer-update`   | `firstName`, `intro`, `isClass`, `isCancelled`, `bookingRef`, `serviceName`, `previousServiceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `previousTeamMemberName`, `businessName`, `signature`                                             | A booking is changed or cancelled (to the customer)                                    |
+| `booking-reminder`          | `firstName`, `intro`, `bookingRef`, `serviceName`, `timeRange`, `teamMemberName`, `businessName`, optional `customerManageBookingUrl` and `customerManageBookingNote`, `signature`                                                                        | A booking's reminder time arrives (to the customer)                                    |
+| `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `bookingUrl`, `signature`                                                                               | A booking is created, changed or cancelled, or its reminder time arrives (to the team) |
 
-The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.email.service.ts`.
+The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.email.service.ts`. `expiresIn` is the real lifetime of the invite link, from `INVITE_JWT_EXPIRES_IN` ("7 days").
 
 ## Who sends what, and how
 
 | Flow | Template | Sent | If sending fails |
-| --- | --- | --- | --- |
-| Invite a member | `welcome` or `user-invite` | During the request | The request fails |
-| Resend an invitation | same | During the request | An error is returned |
-| Invitation code | `otp` | During the request | An error is returned |
-| Password reset code | `otp` | During the request | An error is returned |
+| ---- | -------- | ---- | ---------------- |
+| Invite a member | `welcome` or `user-invite` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Resend an invitation | same | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Invitation code | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Code to reschedule or cancel from the booking's link | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Password reset code | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
 | Password changed | `password-changed` | By a queue worker | The job is retried, up to 3 attempts. The password stays changed |
 | Booking confirmation, change or cancellation to the customer | `booking-confirmation` or `booking-customer-update` | By a queue worker | The job is retried, up to 3 attempts |
 | Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
+| Booking reminder to the customer or the assigned member | `booking-reminder` or `booking-team-notification` | By a queue worker (`booking.reminder` queue) | The job is retried, up to 3 attempts |
 
 Members with the role `No Access` are never emailed an invitation, since they can't sign in.
 
+No email is sent during a request. The first five go through the `email` queue, so the request doesn't wait for the mail server, and a real account and an unknown address answer a password reset in the same time. If an invitation never arrives, **Resend invite** sends a new one. To queue another email, add an `EMAIL_JOBS.SEND` job to the `email` queue with the same options `sendEmail` takes; `EmailProcessor` in `shared/email/` sends it.
+
+<Callout title="No remote stylesheets">
+The CSS inliner is configured with `loadRemoteStylesheets: false` in `email.config.ts`. With the library's default it downloads every stylesheet a template links, for every email, with a blocking call that stops the API from serving any request for a second or more. Keep the setting, and put a template's CSS in its own `<style>` block.
+</Callout>
+
 ### Booking emails
 
-- Dates and times are formatted in the **business's time zone**, not the server's.
-- Prices are stored in the smallest currency unit and divided by 100 for display.
+- Dates, times and money are written by the helpers in `email.format.ts`. Dates and times are in the **business's time zone**, not the server's, and the time zone is named after the time: "December 29, 2026, 3:00 PM – 3:30 PM (EST)".
+- Times follow the business's **time format** (12-hour or 24-hour), and dates and money follow its language: the booking page's language for customer emails, the app's for team emails. The rest of the email is in English.
+- Prices are stored in the smallest currency unit, divided by 100 and written as money with the currency's sign: "$30.00", "₽800.00".
+- A team email has a **View booking** button that opens the booking on the bookings page (`/home/bookings?bookingId=…`). The email about a deleted booking has no button, since there is nothing left to open.
+- Change and cancellation emails say who did it. The customer's reads "You rescheduled your booking" when they used their booking link, and names the business otherwise. The team's names the team member or the customer.
+- Every email is sent with a plain-text version made from its HTML (`email.text.ts`), in which the logo is the word "pikslots".
 - Team and customer emails use the business's `notificationCustomization`: `emailSenderName` becomes the From name (falling back to the business name) and `emailSignature` is appended.
 - Customer emails follow **Settings → Notifications → Customer notifications**. Each switch controls one email:
 
-| Switch | Email | Sent when |
-| --- | --- | --- |
-| Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking is made from the dashboard with the label `confirmed` |
-| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Label and notes edits don't count, and nothing is sent when the booking is moved to another customer. |
-| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking is deleted |
+| Switch                                       | Email                     | Sent when                                                                                                                                                                                                                                                                                |
+| -------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Confirmations (`notifyBookingConfirmation`)  | `booking-confirmation`    | A booking or class seat is made from a public page with an email address, or a booking that hasn't started yet is made from the dashboard with the status `confirmed` (the default), or a `pending` or `cancelled` booking is set to `confirmed`                                         |
+| Changes (`notifyBookingChanges`)             | `booking-customer-update` | A booking's time, service or team member is edited. Status and notes edits don't count (apart from a confirmation, above, and a cancellation, below), nothing is sent about a booking that is cancelled or a no-show, and nothing is sent when the booking is moved to another customer. |
+| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking's status is set to `cancelled` by the team (unless the edit sends `notifyCustomer: false`) or by the customer from their booking link, or a booking that still held its time, and hasn't started yet, is deleted                                                               |
+| Reminder (`bookingRemindersTime`)            | `booking-reminder`        | The set time before a confirmed booking starts. See [Booking reminders](/docs/architecture/notifications#booking-reminders).                                                                                                                                                             |
 
 - Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.
+- A booking entered or deleted after its start time is the business keeping its records: the customer gets no confirmation or cancellation for it. The team is still told.
 - The change email shows the previous time, service or team member, struck through, next to the new value.
 - `PATCH /bookings/:bookingId` takes an optional `notifyCustomer` (default `true`). With `false`, the edit is saved and the team is told as usual, but no change email goes to the customer. The dashboard asks "Notify the customer?" when the booking has already started and the edit would send a change email, and passes the answer as `notifyCustomer`.
 

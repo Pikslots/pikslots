@@ -3,13 +3,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { IUserRepository, ok, User } from '@pikslots/domain';
 import type { UserStatus } from '@pikslots/domain';
 import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp.usecase.impl';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PasswordResetCacheService } from 'src/shared/cache/password-reset/password.reset.cache.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { PasswordResetCacheService } from '../../../shared/cache/password-reset/password.reset.cache.service';
+import type { SendEmailOptions } from '../../../shared/email/pikslot.email.service';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
 import {
-  PikslotEmailService,
-  type SendEmailOptions,
-} from 'src/shared/email/pikslot.email.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+  AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 
 const makeUser = (status: UserStatus): User =>
   User.create({
@@ -34,7 +35,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
     tryStartCooldown: jest.Mock;
     resetAttempts: jest.Mock;
   };
-  let emailService: { sendEmail: jest.Mock };
+  let emailQueue: { add: jest.Mock };
 
   beforeEach(async () => {
     userRepository = { findByEmail: jest.fn() };
@@ -44,7 +45,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
       tryStartCooldown: jest.fn().mockResolvedValue(true),
       resetAttempts: jest.fn().mockResolvedValue(undefined),
     };
-    emailService = { sendEmail: jest.fn().mockResolvedValue({ ok: true }) };
+    emailQueue = { add: jest.fn().mockResolvedValue(undefined) };
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
@@ -52,7 +53,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
         { provide: IUserRepository, useValue: userRepository },
         { provide: OtpService, useValue: otpService },
         { provide: PasswordResetCacheService, useValue: passwordResetCache },
-        { provide: PikslotEmailService, useValue: emailService },
+        { provide: getQueueToken(EMAIL_QUEUE), useValue: emailQueue },
         {
           provide: getQueueToken(AUDIT_LOG_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
@@ -63,7 +64,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
     useCase = moduleRef.get(RequestPasswordResetOtpUseCaseImpl);
   });
 
-  it('emails an OTP to an active user', async () => {
+  it('queues an OTP email for an active user', async () => {
     userRepository.findByEmail.mockResolvedValue(ok(makeUser('active')));
 
     const result = await useCase.execute({ email: ' jane@acme.com ' });
@@ -74,9 +75,11 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
       'password-reset:otp:user-1',
     );
     expect(passwordResetCache.resetAttempts).toHaveBeenCalledWith('user-1');
-    const [emailOptions] = emailService.sendEmail.mock.calls[0] as [
+    const [jobName, emailOptions] = emailQueue.add.mock.calls[0] as [
+      string,
       SendEmailOptions<'otp'>,
     ];
+    expect(jobName).toBe(EMAIL_JOBS.SEND);
     expect(emailOptions.to).toBe('jane@acme.com');
     expect(emailOptions.template).toBe('otp');
     expect(emailOptions.context.otp).toBe('123456');
@@ -89,7 +92,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     expect(otpService.generate).not.toHaveBeenCalled();
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 
   it.each<UserStatus>(['invited', 'inactive', 'suspended'])(
@@ -100,7 +103,7 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
       const result = await useCase.execute({ email: 'jane@acme.com' });
 
       expect(result.ok).toBe(true);
-      expect(emailService.sendEmail).not.toHaveBeenCalled();
+      expect(emailQueue.add).not.toHaveBeenCalled();
     },
   );
 
@@ -112,16 +115,6 @@ describe('RequestPasswordResetOtpUseCaseImpl', () => {
 
     expect(result.ok).toBe(true);
     expect(otpService.generate).not.toHaveBeenCalled();
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it('returns infrastructure error when the email fails to send', async () => {
-    userRepository.findByEmail.mockResolvedValue(ok(makeUser('active')));
-    emailService.sendEmail.mockResolvedValue({ ok: false });
-
-    const result = await useCase.execute({ email: 'jane@acme.com' });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('infrastructure');
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 });

@@ -9,16 +9,16 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { RolesGuard } from '../security/guards/roles.guard';
+import { Roles } from '../security/guards/roles.decorator';
+import { PikslotsBaseResponse } from '../types/base.response';
+import { PikslotsBaseErrorResponse } from '../types/base.error.response';
 import { IPikslotS3Service, type PikslotS3Service } from './s3.service';
 import { GetPresignedUploadUrlDto } from './dto/get.presigned.upload.url.dto';
 import { GetPresignedUploadUrlDocs } from './docs/s3.controller.docs';
 import { S3_ENDPOINTS } from '@pikslots/shared';
 import type { PresignedUrlResponse } from '@pikslots/shared';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../security/context/security.context';
 import { buildImageUploadKey } from './image.upload.key';
 
 @ApiTags('S3 Storage')
@@ -43,10 +43,10 @@ export class S3Controller {
 
     // A Platform Owner works on whichever business they have open; everyone else only on their own.
     if (role !== 'Platform Owner' && businessId !== dto.businessId) {
-      res.status(HttpStatus.UNAUTHORIZED);
+      res.status(HttpStatus.FORBIDDEN);
       return new PikslotsBaseErrorResponse(
         'Can not upload an image for another business',
-        HttpStatus.UNAUTHORIZED,
+        HttpStatus.FORBIDDEN,
       );
     }
 

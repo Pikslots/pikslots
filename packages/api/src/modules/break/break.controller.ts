@@ -12,11 +12,11 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapBreakError } from './errors/break.errors.map';
 import { BREAK_ENDPOINTS } from '@pikslots/shared';
 import type {
@@ -36,6 +36,7 @@ import {
 import { BreakUseCasesFactory } from './factory/break.usecases.factory';
 import { CreateBreakDto } from './dto/create.break.dto';
 import { UpdateBreakDto } from './dto/update.break.dto';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Breaks')
 @Controller('')
@@ -83,8 +84,8 @@ export class BreakController {
   @Get(BREAK_ENDPOINTS.FIND_ALL_BY_USER)
   async findBreaksByUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
-    @Param('businessId') businessId: string,
+    @Param('userId', UuidParamPipe) userId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindBreaksByUserResponse>
   > {
@@ -120,7 +121,7 @@ export class BreakController {
   @Get(BREAK_ENDPOINTS.FIND_BY_ID)
   async findBreakById(
     @Res({ passthrough: true }) res: Response,
-    @Param('breakId') breakId: string,
+    @Param('breakId', UuidParamPipe) breakId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindBreakByIdResponse>
   > {
@@ -164,7 +165,7 @@ export class BreakController {
   @Patch(BREAK_ENDPOINTS.UPDATE)
   async updateBreak(
     @Res({ passthrough: true }) res: Response,
-    @Param('breakId') breakId: string,
+    @Param('breakId', UuidParamPipe) breakId: string,
     @Body() dto: UpdateBreakDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateBreakResponse>
@@ -196,7 +197,7 @@ export class BreakController {
   @Delete(BREAK_ENDPOINTS.DELETE)
   async deleteBreak(
     @Res({ passthrough: true }) res: Response,
-    @Param('breakId') breakId: string,
+    @Param('breakId', UuidParamPipe) breakId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteBreakResponse>
   > {

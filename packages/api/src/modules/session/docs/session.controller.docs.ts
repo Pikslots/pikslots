@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 export const GetCurrentSessionDocs = () =>
   applyDecorators(
@@ -77,7 +77,7 @@ export const GetSessionDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to view this session',
       type: PikslotsBaseErrorResponse,
     }),
@@ -116,7 +116,7 @@ export const DeleteSessionDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to end this session',
       type: PikslotsBaseErrorResponse,
     }),

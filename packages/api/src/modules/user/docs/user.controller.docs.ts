@@ -6,13 +6,14 @@ import {
   ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { LoginUserDto } from '../dto/login.user.dto';
 import { InviteUserDto } from '../dto/invite.user.dto';
 import { UpdateUserWorkingHoursDto } from '../dto/update.user.working.hours.dto';
 import { UpdateUserAvatarDto } from '../dto/update.user.avatar.dto';
 import { UpdateUserProfileDto } from '../dto/update.user.profile.dto';
 import { UpdateNotificationPreferencesDto } from '../dto/update.notification.preferences.dto';
+import { UpdateAppointmentRemindersDto } from '../dto/update.appointment.reminders.dto';
 import { BanUserDto } from '../dto/ban.user.dto';
 import { SwitchBusinessDto } from '../dto/switch.business.dto';
 import { ForgotPasswordDto } from '../dto/forgot.password.dto';
@@ -263,7 +264,12 @@ export const SwitchBusinessDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
-      description: 'Session expired or caller is not the platform owner',
+      description: 'Session expired',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not the platform owner',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -304,7 +310,7 @@ export const GetBusinessUsersDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller does not have permission to list business users',
       type: PikslotsBaseErrorResponse,
     }),
@@ -536,6 +542,49 @@ export const UpdateNotificationPreferencesDocs = () =>
             notificationMode: 'focus',
             soundEnabled: true,
             soundType: 'chime',
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'User not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Missing or invalid access token',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UpdateAppointmentRemindersDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Update the authenticated user appointment reminders',
+    }),
+    ApiBody({ type: UpdateAppointmentRemindersDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Appointment reminders updated successfully',
+      schema: {
+        example: {
+          data: {
+            reminderEnabled: true,
+            reminderMinutesBefore: 10,
+            reminderSoundType: 'chime',
           },
           statusCode: 200,
           timestamp: '2026-01-01T00:00:00.000Z',
@@ -840,7 +889,7 @@ export const GetSessionsByUserIdDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to view sessions for this user',
       type: PikslotsBaseErrorResponse,
     }),

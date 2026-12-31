@@ -155,8 +155,8 @@ export interface RegisterPublicBookingRequest {
   businessId: string;
   serviceId: string;
   userId: string;
-  bookingStartTime: string; // ISO 8601 UTC
-  bookingEndTime: string; // ISO 8601 UTC
+  bookingStartTime: string; // ISO 8601 UTC. Must be a slot the free slots endpoint offers.
+  bookingEndTime?: string; // ignored: the end follows from the service's duration
   contact: PublicBookingContact;
   termsAccepted?: boolean;
   /** When payment is optional: whether the customer chose to pay now. Ignored otherwise. */

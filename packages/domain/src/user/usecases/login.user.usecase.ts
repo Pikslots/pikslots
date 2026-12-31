@@ -1,4 +1,4 @@
-import type { InfrastructureError, UnauthorizedError, Result } from '../../shared';
+import type { InfrastructureError, UnauthenticatedError, Result } from '../../shared';
 import type {
   UserInactiveError,
   UserInvitedError,
@@ -20,7 +20,7 @@ export interface LoginUserUseCase {
   execute(command: LoginUserCommand): Promise<
     Result<
       { sessionToken: string }, // The value for the `jid` cookie. Only its hash is stored.
-      | UnauthorizedError
+      | UnauthenticatedError
       | UserSuspendedError
       | UserInactiveError
       | UserNoAccessError

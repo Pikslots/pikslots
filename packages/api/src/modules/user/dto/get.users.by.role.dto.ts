@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { PikSlotsEnumValidation } from 'src/shared/decorators/validations';
+import { PikSlotsEnumValidation } from '../../../shared/decorators/validations';
 import type { GetUsersByRoleInput, UserRole } from '@pikslots/shared';
 
 export class GetUsersByRoleDto implements GetUsersByRoleInput {

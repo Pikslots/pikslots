@@ -11,7 +11,7 @@ import {
   useBookings,
   useReviewSettings,
 } from '../repository/review.test.data';
-import type { SendEmailOptions } from 'src/shared/email/pikslot.email.service';
+import type { SendEmailOptions } from '../../../shared/email/pikslot.email.service';
 import { ReviewRequestProcessor } from './review.request.processor';
 
 type QueuedJob = { name: string; data: unknown; opts: unknown };
@@ -138,10 +138,10 @@ describe('ReviewRequestProcessor', () => {
       expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 
-    it('asks about a past booking whatever its label, unless the visit did not happen', async () => {
+    it('asks about a past booking whatever its status, unless the visit did not happen', async () => {
       restores.push(
         useBookings(
-          completedBooking({ id: 'booking-review-2', label: 'Confirmed' }),
+          completedBooking({ id: 'booking-review-2', status: 'confirmed' }),
         ),
       );
 
@@ -158,10 +158,10 @@ describe('ReviewRequestProcessor', () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
 
-    it('skips a booking labelled No Show', async () => {
+    it('skips a booking that was a no-show', async () => {
       restores.push(
         useBookings(
-          completedBooking({ id: 'booking-review-2', label: 'No Show' }),
+          completedBooking({ id: 'booking-review-2', status: 'no_show' }),
         ),
       );
 

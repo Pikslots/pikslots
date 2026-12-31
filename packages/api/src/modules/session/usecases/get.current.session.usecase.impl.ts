@@ -10,8 +10,8 @@ import {
   SessionNotFound,
 } from '@pikslots/domain';
 import type { SessionRepository } from '@pikslots/domain';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { hashSessionToken } from 'src/shared/security/session.token';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { hashSessionToken } from '../../../shared/security/session.token';
 
 const SESSION_NOT_FOUND = (): SessionNotFound => ({
   kind: 'session_not_found',

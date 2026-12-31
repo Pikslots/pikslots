@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../types/base.error.response';
 import { GetPresignedUploadUrlDto } from '../dto/get.presigned.upload.url.dto';
 
 export const GetPresignedUploadUrlDocs = () =>
@@ -32,7 +32,7 @@ export const GetPresignedUploadUrlDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: "The business is not the caller's own",
       type: PikslotsBaseErrorResponse,
     }),

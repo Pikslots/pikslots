@@ -4,11 +4,13 @@ import { BullModule } from '@nestjs/bullmq';
 import {
   AUDIT_LOG_QUEUE,
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_REMINDER_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   CUSTOMER_IMPORT_QUEUE,
   REVIEW_REQUEST_QUEUE,
   PAYMENT_PROVIDER_QUEUE,
   PAYMENT_TRANSACTION_QUEUE,
+  EMAIL_QUEUE,
   PIKSLOT_EVENTS,
   USER_NOTIFICATION_QUEUE,
 } from './jobs/pikslot.events';
@@ -77,6 +79,16 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
       backoff: { type: 'exponential', delay: 5_000 },
     },
   },
+  // reminder emails to the customer and the assigned team member before a
+  // booking starts. The reminder task has already marked the booking reminded,
+  // so a job is never queued twice.
+  {
+    name: BOOKING_REMINDER_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+    },
+  },
   // CSV customer imports; a retry resumes after the last saved chunk
   {
     name: CUSTOMER_IMPORT_QUEUE,
@@ -107,6 +119,18 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
     defaultJobOptions: {
       attempts: 5,
       backoff: { type: 'exponential', delay: 10_000 },
+      removeOnComplete: true,
+      removeOnFail: true,
+    },
+  },
+  // emails a request must not wait for, such as a password reset code. The
+  // job holds the whole email, so finished and failed jobs are removed rather
+  // than left in Redis with a code or an address in them.
+  {
+    name: EMAIL_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
       removeOnComplete: true,
       removeOnFail: true,
     },
