@@ -224,15 +224,16 @@ All their foreign keys cascade on delete. Rows are written by the [sync jobs](/d
 | `id` | `uuid` | Primary key |
 | `business_id` | `uuid` | → `businesses.id`, cascade |
 | `first_name`, `last_name` | `varchar` | |
-| `email`, `additional_email` | `varchar`, nullable | Each unique within a business |
-| `primary_phone`, `additional_phone` | `varchar`, nullable | Each unique within a business |
+| `email` | `varchar`, nullable | Saved trimmed and in lower case. Two customers of a business may share one. |
+| `primary_phone` | `varchar`, nullable | Two customers of a business may share one. |
+| `additional_email`, `additional_phone` | `varchar`, nullable | Each unique within a business |
 | `profile_image_url` | `varchar`, nullable | An object-storage key |
 | `company`, `country`, `address`, `city`, `state`, `zip_code` | `varchar`, nullable | |
 | `notes` | `text`, nullable | |
 | `customer_social_links` | `jsonb` | |
 | `additional_fields` | `jsonb`, nullable | Extra details sent when a customer is created through the API. Public bookings save their custom field answers on the booking instead. |
 
-Indexes: four unique indexes, one per contact column paired with `business_id`; `(business_id, first_name)` for search.
+Indexes: unique on `additional_email` and on `additional_phone`, each paired with `business_id`; `idx_customer_business_id_email_lower` on `(business_id, lower(email))` and `idx_customer_business_id_phone_digits` on `business_id` and the phone reduced to its digits and a leading `+`, both for [matching a returning customer](/frontend/public-booking-page#returning-customers); `(business_id, first_name)` for search.
 
 ## customer_imports
 

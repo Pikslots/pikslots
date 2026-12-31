@@ -20,6 +20,7 @@ import {
 } from '../../../shared/s3/s3.service';
 import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import { v7 as uuidv7 } from 'uuid';
+import { checkCustomerContactFree } from './customer.contact.taken';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -88,6 +89,13 @@ export class RegisterCustomerUseCaseImpl implements RegisterCustomerUseCase {
       businessId: command.businessId,
       createdBy: command.createdBy,
     });
+
+    const free = await checkCustomerContactFree(
+      this.customerRepository,
+      customer.businessId,
+      customer,
+    );
+    if (!free.ok) return err(free.error);
 
     const saved = await this.customerRepository.save(customer);
 
