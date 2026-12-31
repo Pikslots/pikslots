@@ -111,6 +111,22 @@
         vertical-align: top;
       }
 
+      .manage {
+        margin-top: 24px;
+        text-align: center;
+      }
+
+      .btn {
+        display: inline-block;
+        background-color: #4f46e5;
+        color: #eef2ff !important;
+        font-size: 14px;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 11px 28px;
+        letter-spacing: 0.01em;
+      }
+
       .note {
         font-size: 12px;
         color: #6b6075;
@@ -205,11 +221,7 @@
               <td>{{customerName}}</td>
             </tr>
             <tr>
-              <th>Date</th>
-              <td>{{bookingDate}}</td>
-            </tr>
-            <tr>
-              <th>Time</th>
+              <th>When</th>
               <td>
                 {{#if previousTimeRange}}
                   <span class='previous'>{{previousTimeRange}}</span><br />
@@ -226,6 +238,12 @@
               <td>{{businessName}}</td>
             </tr>
           </table>
+
+          {{#if bookingUrl}}
+            <div class='manage'>
+              <a href='{{bookingUrl}}' class='btn'>View booking</a>
+            </div>
+          {{/if}}
 
           {{#if signature}}
             <p class='signature'>{{signature}}</p>

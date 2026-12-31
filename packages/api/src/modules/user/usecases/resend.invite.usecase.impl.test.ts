@@ -27,7 +27,7 @@ jest.mock('uuid', () => ({
 type SentEmail = {
   to: string;
   template: string;
-  context: { acceptUrl: string };
+  context: { acceptUrl: string; expiresIn: string };
 };
 
 describe('ResendInviteUseCaseImpl', () => {
@@ -66,6 +66,7 @@ describe('ResendInviteUseCaseImpl', () => {
           provide: JwtInviteService,
           useValue: {
             signInviteToken: jest.fn().mockReturnValue('new-token'),
+            inviteLifetimeText: jest.fn().mockReturnValue('7 days'),
           },
         },
         { provide: OtpService, useValue: otpService },
@@ -100,6 +101,7 @@ describe('ResendInviteUseCaseImpl', () => {
     expect(sent.to).toBe('eve@acme.com');
     expect(sent.template).toBe('user-invite');
     expect(sent.context.acceptUrl).toBe('http://app/user-invite?jid=new-token');
+    expect(sent.context.expiresIn).toBe('7 days');
     const after = await invitedAtOf('user-standard-1');
     expect(after).not.toBe(before);
     expect(after!.getTime()).toBeGreaterThanOrEqual(before!.getTime());

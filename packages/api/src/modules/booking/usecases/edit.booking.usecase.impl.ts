@@ -353,6 +353,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       await this.customerNotificationQueue.add('booking_cancelled', {
         event: 'booking_cancelled',
         businessId: booking.businessId,
+        actor: 'team',
         booking: toBookingCustomerNotificationSnapshot(booking),
       });
       return;
@@ -376,6 +377,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     await this.customerNotificationQueue.add('booking_updated', {
       event: 'booking_updated',
       businessId: booking.businessId,
+      actor: 'team',
       booking: toBookingCustomerNotificationSnapshot(booking),
       previous: toBookingCustomerNotificationSnapshot(previous),
     });

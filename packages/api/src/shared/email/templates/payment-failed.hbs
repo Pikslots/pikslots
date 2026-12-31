@@ -140,7 +140,7 @@
           <p class='greeting'>Hi {{firstName}},</p>
           {{#if released}}
             <p class='intro'>
-              Your payment of {{amount}} {{currency}} for {{serviceName}} with
+              Your payment of {{amount}} for {{serviceName}} with
               <strong>{{businessName}}</strong> didn't go through in time, so
               booking {{bookingRef}} was cancelled and the time was freed.
               You weren't charged.
@@ -148,7 +148,7 @@
             <a href='{{bookingPageUrl}}' class='btn'>Book again</a>
           {{else}}
             <p class='intro'>
-              Your payment of {{amount}} {{currency}} for {{serviceName}} with
+              Your payment of {{amount}} for {{serviceName}} with
               <strong>{{businessName}}</strong> didn't go through. Your booking
               {{bookingRef}} is still in place, and you can pay the business
               directly. You weren't charged.

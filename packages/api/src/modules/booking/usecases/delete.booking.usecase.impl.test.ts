@@ -369,6 +369,17 @@ describe('DeleteBookingUseCaseImpl', () => {
   });
 
   describe('customer notifications', () => {
+    // the fixtures are dated 2024: put the clock before them so they are upcoming
+    beforeEach(() => {
+      jest.useFakeTimers({
+        now: new Date('2024-08-01T00:00:00.000Z'),
+        advanceTimers: true,
+      });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it('enqueues booking_cancelled for the customer with the booking reference and price', async () => {
       Object.assign(securityContext, {
         userId: 'user-business-owner-1',
@@ -389,6 +400,7 @@ describe('DeleteBookingUseCaseImpl', () => {
       expect(payload).toEqual({
         event: 'booking_cancelled',
         businessId: 'business-1',
+        actor: 'team',
         booking: {
           bookingId: 'booking-1',
           bookingRef: 'BK0000001',
@@ -401,6 +413,23 @@ describe('DeleteBookingUseCaseImpl', () => {
           isClass: false,
         },
       });
+    });
+
+    it('does not tell the customer about a booking that already started, but still tells the team', async () => {
+      jest.setSystemTime(new Date('2024-08-10T09:00:00.000Z')); // the moment booking-1 starts
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+        businessId: 'business-1',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({ id: 'booking-1', deletedBy: 'user-business-owner-1' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
     });
 
     it('does not enqueue when the delete is rejected', async () => {

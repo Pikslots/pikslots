@@ -128,6 +128,15 @@ describe('formatIsoInTimezone', () => {
       '15 Jun 2025',
     );
   });
+
+  it('writes the date in the given locale', () => {
+    expect(formatIsoInTimezone('2025-06-16T14:00:00.000Z', 'America/New_York', 'DDD')).toBe(
+      'June 16, 2025',
+    );
+    expect(formatIsoInTimezone('2025-06-16T14:00:00.000Z', 'Europe/Moscow', 'DDD', 'ru')).toBe(
+      '16 июня 2025 г.',
+    );
+  });
 });
 
 describe('diffInCalendarDays', () => {

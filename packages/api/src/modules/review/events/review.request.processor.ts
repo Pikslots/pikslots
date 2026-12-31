@@ -16,9 +16,12 @@ import type {
   ReviewRepository,
   ReviewRequestRepository,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import type { Env } from '../../../shared/config/env';
+import {
+  emailFormatOf,
+  formatEmailDate,
+} from '../../../shared/email/email.format';
 import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
 import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
@@ -145,10 +148,9 @@ export class ReviewRequestProcessor extends WorkerHost {
         firstName: customer.name.firstName,
         businessName: business.name,
         serviceName: booking.serviceSnapshot.title,
-        bookingDate: formatIsoInTimezone(
+        bookingDate: formatEmailDate(
           booking.bookingStartTime,
-          business.locationDetails.timeZone,
-          'MMMM d, yyyy',
+          emailFormatOf(business, 'customer'),
         ),
         reviewUrl,
         ratingUrls,

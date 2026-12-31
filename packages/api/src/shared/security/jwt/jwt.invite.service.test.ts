@@ -7,13 +7,16 @@ import {
   TEST_SIGNING_SECRET,
   testSigningKeys,
 } from '../signing/signing.key.testing';
-import { JwtInviteService } from './jwt.invite.service';
+import { JwtInviteService, describeDuration } from './jwt.invite.service';
 
 const OLD_SECRET = 'old-invite-secret';
 
-function service(keys: SigningKeyService = testSigningKeys()) {
+function service(
+  keys: SigningKeyService = testSigningKeys(),
+  expiresIn = '7d',
+) {
   const config = {
-    getOrThrow: () => '7d',
+    getOrThrow: () => expiresIn,
   } as unknown as ConfigService<Env, true>;
   return new JwtInviteService(config, keys);
 }
@@ -83,5 +86,26 @@ describe('JwtInviteService', () => {
     expect(result.ok).toBe(false);
     if (!result.ok)
       expect(result.error.message).toBe('Invite link has expired');
+  });
+});
+
+describe('inviteLifetimeText', () => {
+  it.each([
+    ['7d', '7 days'],
+    ['48h', '2 days'],
+    ['36h', '36 hours'],
+    ['1h', '1 hour'],
+    ['5m', '5 minutes'],
+  ])('writes INVITE_JWT_EXPIRES_IN=%s as %s', (expiresIn, text) => {
+    expect(service(testSigningKeys(), expiresIn).inviteLifetimeText()).toBe(
+      text,
+    );
+  });
+});
+
+describe('describeDuration', () => {
+  it('rounds part of a minute up to a whole one', () => {
+    expect(describeDuration(30_000)).toBe('1 minute');
+    expect(describeDuration(90_000)).toBe('2 minutes');
   });
 });

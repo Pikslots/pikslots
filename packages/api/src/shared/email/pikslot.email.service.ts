@@ -11,11 +11,13 @@ export type EmailTemplateContextMap = {
     email: string;
     role: string;
     acceptUrl: string;
+    expiresIn: string; // how long the link works, e.g. "7 days"
   };
   'user-invite': {
     firstName: string;
     businessName: string;
     acceptUrl: string;
+    expiresIn: string; // how long the link works, e.g. "7 days"
   };
   otp: {
     firstName: string;
@@ -32,13 +34,11 @@ export type EmailTemplateContextMap = {
     businessName: string;
     serviceName: string;
     bookingRef: string;
-    bookingDate: string;
-    startTime: string;
-    endTime: string;
+    bookingDate: string; // in the business's time zone and language, e.g. "June 16, 2026"
+    time: string; // start to end with the zone, e.g. "3:00 PM – 3:30 PM (EST)"
     teamMemberName: string;
-    price: number;
-    currency: string;
-    /** "Payment paid: 1500.00 RUB" when the booking was paid online; empty hides the row. */
+    price: string; // written as money, e.g. "$30.00"
+    /** "Payment paid: $15.00" when the booking was paid online; empty hides the row. */
     paid?: string;
     /** The "Manage booking" button's link; empty hides the button. */
     customerManageBookingUrl?: string;
@@ -84,12 +84,12 @@ export type EmailTemplateContextMap = {
     intro: string;
     bookingRef: string;
     serviceName: string;
-    bookingDate: string;
-    timeRange: string;
+    timeRange: string; // date and time, e.g. "June 16, 2026, 3:00 PM – 3:30 PM (EST)"
     previousTimeRange: string; // empty unless the booking was rescheduled
     teamMemberName: string;
     customerName: string;
     businessName: string;
+    bookingUrl: string; // opens the booking in the app; empty hides the button
     signature: string; // business email signature, may be empty
   };
   /** A booking page payment didn't go through, sent to the customer. */
@@ -98,8 +98,7 @@ export type EmailTemplateContextMap = {
     businessName: string;
     serviceName: string;
     bookingRef: string;
-    amount: string;
-    currency: string;
+    amount: string; // written as money, e.g. "$30.00"
     /** The booking was cancelled and its time freed, because payment was required. */
     released: boolean;
     bookingPageUrl: string;

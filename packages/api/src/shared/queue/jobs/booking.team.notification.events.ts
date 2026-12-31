@@ -7,7 +7,9 @@ import { Job } from 'bullmq';
 // describe what changed.
 
 export interface BookingTeamNotificationSnapshot {
-  id: string;
+  id: string; // the booking's database id, or the class session's for a class booking
+  isClass?: boolean; // a seat in a class session rather than a service appointment
+  isDeleted?: boolean; // deleted, so there is nothing left to open in the app
   bookingId: string;
   bookingStartTime: string; // ISO 8601 UTC
   bookingEndTime: string; // ISO 8601 UTC
@@ -35,6 +37,7 @@ export function toBookingTeamNotificationSnapshot(
 ): BookingTeamNotificationSnapshot {
   return {
     id: booking.id,
+    ...(booking.isDeleted ? { isDeleted: true } : {}),
     bookingId: booking.bookingId,
     bookingStartTime: booking.bookingStartTime,
     bookingEndTime: booking.bookingEndTime,

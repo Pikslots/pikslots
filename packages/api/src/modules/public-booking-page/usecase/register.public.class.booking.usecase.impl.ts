@@ -286,6 +286,7 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
         actorUserId: null, // booked by a customer on the public page
         booking: {
           id: session.id,
+          isClass: true,
           bookingId: bookingRef,
           bookingStartTime: session.startTime,
           bookingEndTime: session.endTime,

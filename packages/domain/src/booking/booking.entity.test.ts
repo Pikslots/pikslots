@@ -30,6 +30,17 @@ function edit(booking: Booking, changes: Partial<Parameters<Booking['update']>[0
   });
 }
 
+describe('Booking.hasStarted', () => {
+  it('is false until the start time', () => {
+    expect(buildBooking().hasStarted(new Date('2026-06-16T14:59:59.999Z'))).toBe(false);
+  });
+
+  it('is true from the start time on', () => {
+    expect(buildBooking().hasStarted(new Date('2026-06-16T15:00:00.000Z'))).toBe(true);
+    expect(buildBooking().hasStarted(new Date('2026-06-17T00:00:00.000Z'))).toBe(true);
+  });
+});
+
 describe('Booking.hasCustomerFacingChangesFrom', () => {
   it('is false when nothing the customer sees changed', () => {
     const booking = buildBooking();

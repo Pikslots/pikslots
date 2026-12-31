@@ -29,9 +29,10 @@ describe('CustomerRescheduleBooking', () => {
     expect(result.value.booking.updatedBy).toBe('customer-1');
     const [jobName, job] = ctx.customerQueue.add.mock.calls[0] as [
       string,
-      { previous?: { bookingStartTime: string } },
+      { actor?: string; previous?: { bookingStartTime: string } },
     ];
     expect(jobName).toBe('booking_updated');
+    expect(job.actor).toBe('customer'); // their email says they did it, not the business
     expect(job.previous?.bookingStartTime).toBe(booking.bookingStartTime);
 
     // the old link now points at an old time; the new one works

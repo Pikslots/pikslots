@@ -154,6 +154,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           email: user.email,
           role: user.role,
           acceptUrl: this.buildInviteUrl(user, business.id),
+          expiresIn: this.jwtInviteService.inviteLifetimeText(),
         },
       });
     } else if (
@@ -169,6 +170,7 @@ export class InviteUserUsecaseImpl implements InviteUserUseCase {
           firstName: user.name.firstName,
           businessName: business.name, // the stored name, never one from the request
           acceptUrl: this.buildInviteUrl(user, business.id),
+          expiresIn: this.jwtInviteService.inviteLifetimeText(),
         },
       });
     }

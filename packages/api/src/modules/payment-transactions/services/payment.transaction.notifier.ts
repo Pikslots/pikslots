@@ -17,6 +17,10 @@ import type {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import type { Env } from '../../../shared/config/env';
+import {
+  emailFormatOf,
+  formatEmailMoney,
+} from '../../../shared/email/email.format';
 import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
@@ -129,8 +133,11 @@ export class PaymentTransactionNotifier {
           businessName: business.name,
           serviceName: title,
           bookingRef: payment.bookingRef,
-          amount: payment.amount,
-          currency: payment.currency,
+          amount: formatEmailMoney(
+            payment.amount,
+            payment.currency,
+            emailFormatOf(business, 'customer').locale,
+          ),
           released,
           bookingPageUrl: bookingPageUrl(
             this.config.get('FRONTEND_PUBLIC_URL', { infer: true }),
@@ -227,6 +234,7 @@ export class PaymentTransactionNotifier {
         actorUserId: null,
         booking: {
           id: session.id,
+          isClass: true,
           bookingId: payment.bookingRef,
           bookingStartTime: session.startTime,
           bookingEndTime: session.endTime,

@@ -20,6 +20,10 @@ import type {
 } from '@pikslots/domain';
 import type { Env } from '../../../shared/config/env';
 import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import {
+  emailFormatOf,
+  formatEmailDateTimeRange,
+} from '../../../shared/email/email.format';
 import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import type {
   BookingReminderJob,
@@ -31,15 +35,10 @@ import {
   toBookingTeamNotificationSnapshot,
 } from '../../../shared/queue/jobs';
 import { BOOKING_REMINDER_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
-import {
-  buildCustomerManageBookingNote,
-  formatCustomerTimeRange,
-} from './booking.customer.notification.content';
-import {
-  formatTeamDate,
-  formatTimeRange,
-} from './booking.team.notification.content';
+import { buildCustomerManageBookingNote } from './booking.customer.notification.content';
+import { formatTimeRange } from './booking.team.notification.content';
 import { customerManageBookingUrlFor } from './customer.manage.booking.url';
+import { teamBookingUrl } from './team.booking.url';
 
 /**
  * Sends the reminders the reminder task claimed: one to the booking's
@@ -137,8 +136,8 @@ export class BookingReminderProcessor extends WorkerHost {
     }
 
     const snapshot = toBookingCustomerNotificationSnapshot(booking);
-    const timeZone = business.locationDetails.timeZone;
-    const timeRange = formatCustomerTimeRange(snapshot, timeZone);
+    const format = emailFormatOf(business, 'customer');
+    const timeRange = formatEmailDateTimeRange(snapshot, format);
     const teamMember = await this.loadUser(booking.userId);
     const manageUrl = customerManageBookingUrlFor({
       booking: snapshot,
@@ -169,7 +168,7 @@ export class BookingReminderProcessor extends WorkerHost {
               setup: business.bookingSetup,
               cancellationPolicy: business.bookingPolicies.cancellationPolicy,
               businessName: business.name,
-              timeZone,
+              format,
             })
           : '',
         signature: business.notificationCustomization.emailSignature,
@@ -191,8 +190,10 @@ export class BookingReminderProcessor extends WorkerHost {
     const customer = await this.loadCustomer(booking.customerId);
     const customerName = (customer && fullName(customer.name)) || 'A customer';
     const snapshot = toBookingTeamNotificationSnapshot(booking);
-    const timeZone = business.locationDetails.timeZone;
-    const timeRange = formatTimeRange(snapshot, timeZone);
+    const timeRange = formatTimeRange(
+      snapshot,
+      emailFormatOf(business, 'team'),
+    );
     const heading = 'Upcoming booking';
 
     return this.emailService.sendEmail({
@@ -206,12 +207,15 @@ export class BookingReminderProcessor extends WorkerHost {
         intro: `This is a reminder of ${customerName}'s ${booking.serviceSnapshot.title} booking with you on ${timeRange}.`,
         bookingRef: booking.bookingId,
         serviceName: booking.serviceSnapshot.title,
-        bookingDate: formatTeamDate(snapshot, timeZone),
         timeRange,
         previousTimeRange: '',
         teamMemberName: fullName(member.name),
         customerName,
         businessName: business.name,
+        bookingUrl: teamBookingUrl(
+          this.configService.get('FRONTEND_PUBLIC_URL', { infer: true }),
+          snapshot,
+        ),
         signature: business.notificationCustomization.emailSignature,
       },
     });

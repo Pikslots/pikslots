@@ -134,6 +134,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
     user: User,
   ): Promise<Result<void, InfrastructureError>> {
     const acceptUrl = this.buildInviteUrl(user);
+    const expiresIn = this.jwtInviteService.inviteLifetimeText();
 
     if (user.role === 'Business Owner') {
       await this.emailQueue.add(EMAIL_JOBS.SEND, {
@@ -145,6 +146,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
           email: user.email,
           role: user.role,
           acceptUrl,
+          expiresIn,
         },
       });
 
@@ -173,6 +175,7 @@ export class ResendInviteUseCaseImpl implements ResendInviteUseCase {
         firstName: user.name.firstName,
         businessName: businessResult.value.name,
         acceptUrl,
+        expiresIn,
       },
     });
 

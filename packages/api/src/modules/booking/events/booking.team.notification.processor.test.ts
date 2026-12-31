@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Business,
@@ -152,6 +153,10 @@ describe('BookingTeamNotificationProcessor', () => {
         },
         { provide: NotificationDispatchService, useValue: { dispatch } },
         { provide: PikslotEmailService, useValue: { sendEmail } },
+        {
+          provide: ConfigService,
+          useValue: { get: () => 'https://app.pikslots.com/' },
+        },
       ],
     }).compile();
 
@@ -272,9 +277,9 @@ describe('BookingTeamNotificationProcessor', () => {
         iconClassName: 'calendar-check',
         title: 'New booking',
         message:
-          'Jane Doe booked Haircut with you for 2026-06-16, 10:00 AM – 10:30 AM.',
+          'owner-all Test booked Jane Doe in for Haircut with you for June 16, 2026, 10:00 AM – 10:30 AM (UTC).',
         body: ['Booking BK-0001 has been created.'],
-        href: '/home/bookings',
+        href: '/home/bookings?bookingId=booking-1',
       });
     });
 
@@ -295,13 +300,80 @@ describe('BookingTeamNotificationProcessor', () => {
       const email = sendEmail.mock.calls[0][0];
       expect(email.subject).toBe('Booking rescheduled — BK-0001');
       expect(email.template).toBe('booking-team-notification');
-      expect(email.context.timeRange).toBe('2026-06-16, 12:00 PM – 12:30 PM');
+      expect(email.context.timeRange).toBe(
+        'June 16, 2026, 12:00 PM – 12:30 PM (UTC)',
+      );
       expect(email.context.previousTimeRange).toBe(
-        '2026-06-16, 10:00 AM – 10:30 AM',
+        'June 16, 2026, 10:00 AM – 10:30 AM (UTC)',
+      );
+      expect(email.context.intro).toBe(
+        "owner-all Test moved Jane Doe's Haircut booking to June 16, 2026, 12:00 PM – 12:30 PM (UTC).",
       );
     });
 
-    it('takes the date from the start time', async () => {
+    it('says the customer booked when it came from the public page', async () => {
+      await processor.process(buildJob({ actorUserId: null }));
+
+      const toAssignee = sendEmail.mock.calls.find(
+        ([email]) => email.to === 'staff-focus@acme.com',
+      )?.[0];
+      expect(toAssignee?.context.intro).toBe(
+        'Jane Doe booked Haircut with you for June 16, 2026, 10:00 AM – 10:30 AM (UTC).',
+      );
+    });
+
+    it('says the customer did it when nobody on the team made the change', async () => {
+      await processor.process(
+        buildJob({ event: 'booking_cancelled', actorUserId: null }),
+      );
+
+      expect(sendEmail.mock.calls[0][0].context.intro).toBe(
+        'Jane Doe cancelled their Haircut booking for June 16, 2026, 10:00 AM – 10:30 AM (UTC).',
+      );
+    });
+
+    it("doesn't say who it was when the team member can't be found", async () => {
+      await processor.process(
+        buildJob({ event: 'booking_cancelled', actorUserId: 'gone' }),
+      );
+
+      expect(sendEmail.mock.calls[0][0].context.intro).toBe(
+        "Jane Doe's Haircut booking for June 16, 2026, 10:00 AM – 10:30 AM (UTC) was cancelled.",
+      );
+    });
+
+    it('links the email to the booking in the app', async () => {
+      await processor.process(buildJob());
+
+      expect(sendEmail.mock.calls[0][0].context.bookingUrl).toBe(
+        'https://app.pikslots.com/home/bookings?bookingId=booking-1',
+      );
+    });
+
+    it('leaves the link out for a deleted booking, which the app can no longer open', async () => {
+      await processor.process(
+        buildJob({
+          event: 'booking_cancelled',
+          booking: { ...SNAPSHOT, isDeleted: true },
+        }),
+      );
+
+      expect(sendEmail.mock.calls[0][0].context.bookingUrl).toBe('');
+      expect(dispatch.mock.calls[0][0].href).toBe('/home/bookings');
+    });
+
+    it('links a class booking to the bookings page, which has no page for it', async () => {
+      await processor.process(
+        buildJob({ booking: { ...SNAPSHOT, id: 'session-1', isClass: true } }),
+      );
+
+      expect(sendEmail.mock.calls[0][0].context.bookingUrl).toBe(
+        'https://app.pikslots.com/home/bookings',
+      );
+      expect(dispatch.mock.calls[0][0].href).toBe('/home/bookings');
+    });
+
+    it('writes the date once, with the time', async () => {
       await processor.process(
         buildJob({
           booking: {
@@ -313,8 +385,10 @@ describe('BookingTeamNotificationProcessor', () => {
       );
 
       const email = sendEmail.mock.calls[0][0];
-      expect(email.context.bookingDate).toBe('2026-06-17');
-      expect(email.context.timeRange).toBe('2026-06-17, 9:00 AM – 9:30 AM');
+      expect(email.context).not.toHaveProperty('bookingDate');
+      expect(email.context.timeRange).toBe(
+        'June 17, 2026, 9:00 AM – 9:30 AM (UTC)',
+      );
     });
 
     it('uses the business name as the sender name when none is customised', async () => {

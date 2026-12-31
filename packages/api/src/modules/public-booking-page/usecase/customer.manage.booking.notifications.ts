@@ -48,6 +48,7 @@ export class CustomerManageBookingNotifications {
     await this.customerQueue.add('booking_cancelled', {
       event: 'booking_cancelled',
       businessId: booking.businessId,
+      actor: 'customer',
       booking: toBookingCustomerNotificationSnapshot(booking),
     });
   }
@@ -63,6 +64,7 @@ export class CustomerManageBookingNotifications {
     await this.customerQueue.add('booking_updated', {
       event: 'booking_updated',
       businessId: booking.businessId,
+      actor: 'customer',
       booking: toBookingCustomerNotificationSnapshot(booking),
       previous: toBookingCustomerNotificationSnapshot(previous),
     });

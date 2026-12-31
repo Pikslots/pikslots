@@ -53,6 +53,7 @@ describe('InviteUserUsecaseImpl', () => {
           provide: JwtInviteService,
           useValue: {
             signInviteToken: jest.fn().mockReturnValue('token'),
+            inviteLifetimeText: jest.fn().mockReturnValue('7 days'),
           },
         },
         {
@@ -304,7 +305,10 @@ describe('InviteUserUsecaseImpl', () => {
           },
           {
             provide: JwtInviteService,
-            useValue: { signInviteToken },
+            useValue: {
+              signInviteToken,
+              inviteLifetimeText: jest.fn().mockReturnValue('7 days'),
+            },
           },
           {
             provide: ConfigService,
@@ -344,6 +348,7 @@ describe('InviteUserUsecaseImpl', () => {
           email: command.email,
           role: 'Business Owner',
           acceptUrl: 'http://frontend/user-invite?jid=token',
+          expiresIn: '7 days',
         },
       });
     });

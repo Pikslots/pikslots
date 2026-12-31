@@ -28,9 +28,13 @@ export interface BookingCustomerNotificationRecipient {
   lastName: string;
 }
 
+/** Who made the change: the customer, from their "Manage booking" link, or the business's team. */
+export type BookingCustomerNotificationActor = 'customer' | 'team';
+
 export interface BookingCustomerNotificationJobData {
   event: BookingCustomerEvent;
   businessId: string;
+  actor?: BookingCustomerNotificationActor; // left out by jobs queued before it existed, which reads as the team
   booking: BookingCustomerNotificationSnapshot;
   previous?: BookingCustomerNotificationSnapshot; // only for booking_updated
   recipient?: BookingCustomerNotificationRecipient;
@@ -46,9 +50,14 @@ export interface BookingCustomerNotificationPayment {
   status: 'paid' | 'authorized';
 }
 
-/** The "Paid" line of a confirmation email, e.g. "Deposit paid: 450.00 RUB". */
-export function paidLine(payment: BookingCustomerNotificationPayment): string {
-  const amount = `${payment.amount} ${payment.currency}`;
+/**
+ * The "Paid" line of a confirmation email, e.g. "Deposit paid: $450.00".
+ * `amount` is the payment's amount, already written as money.
+ */
+export function paidLine(
+  payment: BookingCustomerNotificationPayment,
+  amount: string,
+): string {
   const what = payment.kind === 'deposit' ? 'Deposit' : 'Payment';
   return payment.status === 'authorized'
     ? `${what} of ${amount} authorized, taken by the business later`

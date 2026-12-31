@@ -600,6 +600,17 @@ describe('RegisterBookingUseCaseImpl', () => {
   });
 
   describe('customer notifications', () => {
+    // the fixtures are dated 2024: put the clock before them so they are upcoming
+    beforeEach(() => {
+      jest.useFakeTimers({
+        now: new Date('2024-08-01T00:00:00.000Z'),
+        advanceTimers: true,
+      });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it('enqueues booking_created for the customer when the booking is confirmed', async () => {
       const result = await useCase.execute(
         buildCommand({ status: 'confirmed' }),
@@ -629,6 +640,18 @@ describe('RegisterBookingUseCaseImpl', () => {
           isClass: false,
         },
       });
+    });
+
+    it('does not confirm a booking entered after it started, but still tells the team', async () => {
+      jest.setSystemTime(new Date('2024-09-05T09:00:00.000Z')); // the moment it starts
+
+      const result = await useCase.execute(
+        buildCommand({ status: 'confirmed' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
     });
 
     it('does not enqueue for bookings that are not confirmed', async () => {
@@ -816,7 +839,13 @@ describe('RegisterBookingUseCaseImpl', () => {
     }; // where user-standard-1 already has booking-2
 
     it('is confirmed when the command leaves it out, and confirmed to the customer', async () => {
-      const result = await useCase.execute(buildCommand());
+      const start = Date.now() + 86_400_000; // upcoming: a booking that has started isn't confirmed to the customer
+      const result = await useCase.execute(
+        buildCommand({
+          bookingStartTime: new Date(start).toISOString(),
+          bookingEndTime: new Date(start + 1_800_000).toISOString(),
+        }),
+      );
 
       expect(result.ok && result.value.status).toBe('confirmed');
       expect(customerNotificationAdd).toHaveBeenCalledWith(
