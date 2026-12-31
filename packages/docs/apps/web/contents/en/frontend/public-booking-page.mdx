@@ -170,6 +170,23 @@ The API first checks the contact details and the custom field answers against th
 
 A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means the start is not a free slot: someone took it in the meantime, or the team member's hours, breaks or time off changed. The booking ends when the service's duration is over, so the request carries no end time. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
 
+### Returning customers
+
+A service booking and a class booking decide who the visitor is the same way, in `findOrCreatePublicCustomer`. The visitor is an existing customer only when **both** the email and the phone they typed are that customer's. Anything else makes a new customer, and a booking is never refused because of contact details.
+
+| The visitor types | Result |
+| --- | --- |
+| The email and phone of an existing customer | Booked for that customer. Their saved name stays, whatever name was typed. |
+| A known email with a different phone | A new customer |
+| A known phone with a different email, such as a family member | A new customer |
+| No email, and a phone that a customer without an email has | Booked for that customer |
+| The same name as a customer, but another email or phone | A new customer. The name is never used to match. |
+| Neither an email nor a phone | A new customer |
+
+Emails are compared without letter case and are saved trimmed and in lower case. Phones are compared by their digits and a leading `+`, so `+1 (555) 010-0100` and `+15550100100` are the same number; the phone is saved as it was typed. Only the customer's main email and primary phone are compared, not the additional ones. When several customers match, the oldest is used.
+
+This means two customers of a business can share an email or a phone, and the same person can appear twice if they book with a new phone number. In the dashboard, adding a customer by hand, or changing a customer's email or phone, is still refused with `customer_already_exists` when another customer has that email or phone.
+
 ## Required fields and terms
 
 Both booking endpoints, for services and for classes, check the request against the business's settings before anything is written. The booking page checks the same things, but the API doesn't rely on it.

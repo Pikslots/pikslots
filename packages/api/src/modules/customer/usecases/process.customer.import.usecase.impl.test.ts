@@ -278,7 +278,13 @@ describe('ProcessCustomerImportUseCaseImpl', () => {
           additionalPhones: [],
         },
       });
-      await run(csv(HEADER, 'X,Y,brian.chen@example.com,'));
+      // Only the additional email and phone are still unique in the database.
+      await run(
+        csv(
+          'First Name,Last Name,Email,Additional Email',
+          'X,Y,x.y@import.test,b.chen.alt@example.com',
+        ),
+      );
       expect(current().createdCount).toBe(0);
       expect(current().issues).toEqual([
         {

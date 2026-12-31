@@ -202,10 +202,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     });
     expect(booking.notes).toBeNull();
 
-    const created = await customerRepository.findByEmailOrName(
-      'jane.doe@example.com',
-      { firstName: 'Jane', lastName: 'Doe' },
+    const created = await customerRepository.findByEmailAndPhone(
       'business-1',
+      'jane.doe@example.com',
+      '+1-555-9999',
     );
     expect(created.ok && created.value).toBeTruthy();
     expect(created.ok && created.value?.name).toEqual({
@@ -220,15 +220,15 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     ]);
   });
 
-  it('finds an existing customer by email instead of creating a duplicate', async () => {
+  it('books for the existing customer when email and phone are both theirs, however they are typed', async () => {
     const before = CUSTOMER_TEST_DATA.length;
     const result = await useCase.execute(
       buildCommand({
         contact: {
-          firstName: 'Alice',
-          lastName: 'Walker',
-          email: 'alice.walker@example.com',
-          phone: '+1-555-2222',
+          firstName: 'alice',
+          lastName: 'WALKER',
+          email: ' Alice.Walker@Example.com ',
+          phone: '+1 (555) 0101',
           address: null,
         },
       }),
@@ -238,6 +238,52 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     if (!result.ok) return;
     expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
+    // The saved name stays as it was.
+    expect(CUSTOMER_TEST_DATA[0].name).toEqual({
+      firstName: 'Alice',
+      lastName: 'Walker',
+    });
+  });
+
+  it('makes a new customer for a known email with another phone', async () => {
+    const before = CUSTOMER_TEST_DATA.length;
+    const result = await useCase.execute(
+      buildCommand({
+        contact: {
+          firstName: 'Alice',
+          lastName: 'Walker',
+          email: 'ALICE.WALKER@example.com',
+          phone: '+1-555-2222',
+          address: null,
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.customerId).toBe('mock-generated-id');
+    expect(CUSTOMER_TEST_DATA.length).toBe(before + 1);
+    expect(CUSTOMER_TEST_DATA[before].email).toBe('alice.walker@example.com');
+  });
+
+  it('makes a new customer for a family member who shares a phone', async () => {
+    const before = CUSTOMER_TEST_DATA.length;
+    const result = await useCase.execute(
+      buildCommand({
+        contact: {
+          firstName: 'Ben',
+          lastName: 'Walker',
+          email: 'ben.walker@example.com',
+          phone: '+1-555-0101',
+          address: null,
+        },
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.customerId).toBe('mock-generated-id');
+    expect(CUSTOMER_TEST_DATA.length).toBe(before + 1);
   });
 
   it("saves a returning customer's answers on the new booking and leaves the customer as it was", async () => {
@@ -249,7 +295,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
           firstName: 'Alice',
           lastName: 'Walker',
           email: 'alice.walker@example.com',
-          phone: '+1-555-2222',
+          phone: '+1-555-0101',
           address: null,
           customFields: { 'Preferred stylist': 'Bob', 'Hair length': 'Long' },
         },
@@ -261,10 +307,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.value.booking.customerId).toBe('customer-1');
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
 
-    const updated = await customerRepository.findByEmailOrName(
-      'alice.walker@example.com',
-      { firstName: 'Alice', lastName: 'Walker' },
+    const updated = await customerRepository.findByEmailAndPhone(
       'business-1',
+      'alice.walker@example.com',
+      '+1-555-0101',
     );
     expect(updated.ok && updated.value?.additionalFields).toEqual({
       'Preferred stylist': 'Any',
@@ -275,7 +321,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     ]);
   });
 
-  it('always creates a new customer when no email is provided', async () => {
+  it('creates a new customer when no email is given and the phone is new', async () => {
     const before = CUSTOMER_TEST_DATA.length;
     const result = await useCase.execute(
       buildCommand({
@@ -541,7 +587,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       cause: new Error('boom'),
     };
     jest
-      .spyOn(customerRepository, 'findByEmailOrName')
+      .spyOn(customerRepository, 'findByEmailAndPhone')
       .mockResolvedValueOnce(err(infra));
 
     const result = await useCase.execute(buildCommand());

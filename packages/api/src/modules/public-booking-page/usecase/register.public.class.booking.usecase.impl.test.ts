@@ -271,9 +271,13 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     });
   });
 
-  it('reuses an existing customer with the same email', async () => {
+  it('reuses an existing customer with the same email and phone', async () => {
     const existing = CUSTOMER_TEST_DATA.find(
-      (c) => c.businessId === 'business-1' && c.email && !c.isDeleted,
+      (c) =>
+        c.businessId === 'business-1' &&
+        c.email &&
+        c.primaryPhone &&
+        !c.isDeleted,
     )!;
     const before = CUSTOMER_TEST_DATA.length;
 
@@ -283,7 +287,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
           firstName: existing.name.firstName,
           lastName: existing.name.lastName,
           email: existing.email,
-          phone: '+92 300 1112233',
+          phone: existing.primaryPhone,
         },
       }),
     );

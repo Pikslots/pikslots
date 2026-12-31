@@ -20,6 +20,7 @@ import {
   type PikslotS3Service,
 } from '../../../shared/s3/s3.service';
 import { acceptImageKey } from '../../../shared/s3/image.key.guard';
+import { checkCustomerContactFree } from './customer.contact.taken';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -100,6 +101,22 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
       customerSocialLinks: command.customerSocialLinks,
       updatedBy: command.updatedBy,
     });
+
+    // Only a value that changes is checked, so a customer who already shares
+    // an email or phone with another can still be edited.
+    const free = await checkCustomerContactFree(
+      this.customerRepository,
+      updated.businessId,
+      {
+        email: updated.email === found.value.email ? null : updated.email,
+        primaryPhone:
+          updated.primaryPhone === found.value.primaryPhone
+            ? null
+            : updated.primaryPhone,
+      },
+      updated.id,
+    );
+    if (!free.ok) return err(free.error);
 
     const saved = await this.customerRepository.update(updated);
 

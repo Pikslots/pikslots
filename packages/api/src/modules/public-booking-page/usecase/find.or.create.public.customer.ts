@@ -1,4 +1,4 @@
-import { Customer, err, ok } from '@pikslots/domain';
+import { Customer, err, normalizeCustomerEmail, ok } from '@pikslots/domain';
 import type {
   CustomerAlreadyExistsError,
   CustomerNotFoundError,
@@ -20,9 +20,12 @@ const EMPTY_SOCIAL_LINKS = {
 } as const;
 
 /**
- * The customer behind a public booking: an existing customer of the business
- * with the same email (or name, when no email was given), or a new one made
- * from the contact details. Shared by service and class bookings.
+ * The customer behind a public booking. A visitor is a returning customer only
+ * when both their email and their phone are those of an existing customer of
+ * the business; the name they typed plays no part and the customer's saved
+ * name stays. Anything else makes a new customer, so a booking is never
+ * refused over contact details, and a family member who shares a phone or an
+ * email gets a record of their own. Shared by service and class bookings.
  */
 export async function findOrCreatePublicCustomer(
   customerRepository: CustomerRepository,
@@ -34,21 +37,17 @@ export async function findOrCreatePublicCustomer(
     CustomerAlreadyExistsError | CustomerNotFoundError | InfrastructureError
   >
 > {
-  const email = contact.email?.trim();
-  const fullName = {
-    firstName: contact.firstName,
-    lastName: contact.lastName,
-  };
+  const email = normalizeCustomerEmail(contact.email);
+  const phone = contact.phone?.trim() || null;
 
-  const existing = await customerRepository.findByEmailOrName(
-    email ?? null,
-    fullName,
+  const existing = await customerRepository.findByEmailAndPhone(
     businessId,
+    email,
+    phone,
   );
 
   if (!existing.ok) return err(existing.error);
-  if (existing.value != null && existing.value.name.firstName.length > 0)
-    return ok(existing.value);
+  if (existing.value) return ok(existing.value);
 
   const id = uuidv7();
   const customer = Customer.create({
@@ -57,9 +56,9 @@ export async function findOrCreatePublicCustomer(
       firstName: contact.firstName.trim(),
       lastName: contact.lastName.trim(),
     },
-    email: email ?? null,
+    email,
     additionalEmail: null,
-    primaryPhone: contact.phone?.trim() || null,
+    primaryPhone: phone,
     additionalPhone: null,
     company: null,
     country: null,

@@ -60,6 +60,7 @@ These settings are saved and returned by the API, and most have a control in the
 
 - **Deletion isn't uniform.** Users, customers, bookings and breaks are soft-deleted. Services, classes, their groups, the join tables, sessions and time off are removed.
 - **Custom field answers given before they moved onto bookings stay on the customer.** Those older answers are in `customers.additional_fields` and aren't shown anywhere; only answers saved on a booking are.
+- **The booking page can make duplicate customers, and there is no merge.** A visitor is taken for an existing customer only when both their email and phone match, so someone who books with a new phone number gets a second record. See [Returning customers](/frontend/public-booking-page#returning-customers).
 - **Lists aren't paginated.** Customers, notifications and the audit log return every matching row. The customer CSV export is streamed, so it isn't limited by memory.
 - **Few queues retry.** Team notifications, customer notifications and customer imports get 3 attempts. Other jobs get one; a failed one stays in Redis for inspection.
 
