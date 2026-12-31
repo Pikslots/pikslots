@@ -1,5 +1,5 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
-import type { BookingConflictError } from '../errors';
+import type { BookingConflictError, TeamMemberUnavailableError } from '../errors';
 import type { Booking, ServiceSnapshot } from '../booking.entity';
 import type { CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
@@ -16,6 +16,7 @@ export interface RegisterBookingCommand {
   createdBy: string;
   label?: string | null;
   notes?: string | null;
+  ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
 }
 
 export const IRegisterBookingUseCase = Symbol('IRegisterBookingUseCase');
@@ -27,6 +28,7 @@ export interface RegisterBookingUseCase {
     Result<
       Booking,
       | BookingConflictError
+      | TeamMemberUnavailableError
       | CustomerNotFoundError
       | ServiceNotFoundError
       | UserNotFoundError

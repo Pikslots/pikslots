@@ -1,5 +1,9 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
-import type { BookingNotFoundError, BookingConflictError } from '../errors';
+import type {
+  BookingNotFoundError,
+  BookingConflictError,
+  TeamMemberUnavailableError,
+} from '../errors';
 import type { Booking } from '../booking.entity';
 import type { ServiceNotFoundError } from '../../service';
 import type { CustomerNotFoundError } from '../../customer';
@@ -17,6 +21,7 @@ export interface EditBookingUseCaseCommand {
   notes?: string | null;
   /** False skips the customer's change email. Defaults to true. */
   notifyCustomer?: boolean;
+  ignoreAvailability?: boolean; // true moves the booking even outside the team member's working hours, or into their break or time off
   /** Price for this booking in minor units. Left out, the current (or new service's) price is kept. */
   cost?: number;
   /** Duration for this booking in minutes. Left out, the current (or new service's) duration is kept. */
@@ -33,6 +38,7 @@ export interface EditBookingUseCase {
       Booking,
       | BookingNotFoundError
       | BookingConflictError
+      | TeamMemberUnavailableError
       | ServiceNotFoundError
       | CustomerNotFoundError
       | UserNotFoundError

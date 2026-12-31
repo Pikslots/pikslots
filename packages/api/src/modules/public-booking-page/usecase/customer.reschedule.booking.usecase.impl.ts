@@ -20,6 +20,7 @@ import {
 } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
 
 /**
  * The customer moves their own booking to another time from the "Manage
@@ -38,6 +39,7 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
     private readonly notifications: CustomerManageBookingNotifications,
+    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
   ) {}
 
   async execute(
@@ -83,6 +85,25 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
     const bookingEndTime = new Date(
       start + booking.serviceSnapshot.durationInMins * 60_000,
     ).toISOString();
+
+    // The page only offers times inside the team member's working hours and
+    // outside their breaks and time off
+    const unavailable =
+      await this.teamMemberAvailability.findUnavailableReasons({
+        userId: booking.userId,
+        businessId: booking.businessId,
+        startTime: bookingStartTime,
+        endTime: bookingEndTime,
+        timeZone,
+      });
+    if (!unavailable.ok) return err(unavailable.error);
+    if (unavailable.value.length > 0)
+      return err<CustomerManageBookingTimeUnavailableError>({
+        kind: 'customer_manage_booking_time_unavailable',
+        bookingStartTime: command.bookingStartTime,
+        message: 'This time is not available. Please pick another one.',
+        timestamp: new Date(),
+      });
 
     const conflict = await this.bookingRepository.hasConflict(
       booking.businessId,

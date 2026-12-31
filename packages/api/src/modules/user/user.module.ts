@@ -7,6 +7,7 @@ import { UserUsecasesFactory } from './factory/user.usecases.factory';
 import { USER_EVENTS } from './events';
 import { SessionModule } from '../session/session.module';
 import { BusinessModule } from '../business/business.module';
+import { TeamMemberAvailabilityService } from './services/team.member.availability.service';
 import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
@@ -18,7 +19,8 @@ import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.intercepto
     UserUsecasesFactory,
     ...USER_EVENTS,
     AuditLogInterceptor,
+    TeamMemberAvailabilityService,
   ],
-  exports: [IUserRepository],
+  exports: [IUserRepository, TeamMemberAvailabilityService],
 })
 export class UserModule {}

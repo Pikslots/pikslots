@@ -37,6 +37,9 @@
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import { getUsersByServiceQueryOptions } from '../../api/service-user-assignment/get.users.by.service.query';
 	import SlotPicker from '../components/slot-picker.svelte';
+	import AvailabilityOverridePrompt from '../components/availability-override-prompt.svelte';
+	import { teamMemberUnavailableReasons } from '../../api/booking/team.member.unavailable';
+	import type { RegisterBookingRequest, TeamMemberUnavailableReason } from '@pikslots/shared';
 	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
@@ -176,6 +179,23 @@
 
 	const registerMutation = createMutation(registerBookingMutationOptions);
 
+	// ── "Book anyway?" for a time the team member is off ────────────────────────
+	let pendingBooking = $state<RegisterBookingRequest | null>(null); // the booking last sent, kept to send again with the override
+	let unavailableReasons = $state<TeamMemberUnavailableReason[]>([]);
+	let overridePromptOpen = $state(false);
+
+	function registerBooking(input: RegisterBookingRequest) {
+		pendingBooking = input;
+		registerMutation.mutate(input);
+	}
+
+	function bookAnyway() {
+		overridePromptOpen = false;
+		if (pendingBooking) registerBooking({ ...pendingBooking, ignoreAvailability: true });
+	}
+
+	let customStartTime = $state(''); // the start time staff typed in, which the free slots don't have
+
 	let bookingDate = $state<DateValue>(today(getLocalTimeZone()));
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
@@ -218,7 +238,7 @@
 								: parseInt(overrideDuration, 10)
 							: service.durationInMins;
 
-					registerMutation.mutate({
+					registerBooking({
 						bookingStartTime: form.data.startTime,
 						bookingEndTime: form.data.endTime,
 						businessId,
@@ -351,9 +371,21 @@
 
 	/** Picking a slot sets both start and end time. */
 	function onSlotSelect(slot: Slot) {
+		customStartTime = freeSlots.some((s) => s.startTime === slot.startTime) ? '' : slot.startTime;
 		$form.startTime = slot.startTime;
 		$form.endTime = slot.endTime;
 	}
+
+	// A typed-in time belongs to the day, service and team member it was typed for
+	$effect(() => {
+		void [dateString, selectedServiceId, assigneeUserId];
+		untrack(() => {
+			if (!customStartTime) return;
+			customStartTime = '';
+			$form.startTime = freeSlots[0]?.startTime ?? '';
+			$form.endTime = freeSlots[0]?.endTime ?? '';
+		});
+	});
 
 	$effect(() => {
 		if (registerMutation.isSuccess) {
@@ -367,7 +399,12 @@
 
 		if (registerMutation.isError) {
 			const error = registerMutation.error;
-			if (axios.isAxiosError(error)) {
+			const reasons = teamMemberUnavailableReasons(error);
+			if (reasons) {
+				unavailableReasons = reasons;
+				overridePromptOpen = true;
+				registerMutation.reset();
+			} else if (axios.isAxiosError(error)) {
 				toast.error(error?.response?.data?.message ?? m.bookings_create_failed());
 			}
 		}
@@ -402,6 +439,7 @@
 		const slots = freeSlots;
 		untrack(() => {
 			if (slots.some((s) => s.startTime === $form.startTime)) return;
+			if (customStartTime && $form.startTime === customStartTime) return; // a typed-in time stays
 			$form.startTime = slots[0]?.startTime ?? '';
 			$form.endTime = slots[0]?.endTime ?? '';
 		});
@@ -598,6 +636,10 @@
 								timezone={businessTimezone}
 								loading={freeSlotsQuery.isFetching && !!selectedService}
 								disabled={!selectedService}
+								customTime={{
+									date: dateString,
+									durationInMins: selectedService?.durationInMins ?? 60
+								}}
 								onSelect={onSlotSelect}
 							/>
 							<FieldError
@@ -723,3 +765,9 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+<AvailabilityOverridePrompt
+	bind:open={overridePromptOpen}
+	reasons={unavailableReasons}
+	onConfirm={bookAnyway}
+/>

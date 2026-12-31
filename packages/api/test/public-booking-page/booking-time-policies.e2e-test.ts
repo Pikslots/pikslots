@@ -12,6 +12,7 @@ import {
   createBusiness,
   createTeamMember,
   registerService,
+  workingTimeFromNow,
 } from './support/public-booking-page-fixtures';
 import { futureDateOnWeekday } from '../user/support/user-fixtures';
 
@@ -80,7 +81,9 @@ describe('Lead time on public bookings', () => {
   it('accepts a booking after the lead time', async () => {
     const ids = await businessWithLeadTime({ unit: 'hours', value: 2 });
 
-    await register(ids, 3 * 24 * HOUR_MS).expect(201);
+    await register(ids, workingTimeFromNow().getTime() - Date.now()).expect(
+      201,
+    );
   });
 
   it('offers no slots inside the lead time, unless the dashboard asks to ignore it', async () => {

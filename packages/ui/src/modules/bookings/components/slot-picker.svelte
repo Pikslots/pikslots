@@ -2,6 +2,9 @@
 	import { intlLocale } from '$lib/i18n/locale';
 	import { m } from '$lib/paraglide/messages';
 	import { LoaderCircle, CalendarX } from '@lucide/svelte';
+	import { workingHourToUTC } from '@pikslots/datetime';
+	import { Button } from '$lib/components/ui/button/index.js';
+	import { Input } from '$lib/components/ui/input/index.js';
 	import { slotOptions, type Slot } from './slot-options';
 
 	let {
@@ -11,6 +14,7 @@
 		timezone,
 		loading = false,
 		disabled = false,
+		customTime,
 		onSelect
 	}: {
 		slots: Slot[];
@@ -19,6 +23,7 @@
 		timezone: string;
 		loading?: boolean;
 		disabled?: boolean;
+		customTime?: { date: string; durationInMins: number }; // lets staff type a time that isn't a free slot: the day ('YYYY-MM-DD') and how long the booking lasts
 		onSelect: (slot: Slot) => void;
 	} = $props();
 
@@ -42,6 +47,20 @@
 		if (!group || options.length === 0) return;
 		group.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
 	});
+
+	// ── A time that isn't offered ──────────────────────────────────
+	let customClock = $state(''); // 'HH:mm' where the business is
+
+	function useCustomTime() {
+		if (!customTime || !customClock) return;
+		const start = new Date(workingHourToUTC(customTime.date, customClock, timezone));
+		if (isNaN(start.getTime())) return;
+		onSelect({
+			startTime: start.toISOString(),
+			endTime: new Date(start.getTime() + customTime.durationInMins * 60_000).toISOString()
+		});
+		customClock = '';
+	}
 
 	const selectedRange = $derived(
 		formatTime(startTime) && formatTime(endTime)
@@ -105,5 +124,31 @@
 				<span class="font-medium text-foreground tabular-nums">{selectedRange}</span>
 			</p>
 		{/if}
+	{/if}
+
+	{#if customTime && !loading && !disabled}
+		<div class="mt-3 flex flex-col gap-1.5 border-t pt-3">
+			<label for="booking-custom-time" class="text-xs font-medium">
+				{m.bookings_slots_custom_label()}
+			</label>
+			<div class="flex items-center gap-2">
+				<Input
+					id="booking-custom-time"
+					type="time"
+					bind:value={customClock}
+					class="w-32 text-xs tabular-nums"
+				/>
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={!customClock}
+					onclick={useCustomTime}
+				>
+					{m.bookings_slots_custom_apply()}
+				</Button>
+			</div>
+			<span class="text-xs text-muted-foreground">{m.bookings_slots_custom_hint()}</span>
+		</div>
 	{/if}
 </div>

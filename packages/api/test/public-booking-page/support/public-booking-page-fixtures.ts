@@ -404,3 +404,17 @@ export async function insertCustomer(
     .execute();
   return id;
 }
+
+/**
+ * 15:00 UTC on a Wednesday 2 to 8 days out. The test business is in New York
+ * and its team members work 09:00 to 17:00 on weekdays, so this is mid-morning
+ * for them, summer or winter, and inside the 10-day scheduling window. Public
+ * bookings are refused outside working hours.
+ */
+export function workingTimeFromNow(): Date {
+  const start = new Date();
+  start.setUTCHours(15, 0, 0, 0);
+  start.setUTCDate(start.getUTCDate() + 2);
+  while (start.getUTCDay() !== 3) start.setUTCDate(start.getUTCDate() + 1);
+  return start;
+}

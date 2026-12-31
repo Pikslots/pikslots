@@ -163,13 +163,13 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
 }
 ```
 
-The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then checks the time against the team member's working hours, breaks and time off, finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
 
 ```json
 { "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }
 ```
 
-A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+A 400 means the contact details or the terms didn't pass those checks; nothing is saved. A 409 means someone took the slot in the meantime, or the team member is no longer working then (their hours, a break or time off changed). The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
 
 ## Required fields and terms
 

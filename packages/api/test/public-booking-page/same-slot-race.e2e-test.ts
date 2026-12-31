@@ -6,9 +6,9 @@ import {
   createBusiness,
   createTeamMember,
   registerService,
+  workingTimeFromNow,
 } from './support/public-booking-page-fixtures';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const CUSTOMERS = 10;
 
 /**
@@ -25,8 +25,7 @@ describe('Customers booking the same time at once', () => {
       title: 'Race Haircut',
       associatedUsers: [userId],
     });
-    const start = new Date(Date.now() + 3 * DAY_MS);
-    start.setUTCSeconds(0, 0);
+    const start = workingTimeFromNow();
     const end = new Date(start.getTime() + 30 * 60 * 1000);
 
     const responses = await Promise.all(

@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { workingHourToUTC } from '@pikslots/datetime';
 import {
   PUBLIC_BOOKING_PAGE_ENDPOINTS,
   USER_ENDPOINTS,
@@ -25,7 +26,9 @@ import {
 
 // A Monday 1-7 days out: a working day inside the 10-day scheduling window.
 const DATE = futureDateOnWeekday(1, 1);
-const at = (time: string) => `${DATE}T${time}:00.000Z`;
+// New York wall-clock time, where the test business is: the booking page
+// refuses times outside the team member's 09:00 to 17:00 there.
+const at = (time: string) => workingHourToUTC(DATE, time, 'America/New_York');
 
 describe('Booking conflicts are checked per team member', () => {
   const ctx = setupClassSessionTestContext();

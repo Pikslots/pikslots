@@ -44,6 +44,8 @@ import { ServiceRepositoryTestImpl } from '../../service/repository/service.repo
 import { SERVICE_TEST_DATA } from '../../service/repository/service.test.data';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../../user/repository/user.test.data';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
+import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -99,6 +101,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   let originalServices: typeof SERVICE_TEST_DATA;
   let originalUsers: typeof USER_TEST_DATA;
   let originalBusinesses: typeof BUSINESS_TEST_DATA;
+  let availability: TeamMemberAvailabilityFake;
 
   beforeEach(async () => {
     if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
@@ -134,6 +137,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        {
+          provide: TeamMemberAvailabilityService,
+          useClass: TeamMemberAvailabilityFake,
+        },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -157,6 +164,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterPublicBookingUseCaseImpl);
     bookingRepository = moduleRef.get(IBookingRepository);
+    availability = moduleRef.get(TeamMemberAvailabilityService);
     customerRepository = moduleRef.get(ICustomerRepository);
   });
 
@@ -347,6 +355,26 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     if (!result.ok) return;
     expect(result.value.booking.userId).toBe('user-enhanced-1');
   });
+
+  it.each(['outside_working_hours', 'break', 'time_off'] as const)(
+    'refuses a time the team member is off (%s), and saves no customer',
+    async (reason) => {
+      availability.reasons = [reason];
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+      const customerSpy = jest.spyOn(customerRepository, 'save');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(result.error).toMatchObject({
+          kind: 'booking_conflict',
+          message: 'This time is not available. Please pick another one.',
+        });
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(customerSpy).not.toHaveBeenCalled();
+    },
+  );
 
   it('returns booking_conflict when the slot is already taken', async () => {
     // The taken slot is a 2024 fixture, so "now" is set just before it.

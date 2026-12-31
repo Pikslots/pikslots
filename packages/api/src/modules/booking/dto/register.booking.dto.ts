@@ -4,6 +4,7 @@ import type {
   ServiceSnapshotRequest,
 } from '@pikslots/shared';
 import {
+  IsBoolean,
   IsNotEmpty,
   IsNumber,
   IsObject,
@@ -83,6 +84,16 @@ export class RegisterBookingDto implements RegisterBookingRequest {
   @ValidateNested()
   @Type(() => ServiceSnapshotDto)
   serviceSnapshot: ServiceSnapshotDto;
+
+  @ApiProperty({
+    example: false,
+    description:
+      "Book the time even when it is outside the team member's working hours, or during their break or time off. Without it such a time is refused with 409 and `kind: 'team_member_unavailable'`; the dashboard then asks the user and sends the request again with `true`.",
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  ignoreAvailability?: boolean;
 
   @ApiProperty({
     example: 'Confirmed',

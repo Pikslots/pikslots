@@ -118,8 +118,11 @@ describe('Online payments', () => {
     payNow?: boolean,
   ) {
     slot += 1;
-    const start = new Date(`${monday}T08:00:00.000Z`);
-    start.setUTCHours(8 + slot);
+    // From 14:00 UTC, half an hour apart: inside the team member's 09:00 to
+    // 17:00 in New York, summer or winter. Public bookings are refused outside it.
+    const start = new Date(
+      new Date(`${monday}T13:30:00.000Z`).getTime() + slot * 30 * 60_000,
+    );
     const end = new Date(start.getTime() + 30 * 60_000);
     return request(server())
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)

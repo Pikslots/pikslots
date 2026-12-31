@@ -36,6 +36,9 @@
 	import { untrack } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
 	import SlotPicker from '../components/slot-picker.svelte';
+	import AvailabilityOverridePrompt from '../components/availability-override-prompt.svelte';
+	import { teamMemberUnavailableReasons } from '../../api/booking/team.member.unavailable';
+	import type { TeamMemberUnavailableReason } from '@pikslots/shared';
 	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
@@ -99,6 +102,21 @@
 
 	const editMutation = createMutation(editBookingMutationOptions);
 
+	// ── "Book anyway?" for a time the team member is off ────────────────────────
+	let lastEdit = $state<{ bookingId: string; input: EditBookingRequest } | null>(null); // the edit last sent, kept to send again with the override
+	let unavailableReasons = $state<TeamMemberUnavailableReason[]>([]);
+	let overridePromptOpen = $state(false);
+
+	function saveEdit(edit: { bookingId: string; input: EditBookingRequest }) {
+		lastEdit = edit;
+		editMutation.mutate(edit);
+	}
+
+	function saveAnyway() {
+		overridePromptOpen = false;
+		if (lastEdit) saveEdit({ ...lastEdit, input: { ...lastEdit.input, ignoreAvailability: true } });
+	}
+
 	let bookingDate = $state<DateValue>(today(getLocalTimeZone()));
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
@@ -135,7 +153,7 @@
 
 	function saveWithNotify(notifyCustomer: boolean) {
 		if (!booking || !pendingInput) return;
-		editMutation.mutate({
+		saveEdit({
 			bookingId: booking.id,
 			input: { ...pendingInput, notifyCustomer }
 		});
@@ -195,7 +213,7 @@
 						return;
 					}
 
-					editMutation.mutate({ bookingId: booking.id, input });
+					saveEdit({ bookingId: booking.id, input });
 				}
 			}
 		}
@@ -301,7 +319,12 @@
 
 		if (editMutation.isError) {
 			const error = editMutation.error;
-			if (axios.isAxiosError(error)) {
+			const reasons = teamMemberUnavailableReasons(error);
+			if (reasons) {
+				unavailableReasons = reasons;
+				overridePromptOpen = true;
+				editMutation.reset();
+			} else if (axios.isAxiosError(error)) {
 				toast.error(error?.response?.data?.message ?? m.bookings_update_failed());
 			}
 		}
@@ -494,6 +517,10 @@
 								timezone={businessTimezone}
 								loading={freeSlotsQuery.isFetching && !!selectedService}
 								disabled={!selectedService}
+								customTime={{
+									date: dateString,
+									durationInMins: selectedService?.durationInMins ?? 60
+								}}
 								onSelect={onSlotSelect}
 							/>
 							<FieldError
@@ -612,3 +639,9 @@
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+
+<AvailabilityOverridePrompt
+	bind:open={overridePromptOpen}
+	reasons={unavailableReasons}
+	onConfirm={saveAnyway}
+/>

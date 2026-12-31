@@ -1,3 +1,4 @@
+import type { BaseErrorResponse } from '../base.types';
 import type { BookingPaymentStatus } from '../payment-transactions';
 import type { CustomFieldAnswer } from '../business/value-objects';
 
@@ -29,6 +30,16 @@ export interface RegisterBookingRequest {
   serviceSnapshot: ServiceSnapshotRequest;
   label?: string;
   notes?: string;
+  ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
+}
+
+/** Why a team member can't take a booking at a time, apart from other bookings. */
+export type TeamMemberUnavailableReason = 'outside_working_hours' | 'break' | 'time_off';
+
+/** The 409 a booking gets when the team member is off at its time and `ignoreAvailability` wasn't sent. */
+export interface TeamMemberUnavailableErrorResponse extends BaseErrorResponse {
+  kind: 'team_member_unavailable';
+  reasons: TeamMemberUnavailableReason[];
 }
 
 // --- Response types ---
@@ -94,6 +105,7 @@ export interface EditBookingRequest {
   notes?: string;
   /** Email the customer about the changes. Defaults to true. */
   notifyCustomer?: boolean;
+  ignoreAvailability?: boolean; // true moves the booking even outside the team member's working hours, or into their break or time off
   /** Price for this booking in minor units (cents). Left out, the current price is kept. */
   cost?: number;
   /** Duration for this booking in minutes. Left out, the current duration is kept. */

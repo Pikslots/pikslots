@@ -69,6 +69,16 @@ export class EditBookingDto implements EditBookingRequest {
   notifyCustomer?: boolean;
 
   @ApiProperty({
+    example: false,
+    description:
+      "Book the time even when it is outside the team member's working hours, or during their break or time off. Without it such a time is refused with 409 and `kind: 'team_member_unavailable'`; the dashboard then asks the user and sends the request again with `true`.",
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  ignoreAvailability?: boolean;
+
+  @ApiProperty({
     example: 2500,
     description:
       "Price for this booking in the smallest currency unit (e.g. cents). Left out, the booking's current price is kept, or the new service's price when the service changes.",

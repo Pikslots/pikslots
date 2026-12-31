@@ -5,6 +5,8 @@ import type {
   CustomerNotFoundError,
   InfrastructureError,
   ServiceNotFoundError,
+  TeamMemberUnavailableError,
+  TeamMemberUnavailableReason,
   UnauthorizedError,
   UserNotFoundError,
 } from '@pikslots/domain';
@@ -13,11 +15,27 @@ import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.resp
 type BookingError =
   | BookingNotFoundError
   | BookingConflictError
+  | TeamMemberUnavailableError
   | ServiceNotFoundError
   | CustomerNotFoundError
   | UserNotFoundError
   | UnauthorizedError
   | InfrastructureError;
+
+/**
+ * A 409 like a booking conflict, but one staff can override: `kind` tells the
+ * dashboard to ask "Book anyway?", and `reasons` what to say.
+ */
+export class TeamMemberUnavailableResponse extends PikslotsBaseErrorResponse {
+  readonly kind = 'team_member_unavailable';
+
+  constructor(
+    message: string,
+    readonly reasons: TeamMemberUnavailableReason[],
+  ) {
+    super(message, HttpStatus.CONFLICT);
+  }
+}
 
 const bookingErrorMap: Record<
   BookingError['kind'],
@@ -33,6 +51,11 @@ const bookingErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   booking_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  team_member_unavailable: (error) =>
+    new TeamMemberUnavailableResponse(
+      error.message,
+      (error as TeamMemberUnavailableError).reasons,
+    ),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>
