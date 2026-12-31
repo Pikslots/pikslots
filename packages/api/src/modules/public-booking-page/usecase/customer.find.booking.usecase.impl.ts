@@ -38,6 +38,7 @@ export class CustomerFindBookingUseCaseImpl implements CustomerFindBookingUseCas
       teamMemberName: await this.teamMemberName(booking.userId),
       bookingStartTime: booking.bookingStartTime,
       bookingEndTime: booking.bookingEndTime,
+      status: booking.status,
       timeZone: business.locationDetails.timeZone,
       customerName: customer
         ? `${customer.name.firstName} ${customer.name.lastName}`.trim()

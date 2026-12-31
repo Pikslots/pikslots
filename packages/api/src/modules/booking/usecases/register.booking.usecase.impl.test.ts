@@ -602,7 +602,7 @@ describe('RegisterBookingUseCaseImpl', () => {
   describe('customer notifications', () => {
     it('enqueues booking_created for the customer when the booking is confirmed', async () => {
       const result = await useCase.execute(
-        buildCommand({ label: 'confirmed' }),
+        buildCommand({ status: 'confirmed' }),
       );
 
       expect(result.ok).toBe(true);
@@ -632,7 +632,7 @@ describe('RegisterBookingUseCaseImpl', () => {
     });
 
     it('does not enqueue for bookings that are not confirmed', async () => {
-      const result = await useCase.execute(buildCommand({ label: 'Pending' }));
+      const result = await useCase.execute(buildCommand({ status: 'pending' }));
 
       expect(result.ok).toBe(true);
       expect(customerNotificationAdd).not.toHaveBeenCalled();
@@ -649,7 +649,7 @@ describe('RegisterBookingUseCaseImpl', () => {
       );
 
       const result = await useCase.execute(
-        buildCommand({ label: 'confirmed' }),
+        buildCommand({ status: 'confirmed' }),
       );
 
       expect(result.ok).toBe(false);
@@ -658,8 +658,8 @@ describe('RegisterBookingUseCaseImpl', () => {
   });
 
   describe('team notifications', () => {
-    it('enqueues booking_created regardless of label', async () => {
-      const result = await useCase.execute(buildCommand({ label: 'Pending' }));
+    it('enqueues booking_created regardless of status', async () => {
+      const result = await useCase.execute(buildCommand({ status: 'pending' }));
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
@@ -806,6 +806,56 @@ describe('RegisterBookingUseCaseImpl', () => {
 
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
+    });
+  });
+
+  describe('status', () => {
+    const ON_BOOKING_2 = {
+      bookingStartTime: '2024-08-12T14:00:00.000Z',
+      bookingEndTime: '2024-08-12T15:00:00.000Z',
+    }; // where user-standard-1 already has booking-2
+
+    it('is pending when the command leaves it out', async () => {
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok && result.value.status).toBe('pending');
+    });
+
+    it.each(['completed', 'no_show'] as const)(
+      'refuses %s for a booking that has not started and saves nothing',
+      async (status) => {
+        const saveSpy = jest.spyOn(repository, 'save');
+
+        const result = await useCase.execute(
+          buildCommand({
+            bookingStartTime: new Date(Date.now() + 86_400_000).toISOString(),
+            bookingEndTime: new Date(Date.now() + 88_200_000).toISOString(),
+            status,
+          }),
+        );
+
+        expect(!result.ok && result.error).toMatchObject({
+          kind: 'booking_status_not_allowed',
+          status,
+        });
+        expect(saveSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('records a past visit as completed', async () => {
+      const result = await useCase.execute(
+        buildCommand({ status: 'completed' }),
+      );
+
+      expect(result.ok && result.value.status).toBe('completed');
+    });
+
+    it('records a no-show at a time that is taken, since it holds no time', async () => {
+      const result = await useCase.execute(
+        buildCommand({ ...ON_BOOKING_2, status: 'no_show' }),
+      );
+
+      expect(result.ok).toBe(true);
     });
   });
 });

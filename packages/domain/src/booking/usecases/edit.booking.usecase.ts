@@ -3,8 +3,9 @@ import type {
   BookingNotFoundError,
   BookingConflictError,
   TeamMemberUnavailableError,
+  BookingStatusNotAllowedError,
 } from '../errors';
-import type { Booking } from '../booking.entity';
+import type { Booking, BookingStatus } from '../booking.entity';
 import type { ServiceNotFoundError } from '../../service';
 import type { CustomerNotFoundError } from '../../customer';
 import type { UserNotFoundError } from '../../user';
@@ -17,7 +18,7 @@ export interface EditBookingUseCaseCommand {
   customerId: string;
   userId: string;
   updatedBy: string;
-  label?: string | null;
+  status?: BookingStatus; // left out, the status is kept
   notes?: string | null;
   /** False skips the customer's change email. Defaults to true. */
   notifyCustomer?: boolean;
@@ -39,6 +40,7 @@ export interface EditBookingUseCase {
       | BookingNotFoundError
       | BookingConflictError
       | TeamMemberUnavailableError
+      | BookingStatusNotAllowedError
       | ServiceNotFoundError
       | CustomerNotFoundError
       | UserNotFoundError

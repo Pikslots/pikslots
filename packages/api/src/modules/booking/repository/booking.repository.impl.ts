@@ -167,7 +167,8 @@ export class BookingRepositoryImpl implements BookingRepository {
       const values = this.mapper.domainToPersistence(booking);
       const userId = booking.userId;
 
-      if (!userId) {
+      // a booking saved as cancelled or no-show holds no time, so nothing can be in its way
+      if (!userId || !booking.blocksSlot()) {
         await this.db.insertInto('bookings').values(values).execute();
         return ok(undefined);
       }
@@ -267,7 +268,7 @@ export class BookingRepositoryImpl implements BookingRepository {
         set ${sql.ref(column)} = b.booking_start_time
         from ${settings}
         and b.is_deleted = false
-        and lower(b.label) = 'confirmed'
+        and b.status = 'confirmed'
         and b.booking_start_time > ${now}
         and b.booking_start_time <= ${horizon}
         and ${reminderTime} <= ${now}
@@ -312,7 +313,7 @@ export class BookingRepositoryImpl implements BookingRepository {
     >
   > {
     const userId = booking.userId;
-    if (!userId) return this.update(booking);
+    if (!userId || !booking.blocksSlot()) return this.update(booking);
 
     try {
       const outcome = await this.db.transaction().execute(async (trx) => {

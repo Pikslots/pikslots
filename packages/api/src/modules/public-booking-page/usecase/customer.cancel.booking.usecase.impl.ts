@@ -17,8 +17,9 @@ import { CustomerManageBookingNotifications } from './customer.manage.booking.no
 
 /**
  * The customer cancels their own booking from the "Manage booking" link, after
- * typing the code emailed to them. It is soft-deleted like a cancellation from
- * the dashboard, and the team and the customer are both emailed.
+ * typing the code emailed to them. Its status becomes cancelled, as when the
+ * team cancels it from the dashboard: the booking is kept, its time is free
+ * again, and the team and the customer are both emailed.
  */
 @Injectable()
 export class CustomerCancelBookingUseCaseImpl implements CustomerCancelBookingUseCase {
@@ -48,12 +49,12 @@ export class CustomerCancelBookingUseCaseImpl implements CustomerCancelBookingUs
       });
 
     // the customer is the actor, as on bookings they make on the public page
-    const cancelled = booking.softDelete(booking.customerId);
+    const cancelled = booking.cancel(booking.customerId);
     const saved = await this.bookingRepository.update(cancelled);
     if (!saved.ok)
       return err(
         saved.error.kind === 'booking_not_found'
-          ? CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired') // cancelled meanwhile
+          ? CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired') // deleted meanwhile
           : saved.error,
       );
 

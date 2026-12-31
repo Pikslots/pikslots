@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  Booking,
   DEFAULT_BUSINESS_REVIEW_SETTINGS,
   REVIEW_SEND_AFTER_MAX_MINUTES,
+  SLOT_FREEING_BOOKING_STATUSES,
   err,
   ok,
 } from '@pikslots/domain';
@@ -27,9 +27,6 @@ const infrastructure = (
   timestamp: new Date(),
   cause,
 });
-
-/** `Booking.labelKey` in SQL: the label in lower case with only its letters. */
-const LABEL_KEY = sql<string>`regexp_replace(lower(coalesce(bookings.label, '')), '[^a-z]', '', 'g')`;
 
 const { value: DEFAULT_VALUE, unit: DEFAULT_UNIT } =
   DEFAULT_BUSINESS_REVIEW_SETTINGS.sendAfter;
@@ -179,12 +176,12 @@ export class ReviewRequestRepositoryImpl implements ReviewRequestRepository {
     }
   }
 
-  /** Bookings not deleted, not labelled Cancelled or No Show, and without a review. Mirrors Booking.isReviewable. */
+  /** Bookings not deleted, not cancelled or a no-show, and without a review. Mirrors Booking.isReviewable. */
   private reviewable() {
     return this.db
       .selectFrom('bookings')
       .where('bookings.is_deleted', '=', false)
-      .where(LABEL_KEY, 'not in', [...Booking.NOT_REVIEWABLE_LABEL_KEYS])
+      .where('bookings.status', 'not in', [...SLOT_FREEING_BOOKING_STATUSES])
       .where((eb) =>
         eb.not(
           eb.exists(

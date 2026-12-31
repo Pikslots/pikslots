@@ -104,9 +104,9 @@ export class BookingReminderProcessor extends WorkerHost {
     const result = await this.bookingRepository.findById(data.bookingId);
     if (!result.ok) throw new Error(JSON.stringify(result.error));
 
-    const booking = result.value; // null once cancelled: a cancelled booking is soft-deleted
+    const booking = result.value; // null once deleted
     if (!booking) return null;
-    if (booking.label?.toLowerCase() !== 'confirmed') return null;
+    if (booking.status !== 'confirmed') return null; // cancelled, or otherwise no longer expected, since the claim
     if (
       Date.parse(booking.bookingStartTime) !== Date.parse(data.bookingStartTime)
     )

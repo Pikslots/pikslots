@@ -66,7 +66,7 @@ export function futureBooking(
       cost: 25,
       colorCode: '#F54927',
     },
-    label: 'confirmed',
+    status: 'confirmed',
     notes: null,
     customFieldAnswers: [],
     createdAt: new Date(),

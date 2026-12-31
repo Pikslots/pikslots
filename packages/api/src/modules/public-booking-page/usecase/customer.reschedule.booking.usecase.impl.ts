@@ -170,7 +170,7 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
     const saved = await this.bookingRepository.updateIfFree(rescheduled);
     if (!saved.ok) {
       if (saved.error.kind === 'booking_not_found')
-        return err(CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired')); // cancelled meanwhile
+        return err(CUSTOMER_MANAGE_BOOKING_LINK_INVALID('expired')); // deleted meanwhile
       if (saved.error.kind === 'booking_conflict')
         return err<BookingConflictError>({
           ...saved.error,

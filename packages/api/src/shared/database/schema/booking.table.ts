@@ -2,6 +2,7 @@ import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
 import type { AuditFields } from './audit.table';
 import type {
   BookingPaymentStatus,
+  BookingStatus,
   CustomFieldAnswer,
   ServiceSnapshot,
 } from '@pikslots/domain';
@@ -16,7 +17,8 @@ export interface BookingTable extends AuditFields {
   customer_id: string; // fk → customers.id
   user_id: string | null; // fk → users.id (null = unassigned public booking)
   service_snapshot: ServiceSnapshot; // jsonb — frozen copy at booking time
-  label: string | null; // booking label (e.g. Confirmed, Pending)
+  status: ColumnType<BookingStatus, BookingStatus | undefined, BookingStatus>; // defaults to 'pending'. A cancelled or no_show booking no longer holds its time
+  label: ColumnType<string | null, never, never>; // the free text `status` replaced. No longer read or written; kept until a later migration drops it
   notes: string | null; // optional notes for the booking
   // jsonb, defaults to [] — the customer's answers to the custom fields, with a copy of each field
   custom_field_answers: ColumnType<

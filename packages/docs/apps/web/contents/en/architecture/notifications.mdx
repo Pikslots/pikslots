@@ -32,7 +32,7 @@ When something happens to a booking, the team should hear about it: in the dashb
 | --- | --- |
 | `booking_created` | Creating a booking from the dashboard or from a public booking page |
 | `booking_updated` | Editing a booking. The job carries the previous values too. |
-| `booking_cancelled` | Deleting a booking |
+| `booking_cancelled` | Setting a booking's status to `cancelled`, from the dashboard or from the customer's booking link, or deleting a booking that wasn't already cancelled or a no-show |
 
 All three go to the `booking.team.notification` queue. The job data is a small snapshot (`bookingId`, date, start and end, service title, assignee, customer) plus `actorUserId`, which is `null` when the booking came from a public page.
 
@@ -118,7 +118,7 @@ socket.on('notification', (payload) => {
 
 ## Booking reminders
 
-`BookingReminderScheduler` runs every minute and sends the reminders that are due. A booking labelled `confirmed` gets up to three, each at its own time:
+`BookingReminderScheduler` runs every minute and sends the reminders that are due. A booking whose status is `confirmed` gets up to three, each at its own time:
 
 | Reminder | Goes to | Sent | Time comes from |
 | --- | --- | --- | --- |

@@ -1,6 +1,7 @@
 import type { Result } from '../../shared';
 import type { BookingPolicies } from '../../business/value-objects/booking.vo';
 import type { CustomerManageBookingError } from '../errors';
+import type { BookingStatus } from '../../booking/booking.entity';
 import type { CustomerManageBookingActionState } from '../customer.manage.booking.policy';
 
 export interface CustomerFindBookingCommand {
@@ -18,6 +19,7 @@ export interface CustomerManageBookingDetails {
   teamMemberName: string;
   bookingStartTime: string;
   bookingEndTime: string;
+  status: BookingStatus;
   timeZone: string;
   customerName: string;
   maskedEmail: string;

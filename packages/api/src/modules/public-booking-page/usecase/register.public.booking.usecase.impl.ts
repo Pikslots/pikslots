@@ -284,7 +284,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       },
       customerId: customer.id,
       createdBy: customer.id,
-      label: 'confirmed',
+      status: 'confirmed',
       notes: null,
       customFieldAnswers: answers.value,
       termsAcceptedAt,

@@ -25,7 +25,8 @@ export interface BookingRepository {
   /**
    * Saves a new booking. Checking that the team member is free and saving are
    * one step: of several bookings for the same time arriving together, one is
-   * saved and the others get `booking_conflict`.
+   * saved and the others get `booking_conflict`. A booking saved as cancelled
+   * or no-show holds no time, so it is saved without the check.
    */
   save(booking: Booking): Promise<Result<void, BookingConflictError | InfrastructureError>>;
   findById(id: string): Promise<Result<Booking | null, InfrastructureError>>;
@@ -62,7 +63,8 @@ export interface BookingRepository {
   update(booking: Booking): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
   /**
    * Updates a booking that moves to another time or team member. Checking that
-   * the team member is free and saving are one step, as in `save`.
+   * the team member is free and saving are one step, as in `save`. Also for a
+   * cancelled or no-show booking that is made active again.
    */
   updateIfFree(
     booking: Booking,
@@ -70,7 +72,8 @@ export interface BookingRepository {
   delete(id: string): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
   /**
    * True when the team member already has a booking or runs a class session
-   * overlapping [startTime, endTime). Other team members are not considered.
+   * overlapping [startTime, endTime). Other team members are not considered,
+   * and neither are cancelled or no-show bookings.
    */
   hasConflict(
     businessId: string,

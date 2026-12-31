@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import type {
   BookingConflictError,
   BookingNotFoundError,
+  BookingStatusNotAllowedError,
   CustomerNotFoundError,
   InfrastructureError,
   ServiceNotFoundError,
@@ -16,6 +17,7 @@ type BookingError =
   | BookingNotFoundError
   | BookingConflictError
   | TeamMemberUnavailableError
+  | BookingStatusNotAllowedError
   | ServiceNotFoundError
   | CustomerNotFoundError
   | UserNotFoundError
@@ -55,6 +57,11 @@ const bookingErrorMap: Record<
     new TeamMemberUnavailableResponse(
       error.message,
       (error as TeamMemberUnavailableError).reasons,
+    ),
+  booking_status_not_allowed: (error) =>
+    new PikslotsBaseErrorResponse(
+      error.message,
+      HttpStatus.UNPROCESSABLE_ENTITY,
     ),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),

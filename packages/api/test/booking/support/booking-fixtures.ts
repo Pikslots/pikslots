@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import type { UserRole, UserWorkingHours } from '@pikslots/domain';
-import { BOOKING_ENDPOINTS } from '@pikslots/shared';
+import { BOOKING_ENDPOINTS, type BookingStatus } from '@pikslots/shared';
 
 import { unique } from '../../common/unique-id';
 import { endpointFor } from '../../common/endpoint-path';
@@ -179,7 +179,7 @@ export interface BookingPayloadOverrides {
   bookingStartTime?: string;
   bookingEndTime?: string;
   serviceSnapshot?: ServiceSnapshotOverrides;
-  label?: string;
+  status?: BookingStatus;
   notes?: string;
   ignoreAvailability?: boolean; // false asks the API to check working hours, breaks and time off
 }
@@ -214,7 +214,7 @@ export function registerBookingPayload(
     customerId,
     serviceSnapshot: serviceSnapshotPayload(overrides.serviceSnapshot),
     ignoreAvailability: overrides.ignoreAvailability ?? true,
-    ...(overrides.label ? { label: overrides.label } : {}),
+    ...(overrides.status ? { status: overrides.status } : {}),
     ...(overrides.notes ? { notes: overrides.notes } : {}),
   };
 }
@@ -323,7 +323,7 @@ export interface EditBookingPayloadOverrides {
   serviceId?: string;
   customerId?: string;
   userId?: string;
-  label?: string;
+  status?: BookingStatus;
   notes?: string;
   ignoreAvailability?: boolean; // false asks the API to check working hours, breaks and time off
 }
@@ -346,7 +346,7 @@ export function editBookingPayload(
     customerId: overrides.customerId ?? base.customerId,
     userId: overrides.userId ?? base.userId,
     ignoreAvailability: overrides.ignoreAvailability ?? true,
-    ...(overrides.label ? { label: overrides.label } : {}),
+    ...(overrides.status ? { status: overrides.status } : {}),
     ...(overrides.notes ? { notes: overrides.notes } : {}),
   };
 }

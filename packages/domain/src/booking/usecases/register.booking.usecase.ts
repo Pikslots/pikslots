@@ -1,6 +1,10 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
-import type { BookingConflictError, TeamMemberUnavailableError } from '../errors';
-import type { Booking, ServiceSnapshot } from '../booking.entity';
+import type {
+  BookingConflictError,
+  BookingStatusNotAllowedError,
+  TeamMemberUnavailableError,
+} from '../errors';
+import type { Booking, BookingStatus, ServiceSnapshot } from '../booking.entity';
 import type { CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
 import type { UserNotFoundError } from '../../user';
@@ -14,7 +18,7 @@ export interface RegisterBookingCommand {
   serviceSnapshot: ServiceSnapshot;
   customerId: string;
   createdBy: string;
-  label?: string | null;
+  status?: BookingStatus; // defaults to 'pending'
   notes?: string | null;
   ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
 }
@@ -29,6 +33,7 @@ export interface RegisterBookingUseCase {
       Booking,
       | BookingConflictError
       | TeamMemberUnavailableError
+      | BookingStatusNotAllowedError
       | CustomerNotFoundError
       | ServiceNotFoundError
       | UserNotFoundError

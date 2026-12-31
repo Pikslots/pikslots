@@ -1,5 +1,9 @@
 import request from 'supertest';
-import { BUSINESS_ENDPOINTS, REVIEW_ENDPOINTS } from '@pikslots/shared';
+import {
+  BUSINESS_ENDPOINTS,
+  REVIEW_ENDPOINTS,
+  type BookingStatus,
+} from '@pikslots/shared';
 import type {
   ReviewSendAfter,
   FindBusinessReviewsResponse,
@@ -72,14 +76,14 @@ describe('Customer reviews', () => {
 
   async function completedBooking(
     hoursAgo: number,
-    label = 'Completed',
+    status: BookingStatus = 'completed',
     customerId = customer.id,
   ) {
     return createBooking(
       ctx,
       registerBookingPayload(businessId, serviceId, staffId, customerId, {
         ...pastSlot(hoursAgo),
-        label,
+        status,
       }),
       staffToken,
     );
@@ -213,7 +217,7 @@ describe('Customer reviews', () => {
 
     it('emails a review link an hour after a booking, once', async () => {
       ({ id: bookingId } = await completedBooking(3));
-      await completedBooking(5, 'No Show'); // the visit did not happen: never asked
+      await completedBooking(5, 'no_show'); // the visit did not happen: never asked
 
       expect(await runScheduler()).toBeGreaterThanOrEqual(1);
       await waitFor(() => reviewEmailsTo(customer.email).length === 1);
@@ -410,9 +414,9 @@ describe('Customer reviews', () => {
   });
 
   describe('"Request reviews"', () => {
-    it('emails customers of recent bookings not asked yet, whatever their label', async () => {
+    it('emails customers of recent bookings not asked yet, whatever their status', async () => {
       await setReviewSettings({ sendReviewEmails: false, autoPublish: true });
-      await completedBooking(48, 'Confirmed');
+      await completedBooking(48, 'confirmed');
       const before = reviewEmailsTo(customer.email).length;
 
       await request(server())
@@ -453,8 +457,8 @@ describe('Customer reviews', () => {
       }).expect(200);
 
       // 30-minute bookings: one ended 1¾ hours ago, one 3¼ hours ago
-      const { id: early } = await completedBooking(2.25, 'Completed', other.id);
-      const { id: due } = await completedBooking(3.75, 'Completed', other.id);
+      const { id: early } = await completedBooking(2.25, 'completed', other.id);
+      const { id: due } = await completedBooking(3.75, 'completed', other.id);
 
       expect(await runScheduler()).toBe(1);
       await waitFor(async () => (await reviewRequestedAt(due)) !== null);

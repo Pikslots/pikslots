@@ -326,6 +326,36 @@ describe('DeleteBookingUseCaseImpl', () => {
       expect(payload.booking.id).toBe('booking-1');
     });
 
+    it.each(['cancelled', 'no_show'] as const)(
+      'tells nobody when the deleted booking was already %s',
+      async (status) => {
+        Object.assign(securityContext, {
+          userId: 'user-business-owner-1',
+          role: 'Business Owner',
+          businessId: 'business-1',
+        });
+        const index = BOOKING_TEST_DATA.findIndex((b) => b.id === 'booking-1');
+        const booking = BOOKING_TEST_DATA[index];
+        BOOKING_TEST_DATA[index] = booking.update({
+          bookingStartTime: booking.bookingStartTime,
+          bookingEndTime: booking.bookingEndTime,
+          serviceId: booking.serviceId,
+          customerId: booking.customerId,
+          userId: booking.userId!,
+          updatedBy: 'user-business-owner-1',
+          status,
+        });
+
+        const result = await useCase.execute(
+          buildCommand({ id: 'booking-1', deletedBy: 'user-business-owner-1' }),
+        );
+
+        expect(result.ok).toBe(true);
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
     it('does not enqueue when the booking does not exist', async () => {
       Object.assign(securityContext, {
         userId: 'user-business-owner-1',

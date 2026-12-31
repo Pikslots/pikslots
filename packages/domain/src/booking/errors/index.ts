@@ -1,4 +1,5 @@
 import type { ErrorShape } from '../../shared';
+import type { BookingStatus } from '../booking.entity';
 
 /**
  * No booking was found for the given lookup value.
@@ -33,4 +34,15 @@ export type TeamMemberUnavailableError = ErrorShape & {
   reasons: TeamMemberUnavailableReason[];
   startTime: string;
   endTime: string;
+};
+
+/**
+ * The booking can't have this status yet: Completed and No Show are only for a
+ * booking that has started.
+ * @example { kind: 'booking_status_not_allowed', status: 'completed', bookingStartTime: '...' }
+ */
+export type BookingStatusNotAllowedError = ErrorShape & {
+  kind: 'booking_status_not_allowed';
+  status: BookingStatus;
+  bookingStartTime: string;
 };

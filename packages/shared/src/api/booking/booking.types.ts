@@ -4,6 +4,23 @@ import type { CustomFieldAnswer } from '../business/value-objects';
 
 // --- Shared value types ---
 
+/**
+ * Where a booking stands. Mirrors @pikslots/domain's BookingStatus.
+ * A cancelled or no-show booking no longer holds its time.
+ */
+export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'pending',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'no_show',
+];
+
+/** Statuses that can only be set once the booking has started. */
+export const AFTER_START_BOOKING_STATUSES: readonly BookingStatus[] = ['completed', 'no_show'];
+
 export interface ServiceSnapshotResponse {
   title: string;
   durationInMins: number;
@@ -28,7 +45,7 @@ export interface RegisterBookingRequest {
   userId: string;
   customerId: string;
   serviceSnapshot: ServiceSnapshotRequest;
-  label?: string;
+  status?: BookingStatus; // defaults to 'pending'
   notes?: string;
   ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
 }
@@ -59,7 +76,7 @@ export interface BookingItemResponse {
   serviceSnapshot: ServiceSnapshotResponse;
   serviceId: string;
   customerId: string;
-  label: string | null;
+  status: BookingStatus;
   notes: string | null;
   /** The customer's answers to the custom fields, when booked online. Empty otherwise. */
   customFieldAnswers: CustomFieldAnswer[];
@@ -81,7 +98,7 @@ export interface FindBookingByIdResponse {
   serviceId: string;
   customerId: string;
   userId: string | null;
-  label: string | null;
+  status: BookingStatus;
   notes: string | null;
   customFieldAnswers: CustomFieldAnswer[];
   /** Where the booking's online payment stands; null when it has none. */
@@ -101,7 +118,7 @@ export interface EditBookingRequest {
   serviceId: string;
   customerId: string;
   userId: string;
-  label?: string;
+  status?: BookingStatus; // left out, the status is kept. 'cancelled' emails the customer that the booking is cancelled
   notes?: string;
   /** Email the customer about the changes. Defaults to true. */
   notifyCustomer?: boolean;

@@ -10,6 +10,30 @@ export interface ServiceSnapshot {
   readonly colorCode: string;
 }
 
+/**
+ * Where a booking stands:
+ * - `pending`: made, but not confirmed yet. Gets no reminders
+ * - `confirmed`: expected to take place
+ * - `completed`: the visit took place
+ * - `cancelled`: called off. Its time is free again
+ * - `no_show`: the customer didn't come. Its time is free again
+ */
+export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+
+export const BOOKING_STATUSES: readonly BookingStatus[] = [
+  'pending',
+  'confirmed',
+  'completed',
+  'cancelled',
+  'no_show',
+];
+
+/** Statuses of a booking that no longer holds its time: another booking can take it. */
+export const SLOT_FREEING_BOOKING_STATUSES: readonly BookingStatus[] = ['cancelled', 'no_show'];
+
+/** Statuses that say what happened at the visit, so they can't be set before it starts. */
+export const AFTER_START_BOOKING_STATUSES: readonly BookingStatus[] = ['completed', 'no_show'];
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export interface BookingProps {
@@ -19,7 +43,7 @@ export interface BookingProps {
   readonly bookingEndTime: string /** ISO 8601 UTC datetime string, e.g. "2025-06-16T10:00:00.000Z" */;
   readonly businessId: string;
   readonly serviceSnapshot: ServiceSnapshot;
-  readonly label: string | null;
+  readonly status: BookingStatus;
   readonly notes: string | null;
   /** What the customer answered to the business's custom fields when booking online. Empty otherwise. */
   readonly customFieldAnswers: readonly CustomFieldAnswer[];
@@ -58,7 +82,7 @@ export interface CreateBookingInput {
   serviceSnapshot: ServiceSnapshot;
   customerId: string;
   createdBy: string;
-  label?: string | null;
+  status?: BookingStatus; // defaults to 'pending'
   notes?: string | null;
   customFieldAnswers?: readonly CustomFieldAnswer[];
   termsAcceptedAt?: Date | null;
@@ -100,7 +124,7 @@ export class Booking {
       userId: input.userId,
       serviceSnapshot: input.serviceSnapshot,
       customerId: input.customerId,
-      label: input.label ?? null,
+      status: input.status ?? 'pending',
       notes: input.notes ?? null,
       customFieldAnswers: input.customFieldAnswers ?? [],
       termsAcceptedAt: input.termsAcceptedAt ?? null,
@@ -124,31 +148,43 @@ export class Booking {
 
   // ── Business rules ──────────────────────────────────────────────────────────
 
-  /**
-   * Labels of a visit that didn't take place, as `Booking.labelKey` gives them.
-   * A booking with one of these can't be reviewed.
-   */
-  static readonly NOT_REVIEWABLE_LABEL_KEYS: readonly string[] = [
-    'cancelled',
-    'canceled',
-    'noshow',
-  ];
+  /** Whether `status` no longer holds the booking's time. */
+  static statusFreesSlot(status: BookingStatus): boolean {
+    return SLOT_FREEING_BOOKING_STATUSES.includes(status);
+  }
 
-  /** A label in lower case with only its letters, so "No Show", "no-show" and "no_show" are one key. */
-  static labelKey(label: string | null): string {
-    return (label ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  /**
+   * Whether a booking starting at `bookingStartTime` can have `status` now.
+   * Completed and No Show say what happened at the visit, so a booking that
+   * hasn't started can't have them.
+   */
+  static canHaveStatus(
+    status: BookingStatus,
+    bookingStartTime: string,
+    now: Date = new Date(),
+  ): boolean {
+    if (!AFTER_START_BOOKING_STATUSES.includes(status)) return true;
+    return Date.parse(bookingStartTime) <= now.getTime();
+  }
+
+  /** False once the booking is cancelled or a no-show: its time can be booked again. */
+  blocksSlot(): boolean {
+    return !Booking.statusFreesSlot(this.props.status);
+  }
+
+  isCancelled(): boolean {
+    return this.props.status === 'cancelled';
   }
 
   /**
    * Whether the customer can review this booking: it has ended, it hasn't been
-   * deleted, and it isn't labelled Cancelled or No Show. A past booking counts
-   * as completed whatever else its label says, since nothing sets "Completed"
+   * deleted, and it isn't cancelled or a no-show. A past booking counts as
+   * completed whatever else its status says, since nothing sets "completed"
    * on its own.
    */
   isReviewable(now: Date = new Date()): boolean {
     if (this.props.isDeleted) return false;
-    if (Booking.NOT_REVIEWABLE_LABEL_KEYS.includes(Booking.labelKey(this.props.label)))
-      return false;
+    if (!this.blocksSlot()) return false;
     return Date.parse(this.props.bookingEndTime) <= now.getTime();
   }
 
@@ -161,7 +197,7 @@ export class Booking {
     customerId: string;
     userId: string;
     updatedBy: string;
-    label?: string | null;
+    status?: BookingStatus; // left out, the status is kept
     notes?: string | null;
     /** The new service's details, when the service changed. Left out, the old snapshot is kept. */
     serviceSnapshot?: ServiceSnapshot;
@@ -176,10 +212,20 @@ export class Booking {
       serviceSnapshot: input.serviceSnapshot ?? this.props.serviceSnapshot,
       customerId: input.customerId,
       userId: input.userId,
-      label: input.label !== undefined ? input.label : this.props.label,
+      status: input.status ?? this.props.status,
       notes: input.notes !== undefined ? input.notes : this.props.notes,
       updatedAt: new Date(),
       updatedBy: input.updatedBy,
+    });
+  }
+
+  /** Calls the booking off. It is kept, and its time is free again. */
+  cancel(cancelledBy: string): Booking {
+    return new Booking({
+      ...this.props,
+      status: 'cancelled',
+      updatedAt: new Date(),
+      updatedBy: cancelledBy,
     });
   }
 
@@ -196,7 +242,7 @@ export class Booking {
 
   /**
    * True when the time, service or team member differs from `previous`: the
-   * changes a customer is emailed about. Label, notes and customer edits are not.
+   * changes a customer is emailed about. Status, notes and customer edits are not.
    *
    * Times are compared as instants, not as strings.
    */
@@ -227,7 +273,7 @@ export class Booking {
       now.serviceId === before.serviceId &&
       now.customerId === before.customerId &&
       now.userId === before.userId &&
-      now.label === before.label &&
+      now.status === before.status &&
       now.notes === before.notes;
     return priceOrDurationChanged && nothingElseChanged;
   }
@@ -364,8 +410,8 @@ export class Booking {
   get userId(): string | null {
     return this.props.userId;
   }
-  get label(): string | null {
-    return this.props.label;
+  get status(): BookingStatus {
+    return this.props.status;
   }
   get notes(): string | null {
     return this.props.notes;

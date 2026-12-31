@@ -1,7 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { EditBookingRequest } from '@pikslots/shared';
+import {
+  BOOKING_STATUSES,
+  type BookingStatus,
+  type EditBookingRequest,
+} from '@pikslots/shared';
 import {
   IsBoolean,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -41,13 +46,15 @@ export class EditBookingDto implements EditBookingRequest {
   userId: string;
 
   @ApiProperty({
-    example: 'Confirmed',
-    description: 'Booking label',
+    example: 'confirmed',
+    enum: BOOKING_STATUSES,
+    description:
+      "Where the booking stands. Left out, the status is kept. `cancelled` and `no_show` free the booking's time; `cancelled` also emails the customer that the booking is cancelled, unless `notifyCustomer` is false. `completed` and `no_show` are refused with 422 before the booking has started.",
     required: false,
   })
   @IsOptional()
-  @IsString()
-  label?: string;
+  @IsIn(BOOKING_STATUSES)
+  status?: BookingStatus;
 
   @ApiProperty({
     example: 'Preferred morning slot',

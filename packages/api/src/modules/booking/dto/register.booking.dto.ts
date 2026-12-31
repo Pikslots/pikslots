@@ -1,10 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type {
-  RegisterBookingRequest,
-  ServiceSnapshotRequest,
+import {
+  BOOKING_STATUSES,
+  type BookingStatus,
+  type RegisterBookingRequest,
+  type ServiceSnapshotRequest,
 } from '@pikslots/shared';
 import {
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsObject,
@@ -96,13 +99,15 @@ export class RegisterBookingDto implements RegisterBookingRequest {
   ignoreAvailability?: boolean;
 
   @ApiProperty({
-    example: 'Confirmed',
-    description: 'Booking label',
+    example: 'confirmed',
+    enum: BOOKING_STATUSES,
+    description:
+      'Where the booking stands. Defaults to `pending`. Only a `confirmed` booking is confirmed to the customer and gets reminders. `completed` and `no_show` are refused with 422 before the booking has started.',
     required: false,
   })
   @IsOptional()
-  @IsString()
-  label?: string;
+  @IsIn(BOOKING_STATUSES)
+  status?: BookingStatus;
 
   @ApiProperty({
     example: 'Preferred morning slot',

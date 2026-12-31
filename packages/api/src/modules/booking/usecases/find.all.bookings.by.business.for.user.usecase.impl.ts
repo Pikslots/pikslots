@@ -46,7 +46,7 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
         | 'serviceSnapshot'
         | 'serviceId'
         | 'customerId'
-        | 'label'
+        | 'status'
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
@@ -98,7 +98,7 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
         serviceSnapshot: b.serviceSnapshot,
         serviceId: b.serviceId,
         customerId: b.customerId,
-        label: b.label,
+        status: b.status,
         notes: b.notes,
         customFieldAnswers: b.customFieldAnswers,
         paymentStatus: b.paymentStatus,

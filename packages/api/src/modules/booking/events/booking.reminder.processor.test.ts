@@ -4,6 +4,7 @@ import {
   Booking,
   Business,
   type BookingRemindersTime,
+  type BookingStatus,
   type Customer,
   IBookingRepository,
   IBusinessRepository,
@@ -68,7 +69,7 @@ function buildBusiness(reminder: Partial<BookingRemindersTime> = {}): Business {
 }
 
 function buildBooking(
-  overrides: { label?: string | null; bookingStartTime?: string } = {},
+  overrides: { status?: BookingStatus; bookingStartTime?: string } = {},
 ): Booking {
   return Booking.reconstitute({
     id: 'booking-1',
@@ -85,7 +86,7 @@ function buildBooking(
       cost: 2500,
       colorCode: '#F54927',
     },
-    label: 'Confirmed',
+    status: 'confirmed',
     notes: null,
     customFieldAnswers: [],
     createdAt: new Date('2026-06-01T00:00:00Z'),
@@ -264,8 +265,9 @@ describe('BookingReminderProcessor', () => {
     ['team', TEAM_JOB],
   ])('%s reminder', (_, job) => {
     it.each([
-      ['was cancelled', ok(null)],
-      ['is no longer confirmed', ok(buildBooking({ label: 'No Show' }))],
+      ['was deleted', ok(null)],
+      ['was cancelled', ok(buildBooking({ status: 'cancelled' }))],
+      ['is no longer confirmed', ok(buildBooking({ status: 'no_show' }))],
       [
         'was moved to another time',
         ok(buildBooking({ bookingStartTime: '2026-06-17T14:00:00.000Z' })),

@@ -42,7 +42,7 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         | 'serviceSnapshot'
         | 'serviceId'
         | 'customerId'
-        | 'label'
+        | 'status'
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
@@ -75,7 +75,7 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         serviceSnapshot: b.serviceSnapshot,
         serviceId: b.serviceId,
         customerId: b.customerId,
-        label: b.label,
+        status: b.status,
         notes: b.notes,
         customFieldAnswers: b.customFieldAnswers,
         paymentStatus: b.paymentStatus,

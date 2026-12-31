@@ -779,7 +779,7 @@ describe('EditBookingUseCaseImpl', () => {
           bookingStartTime: before!.bookingStartTime,
           bookingEndTime: before!.bookingEndTime,
           customerId: before!.customerId,
-          label: before!.label,
+          status: before!.status,
           notes: before!.notes,
           cost: 3500,
           durationInMins: 50,
@@ -880,13 +880,13 @@ describe('EditBookingUseCaseImpl', () => {
       expect(payload.previous?.userId).toBe('user-standard-1');
     });
 
-    it('does not enqueue when only the label and notes change', async () => {
+    it('does not enqueue when only the status and notes change', async () => {
       const result = await useCase.execute(
         buildCommand({
           bookingId: 'booking-1',
           bookingStartTime: '2024-08-10T09:00:00.000Z',
           bookingEndTime: '2024-08-10T09:30:00.000Z',
-          label: 'confirmed',
+          status: 'confirmed',
           notes: 'Bring a towel',
         }),
       );
@@ -1046,5 +1046,242 @@ describe('EditBookingUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toEqual(infraError);
     });
+  });
+
+  describe('status', () => {
+    const AT_ITS_TIME = {
+      bookingId: 'booking-1',
+      bookingStartTime: '2024-08-10T09:00:00.000Z',
+      bookingEndTime: '2024-08-10T09:30:00.000Z',
+    }; // booking-1 as it is: user-standard-1, customer-1
+    const ON_BOOKING_2 = {
+      bookingStartTime: '2024-08-12T14:00:00.000Z',
+      bookingEndTime: '2024-08-12T15:00:00.000Z',
+    }; // where user-standard-1 has booking-2
+
+    it('keeps the status when the command leaves it out', async () => {
+      await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed' }),
+      );
+
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, notes: 'Bring a towel' }),
+      );
+
+      expect(result.ok && result.value.status).toBe('confirmed');
+    });
+
+    it('announces a cancellation to the team and the customer, and keeps the booking', async () => {
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'cancelled' }),
+      );
+
+      expect(result.ok && result.value.status).toBe('cancelled');
+      const stored = await repository.findById('booking-1');
+      expect(stored.ok && stored.value?.status).toBe('cancelled');
+
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(teamNotificationAdd).toHaveBeenCalledWith(
+        'booking_cancelled',
+        expect.objectContaining({
+          event: 'booking_cancelled',
+          actorUserId: 'user-standard-1',
+        }),
+      );
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).toHaveBeenCalledWith(
+        'booking_cancelled',
+        expect.objectContaining({
+          event: 'booking_cancelled',
+          businessId: 'business-1',
+          booking: expect.objectContaining({
+            bookingRef: 'BK0000001',
+            customerId: 'customer-1',
+          }) as unknown,
+        }),
+      );
+    });
+
+    it('does not email the customer about a cancellation when notifyCustomer is false', async () => {
+      await useCase.execute(
+        buildCommand({
+          ...AT_ITS_TIME,
+          status: 'cancelled',
+          notifyCustomer: false,
+        }),
+      );
+
+      expect(teamNotificationAdd).toHaveBeenCalledWith(
+        'booking_cancelled',
+        expect.anything(),
+      );
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('does not announce the cancellation again on a later edit', async () => {
+      await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'cancelled' }),
+      );
+      teamNotificationAdd.mockClear();
+      customerNotificationAdd.mockClear();
+
+      await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingStartTime: '2024-08-14T13:00:00.000Z',
+          bookingEndTime: '2024-08-14T13:30:00.000Z',
+        }),
+      );
+
+      expect(teamNotificationAdd).toHaveBeenCalledWith(
+        'booking_updated',
+        expect.anything(),
+      );
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('tells only the team about a no-show', async () => {
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'no_show' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(teamNotificationAdd).toHaveBeenCalledWith(
+        'booking_updated',
+        expect.anything(),
+      );
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it.each(['cancelled', 'no_show'] as const)(
+      'frees the time of a %s booking for another booking',
+      async (status) => {
+        await useCase.execute(
+          buildCommand({
+            bookingId: 'booking-2',
+            ...ON_BOOKING_2,
+            customerId: 'customer-2',
+            status,
+          }),
+        );
+
+        const moved = await useCase.execute(
+          buildCommand({ bookingId: 'booking-1', ...ON_BOOKING_2 }),
+        );
+
+        expect(moved.ok).toBe(true);
+      },
+    );
+
+    it('moves a cancelled booking onto a taken time without a conflict or availability check', async () => {
+      availability.reasons = ['time_off'];
+      const conflictSpy = jest.spyOn(repository, 'hasConflict');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          ...ON_BOOKING_2,
+          status: 'cancelled',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(conflictSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses to make a cancelled booking active again when its time was taken meanwhile', async () => {
+      await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-2',
+          ...ON_BOOKING_2,
+          customerId: 'customer-2',
+          status: 'cancelled',
+        }),
+      );
+      await useCase.execute(
+        buildCommand({ bookingId: 'booking-1', ...ON_BOOKING_2 }),
+      );
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-2',
+          ...ON_BOOKING_2,
+          customerId: 'customer-2',
+          status: 'confirmed',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('booking_conflict');
+      const stored = await repository.findById('booking-2');
+      expect(stored.ok && stored.value?.status).toBe('cancelled');
+    });
+
+    it('confirms a cancelled booking to the customer when it is confirmed again', async () => {
+      await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'cancelled' }),
+      );
+      customerNotificationAdd.mockClear();
+
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).toHaveBeenCalledWith(
+        'booking_created',
+        expect.objectContaining({ event: 'booking_created' }),
+      );
+    });
+
+    describe('before the booking has started', () => {
+      const TOMORROW = {
+        bookingId: 'booking-1',
+        bookingStartTime: new Date(Date.now() + 86_400_000).toISOString(),
+        bookingEndTime: new Date(Date.now() + 88_200_000).toISOString(),
+      };
+
+      it.each(['completed', 'no_show'] as const)(
+        'refuses %s and changes nothing',
+        async (status) => {
+          const result = await useCase.execute(
+            buildCommand({ ...TOMORROW, status }),
+          );
+
+          expect(result.ok).toBe(false);
+          if (!result.ok)
+            expect(result.error).toMatchObject({
+              kind: 'booking_status_not_allowed',
+              status,
+            });
+          const stored = await repository.findById('booking-1');
+          expect(stored.ok && stored.value?.status).toBe('pending');
+          expect(teamNotificationAdd).not.toHaveBeenCalled();
+        },
+      );
+
+      it.each(['pending', 'confirmed', 'cancelled'] as const)(
+        'allows %s',
+        async (status) => {
+          const result = await useCase.execute(
+            buildCommand({ ...TOMORROW, status }),
+          );
+
+          expect(result.ok).toBe(true);
+        },
+      );
+    });
+
+    it.each(['completed', 'no_show'] as const)(
+      'allows %s once the booking has started',
+      async (status) => {
+        const result = await useCase.execute(
+          buildCommand({ ...AT_ITS_TIME, status }),
+        );
+
+        expect(result.ok && result.value.status).toBe(status);
+      },
+    );
   });
 });
