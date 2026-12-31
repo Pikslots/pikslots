@@ -13,8 +13,8 @@ import type {
   ReviewSummary,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { ReviewPersistenceMapper } from '../mappers/review.database.mapper';
 import {
   decodeReviewCursor,

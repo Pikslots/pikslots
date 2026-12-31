@@ -6,7 +6,7 @@ import {
   type RegisterClassSessionCommand,
   type UserRole,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { ClassRepositoryTestImpl } from '../../class/repository/class.repository.fake.impl';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { ClassSessionRepositoryTestImpl } from '../repository/class.session.repository.fake.impl';

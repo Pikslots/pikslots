@@ -9,7 +9,7 @@ import type {
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 /** Errors any payment module can return: the provider's, and the common ones. */
 export type PaymentProviderError =

@@ -12,7 +12,7 @@ import {
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
 import type { BusinessRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 @Injectable()
 export class RegisterBusinessUseCaseImpl implements RegisterBusinessUseCase {

@@ -14,14 +14,14 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapServiceError } from './errors/service.errors.map';
 import { SERVICE_ENDPOINTS, ServiceResponse } from '@pikslots/shared';
 import { RegisterServiceDto } from './dto/register.service.dto';
@@ -46,8 +46,8 @@ import { ResponseMapper } from './mappers/service.response.mapper';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+} from '../../shared/s3/s3.service';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Services')
 @Controller('')

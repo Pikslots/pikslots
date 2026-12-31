@@ -9,8 +9,8 @@ import {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { ClassPersistenceMapper } from '../mappers/class.database.mapper';
 
 @Injectable()

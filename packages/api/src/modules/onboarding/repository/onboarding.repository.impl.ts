@@ -9,13 +9,13 @@ import {
   UserAlreadyExistsError,
 } from '@pikslots/domain';
 import { Kysely, sql } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { OnboardingPresistenceMapper } from '../mapper/onboarding.database.mapper';
 import {
   getUniqueViolationField,
   isUniqueViolation,
-} from 'src/shared/database/helpers';
+} from '../../../shared/database/helpers';
 
 @Injectable()
 export class OnboardingRepositoryImpl implements OnboardingRepository {

@@ -10,12 +10,12 @@ import {
   ok,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
 import {
   isUniqueViolation,
   getUniqueViolationField,
-} from 'src/shared/database/helpers';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+} from '../../../shared/database/helpers';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { BusinessPersistenceMapper } from '../mappers/business.database.mapper';
 
 @Injectable()

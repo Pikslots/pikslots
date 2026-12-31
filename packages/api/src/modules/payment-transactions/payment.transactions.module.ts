@@ -3,7 +3,7 @@ import {
   IPaymentRefundRepository,
   IPaymentTransactionRepository,
 } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { BookingModule } from '../booking/booking.module';
 import { BusinessModule } from '../business/business.module';
 import { ClassSessionModule } from '../class-session/class.session.module';

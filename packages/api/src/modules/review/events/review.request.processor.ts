@@ -18,18 +18,18 @@ import type {
 } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
-import type { Env } from 'src/shared/config/env';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
-import { REVIEW_REQUEST_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { Env } from '../../../shared/config/env';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
+import { REVIEW_REQUEST_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   REVIEW_REQUEST_JOBS,
   reviewRequestJobId,
   type ReviewRequestAllJobData,
   type ReviewRequestJob,
   type ReviewRequestSendJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { ReviewTokenService } from '../token/review.token.service';
 import { buildReviewPageUrl } from '../token/review.link';
 

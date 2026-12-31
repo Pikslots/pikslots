@@ -15,7 +15,7 @@ import {
 import {
   PikSlotsIntValidation,
   PikSlotsUtcDateTimeValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import { MAX_CLASS_SESSION_SEATS } from './register.class.session.dto';
 
 /** Same as register minus businessId and classId: the class can't change. */

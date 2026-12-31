@@ -8,8 +8,8 @@ import {
 import { AUDIT_LOG_TEST_DATA } from '../repository/audit.log.test.data';
 import { AuditLogRepositoryTestImpl } from '../repository/audit.log.repository.fake.impl';
 import { AuditLogEventProcessor } from './audit.log.event.impl';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJob } from 'src/shared/queue/jobs';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import type { AuditLogJob } from '../../../shared/queue/jobs';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',

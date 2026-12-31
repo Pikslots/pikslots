@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { IReviewRepository, IReviewRequestRepository } from '@pikslots/domain';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 import { BookingModule } from '../booking/booking.module';
 import { BusinessModule } from '../business/business.module';
 import { CustomerModule } from '../customer/customer.module';

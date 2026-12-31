@@ -14,15 +14,15 @@ import {
   PikslotEmailService,
   type SendEmailOptions,
   type SupportedEmailTemplates,
-} from 'src/shared/email/pikslot.email.service';
+} from '../../../shared/email/pikslot.email.service';
 import type {
   BookingCustomerNotificationJob,
   BookingCustomerNotificationJobData,
   BookingCustomerNotificationSnapshot,
-} from 'src/shared/queue/jobs';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
-import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
+} from '../../../shared/queue/jobs';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from '../../../shared/security/signing/signing.key.service';
+import { testSigningKeys } from '../../../shared/security/signing/signing.key.testing';
 import { withCustomerManageBookingSettings } from '../../business/repository/business.test.helpers';
 import { BookingCustomerNotificationProcessor } from './booking.customer.notification.processor';
 

@@ -22,12 +22,12 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { SESSION_TTL_SECONDS } from '../../../shared/security/session.constants';
 import {
   hashSessionToken,
   issueSessionToken,
-} from 'src/shared/security/session.token';
+} from '../../../shared/security/session.token';
 
 const SWITCH_NOT_ALLOWED = (): UnauthorizedError => ({
   kind: 'unauthorized',

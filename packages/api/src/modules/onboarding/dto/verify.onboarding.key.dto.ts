@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { OnboardingVerifyKeyInput } from '@pikslots/shared';
-import { PikSlotsStringValidation } from 'src/shared/decorators/validations';
+import { PikSlotsStringValidation } from '../../../shared/decorators/validations';
 
 export class VerifyOnboardingKeyDto implements OnboardingVerifyKeyInput {
   @ApiProperty({

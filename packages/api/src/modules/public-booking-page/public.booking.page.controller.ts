@@ -1,4 +1,4 @@
-import { PaymentTransactionResponseMapper } from 'src/modules/payment-transactions/mappers/payment.transaction.response.mapper';
+import { PaymentTransactionResponseMapper } from '../payment-transactions/mappers/payment.transaction.response.mapper';
 import {
   Body,
   Controller,
@@ -10,10 +10,10 @@ import {
   Inject,
   UseGuards,
 } from '@nestjs/common';
-import { RateLimitGuard } from 'src/shared/rate-limit/rate.limit.guard';
+import { RateLimitGuard } from '../../shared/rate-limit/rate.limit.guard';
 import type { Response } from 'express';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../shared/config/env';
 import { ApiTags } from '@nestjs/swagger';
 import {
   PUBLIC_BOOKING_PAGE_ENDPOINTS,
@@ -25,8 +25,8 @@ import {
   type RegisterPublicClassBookingResponse,
 } from '@pikslots/shared';
 import type { PublicBookingPage } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
 import { PublicBookingPageUseCaseFactory } from './factory/public.booking.page.usecases.factory';
 import { mapPublicBookingPageError } from './errors/public.booking.page.errors.map';
 import {
@@ -49,9 +49,9 @@ import {
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../shared/s3/s3.service';
 import { PublicBookingPageResponseMapper } from './mappers/public.booking.page.response.mapper';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('PublicBookingPage')
 @UseGuards(RateLimitGuard)

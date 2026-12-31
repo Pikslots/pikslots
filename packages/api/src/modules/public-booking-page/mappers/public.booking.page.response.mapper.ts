@@ -4,7 +4,7 @@ import type {
   PublicClass,
   Services,
 } from '@pikslots/domain';
-import type { PikslotS3Service } from 'src/shared/s3/s3.service';
+import type { PikslotS3Service } from '../../../shared/s3/s3.service';
 import type { Booking } from '@pikslots/domain';
 import type { CustomerManageBookingChangedResponse } from '@pikslots/shared';
 

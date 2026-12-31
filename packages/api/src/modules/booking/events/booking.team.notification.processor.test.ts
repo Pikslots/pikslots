@@ -12,14 +12,14 @@ import {
 import {
   PikslotEmailService,
   type SendEmailOptions,
-} from 'src/shared/email/pikslot.email.service';
-import type { NotificationDispatchInput } from 'src/shared/realtime/notification.dispatch.types';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
+} from '../../../shared/email/pikslot.email.service';
+import type { NotificationDispatchInput } from '../../../shared/realtime/notification.dispatch.types';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
 import type {
   BookingTeamNotificationJob,
   BookingTeamNotificationJobData,
   BookingTeamNotificationSnapshot,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { BookingTeamNotificationProcessor } from './booking.team.notification.processor';
 
 jest.mock('uuid', () => ({

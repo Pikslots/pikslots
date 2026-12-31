@@ -7,7 +7,7 @@ import {
 import { ClassGroupRepositoryTestImpl } from '../repository/class.group.repository.fake.impl';
 import { CLASS_GROUP_TEST_DATA } from '../repository/class.group.test.data';
 import { FindAllClassGroupsByBusinessUseCaseImpl } from './find.all.class.groups.by.business.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindAllClassGroupsByBusinessUseCaseImpl', () => {
   let securityContext: SecurityContext;

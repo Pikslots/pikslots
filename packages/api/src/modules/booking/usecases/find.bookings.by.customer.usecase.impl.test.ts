@@ -8,7 +8,7 @@ import {
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { FindBookingsByCustomerUseCaseImpl } from './find.bookings.by.customer.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindBookingsByCustomerUseCaseImpl', () => {
   let useCase: FindBookingsByCustomerUseCaseImpl;

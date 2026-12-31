@@ -11,11 +11,11 @@ import { BusinessRepositoryTestImpl } from '../repository/business.repository.fa
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../../shared/s3/s3.service';
 import { UpdateBusinessBrandDetailsImagesUseCaseImpl } from './update.business.brand.details.images.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 const OLD_BANNER = 'https://cdn.example.com/business-1/banner.jpg'; // business-1's fixture banner
 const OLD_LOGO = 'https://cdn.example.com/business-1/logo.jpg'; // business-1's fixture logo

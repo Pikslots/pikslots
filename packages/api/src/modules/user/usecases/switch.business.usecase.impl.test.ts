@@ -6,8 +6,8 @@ import {
   Session,
   User,
 } from '@pikslots/domain';
-import { hashSessionToken } from 'src/shared/security/session.token';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { hashSessionToken } from '../../../shared/security/session.token';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { SessionRepositoryTestImpl } from '../../session/repository/session.repository.fake.impl';
 import { SESSION_TEST_DATA } from '../../session/repository/session.test.data';

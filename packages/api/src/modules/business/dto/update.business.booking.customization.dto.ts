@@ -6,7 +6,7 @@ import type {
 import {
   PikSlotsEnumValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import { IsBoolean } from 'class-validator';
 
 const TIME_FORMATS = ['12 hours', '24 hours'] as const;

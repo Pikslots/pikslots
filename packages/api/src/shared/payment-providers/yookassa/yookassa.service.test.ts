@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import type { ProviderCredentials } from '@pikslots/domain';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../config/env';
 import { YooKassaService } from './yookassa.service';
 
 interface Call {

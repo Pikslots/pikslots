@@ -14,8 +14,8 @@ import {
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
 import { v7 as uuidv7 } from 'uuid';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {

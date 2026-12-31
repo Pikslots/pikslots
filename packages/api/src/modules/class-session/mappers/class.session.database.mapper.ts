@@ -4,12 +4,12 @@ import { randomUUID } from 'crypto';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import type {
   ClassSessionGuestTableInsert,
   ClassSessionTableInsert,
   ClassSessionTableSelect,
-} from 'src/shared/database/schema/class.session.table';
+} from '../../../shared/database/schema/class.session.table';
 
 export class ClassSessionPersistenceMapper {
   public persistenceToDomain(

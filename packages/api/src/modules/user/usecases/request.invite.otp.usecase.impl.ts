@@ -20,16 +20,19 @@ import type {
 } from '@pikslots/domain';
 import { InviteJwtPayload } from '@pikslots/shared';
 import { Queue } from 'bullmq';
-import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { InviteOtpCacheService } from '../../../shared/cache/invite/invite.otp.cache.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 import {
   AUDIT_LOG_QUEUE,
   EMAIL_QUEUE,
   PIKSLOT_EVENTS,
-} from 'src/shared/queue/jobs/pikslot.events';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
-import type { AuditLogJobName, EmailSendJobData } from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs/pikslot.events';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
+import type {
+  AuditLogJobName,
+  EmailSendJobData,
+} from '../../../shared/queue/jobs';
 
 const INVALID_INVITE_LINK: UnauthenticatedError = {
   kind: 'unauthenticated',

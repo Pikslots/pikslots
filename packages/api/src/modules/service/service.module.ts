@@ -10,7 +10,7 @@ import {
 } from '@pikslots/domain';
 import { ServiceGroupRepositoryImpl } from '../service-group/repository/service.group.repository.impl';
 import { UserRepositoryImpl } from '../user/repository/user.repository.impl';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [],

@@ -2,11 +2,11 @@ import { User } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   UserTableInsert,
   UserTableSelect,
-} from 'src/shared/database/schema/user.table';
+} from '../../../shared/database/schema/user.table';
 
 export class UserPersistenceMapper {
   public persistenceToDomain(row: UserTableSelect): User {

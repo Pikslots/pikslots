@@ -14,13 +14,13 @@ import {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
 import {
   lockProviderSchedule,
   providerIsBusy,
-} from 'src/shared/database/provider.schedule';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
-import type { ClassSessionTableSelect } from 'src/shared/database/schema/class.session.table';
+} from '../../../shared/database/provider.schedule';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
+import type { ClassSessionTableSelect } from '../../../shared/database/schema/class.session.table';
 import { ClassSessionPersistenceMapper } from '../mappers/class.session.database.mapper';
 
 const infrastructureError = (

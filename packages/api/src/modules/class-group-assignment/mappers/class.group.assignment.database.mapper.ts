@@ -2,11 +2,11 @@ import { ClassGroupAssignment } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   ClassGroupAssignmentTableInsert,
   ClassGroupAssignmentTableSelect,
-} from 'src/shared/database/schema/class.group.assignment.table';
+} from '../../../shared/database/schema/class.group.assignment.table';
 
 export class ClassGroupAssignmentPersistenceMapper {
   public persistenceToDomain(

@@ -11,12 +11,12 @@ import type {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { REVIEW_REQUEST_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { REVIEW_REQUEST_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   REVIEW_REQUEST_JOBS,
   type ReviewRequestAllJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { CANNOT_MANAGE_REVIEWS, canManageReviews } from './review.access';
 
 /**

@@ -1,4 +1,4 @@
-import { IBookingPayments } from 'src/modules/payment-transactions/services/booking.payments.port';
+import { IBookingPayments } from '../../payment-transactions/services/booking.payments.port';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
@@ -17,11 +17,11 @@ import {
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
 import {

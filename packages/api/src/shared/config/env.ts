@@ -19,7 +19,7 @@ import {
 import {
   isExampleSigningSecret,
   MIN_SIGNING_SECRET_BYTES,
-} from 'src/shared/security/signing/signing.key';
+} from '../security/signing/signing.key';
 
 /**
  * Reads the raw value, not `value`: with enableImplicitConversion, class-transformer has

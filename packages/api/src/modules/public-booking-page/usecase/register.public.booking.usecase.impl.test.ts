@@ -1,14 +1,14 @@
 import { ok } from '@pikslots/domain';
-import { IBookingPayments } from 'src/modules/payment-transactions/services/booking.payments.port';
+import { IBookingPayments } from '../../payment-transactions/services/booking.payments.port';
 import { getQueueToken } from '@nestjs/bullmq';
 import type {
   BookingCustomerNotificationJobData,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BookingConflictError,

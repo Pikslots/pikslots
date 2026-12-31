@@ -27,6 +27,18 @@ export default tseslint.config(
   {
     rules: {
       'no-console': 'error',
+      // other files of this package are imported by relative path, never through the `src/` alias
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^src(/|$)', // only the alias: `../../src/…` from a test is a relative import
+              message: 'Use a relative import instead of the src/ alias.',
+            },
+          ],
+        },
+      ],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',

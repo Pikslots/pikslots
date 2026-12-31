@@ -8,7 +8,7 @@ import {
 import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { FindAllServicesByBusinessUseCaseImpl } from './find.all.services.by.business.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindAllServicesByBusinessUseCaseImpl', () => {
   let securityContext: SecurityContext;

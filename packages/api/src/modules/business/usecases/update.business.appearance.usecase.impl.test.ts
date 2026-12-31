@@ -13,9 +13,9 @@ import { BusinessRepositoryTestImpl } from '../repository/business.repository.fa
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+} from '../../../shared/s3/s3.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 const STORED_PHOTO_1 = 'https://cdn.example.com/business-1/gallery-1.jpg'; // business-1's fixture gallery
 const STORED_PHOTO_2 = 'https://cdn.example.com/business-1/gallery-2.jpg';

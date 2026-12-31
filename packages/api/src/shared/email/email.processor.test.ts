@@ -1,5 +1,5 @@
 import { err, ok } from '@pikslots/domain';
-import type { EmailJob } from 'src/shared/queue/jobs';
+import type { EmailJob } from '../queue/jobs';
 import { EmailProcessor } from './email.processor';
 import type { PikslotEmailService } from './pikslot.email.service';
 

@@ -14,7 +14,7 @@ import {
   PikSlotsIntValidation,
   PikSlotsOptionalStringValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class RegisterServiceDto implements RegisterServiceInput {
   @ApiProperty({

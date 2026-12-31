@@ -9,7 +9,7 @@ import {
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 // import { FindAllCustomersByBusinessUseCaseImpl } from './find-all-customers-by-business.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { FindAllCustomersByBusinessUseCaseImpl } from './find.all.customers.by.business.usecase.impl';
 
 describe('FindAllCustomersByBusinessUseCaseImpl', () => {

@@ -9,7 +9,7 @@ import {
   ok,
 } from '@pikslots/domain';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { GetSessionsByUserIdUseCaseImpl } from './get.sessions.by.user.id.usecase.impl';
 
 describe('GetSessionsByUserIdUseCaseImpl', () => {

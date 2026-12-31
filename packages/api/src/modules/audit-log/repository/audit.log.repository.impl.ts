@@ -10,9 +10,9 @@ import {
   Result,
 } from '@pikslots/domain';
 import { AuditLogPersistenceMapper } from '../mappers/audit.log.database.mapper';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
 import { Kysely } from 'kysely';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 
 @Injectable()
 export class AuditLogRepositoryImpl implements AuditLogRepository {

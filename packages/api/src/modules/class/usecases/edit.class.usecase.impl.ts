@@ -18,14 +18,14 @@ import type {
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { acceptImageKeys } from 'src/shared/s3/image.key.guard';
+} from '../../../shared/s3/s3.service';
+import { acceptImageKeys } from '../../../shared/s3/image.key.guard';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
 
 import type { ClassRepository } from '@pikslots/domain';
 

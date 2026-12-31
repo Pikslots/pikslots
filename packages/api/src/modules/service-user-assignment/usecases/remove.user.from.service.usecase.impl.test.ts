@@ -10,7 +10,7 @@ import {
   buildSecurityContext,
   buildUserRepositoryStub,
 } from '../repository/service.user.assignment.test.access';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('RemoveUserFromServiceUseCaseImpl', () => {
   let repository: ServiceUserAssignmentRepositoryTestImpl;

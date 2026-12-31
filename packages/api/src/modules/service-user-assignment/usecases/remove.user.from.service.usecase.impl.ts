@@ -14,8 +14,8 @@ import {
 } from '@pikslots/domain';
 import type { ServiceUserAssignmentRepository } from '@pikslots/domain';
 import type { UserRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',

@@ -1,4 +1,4 @@
-import { PaymentProviderRegistry } from 'src/shared/payment-providers';
+import { PaymentProviderRegistry } from '../../../shared/payment-providers';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   err,
@@ -38,8 +38,8 @@ import type {
 } from '@pikslots/domain';
 import { PAYMENT_TRANSACTION_INPUT_LIMITS } from '@pikslots/shared';
 import { v7 as uuidv7 } from 'uuid';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PaymentCredentialsService } from 'src/modules/payment-providers/services/payment.credentials.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { PaymentCredentialsService } from '../../payment-providers/services/payment.credentials.service';
 import { buildReceipt } from '../services/payment.receipt';
 import {
   PaymentSyncService,
@@ -49,7 +49,7 @@ import { PaymentTargetRepository } from '../repository/payment.target.repository
 import {
   CANNOT_MANAGE_PAYMENTS,
   canManagePayments,
-} from 'src/modules/payment-providers/usecases/payment.access';
+} from '../../payment-providers/usecases/payment.access';
 import { pageLimit, paymentState } from './payment.transaction.helpers';
 
 type ManageError =

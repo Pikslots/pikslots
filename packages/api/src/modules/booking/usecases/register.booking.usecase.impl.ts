@@ -21,17 +21,17 @@ import {
   type UserNotFoundError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
   type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
+} from '../../../shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
 import {
   customerNotInBusiness,

@@ -11,7 +11,7 @@ import {
   useBookings,
   useReviewSettings,
 } from '../repository/review.test.data';
-import type { SendEmailOptions } from 'src/shared/email/pikslot.email.service';
+import type { SendEmailOptions } from '../../../shared/email/pikslot.email.service';
 import { ReviewRequestProcessor } from './review.request.processor';
 
 type QueuedJob = { name: string; data: unknown; opts: unknown };

@@ -11,13 +11,13 @@ import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl'
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { ResendInviteUseCaseImpl } from './resend.invite.usecase.impl';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 import {
   AUDIT_LOG_QUEUE,
   EMAIL_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 
 // Mock uuid to avoid ESM parsing issues
 jest.mock('uuid', () => ({

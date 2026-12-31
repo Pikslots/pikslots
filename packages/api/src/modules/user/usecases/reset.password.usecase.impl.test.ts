@@ -7,10 +7,10 @@ import {
   User,
 } from '@pikslots/domain';
 import { ResetPasswordUseCaseImpl } from './reset.password.usecase.impl';
-import { PasswordResetCacheService } from 'src/shared/cache/password-reset/password.reset.cache.service';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import { PasswordResetCacheService } from '../../../shared/cache/password-reset/password.reset.cache.service';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 const makeUser = (): User =>
   User.create({

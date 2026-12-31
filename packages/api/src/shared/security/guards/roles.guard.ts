@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@pikslots/domain';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../types/base.error.response';
 import { Response } from 'express';
 import { ROLES_KEY } from './roles.decorator';
 import { SecurityContext } from '../context/security.context';

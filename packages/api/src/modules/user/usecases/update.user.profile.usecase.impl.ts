@@ -17,8 +17,8 @@ import type {
   UserRepository,
   UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
 
 @Injectable()
 export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {

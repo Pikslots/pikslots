@@ -1,4 +1,4 @@
-import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   Break,
@@ -13,7 +13,7 @@ import {
 // import { BreakRepositoryTestImpl } from '../repository/break.repository.test.impl';
 import { BREAK_TEST_DATA } from '../repository/break.test.data';
 // import { DeleteBreakUseCaseImpl } from './delete-break.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { DeleteBreakUseCaseImpl } from './delete.break.usecase.impl';
 import { BreakRepositoryTestImpl } from '../repository/break.repository.fake.impl';
 

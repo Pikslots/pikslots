@@ -1,6 +1,6 @@
 import type { BookingTeamEvent } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { BookingTeamNotificationSnapshot } from 'src/shared/queue/jobs';
+import type { BookingTeamNotificationSnapshot } from '../../../shared/queue/jobs';
 
 export interface BookingTeamNotificationContent {
   title: string;

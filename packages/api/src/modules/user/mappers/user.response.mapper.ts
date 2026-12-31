@@ -1,7 +1,7 @@
 import type { User } from '@pikslots/domain';
 import type { UserSummary } from '@pikslots/shared';
-import type { PikslotS3Service } from 'src/shared/s3/s3.service';
-import type { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
+import type { PikslotS3Service } from '../../../shared/s3/s3.service';
+import type { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
 
 export class UserResponseMapper {
   static async toUserSummary(

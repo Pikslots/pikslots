@@ -4,7 +4,7 @@ import { BUSINESS_USECASES } from './usecases';
 import { BusinessUseCaseFactory } from './factroy/business.usecases.factory';
 import { BusinessController } from './business.controller';
 import { BusinessRepositoryImpl } from './repository/business.repository.impl';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
   providers: [

@@ -8,10 +8,10 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { CLASS_GROUP_ASSIGNMENT_ENDPOINTS } from '@pikslots/shared';
 import { mapClassGroupAssignmentError } from './errors/class.group.assignment.errors.map';
 import {
@@ -24,7 +24,7 @@ import type {
   ClassNameResponse,
   FindClassesByGroupResponse,
 } from '@pikslots/shared';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 @ApiTags('Class Group Assignments')
 @Controller('')

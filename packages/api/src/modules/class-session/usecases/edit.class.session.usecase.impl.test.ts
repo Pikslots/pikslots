@@ -5,7 +5,7 @@ import {
   type EditClassSessionCommand,
   type UserRole,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { ClassSessionRepositoryTestImpl } from '../repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../repository/class.session.test.data';

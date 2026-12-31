@@ -4,8 +4,8 @@ import {
   IProcessCustomerImportUseCase,
   type ProcessCustomerImportUseCase,
 } from '@pikslots/domain';
-import type { CustomerImportJob } from 'src/shared/queue/jobs';
-import { CUSTOMER_IMPORT_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type { CustomerImportJob } from '../../../shared/queue/jobs';
+import { CUSTOMER_IMPORT_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 /**
  * Processes one customer CSV import per job. An error result throws so

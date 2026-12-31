@@ -2,11 +2,11 @@ import { ServiceGroup } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 import {
   ServiceGroupTableInsert,
   ServiceGroupTableSelect,
-} from 'src/shared/database/schema/service.group.table';
+} from '../../../shared/database/schema/service.group.table';
 
 export class ServiceGroupPersistenceMapper {
   public persistenceToDomain(row: ServiceGroupTableSelect): ServiceGroup {

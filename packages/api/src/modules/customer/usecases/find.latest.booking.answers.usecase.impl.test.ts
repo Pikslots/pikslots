@@ -6,7 +6,7 @@ import {
   ICustomerRepository,
   type UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { CLASS_SESSION_GUEST_ANSWERS } from '../../class-session/repository/class.session.repository.fake.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';

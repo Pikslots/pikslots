@@ -16,12 +16,12 @@ import type {
   PaymentTransaction,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import type { Env } from 'src/shared/config/env';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import type { Env } from '../../../shared/config/env';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
@@ -29,9 +29,9 @@ import {
   type BookingCustomerNotificationPayment,
   type BookingCustomerNotificationSnapshot,
   type BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
+} from '../../../shared/queue/jobs';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
 
 /** The booking page host of a business, e.g. `https://joes.pikslots.com/`. */
 export function bookingPageUrl(

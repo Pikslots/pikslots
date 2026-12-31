@@ -12,7 +12,7 @@ import {
   type Result,
   type UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 /**
  * The custom field answers of a customer's most recently made booking that has

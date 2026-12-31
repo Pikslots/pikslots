@@ -11,7 +11,7 @@ import {
 import { BusinessRepositoryTestImpl } from '../repository/business.repository.fake.impl';
 import { UpdateBusinessBrandDetailsUseCaseImpl } from './update.business.brand.details.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 function buildCommand(
   overrides: Partial<UpdateBusinessBrandDetailsCommand> = {},

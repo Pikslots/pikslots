@@ -7,7 +7,7 @@ import {
 import { FindClassesByGroupUseCaseImpl } from './find.classes.by.group.usecase.impl';
 import { ClassGroupAssignmentRepositoryTestImpl } from '../repository/class.group.assignment.repository.fake.impl';
 import { CLASS_GROUP_ASSIGNMENT_TEST_DATA } from '../repository/class.group.assignment.fake.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindClassesByGroupUseCaseImpl', () => {
   let securityContext: SecurityContext;

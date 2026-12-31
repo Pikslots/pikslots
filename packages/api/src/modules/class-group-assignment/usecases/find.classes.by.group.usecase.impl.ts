@@ -9,8 +9,8 @@ import {
   Result,
 } from '@pikslots/domain';
 import type { ClassGroupAssignmentRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { readScopeOf } from 'src/shared/security/context/read.scope';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { readScopeOf } from '../../../shared/security/context/read.scope';
 
 @Injectable()
 export class FindClassesByGroupUseCaseImpl implements FindClassesByGroupUseCase {

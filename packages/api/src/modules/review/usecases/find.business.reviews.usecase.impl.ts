@@ -10,8 +10,8 @@ import type {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { REVIEW_INPUT_LIMITS } from '@pikslots/shared';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { canViewBusiness } from 'src/modules/business/usecases/business.access';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { canViewBusiness } from '../../business/usecases/business.access';
 import { CANNOT_VIEW_REVIEWS, pageLimit } from './review.access';
 
 /** A page of the business's reviews, newest first, with counts for each status. */

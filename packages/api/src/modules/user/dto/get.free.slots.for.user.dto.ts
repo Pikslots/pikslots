@@ -4,7 +4,7 @@ import { Type } from 'class-transformer';
 import {
   PikSlotsDateValidation,
   PikSlotsTimezoneValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import type { GetFreeSlotsForUserInput } from '@pikslots/shared';
 
 export class GetFreeSlotsForUserDto implements GetFreeSlotsForUserInput {

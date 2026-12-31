@@ -25,7 +25,7 @@ import {
   toBlockedTimes,
   workingWindow,
 } from '@pikslots/datetime';
-import { expandTimeoff } from 'src/modules/timeoff/helpers/expand.timeoff';
+import { expandTimeoff } from '../../timeoff/helpers/expand.timeoff';
 
 const USER_SUSPENDED_ERR: UserSuspendedError = {
   kind: 'user_suspended',

@@ -6,7 +6,7 @@ import type {
   Result,
 } from '@pikslots/domain';
 import * as jwt from 'jsonwebtoken';
-import { Env } from 'src/shared/config/env';
+import { Env } from '../../config/env';
 import { SigningKeyService } from '../signing/signing.key.service';
 
 const INVITE_PURPOSE = 'invite'; // no other token carries it, so review and manage-booking tokens are refused here

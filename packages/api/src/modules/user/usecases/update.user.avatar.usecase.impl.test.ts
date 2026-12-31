@@ -11,12 +11,12 @@ import {
 import { USER_TEST_DATA } from '../repository/user.test.data';
 import { UpdateUserAvatarUseCaseImpl } from './update.user.avatar.usecase.impl';
 import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+} from '../../../shared/s3/s3.service';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<UpdateUserAvatarCommand> = {},

@@ -14,7 +14,7 @@ import type {
   UpdateBusinessCustomerNotificationsCommand,
   UpdateBusinessCustomerNotificationsUseCase,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,

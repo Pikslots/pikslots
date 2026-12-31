@@ -12,14 +12,14 @@ import type {
   User,
   UserRepository,
 } from '@pikslots/domain';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
+import { PikslotEmailService } from '../../../shared/email/pikslot.email.service';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
 import type {
   BookingTeamNotificationJob,
   BookingTeamNotificationJobData,
-} from 'src/shared/queue/jobs';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs';
+import { BOOKING_TEAM_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import {
   buildBookingTeamNotificationContent,
   formatTeamDate,

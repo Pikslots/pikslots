@@ -5,7 +5,7 @@ import type {
   BookingSetup,
 } from '@pikslots/domain';
 import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { BookingCustomerNotificationSnapshot } from 'src/shared/queue/jobs';
+import type { BookingCustomerNotificationSnapshot } from '../../../shared/queue/jobs';
 
 export interface BookingCustomerUpdateContent {
   subject: string;

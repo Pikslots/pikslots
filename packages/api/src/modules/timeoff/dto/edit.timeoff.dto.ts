@@ -10,7 +10,7 @@ import {
 import {
   PikSlotsOptionalRecurrenceValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 
 export class EditTimeoffDto implements EditTimeoffInput {
   @ApiProperty({

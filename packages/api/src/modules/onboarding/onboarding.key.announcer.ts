@@ -7,8 +7,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { IUserRepository } from '@pikslots/domain';
 import type { UserRepository } from '@pikslots/domain';
-import type { Env } from 'src/shared/config/env';
-import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
+import type { Env } from '../../shared/config/env';
+import { OnboardingKeyService } from '../../shared/cache/onboarding-key/onboarding.key.service';
 
 /**
  * On an empty install, prints the onboarding key and where to use it when the API starts.

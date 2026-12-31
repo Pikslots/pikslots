@@ -11,11 +11,11 @@ import type {
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
-import { deriveSigningKey } from 'src/shared/security/signing/signing.key';
+import { deriveSigningKey } from '../../../shared/security/signing/signing.key';
 import {
   TEST_SIGNING_SECRET,
   testSigningKeys,
-} from 'src/shared/security/signing/signing.key.testing';
+} from '../../../shared/security/signing/signing.key.testing';
 import { ReviewTokenService } from '../token/review.token.service';
 
 export const REVIEW_TEST_SECRET = deriveSigningKey(

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../config/env';
 import { decrypt, encrypt, parseEncryptionKey } from './encryption';
 
 /**

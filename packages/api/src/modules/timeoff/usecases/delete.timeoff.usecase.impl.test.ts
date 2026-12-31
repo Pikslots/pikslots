@@ -1,4 +1,4 @@
-import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   err,
@@ -12,7 +12,7 @@ import {
 import { TIMEOFF_TEST_DATA } from '../repository/timeoff.test.data';
 import { TimeOffRepositoryTestImpl } from '../repository/timeoff.repository.fake.impl';
 import { DeleteTimeoffUseCaseImpl } from './delete.timeoff.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const PLATFORM_OWNER_TIMEOFF_ID = 'timeoff-platform-owner-1';
 

@@ -2,7 +2,7 @@ import type { Job } from 'bullmq';
 import type {
   SendEmailOptions,
   SupportedEmailTemplates,
-} from 'src/shared/email/pikslot.email.service';
+} from '../../email/pikslot.email.service';
 
 export const EMAIL_JOBS = {
   SEND: 'email.send',

@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { PAYMENT_PROVIDER_ENDPOINTS } from '@pikslots/shared';
 import type { Response } from 'express';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../shared/config/env';
 import { OAuthCallbackDto } from './dto/payment.providers.dtos';
 import { PaymentProvidersUseCasesFactory } from './factory/payment.providers.usecases.factory';
 

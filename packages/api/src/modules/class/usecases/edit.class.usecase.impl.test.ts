@@ -15,10 +15,10 @@ import {
 import { CLASS_TEST_DATA } from '../repository/class.test.data';
 import { EditClassUseCaseImpl } from './edit.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { IPikslotS3Service } from 'src/shared/s3/s3.service';
-import { buildImageUploadKey } from 'src/shared/s3/image.upload.key';
+import { SecurityContext } from '../../../shared/security/context/security.context';
+import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import { IPikslotS3Service } from '../../../shared/s3/s3.service';
+import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
 function buildCommand(
   overrides: Partial<EditClassCommand> = {},

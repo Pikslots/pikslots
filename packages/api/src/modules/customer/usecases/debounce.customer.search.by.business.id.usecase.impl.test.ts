@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ICustomerRepository } from '@pikslots/domain';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import { DebounceCustomerSearchByBusinessIdUseCaseImpl } from './debounce.customer.search.by.business.id.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('DebounceCustomerSearchByBusinessIdUseCaseImpl', () => {
   let useCase: DebounceCustomerSearchByBusinessIdUseCaseImpl;

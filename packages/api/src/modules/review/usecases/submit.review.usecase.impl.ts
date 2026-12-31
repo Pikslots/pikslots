@@ -9,8 +9,8 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { v7 as uuidv7 } from 'uuid';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { NOTIFICATION_ICON_CLASS_NAMES } from 'src/shared/realtime/notification.dispatch.types';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { NOTIFICATION_ICON_CLASS_NAMES } from '../../../shared/realtime/notification.dispatch.types';
 import { ReviewLinkLoader, type ReviewLinkError } from './review.link.loader';
 
 const ALREADY_SUBMITTED = (bookingId: string): ReviewAlreadySubmittedError => ({

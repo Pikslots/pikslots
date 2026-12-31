@@ -1,6 +1,6 @@
 import { isPaymentManager } from '@pikslots/domain';
 import type { UnauthorizedError, ValidationError } from '@pikslots/domain';
-import type { SecurityContext } from 'src/shared/security/context/security.context';
+import type { SecurityContext } from '../../../shared/security/context/security.context';
 
 /** Whether the caller may see or change this business's payments: Business Owner, Admin, Platform Owner. */
 export function canManagePayments(

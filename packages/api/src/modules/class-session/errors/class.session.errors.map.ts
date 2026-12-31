@@ -11,7 +11,7 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import type { SeatsExceededErrorDetails as SharedSeatsExceededErrorDetails } from '@pikslots/shared';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type ClassSessionError =
   | ClassSessionNotFoundError

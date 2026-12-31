@@ -10,9 +10,9 @@ import {
   Result,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { isUniqueViolation } from 'src/shared/database/helpers/postgres.errors';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { isUniqueViolation } from '../../../shared/database/helpers/postgres.errors';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { ClassGroupPersistenceMapper } from '../mappers/class.group.database.mapper';
 
 @Injectable()

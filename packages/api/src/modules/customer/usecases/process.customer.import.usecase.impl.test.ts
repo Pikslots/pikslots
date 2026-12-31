@@ -13,9 +13,9 @@ import {
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
-import { NotificationDispatchService } from 'src/shared/realtime/notification.dispatch.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/s3/s3.service';
+import { NotificationDispatchService } from '../../../shared/realtime/notification.dispatch.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import {

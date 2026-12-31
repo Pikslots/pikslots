@@ -15,15 +15,15 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
-import { PikslotsBaseResponse } from 'src/shared/types/base.response';
-import { SecurityContext } from 'src/shared/security/context/security.context';
-import { RolesGuard } from 'src/shared/security/guards/roles.guard';
-import { Roles } from 'src/shared/security/guards/roles.decorator';
+import { PikslotsBaseErrorResponse } from '../../shared/types/base.error.response';
+import { PikslotsBaseResponse } from '../../shared/types/base.response';
+import { SecurityContext } from '../../shared/security/context/security.context';
+import { RolesGuard } from '../../shared/security/guards/roles.guard';
+import { Roles } from '../../shared/security/guards/roles.decorator';
 import { mapCustomerError } from './errors/customer.errors.map';
-import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
-import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
-import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { AuditLog } from '../../shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
+import { PIKSLOT_EVENTS } from '../../shared/queue/jobs/pikslot.events';
 import { CUSTOMER_ENDPOINTS } from '@pikslots/shared';
 import { RegisterCustomerDto } from './dto/register.customer.dto';
 import { EditCustomerDto } from './dto/edit.customer.dto';
@@ -60,17 +60,17 @@ import { CustomerResponseMapper } from './mappers/customer.reponse.mapper';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
-} from 'src/shared/s3/s3.service';
+} from '../../shared/s3/s3.service';
 import { DebounceCustomerSearchDto } from './dto/debounce.customer.search.dto';
 import {
   CUSTOMER_CSV_HEADER_LINE,
   toCustomerCsvLine,
 } from './mappers/customer.csv.mapper';
-import { CSV_BOM } from 'src/shared/csv/csv.util';
+import { CSV_BOM } from '../../shared/csv/csv.util';
 import { CreateCustomerImportDto } from './dto/create.customer.import.dto';
 import { toCustomerImportResponse } from './mappers/customer.import.response.mapper';
-import { writeWithBackpressure } from 'src/shared/http/write.with.backpressure';
-import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
+import { writeWithBackpressure } from '../../shared/http/write.with.backpressure';
+import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
 
 /** Export lines are batched into writes of about this many characters. */
 const EXPORT_WRITE_BATCH = 64 * 1024;

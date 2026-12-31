@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { CompleteOnboardingDto } from '../dto/complete.onboarding.dto';
 import { VerifyOnboardingKeyDto } from '../dto/verify.onboarding.key.dto';
 

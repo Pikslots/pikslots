@@ -1,12 +1,12 @@
 import {
   TimeoffTableInsert,
   TimeoffTableSelect,
-} from 'src/shared/database/schema/timeoff.table';
+} from '../../../shared/database/schema/timeoff.table';
 import { Timeoff } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
-} from 'src/shared/database/mapper/audit.fields.mapper';
+} from '../../../shared/database/mapper/audit.fields.mapper';
 
 export class TimeoffPersistenceMapper {
   public persistenceToDomain(row: TimeoffTableSelect): Timeoff {

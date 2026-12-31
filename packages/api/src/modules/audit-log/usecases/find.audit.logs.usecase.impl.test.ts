@@ -7,9 +7,9 @@ import {
 } from '@pikslots/domain';
 import { AUDIT_LOG_TEST_DATA } from '../repository/audit.log.test.data';
 import { AuditLogRepositoryTestImpl } from '../repository/audit.log.repository.fake.impl';
-import { UserRepositoryTestImpl } from 'src/modules/user/repository/user.repository.fake.impl';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { FindAuditLogsUseCaseImpl } from './find.audit.logs.usecase.impl';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindAuditLogsUseCaseImpl', () => {
   let useCase: FindAuditLogsUseCaseImpl;

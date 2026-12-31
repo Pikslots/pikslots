@@ -13,7 +13,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PikSlotsUtcDateTimeValidation } from 'src/shared/decorators/validations';
+import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
 import { Type } from 'class-transformer';
 
 export class ServiceSnapshotDto implements ServiceSnapshotRequest {

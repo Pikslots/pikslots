@@ -10,8 +10,8 @@ import {
   ServiceSummary,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
-import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
-import { PikSlotsDatabase } from 'src/shared/database/schema';
+import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
+import { PikSlotsDatabase } from '../../../shared/database/schema';
 import { ServiceUserAssignmentPersistenceMapper } from '../mappers/service.user.assignment.database.mapper';
 
 @Injectable()

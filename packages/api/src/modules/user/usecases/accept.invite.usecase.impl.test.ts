@@ -7,11 +7,11 @@ import { AcceptInviteUseCaseImpl } from './accept.invite.usecase.impl';
 import {
   INVITE_MAX_OTP_ATTEMPTS,
   InviteOtpCacheService,
-} from 'src/shared/cache/invite/invite.otp.cache.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
-import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/cache/invite/invite.otp.cache.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
+import { JwtInviteService } from '../../../shared/security/jwt/jwt.invite.service';
+import { AUDIT_LOG_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 // The fake JwtInviteService reads the payload straight from the token
 const tokenFor = (userId: string, jti?: string): string =>

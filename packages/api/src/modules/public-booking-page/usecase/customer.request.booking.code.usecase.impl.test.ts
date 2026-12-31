@@ -1,4 +1,4 @@
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
 import {
   hoursFromNow,
   useCustomerManageBookingTestModule,

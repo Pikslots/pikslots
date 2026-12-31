@@ -1,6 +1,6 @@
 import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
-import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
+import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 import { RegisterServiceDto } from '../dto/register.service.dto';
 import { EditServiceDto } from '../dto/edit.service.dto';
 import { UpdateServiceAvatarDto } from '../dto/update.service.avatar.dto';

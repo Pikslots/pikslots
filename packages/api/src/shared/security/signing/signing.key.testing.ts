@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
-import type { Env } from 'src/shared/config/env';
+import type { Env } from '../../config/env';
 import { SigningKeyService } from './signing.key.service';
 
 export const TEST_SIGNING_SECRET = 'test-token-signing-secret-0123456789abcdef';

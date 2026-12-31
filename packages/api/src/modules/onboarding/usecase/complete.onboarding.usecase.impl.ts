@@ -22,8 +22,8 @@ import type {
   UserAlreadyExistsError,
   UserRepository,
 } from '@pikslots/domain';
-import { OnboardingKeyService } from 'src/shared/cache/onboarding-key/onboarding.key.service';
-import { PasswordHashingService } from 'src/shared/security/hashing/password.hashing.service';
+import { OnboardingKeyService } from '../../../shared/cache/onboarding-key/onboarding.key.service';
+import { PasswordHashingService } from '../../../shared/security/hashing/password.hashing.service';
 import {
   invalidOnboardingKey,
   onboardingAlreadyComplete,

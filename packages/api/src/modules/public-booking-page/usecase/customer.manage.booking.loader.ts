@@ -24,7 +24,7 @@ import type {
 import {
   CUSTOMER_MANAGE_BOOKING_LINK_INVALID,
   CustomerManageBookingTokenService,
-} from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
+} from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 
 export interface LoadedCustomerManageBooking {
   booking: Booking;

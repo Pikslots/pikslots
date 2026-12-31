@@ -9,17 +9,17 @@ import {
   IUserRepository,
 } from '@pikslots/domain';
 import { Cacheable } from 'cacheable';
-import { CACHE } from 'src/shared/cache/cache.tokens';
-import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { CustomerManageBookingTokenService } from 'src/shared/customer-manage-booking/customer.manage.booking.token.service';
-import { SigningKeyService } from 'src/shared/security/signing/signing.key.service';
-import { testSigningKeys } from 'src/shared/security/signing/signing.key.testing';
+import { CACHE } from '../../../shared/cache/cache.tokens';
+import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { CustomerManageBookingTokenService } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
+import { SigningKeyService } from '../../../shared/security/signing/signing.key.service';
+import { testSigningKeys } from '../../../shared/security/signing/signing.key.testing';
 import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   EMAIL_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';

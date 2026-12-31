@@ -9,7 +9,7 @@ import {
   FindAllUsersInsideBusinessUseCase,
 } from '@pikslots/domain';
 import type { UnauthorizedError, UserRepository } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',

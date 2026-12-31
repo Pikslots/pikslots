@@ -3,14 +3,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { IUserRepository, ok, User } from '@pikslots/domain';
 import type { UserStatus } from '@pikslots/domain';
 import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp.usecase.impl';
-import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PasswordResetCacheService } from 'src/shared/cache/password-reset/password.reset.cache.service';
-import type { SendEmailOptions } from 'src/shared/email/pikslot.email.service';
-import { EMAIL_JOBS } from 'src/shared/queue/jobs';
+import { OtpService } from '../../../shared/cache/otp/otp.service';
+import { PasswordResetCacheService } from '../../../shared/cache/password-reset/password.reset.cache.service';
+import type { SendEmailOptions } from '../../../shared/email/pikslot.email.service';
+import { EMAIL_JOBS } from '../../../shared/queue/jobs';
 import {
   AUDIT_LOG_QUEUE,
   EMAIL_QUEUE,
-} from 'src/shared/queue/jobs/pikslot.events';
+} from '../../../shared/queue/jobs/pikslot.events';
 
 const makeUser = (status: UserStatus): User =>
   User.create({

@@ -8,7 +8,7 @@ import {
   IsUUID,
   Min,
 } from 'class-validator';
-import { PikSlotsUtcDateTimeValidation } from 'src/shared/decorators/validations';
+import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
 
 export class EditBookingDto implements EditBookingRequest {
   @ApiProperty({

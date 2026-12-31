@@ -2,7 +2,7 @@ import { err, InfrastructureError } from '@pikslots/domain';
 import { FindServicesByUserUseCaseImpl } from './find.services.by.user.usecase.impl';
 import { ServiceUserAssignmentRepositoryTestImpl } from '../repository/service.user.assignment.repository.fake.impl';
 import { SERVICE_USER_ASSIGNMENT_TEST_DATA } from '../repository/service.user.assignment.test.data';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 
 describe('FindServicesByUserUseCaseImpl', () => {
   let securityContext: SecurityContext;

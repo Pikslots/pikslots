@@ -12,7 +12,7 @@ import {
   type Result,
   type UnauthorizedError,
 } from '@pikslots/domain';
-import { SecurityContext } from 'src/shared/security/context/security.context';
+import { SecurityContext } from '../../../shared/security/context/security.context';
 import {
   IMPORT_NOT_FOUND,
   IMPORT_UNAUTHORIZED,

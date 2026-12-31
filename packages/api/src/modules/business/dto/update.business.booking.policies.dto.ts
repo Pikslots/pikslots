@@ -6,7 +6,7 @@ import type {
 import {
   PikSlotsEnumValidation,
   PikSlotsStringValidation,
-} from 'src/shared/decorators/validations';
+} from '../../../shared/decorators/validations';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
