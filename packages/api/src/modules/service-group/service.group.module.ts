@@ -14,5 +14,6 @@ import { ServiceRepositoryImpl } from '../service/repository/service.repository.
     { useClass: ServiceGroupRepositoryImpl, provide: IServiceGroupRepository },
     { useClass: ServiceRepositoryImpl, provide: IServiceRepository }, // to check that grouped services are in the group's business
   ],
+  exports: [IServiceGroupRepository],
 })
 export class ServiceGroupModule {}

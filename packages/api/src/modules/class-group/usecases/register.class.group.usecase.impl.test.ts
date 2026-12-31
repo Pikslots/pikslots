@@ -11,7 +11,10 @@ import {
 } from '@pikslots/domain';
 import type { RegisterClassGroupCommand } from '@pikslots/domain';
 import { ClassGroupRepositoryTestImpl } from '../repository/class.group.repository.fake.impl';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { RegisterClassGroupUseCaseImpl } from './register.class.group.usecase.impl';
 import { CLASS_GROUP_TEST_DATA } from '../repository/class.group.test.data';
 
@@ -38,9 +41,7 @@ describe('RegisterClassGroupUseCaseImpl', () => {
   let queueAddMock: jest.Mock;
   let originalData: typeof CLASS_GROUP_TEST_DATA;
 
-  const QUEUE_TOKEN = getQueueToken(
-    PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_GROUP_CLASSES,
-  );
+  const QUEUE_TOKEN = getQueueToken(SYNC_ASSIGNMENTS_QUEUE);
 
   beforeEach(async () => {
     if (!originalData) originalData = [...CLASS_GROUP_TEST_DATA];
@@ -180,6 +181,7 @@ describe('RegisterClassGroupUseCaseImpl', () => {
           classIds: ['class-a', 'class-b'],
           businessId: 'business-1',
           assignedBy: 'user-admin-1',
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });

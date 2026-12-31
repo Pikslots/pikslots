@@ -26,7 +26,10 @@ import { SecurityContext } from '../../../shared/security/context/security.conte
 import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
@@ -52,15 +55,13 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
     @Inject(IServiceRepository)
     private readonly serviceRepository: ServiceRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(
-      PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-    )
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly serviceGroupAssignmentQueue: Queue<
       SyncServiceServiceGroupsEvent,
       void,
       typeof PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS
     >,
-    @InjectQueue(PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly serviceUserAssignmentQueue: Queue<
       SyncServiceToUsersEvent,
       void,
@@ -159,6 +160,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
         serviceGroupIds: command.associatedServiceGroups,
         businessId,
         assignedBy: command.updatedBy,
+        updatedAt: updated.updatedAt.toISOString(),
       },
     );
 
@@ -170,6 +172,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
         userIds: command.associatedUsers,
         businessId,
         assignedBy: command.updatedBy,
+        updatedAt: updated.updatedAt.toISOString(),
       },
     );
 

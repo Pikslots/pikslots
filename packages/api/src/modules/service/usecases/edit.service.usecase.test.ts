@@ -17,7 +17,10 @@ import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { EditServiceUseCaseImpl } from './edit.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { IPikslotS3Service } from '../../../shared/s3/s3.service';
 import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
@@ -47,7 +50,6 @@ describe('EditServiceUseCaseImpl', () => {
   let useCase: EditServiceUseCaseImpl;
   let repository: ServiceRepositoryTestImpl;
   let groupQueue: jest.Mocked<Queue>;
-  let userQueue: jest.Mocked<Queue>;
   let groupAddSpy: jest.SpyInstance;
   let userAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
@@ -79,15 +81,7 @@ describe('EditServiceUseCaseImpl', () => {
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
-          provide: getQueueToken(
-            PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-          ),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
-        {
-          provide: getQueueToken(
-            PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
-          ),
+          provide: getQueueToken(SYNC_ASSIGNMENTS_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
         },
         {
@@ -122,22 +116,26 @@ describe('EditServiceUseCaseImpl', () => {
 
     useCase = moduleRef.get(EditServiceUseCaseImpl);
     repository = moduleRef.get(IServiceRepository);
-    groupQueue = moduleRef.get(
-      getQueueToken(
-        PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-      ),
-    );
-    userQueue = moduleRef.get(
-      getQueueToken(
-        PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
-      ),
-    );
+    groupQueue = moduleRef.get(getQueueToken(SYNC_ASSIGNMENTS_QUEUE));
     // Captured once here so assertions reference plain variables instead of
     // bare `queue.add` property access, which trips
     // @typescript-eslint/unbound-method on jest mocks.
     groupAddSpy = jest.spyOn(groupQueue, 'add');
-    userAddSpy = jest.spyOn(userQueue, 'add');
+    userAddSpy = groupAddSpy;
   });
+
+  const groupAddCalls = (): unknown[][] =>
+    (groupAddSpy.mock.calls as unknown[][]).filter(
+      (call) =>
+        call[0] ===
+        PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
+    );
+  const userAddCalls = (): unknown[][] =>
+    (userAddSpy.mock.calls as unknown[][]).filter(
+      (call) =>
+        call[0] ===
+        PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
+    );
 
   const uploadedKey = (
     businessId: string,
@@ -169,8 +167,8 @@ describe('EditServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(findByIdSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
   });
 
@@ -189,8 +187,8 @@ describe('EditServiceUseCaseImpl', () => {
           'service_not_found',
         );
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
   });
 
@@ -342,8 +340,8 @@ describe('EditServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(updateSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
   });
 
@@ -357,7 +355,7 @@ describe('EditServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(updateSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('refuses service groups from another business', async () => {
@@ -369,7 +367,7 @@ describe('EditServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(updateSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
     });
 
     it("checks the groups against the service's own business and syncs under it", async () => {
@@ -414,8 +412,8 @@ describe('EditServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toEqual(infraError);
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('propagates an InfrastructureError from update, without enqueueing either sync job', async () => {
@@ -433,8 +431,8 @@ describe('EditServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toEqual(infraError);
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('propagates a ServiceNotFoundError raised by update itself', async () => {
@@ -457,8 +455,8 @@ describe('EditServiceUseCaseImpl', () => {
           'service_not_found',
         );
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
   });
 
@@ -507,7 +505,7 @@ describe('EditServiceUseCaseImpl', () => {
 
       await useCase.execute(command);
 
-      expect(groupAddSpy).toHaveBeenCalledTimes(1);
+      expect(groupAddCalls()).toHaveLength(1);
       expect(groupAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
         {
@@ -515,6 +513,7 @@ describe('EditServiceUseCaseImpl', () => {
           serviceGroupIds: command.associatedServiceGroups,
           businessId: command.businessId,
           assignedBy: command.updatedBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });
@@ -529,7 +528,7 @@ describe('EditServiceUseCaseImpl', () => {
 
       await useCase.execute(command);
 
-      expect(userAddSpy).toHaveBeenCalledTimes(1);
+      expect(userAddCalls()).toHaveLength(1);
       expect(userAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
         {
@@ -537,6 +536,7 @@ describe('EditServiceUseCaseImpl', () => {
           userIds: command.associatedUsers,
           businessId: command.businessId,
           assignedBy: command.updatedBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });
@@ -550,12 +550,12 @@ describe('EditServiceUseCaseImpl', () => {
 
       await useCase.execute(command);
 
-      expect(groupAddSpy).toHaveBeenCalledTimes(1);
+      expect(groupAddCalls()).toHaveLength(1);
       expect(groupAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
         expect.objectContaining({ serviceGroupIds: [] }),
       );
-      expect(userAddSpy).toHaveBeenCalledTimes(1);
+      expect(userAddCalls()).toHaveLength(1);
       expect(userAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
         expect.objectContaining({ userIds: ['user-standard-1'] }),
@@ -581,8 +581,8 @@ describe('EditServiceUseCaseImpl', () => {
         expect(result.error.message).toMatch(/team member/i);
       }
       expect(updateSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
 
       const persisted = SERVICE_TEST_DATA.find(
         (s) => s.id === 'service-haircut-1',
@@ -645,8 +645,8 @@ describe('EditServiceUseCaseImpl', () => {
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(updateSpy).not.toHaveBeenCalled();
       expect(deleteFileSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
 
       const persisted = SERVICE_TEST_DATA.find(
         (s) => s.id === 'service-haircut-1',
@@ -675,8 +675,8 @@ describe('EditServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(updateSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('stores a key issued to the caller for the business of the service', async () => {

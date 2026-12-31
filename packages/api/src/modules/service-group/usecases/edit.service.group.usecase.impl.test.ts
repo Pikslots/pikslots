@@ -13,7 +13,10 @@ import {
 import type { EditServiceGroupCommand } from '@pikslots/domain';
 import { ServiceGroupRepositoryTestImpl } from '../repository/service.group.repository.fake.impl';
 import { SERVICE_GROUP_TEST_DATA } from '../repository/service.group.test.data';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { EditServiceGroupUseCaseImpl } from './edit.service.group.usecase.impl';
 
 function buildCommand(
@@ -38,9 +41,7 @@ describe('EditServiceGroupUseCaseImpl', () => {
   let queueAddMock: jest.Mock;
   let originalData: typeof SERVICE_GROUP_TEST_DATA;
 
-  const QUEUE_TOKEN = getQueueToken(
-    PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES,
-  );
+  const QUEUE_TOKEN = getQueueToken(SYNC_ASSIGNMENTS_QUEUE);
 
   beforeEach(async () => {
     if (!originalData) originalData = [...SERVICE_GROUP_TEST_DATA];
@@ -310,6 +311,7 @@ describe('EditServiceGroupUseCaseImpl', () => {
           serviceIds: ['service-a', 'service-b'],
           businessId: 'business-1',
           assignedBy: 'user-admin-1',
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });

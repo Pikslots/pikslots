@@ -11,7 +11,7 @@ import {
   PAYMENT_PROVIDER_QUEUE,
   PAYMENT_TRANSACTION_QUEUE,
   EMAIL_QUEUE,
-  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
 } from './jobs/pikslot.events';
 
 export const QUEUE_CONFIG = BullModule.forRootAsync({
@@ -32,23 +32,13 @@ export const QUEUE_CONFIG = BullModule.forRootAsync({
 });
 
 export const REGISTERED_QUEUES = BullModule.registerQueue(
+  // One queue for all assignment sync jobs. The processor switches on job.name.
   {
-    name: PIKSLOT_EVENTS.USER.USER_ASSIGN_TO_BUSINESS,
-  },
-  {
-    name: PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-  },
-  {
-    name: PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_GROUP_SERVICES,
-  },
-  {
-    name: PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
-  },
-  {
-    name: PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
-  },
-  {
-    name: PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_GROUP_CLASSES,
+    name: SYNC_ASSIGNMENTS_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+    },
   },
   // audit logs
   {
