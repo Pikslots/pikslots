@@ -24,6 +24,7 @@ import {
   IRequestPasswordResetOtpUseCase,
   IVerifyPasswordResetOtpUseCase,
   IResetPasswordUseCase,
+  IChangePasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
   IBanUserUseCase,
   IUnbanUserUseCase,
@@ -47,6 +48,7 @@ import { SwitchBusinessUseCaseImpl } from './switch.business.usecase.impl';
 import { RequestPasswordResetOtpUseCaseImpl } from './request.password.reset.otp.usecase.impl';
 import { VerifyPasswordResetOtpUseCaseImpl } from './verify.password.reset.otp.usecase.impl';
 import { ResetPasswordUseCaseImpl } from './reset.password.usecase.impl';
+import { ChangePasswordUseCaseImpl } from './change.password.usecase.impl';
 import { UpdateNotificationPreferencesUseCaseImpl } from './update.notification.preferences.usecase.impl';
 import { BanUserUseCaseImpl } from './ban.user.usecase.impl';
 import { UnbanUserUseCaseImpl } from './unban.user.usecase.impl';
@@ -101,6 +103,7 @@ export const USER_USECASES: Provider[] = [
     provide: IVerifyPasswordResetOtpUseCase,
   },
   { useClass: ResetPasswordUseCaseImpl, provide: IResetPasswordUseCase },
+  { useClass: ChangePasswordUseCaseImpl, provide: IChangePasswordUseCase },
   {
     useClass: UpdateNotificationPreferencesUseCaseImpl,
     provide: IUpdateNotificationPreferencesUseCase,

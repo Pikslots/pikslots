@@ -203,6 +203,15 @@ export type ForgotPasswordResponse = { message: 'success' };
 export type VerifyPasswordResetOtpResponse = { resetToken: string };
 export type ResetPasswordResponse = { message: 'success' };
 
+// --- Change password (signed in) ---
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export type ChangePasswordResponse = { message: 'success' };
+
 // --- Free Slots ---
 
 export interface SlotResponse {

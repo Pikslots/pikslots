@@ -10,6 +10,7 @@ import {
   PAYMENT_PROVIDER_QUEUE,
   PAYMENT_TRANSACTION_QUEUE,
   PIKSLOT_EVENTS,
+  USER_NOTIFICATION_QUEUE,
 } from './jobs/pikslot.events';
 
 export const QUEUE_CONFIG = BullModule.forRootAsync({
@@ -63,6 +64,14 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
   // customer emails for booking create / update / cancel
   {
     name: BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+    },
+  },
+  // emails to a user about their own account
+  {
+    name: USER_NOTIFICATION_QUEUE,
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },

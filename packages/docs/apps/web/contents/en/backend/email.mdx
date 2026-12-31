@@ -34,6 +34,7 @@ Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with s
 | `welcome` | `firstName`, `email`, `role`, `acceptUrl` | A Business Owner is invited |
 | `user-invite` | `firstName`, `businessName`, `acceptUrl` | An Admin, Enhanced or Standard member is invited |
 | `otp` | `firstName`, `otp`, `otpExpiryInMins`, optional `intro` | Accepting an invitation; resetting a password |
+| `password-changed` | `firstName`, `email`, `changedAt` | A signed-in user changes their password (to that user) |
 | `booking-confirmation` | `firstName`, `isTeamMember`, optional `isClass`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency`, optional `signature` | A booking is confirmed (to the customer) |
 | `booking-customer-update` | `firstName`, `intro`, `isClass`, `isCancelled`, `bookingRef`, `serviceName`, `previousServiceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `previousTeamMemberName`, `businessName`, `signature` | A booking is changed or cancelled (to the customer) |
 | `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled (to the team) |
@@ -48,6 +49,7 @@ The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.em
 | Resend an invitation | same | During the request | An error is returned |
 | Invitation code | `otp` | During the request | An error is returned |
 | Password reset code | `otp` | During the request | An error is returned |
+| Password changed | `password-changed` | By a queue worker | The job is retried, up to 3 attempts. The password stays changed |
 | Booking confirmation, change or cancellation to the customer | `booking-confirmation` or `booking-customer-update` | By a queue worker | The job is retried, up to 3 attempts |
 | Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
 

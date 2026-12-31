@@ -171,4 +171,26 @@ export class SessionRepositoryImpl implements SessionRepository {
       });
     }
   }
+
+  async deleteOthersByUserId(
+    userId: string,
+    keepSessionId: string,
+  ): Promise<Result<void, InfrastructureError>> {
+    try {
+      await this.db
+        .deleteFrom('sessions')
+        .where('user_id', '=', userId)
+        .where('id', '!=', keepSessionId)
+        .execute();
+
+      return ok(undefined);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to delete the other sessions of the user',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
 }

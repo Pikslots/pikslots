@@ -110,6 +110,12 @@ export type TooManyOtpAttemptsError = ErrorShape & { kind: 'too_many_otp_attempt
 /** The password reset token is missing, expired, or has already been used. */
 export type InvalidResetTokenError = ErrorShape & { kind: 'invalid_reset_token' };
 
+/** The current password typed to confirm a password change is wrong. The session itself is still valid. */
+export type IncorrectPasswordError = ErrorShape & { kind: 'incorrect_password' };
+
+/** The new password is the one already in use. */
+export type PasswordUnchangedError = ErrorShape & { kind: 'password_unchanged' };
+
 /** The invite has already been accepted — the user is no longer in 'invited' status. */
 export type InviteAlreadyAcceptedError = ErrorShape & {
   kind: 'invite_already_accepted';

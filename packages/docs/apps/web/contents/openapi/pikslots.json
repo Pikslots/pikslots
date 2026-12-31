@@ -1576,6 +1576,80 @@
         "security": []
       }
     },
+    "/users/password/change": {
+      "post": {
+        "description": "Needs the current password. The caller's own session stays signed in; all of their other sessions are removed.",
+        "operationId": "users-change-password",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The current password is wrong, or the new one is too short, too simple or unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts from this caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change the signed-in user's password",
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/users/free-slots/{userId}": {
       "get": {
         "operationId": "users-get-free-slots-for-user",
@@ -10502,6 +10576,25 @@
         },
         "required": [
           "resetToken",
+          "newPassword"
+        ]
+      },
+      "ChangePasswordDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The password used to sign in today"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "New password (8 to 100 characters, at least 4 different ones)",
+            "minLength": 8,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "currentPassword",
           "newPassword"
         ]
       },

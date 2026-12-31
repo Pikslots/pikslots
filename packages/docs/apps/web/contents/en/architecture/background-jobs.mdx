@@ -22,6 +22,7 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
 | `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
 | `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds. |
+| `user.notification` | A signed-in user changes their password | Emails that user. 3 attempts, exponential backoff from 5 seconds. |
 | `payment.transaction` | A YooKassa webhook arrives, a booking page payment is created, or the reconciliation cron ticks | Applies YooKassa's state to a transaction, or ends an unpaid hold. See [Payments](#payments). |
 | `payment.provider` | The daily token cron ticks | Checks OAuth tokens and warns the business owner. See [Payments](#payments). |
 | `customer.import` | A customer CSV import is started | Adds the file's customers in chunks of 500 and records progress. 3 attempts, exponential backoff from 10 seconds. See [The customer import](#the-customer-import). |
