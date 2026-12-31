@@ -10,6 +10,7 @@ import {
   RegisterServiceUseCase,
   Result,
   Service,
+  ServiceAlreadyExistsError,
 } from '@pikslots/domain';
 import type {
   SyncServiceServiceGroupsEvent,
@@ -75,7 +76,13 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
   async execute(
     command: RegisterServiceCommand,
   ): Promise<
-    Result<Service, UnauthorizedError | InfrastructureError | ValidationError>
+    Result<
+      Service,
+      | ServiceAlreadyExistsError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
+    >
   > {
     const callerRole = this.securityContext.role;
     const callerBusinessId = this.securityContext.businessId;

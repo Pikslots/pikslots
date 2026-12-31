@@ -173,7 +173,7 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
       .expect(403);
   });
 
-  it('returns 401 for a Business Owner registering a service outside their own business', async () => {
+  it('returns 403 for a Business Owner registering a service outside their own business', async () => {
     const ownBusinessId = await createBusiness(ctx);
     const otherBusinessId = await createBusiness(ctx);
     const payload = await registerPayload(ctx, { businessId: ownBusinessId });
@@ -190,7 +190,7 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
         ),
       )
       .send(payload)
-      .expect(401);
+      .expect(403);
   });
 
   it('returns 400 when an assigned team member belongs to another business', async () => {
@@ -266,5 +266,51 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
       .expect(400);
 
     expect(errorBody(response).message).toMatch(/same business/i);
+  });
+
+  it('returns 409 for a title the business already uses', async () => {
+    const businessId = await createBusiness(ctx);
+    const payload = await registerPayload(ctx, { businessId });
+    const owner = authHeader(
+      await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+    );
+
+    await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(owner)
+      .send(payload)
+      .expect(201);
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(owner)
+      .send(payload)
+      .expect(409);
+
+    expect(errorBody(response).message).toContain(payload.title);
+  });
+
+  it.each([
+    ['a fractional duration', { durationInMins: 30.5 }],
+    ['a duration too large to store', { durationInMins: 3_000_000_000 }],
+    ['a fractional buffer time', { bufferTimeInMins: 0.5 }],
+    ['a fractional cost', { cost: 19.99 }],
+    ['a cost too large to store', { cost: 3_000_000_000 }],
+  ])('returns 400 for %s', async (_, override) => {
+    const businessId = await createBusiness(ctx);
+    const payload = {
+      ...(await registerPayload(ctx, { businessId })),
+      ...override,
+    };
+
+    await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
   });
 });

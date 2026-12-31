@@ -1,4 +1,9 @@
-import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
+import type {
+  InfrastructureError,
+  Result,
+  UnauthenticatedError,
+  ValidationError,
+} from '../../shared';
 import type {
   InviteAlreadyAcceptedError,
   InviteLinkReplacedError,
@@ -21,7 +26,7 @@ export interface AcceptInviteUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      | UnauthorizedError
+      | UnauthenticatedError
       | ValidationError
       | UserNotFoundError
       | InviteAlreadyAcceptedError

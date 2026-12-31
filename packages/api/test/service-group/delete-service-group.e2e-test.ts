@@ -89,7 +89,7 @@ describe(`DELETE ${SERVICE_GROUP_ENDPOINTS.DELETE}`, () => {
     expect(errorBody(response).statusCode).toBe(403);
   });
 
-  it('returns 401 for an Admin of another business and leaves the group in place', async () => {
+  it('returns 403 for an Admin of another business and leaves the group in place', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { id: otherBusinessId } = await createBusiness(ctx);
     const { id } = await registerServiceGroup(ctx, businessId);
@@ -97,7 +97,7 @@ describe(`DELETE ${SERVICE_GROUP_ENDPOINTS.DELETE}`, () => {
     await request(ctx.app.getHttpServer())
       .delete(deleteServiceGroupPath(id))
       .set(authHeader(await tokenForRole(ctx, 'Admin', otherBusinessId)))
-      .expect(401);
+      .expect(403);
 
     const row = await ctx.db
       .selectFrom('service_groups')

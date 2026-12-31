@@ -87,7 +87,7 @@ const errorMap: Record<
       'already_joined_class_session',
     ),
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   online_payments_unavailable: (error) =>

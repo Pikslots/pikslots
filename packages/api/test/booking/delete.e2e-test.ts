@@ -105,7 +105,7 @@ describe(`DELETE ${BOOKING_ENDPOINTS.DELETE}`, () => {
     expect(response.status).toBe(200);
   });
 
-  it('returns 401 when an Admin from a different business tries to delete', async () => {
+  it('returns 403 when an Admin from a different business tries to delete', async () => {
     const businessId = await createOwningBusiness(ctx);
     const otherBusinessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
@@ -123,8 +123,8 @@ describe(`DELETE ${BOOKING_ENDPOINTS.DELETE}`, () => {
       await tokenForRole(ctx, 'Admin', otherBusinessId, randomUUID()),
     );
 
-    expect(response.status).toBe(401);
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(response.status).toBe(403);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 404 when deleting a booking that does not exist', async () => {

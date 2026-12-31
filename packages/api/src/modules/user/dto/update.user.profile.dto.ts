@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsEmail,
   IsIn,
+  MaxLength,
 } from 'class-validator';
 import type { UpdateUserProfileInput, UserRole } from '@pikslots/shared';
 
@@ -21,11 +22,13 @@ export class UpdateUserProfileDto implements UpdateUserProfileInput {
   @ApiProperty({ example: 'John', description: 'First name' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   firstName: string;
 
   @ApiProperty({ example: 'Doe', description: 'Last name' })
   @IsString()
   @IsNotEmpty()
+  @MaxLength(50)
   lastName: string;
 
   @ApiProperty({
@@ -35,11 +38,13 @@ export class UpdateUserProfileDto implements UpdateUserProfileInput {
   })
   @IsString()
   @IsOptional()
+  @MaxLength(20)
   phone?: string;
 
   @ApiProperty({ example: 'john@example.com', description: 'Email address' })
   @IsEmail()
   @IsNotEmpty()
+  @MaxLength(100)
   email: string;
 
   @ApiProperty({

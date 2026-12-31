@@ -96,7 +96,7 @@ describe(`PATCH/DELETE ${CLASS_SESSION_ENDPOINTS.EDIT}`, () => {
       await tokenAs(ctx, 'Standard', world.businessId, world.providerId),
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 
   it('soft deletes as an Admin, after which the session is gone', async () => {

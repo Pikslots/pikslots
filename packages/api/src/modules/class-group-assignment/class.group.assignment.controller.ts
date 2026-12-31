@@ -24,6 +24,7 @@ import type {
   ClassNameResponse,
   FindClassesByGroupResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Class Group Assignments')
 @Controller('')
@@ -38,7 +39,7 @@ export class ClassGroupAssignmentController {
   @Get(CLASS_GROUP_ASSIGNMENT_ENDPOINTS.FIND_GROUPS_BY_CLASS)
   async findGroupsByClass(
     @Res({ passthrough: true }) res: Response,
-    @Param('classId') classId: string,
+    @Param('classId', UuidParamPipe) classId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ClassGroupNameResponse[]>
   > {
@@ -64,7 +65,7 @@ export class ClassGroupAssignmentController {
   @Get(CLASS_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP)
   async findClassesByGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('classGroupId') classGroupId: string,
+    @Param('classGroupId', UuidParamPipe) classGroupId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindClassesByGroupResponse>
   > {

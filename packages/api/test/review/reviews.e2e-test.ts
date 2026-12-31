@@ -333,11 +333,11 @@ describe('Customer reviews', () => {
         .patch(endpointFor(REVIEW_ENDPOINTS.UPDATE_STATUS, { reviewId }))
         .set(authHeader(adminToken))
         .send({ status: 'published' })
-        .expect(401);
+        .expect(403);
       await request(server())
         .get(endpointFor(REVIEW_ENDPOINTS.FIND_BY_BUSINESS, businessId))
         .set(authHeader(adminToken))
-        .expect(401);
+        .expect(403);
     });
   });
 

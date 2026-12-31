@@ -2,27 +2,27 @@ import { ApiProperty } from '@nestjs/swagger';
 import type { EditBookingRequest } from '@pikslots/shared';
 import {
   IsBoolean,
-  IsDateString,
   IsNumber,
   IsOptional,
   IsString,
   IsUUID,
   Min,
 } from 'class-validator';
+import { PikSlotsUtcDateTimeValidation } from 'src/shared/decorators/validations';
 
 export class EditBookingDto implements EditBookingRequest {
   @ApiProperty({
     example: '2025-06-16T09:00:00.000Z',
     description: 'Booking start time as ISO 8601 UTC datetime string',
   })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   bookingStartTime: string;
 
   @ApiProperty({
     example: '2025-06-16T10:00:00.000Z',
     description: 'Booking end time as ISO 8601 UTC datetime string',
   })
-  @IsDateString()
+  @PikSlotsUtcDateTimeValidation()
   bookingEndTime: string;
 
   @ApiProperty({ example: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c' })

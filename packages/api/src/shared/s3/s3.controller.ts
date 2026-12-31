@@ -43,10 +43,10 @@ export class S3Controller {
 
     // A Platform Owner works on whichever business they have open; everyone else only on their own.
     if (role !== 'Platform Owner' && businessId !== dto.businessId) {
-      res.status(HttpStatus.UNAUTHORIZED);
+      res.status(HttpStatus.FORBIDDEN);
       return new PikslotsBaseErrorResponse(
         'Can not upload an image for another business',
-        HttpStatus.UNAUTHORIZED,
+        HttpStatus.FORBIDDEN,
       );
     }
 

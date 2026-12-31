@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type {
-  UnauthorizedError,
+  UnauthenticatedError,
   ValidationError,
   Result,
 } from '@pikslots/domain';
@@ -39,7 +39,7 @@ export class JwtInviteService {
 
   verifyInviteToken<T extends object>(
     token: string,
-  ): Result<T, UnauthorizedError | ValidationError> {
+  ): Result<T, UnauthenticatedError | ValidationError> {
     let decoded: string | jwt.JwtPayload;
     try {
       decoded = jwt.verify(token, this.secret, { algorithms: ['HS256'] });
@@ -74,21 +74,21 @@ export class JwtInviteService {
     return ((exp ?? 0) - (iat ?? 0)) * 1000;
   }
 
-  private mapJwtError(error: unknown): UnauthorizedError | ValidationError {
+  private mapJwtError(error: unknown): UnauthenticatedError | ValidationError {
     if (error instanceof jwt.TokenExpiredError) {
       return {
-        kind: 'unauthorized',
+        kind: 'unauthenticated',
         message: 'Invite link has expired',
         timestamp: new Date(),
-      } satisfies UnauthorizedError;
+      } satisfies UnauthenticatedError;
     }
 
     if (error instanceof jwt.JsonWebTokenError) return invalidInviteLink();
 
     return {
-      kind: 'unauthorized',
+      kind: 'unauthenticated',
       message: 'Invite link is not accepted',
       timestamp: new Date(),
-    } satisfies UnauthorizedError;
+    } satisfies UnauthenticatedError;
   }
 }

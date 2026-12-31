@@ -108,9 +108,9 @@ describe('LoginUserUseCaseImpl', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    if (!result.ok) expect(result.error.kind).toBe('unauthenticated');
     if (!result.ok) {
-      expect(result.error.kind).toBe('unauthorized');
+      expect(result.error.kind).toBe('unauthenticated');
       expect(result.error.message).toBeDefined();
     }
   });
@@ -127,7 +127,7 @@ describe('LoginUserUseCaseImpl', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    if (!result.ok) expect(result.error.kind).toBe('unauthenticated');
   });
 
   it('returns user_no_access when user role is No Access', async () => {

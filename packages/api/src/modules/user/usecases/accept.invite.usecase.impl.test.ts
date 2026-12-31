@@ -49,7 +49,7 @@ describe('AcceptInviteUseCaseImpl', () => {
             verifyInviteToken: jest.fn((token: string) =>
               token === 'bad'
                 ? err({
-                    kind: 'unauthorized',
+                    kind: 'unauthenticated',
                     message: 'Invite link has expired',
                     timestamp: new Date(),
                   })
@@ -205,7 +205,7 @@ describe('AcceptInviteUseCaseImpl', () => {
     });
 
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+    if (!result.ok) expect(result.error.kind).toBe('unauthenticated');
     expect(otpService.verify).not.toHaveBeenCalled();
   });
 

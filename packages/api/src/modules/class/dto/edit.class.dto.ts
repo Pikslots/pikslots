@@ -4,15 +4,14 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
-  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
   Matches,
   MaxLength,
-  Min,
   MinLength,
 } from 'class-validator';
+import { PikSlotsIntValidation } from 'src/shared/decorators/validations';
 
 export class EditClassDto implements Omit<UpdateClassInput, 'id'> {
   @ApiProperty({
@@ -46,21 +45,18 @@ export class EditClassDto implements Omit<UpdateClassInput, 'id'> {
   imagesUrls: string[];
 
   @ApiProperty({ example: 60, description: 'Class duration in minutes' })
-  @IsNumber()
-  @Min(1)
+  @PikSlotsIntValidation(1)
   durationInMins: number;
 
   @ApiProperty({ example: 10, description: 'Number of seats available' })
-  @IsNumber()
-  @Min(1)
+  @PikSlotsIntValidation(1)
   seats: number;
 
   @ApiProperty({
     example: 1500,
     description: 'Cost in smallest currency unit (e.g. cents)',
   })
-  @IsNumber()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   cost: number;
 
   @ApiProperty({ example: false })

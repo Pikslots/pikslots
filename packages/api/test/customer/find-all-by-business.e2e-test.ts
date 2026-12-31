@@ -76,7 +76,7 @@ describe(`GET ${CUSTOMER_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
       'a-different-business',
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/access denied/i);
   });
 });

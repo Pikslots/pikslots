@@ -78,13 +78,13 @@ describe('Sessions: listing, reading and ending', () => {
       ).data.id;
 
       expect((await listSessions(admin.cookie, target.userId)).status).toBe(
-        401,
+        403,
       );
       expect((await getSession(admin.cookie, targetSessionId)).status).toBe(
-        401,
+        403,
       );
       expect((await deleteSession(admin.cookie, targetSessionId)).status).toBe(
-        401,
+        403,
       );
       expect((await getMe(target.cookie)).status).toBe(200);
     },
@@ -100,11 +100,11 @@ describe('Sessions: listing, reading and ending', () => {
     ).data.id;
 
     expect((await listSessions(ownerA.cookie, standardB.userId)).status).toBe(
-      401,
+      403,
     );
-    expect((await getSession(ownerA.cookie, targetSessionId)).status).toBe(401);
+    expect((await getSession(ownerA.cookie, targetSessionId)).status).toBe(403);
     expect((await deleteSession(ownerA.cookie, targetSessionId)).status).toBe(
-      401,
+      403,
     );
     expect((await getMe(standardB.cookie)).status).toBe(200);
   });

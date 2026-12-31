@@ -100,7 +100,7 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_ANALYTICS}`, () => {
         authHeader(await tokenFor(ctx.sessionCacheService, 'Admin', other.id)),
       )
       .send({ umami: { websiteId: randomUUID(), scriptUrl: '' } })
-      .expect(401);
+      .expect(403);
 
     expect((await publicAnalytics()).websiteId).toBe(WEBSITE_ID);
   });

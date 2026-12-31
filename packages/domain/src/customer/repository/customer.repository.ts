@@ -71,7 +71,11 @@ export interface CustomerRepository {
       InfrastructureError
     >
   >;
-  update(customer: Customer): Promise<Result<void, CustomerNotFoundError | InfrastructureError>>;
+  update(
+    customer: Customer,
+  ): Promise<
+    Result<void, CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError>
+  >; // CustomerAlreadyExistsError when the new email or phone belongs to another customer of the business
   delete(id: string): Promise<Result<void, CustomerNotFoundError | InfrastructureError>>;
   existsByEmail(email: string, businessId: string): Promise<Result<boolean, InfrastructureError>>;
   findByEmailOrName(

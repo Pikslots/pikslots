@@ -1,7 +1,7 @@
 import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { FullName } from '../../shared';
 import type { CustomerLinks } from '../value-objects/customer.links.vo';
-import type { CustomerNotFoundError } from '../errors';
+import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../errors';
 
 export interface EditCustomerCommand {
   id: string;
@@ -29,6 +29,13 @@ export interface EditCustomerUseCase {
   execute(
     command: EditCustomerCommand,
   ): Promise<
-    Result<void, CustomerNotFoundError | UnauthorizedError | InfrastructureError | ValidationError>
+    Result<
+      void,
+      | CustomerNotFoundError
+      | CustomerAlreadyExistsError
+      | UnauthorizedError
+      | InfrastructureError
+      | ValidationError
+    >
   >;
 }

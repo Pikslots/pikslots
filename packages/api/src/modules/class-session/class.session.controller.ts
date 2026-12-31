@@ -48,6 +48,7 @@ import {
   FindClassSessionsByCustomerDocs,
   RegisterClassSessionDocs,
 } from './docs/class.session.controller.docs';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Class Sessions')
 @Controller('')
@@ -118,7 +119,7 @@ export class ClassSessionController {
   @Get(CLASS_SESSION_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findClassSessionsByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
     @Query() query: FindClassSessionsByBusinessDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -153,8 +154,8 @@ export class ClassSessionController {
   @Get(CLASS_SESSION_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER)
   async findClassSessionsByCustomer(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
-    @Param('customerId') customerId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindClassSessionsByCustomerResponse>
@@ -184,7 +185,7 @@ export class ClassSessionController {
   @Get(CLASS_SESSION_ENDPOINTS.FIND_BY_ID)
   async findClassSessionById(
     @Res({ passthrough: true }) res: Response,
-    @Param('classSessionId') classSessionId: string,
+    @Param('classSessionId', UuidParamPipe) classSessionId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindClassSessionByIdResponse>
@@ -223,7 +224,7 @@ export class ClassSessionController {
   @Patch(CLASS_SESSION_ENDPOINTS.EDIT)
   async editClassSession(
     @Res({ passthrough: true }) res: Response,
-    @Param('classSessionId') classSessionId: string,
+    @Param('classSessionId', UuidParamPipe) classSessionId: string,
     @Body() dto: EditClassSessionDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<EditClassSessionResponse>
@@ -270,7 +271,7 @@ export class ClassSessionController {
   @Delete(CLASS_SESSION_ENDPOINTS.DELETE)
   async deleteClassSession(
     @Res({ passthrough: true }) res: Response,
-    @Param('classSessionId') classSessionId: string,
+    @Param('classSessionId', UuidParamPipe) classSessionId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteClassSessionResponse>
   > {

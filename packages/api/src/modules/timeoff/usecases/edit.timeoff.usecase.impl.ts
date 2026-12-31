@@ -18,7 +18,7 @@ import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.a
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
-  message: 'Can not edit customer : unauthorized!!!',
+  message: 'Can not edit timeoff : unauthorized!!!',
   timestamp: new Date(),
 };
 

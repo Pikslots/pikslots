@@ -84,7 +84,10 @@ export class UpdateServiceAvatarUseCaseImpl implements UpdateServiceAvatarUseCas
     const updated = target.updateAvatarUrl(avatarKey.value);
 
     const updateAvatar = await this.serviceRepository.update(updated);
-    if (!updateAvatar.ok) return err(updateAvatar.error);
+    if (!updateAvatar.ok)
+      return err(
+        updateAvatar.error as ServiceNotFoundError | InfrastructureError, // only the avatar changes, so the title can't collide
+      );
 
     if (
       target.serviceAvatar &&

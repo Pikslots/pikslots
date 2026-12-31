@@ -30,26 +30,31 @@ export class EditCustomerDto implements Omit<EditCustomerInput, 'id'> {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
   profileImageUrl: string | null;
 
   @ApiProperty({ example: 'john@example.com', nullable: true })
   @IsOptional()
   @IsEmail()
+  @MaxLength(255)
   email: string | null;
 
   @ApiProperty({ example: 'john.work@example.com', nullable: true })
   @IsOptional()
   @IsEmail()
+  @MaxLength(255)
   additionalEmail: string | null;
 
   @ApiProperty({ example: '+15551234567', nullable: true })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   primaryPhone: string | null;
 
   @ApiProperty({ example: '+15557654321', nullable: true })
   @IsOptional()
   @IsString()
+  @MaxLength(50)
   additionalPhone: string | null;
 
   @ApiProperty({ example: 'Acme Corp', nullable: true })

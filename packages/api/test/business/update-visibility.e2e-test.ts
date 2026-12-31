@@ -82,7 +82,7 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
 
   // Business settings belong to one business: the :id in the URL must be the
   // caller's own business. Every PATCH endpoint runs the same check.
-  it('returns 401 for an Admin or Business Owner of another business, and changes nothing', async () => {
+  it('returns 403 for an Admin or Business Owner of another business, and changes nothing', async () => {
     const other = await createBusiness(ctx);
     const before = (await getBusiness(ctx, businessId)).data;
 
@@ -96,7 +96,7 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
           appearInSearchResults: !before.appearInSearchResults,
           onlineBookingEnabled: !before.onlineBookingEnabled,
         })
-        .expect(401);
+        .expect(403);
     }
 
     const after = (await getBusiness(ctx, businessId)).data;

@@ -152,7 +152,7 @@ describe(`POST ${CLASS_SESSION_ENDPOINTS.REGISTER}`, () => {
       await tokenAs(ctx, 'Standard', world.businessId, world.providerId),
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 
   it('stops a Business Owner of another business', async () => {
@@ -162,6 +162,6 @@ describe(`POST ${CLASS_SESSION_ENDPOINTS.REGISTER}`, () => {
       await tokenAs(ctx, 'Business Owner', 'a-different-business'),
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 });

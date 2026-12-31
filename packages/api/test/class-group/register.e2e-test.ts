@@ -129,7 +129,7 @@ describe(`POST ${CLASS_GROUP_ENDPOINTS.REGISTER}`, () => {
         ),
       )
       .send(payload)
-      .expect(401);
+      .expect(403);
 
     const row = await ctx.db
       .selectFrom('class_groups')

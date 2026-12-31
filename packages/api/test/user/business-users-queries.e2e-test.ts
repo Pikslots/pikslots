@@ -60,7 +60,7 @@ describe('business/role user queries', () => {
           await tokenForRole(ctx, role, businessA, callerOfA.id),
         );
 
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(403);
       },
     );
 

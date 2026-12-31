@@ -52,7 +52,7 @@ describe(`GET ${CLASS_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
         otherBusinessId, // caller's token business != the businessId being queried
       );
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(403);
     },
   );
 });

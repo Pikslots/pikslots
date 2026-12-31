@@ -25,6 +25,7 @@ import type {
   ServiceGroupNameResponse,
   ServiceNameResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Service Group Assignments')
 @Controller('')
@@ -40,7 +41,7 @@ export class ServiceGroupAssignmentController {
   @Get(SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_GROUPS_BY_SERVICE)
   async findGroupsByService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ServiceGroupNameResponse[]>
   > {
@@ -66,7 +67,7 @@ export class ServiceGroupAssignmentController {
   @Get(SERVICE_GROUP_ASSIGNMENT_ENDPOINTS.FIND_BY_GROUP)
   async findServicesByGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceGroupId') serviceGroupId: string,
+    @Param('serviceGroupId', UuidParamPipe) serviceGroupId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindServicesByGroupResponse>

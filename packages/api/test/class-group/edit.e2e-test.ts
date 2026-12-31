@@ -106,7 +106,7 @@ describe(`PATCH ${CLASS_GROUP_ENDPOINTS.EDIT}`, () => {
       otherBusinessId,
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
 
     const row = await ctx.db
       .selectFrom('class_groups')

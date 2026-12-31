@@ -120,7 +120,7 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
       .expect(403);
   });
 
-  it('returns 401 for a Business Owner editing a service outside their own business', async () => {
+  it('returns 403 for a Business Owner editing a service outside their own business', async () => {
     const ownBusinessId = await createBusiness(ctx);
     const otherBusinessId = await createBusiness(ctx);
     const serviceId = await createService(ctx, { businessId: ownBusinessId });
@@ -139,10 +139,10 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
         ),
       )
       .send(await editServicePayload(ctx, ownBusinessId))
-      .expect(401);
+      .expect(403);
   });
 
-  it("returns 401 for an Admin editing another business's service while naming their own business in the body", async () => {
+  it("returns 403 for an Admin editing another business's service while naming their own business in the body", async () => {
     const ownBusinessId = await createBusiness(ctx);
     const otherBusinessId = await createBusiness(ctx);
     const serviceId = await createService(ctx, {
@@ -162,7 +162,7 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
       .send(
         await editServicePayload(ctx, ownBusinessId, { title: 'Taken Over' }), // body names the caller's own business
       )
-      .expect(401);
+      .expect(403);
 
     const row = await findServiceById(ctx, serviceId);
     expect(row.title).toBe('Untouched Service');
@@ -239,5 +239,46 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
       .expect(400);
 
     expect(errorBody(response).statusCode).toBe(400);
+  });
+
+  it('returns 409 when the service is renamed to a title the business already uses', async () => {
+    const businessId = await createBusiness(ctx);
+    const takenTitle = `Taken ${randomUUID()}`;
+    await createService(ctx, { businessId, title: takenTitle });
+    const serviceId = await createService(ctx, { businessId });
+
+    const payload = await editServicePayload(ctx, businessId, {
+      title: takenTitle,
+    });
+
+    const response = await request(ctx.app.getHttpServer())
+      .patch(SERVICE_ENDPOINTS.UPDATE.replace(':serviceId', serviceId))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(409);
+
+    expect(errorBody(response).message).toContain(takenTitle);
+    expect((await findServiceById(ctx, serviceId)).title).not.toBe(takenTitle);
+  });
+
+  it('returns 400 for a service id that is not a UUID', async () => {
+    const businessId = await createBusiness(ctx);
+    const payload = await editServicePayload(ctx, businessId, {});
+
+    const response = await request(ctx.app.getHttpServer())
+      .patch(SERVICE_ENDPOINTS.UPDATE.replace(':serviceId', 'x'))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    expect(errorBody(response).message).toBe('serviceId must be a UUID');
   });
 });

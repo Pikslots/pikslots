@@ -16,7 +16,7 @@ import type {
   InviteLinkReplacedError,
   InvalidOtpError,
   TooManyOtpAttemptsError,
-  UnauthorizedError,
+  UnauthenticatedError,
   UserNotFoundError,
   UserRepository,
   ValidationError,
@@ -58,7 +58,7 @@ export class AcceptInviteUseCaseImpl implements AcceptInviteUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      | UnauthorizedError
+      | UnauthenticatedError
       | ValidationError
       | UserNotFoundError
       | InviteAlreadyAcceptedError

@@ -14,7 +14,7 @@ import type {
   AuditLogJobDataShape,
   LoginUserCommand,
   SessionRepository,
-  UnauthorizedError,
+  UnauthenticatedError,
   User,
   UserInactiveError,
   UserInvitedError,
@@ -35,7 +35,7 @@ import { SESSION_TTL_SECONDS } from 'src/shared/security/session.constants';
 import { issueSessionToken } from 'src/shared/security/session.token';
 
 type LoginError =
-  | UnauthorizedError
+  | UnauthenticatedError
   | InfrastructureError
   | UserSuspendedError
   | UserInactiveError
@@ -44,8 +44,8 @@ type LoginError =
 
 type LoginResult = Result<{ sessionToken: string }, LoginError>;
 
-const ACCESS_DENIED = (): UnauthorizedError => ({
-  kind: 'unauthorized',
+const ACCESS_DENIED = (): UnauthenticatedError => ({
+  kind: 'unauthenticated',
   message: 'Access denied : please provide valid credentials',
   timestamp: new Date(),
 });

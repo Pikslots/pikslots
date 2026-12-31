@@ -85,8 +85,8 @@ describe('S3Controller presigned upload', () => {
       body({ businessId: OTHER_BUSINESS }),
     );
 
-    expect(result.statusCode).toBe(HttpStatus.UNAUTHORIZED);
-    expect(status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(result.statusCode).toBe(HttpStatus.FORBIDDEN);
+    expect(status).toHaveBeenCalledWith(HttpStatus.FORBIDDEN);
     expect(getPresignedUploadUrl).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('S3Controller presigned upload', () => {
 
     const result = await controller.getPresignedUploadUrl(res, body());
 
-    expect(result.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(result.statusCode).toBe(HttpStatus.FORBIDDEN);
     expect(getPresignedUploadUrl).not.toHaveBeenCalled();
   });
 

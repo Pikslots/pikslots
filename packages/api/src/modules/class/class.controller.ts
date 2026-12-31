@@ -38,6 +38,7 @@ import {
   RegisterClassResponse,
   UpdateClassResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Classes')
 @Controller('')
@@ -107,7 +108,7 @@ export class ClassController {
   @Patch(CLASS_ENDPOINTS.UPDATE)
   async editClass(
     @Res({ passthrough: true }) res: Response,
-    @Param('classId') classId: string,
+    @Param('classId', UuidParamPipe) classId: string,
     @Body() dto: EditClassDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateClassResponse>
@@ -153,7 +154,7 @@ export class ClassController {
   @Delete(CLASS_ENDPOINTS.DELETE)
   async deleteClass(
     @Res({ passthrough: true }) res: Response,
-    @Param('classId') classId: string,
+    @Param('classId', UuidParamPipe) classId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteClassResponse>
   > {
@@ -179,7 +180,7 @@ export class ClassController {
   @Get(CLASS_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllClassesByBusinessResponse>

@@ -204,7 +204,7 @@ export const UpdateBusinessWaitlistDocs = () =>
 @Patch(BUSINESS_ENDPOINTS.UPDATE_WAITLIST)
 async updateBusinessWaitlist(
   @Res({ passthrough: true }) res: Response,
-  @Param('id') id: string,
+  @Param('id', UuidParamPipe) id: string,
   @Body() dto: UpdateBusinessWaitlistDto,
 ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateBusinessWaitlistResponse>> {
   const result = await this.businessUseCaseFactory.updateBusinessWaitlistUseCase.execute({
@@ -222,6 +222,8 @@ async updateBusinessWaitlist(
   return new PikslotsBaseResponse(BusinessResponseMapper.toResponse(result.value), HttpStatus.OK);
 }
 ```
+
+`UuidParamPipe` (from `src/shared/pipes/uuid.param.pipe`) answers 400 when the id in the path is not a UUID. Put it on every id path parameter: without it the value reaches a `uuid` column and the request fails with a 500.
 
 For the audit entry, add `BUSINESS_WAITLIST_UPDATED: 'audit.log.business.waitlist.updated'` to `PIKSLOT_EVENTS.AUDIT_LOG`. Then extend the database and response mappers so the new fields are stored and returned.
 

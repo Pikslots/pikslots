@@ -45,7 +45,7 @@ describe(`POST ${SERVICE_GROUP_ENDPOINTS.REGISTER}`, () => {
     expect(errorBody(response).message).toMatch(/same business/i);
   });
 
-  it('returns 401 for an Admin registering a group under another business', async () => {
+  it('returns 403 for an Admin registering a group under another business', async () => {
     const { id: ownBusinessId } = await createBusiness(ctx);
     const { id: otherBusinessId } = await createBusiness(ctx);
     const name = `Cross Business ${randomUUID().slice(0, 8)}`;
@@ -54,7 +54,7 @@ describe(`POST ${SERVICE_GROUP_ENDPOINTS.REGISTER}`, () => {
       .post(SERVICE_GROUP_ENDPOINTS.REGISTER)
       .set(authHeader(await tokenForRole(ctx, 'Admin', ownBusinessId)))
       .send({ name, businessId: otherBusinessId, associatedServices: [] })
-      .expect(401);
+      .expect(403);
 
     const row = await ctx.db
       .selectFrom('service_groups')

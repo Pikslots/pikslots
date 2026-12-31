@@ -81,7 +81,7 @@ describe(`DELETE ${TIMEOFF_ENDPOINTS.DELETE}`, () => {
       businessId,
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 

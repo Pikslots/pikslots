@@ -80,7 +80,7 @@ describe(`GET ${SERVICE_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
       await request(ctx.app.getHttpServer())
         .get(findAllByBusinessPath(businessId))
         .set(authHeader(await tokenForRole(ctx, role, otherBusinessId)))
-        .expect(401);
+        .expect(403);
     },
   );
 

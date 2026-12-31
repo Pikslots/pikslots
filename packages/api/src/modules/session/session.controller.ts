@@ -29,6 +29,7 @@ import { SessionUsecasesFactory } from './factory/session.usecases.factory';
 import { mapSessionError } from './errors/session.error.map';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Sessions')
 @Controller('')
@@ -92,7 +93,7 @@ export class SessionController {
   @Get(SESSION_ENDPOINTS.FIND)
   async findById(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetSessionResponse>
   > {
@@ -121,7 +122,7 @@ export class SessionController {
   @Delete(SESSION_ENDPOINTS.DELETE)
   async delete(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteSessionResponse>
   > {

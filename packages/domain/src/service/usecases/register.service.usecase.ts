@@ -1,4 +1,5 @@
 import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
+import type { ServiceAlreadyExistsError } from '../errors';
 import type { Service } from '../service.entity';
 
 export interface RegisterServiceCommand {
@@ -21,5 +22,10 @@ export const IRegisterServiceUseCase = Symbol('IRegisterServiceUseCase');
 export interface RegisterServiceUseCase {
   execute(
     command: RegisterServiceCommand,
-  ): Promise<Result<Service, UnauthorizedError | InfrastructureError | ValidationError>>;
+  ): Promise<
+    Result<
+      Service,
+      ServiceAlreadyExistsError | UnauthorizedError | InfrastructureError | ValidationError
+    >
+  >;
 }

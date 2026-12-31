@@ -137,7 +137,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_PROFILE}: sessions after a role change`,
       role: 'Standard',
     });
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect((await getMe(owner.cookie)).status).toBe(200);
   });
 });

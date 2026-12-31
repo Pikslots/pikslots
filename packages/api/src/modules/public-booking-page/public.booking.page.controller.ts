@@ -5,7 +5,6 @@ import {
   Get,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Res,
   Inject,
@@ -52,6 +51,7 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { PublicBookingPageResponseMapper } from './mappers/public.booking.page.response.mapper';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('PublicBookingPage')
 @UseGuards(RateLimitGuard)
@@ -150,7 +150,7 @@ export class PublicBookingPageController {
   async getPublicClassSessions(
     @Res({ passthrough: true }) res: Response,
     @Param('businessSlug') businessSlug: string,
-    @Param('classId', new ParseUUIDPipe()) classId: string,
+    @Param('classId', UuidParamPipe) classId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<PublicClassSessionsResponse>

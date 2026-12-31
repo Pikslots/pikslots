@@ -132,8 +132,8 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
         await tokenForRole(ctx, 'Admin', businessA), // caller belongs to A, not B
       );
 
-      expect(response.status).toBe(401);
-      expect(errorBody(response).statusCode).toBe(401);
+      expect(response.status).toBe(403);
+      expect(errorBody(response).statusCode).toBe(403);
 
       const rows = await ctx.db
         .selectFrom('service_user_assignments')
@@ -165,7 +165,7 @@ describe(`POST ${SERVICE_USER_ASSIGNMENT_ENDPOINTS.ASSIGN_USER}`, () => {
         await tokenForRole(ctx, 'Admin', businessA),
       );
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(403);
 
       const rows = await ctx.db
         .selectFrom('service_user_assignments')

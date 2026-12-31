@@ -9,7 +9,7 @@ const auditLogErrorMap: Record<
   (error: AuditLogError) => PikslotsBaseErrorResponse
 > = {
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

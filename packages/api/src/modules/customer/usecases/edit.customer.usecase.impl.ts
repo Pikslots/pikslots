@@ -3,6 +3,7 @@ import {
   err,
   ok,
   Customer,
+  CustomerAlreadyExistsError,
   CustomerNotFoundError,
   EditCustomerCommand,
   EditCustomerUseCase,
@@ -41,6 +42,7 @@ export class EditCustomerUseCaseImpl implements EditCustomerUseCase {
     Result<
       void,
       | CustomerNotFoundError
+      | CustomerAlreadyExistsError
       | UnauthorizedError
       | InfrastructureError
       | ValidationError

@@ -38,7 +38,7 @@ describe(`GET ${BUSINESS_ENDPOINTS.GET_BY_ID}`, () => {
     }
   });
 
-  it('returns 401 for a member of another business', async () => {
+  it('returns 403 for a member of another business', async () => {
     const business = await createBusiness(ctx);
     const other = await createBusiness(ctx);
 
@@ -49,7 +49,7 @@ describe(`GET ${BUSINESS_ENDPOINTS.GET_BY_ID}`, () => {
           await tokenFor(ctx.sessionCacheService, 'Business Owner', other.id),
         ),
       )
-      .expect(401);
+      .expect(403);
   });
 
   it('returns 404 for an unknown business id', async () => {

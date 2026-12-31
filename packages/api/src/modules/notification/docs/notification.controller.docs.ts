@@ -78,7 +78,7 @@ export const MarkNotificationAsReadDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to mark this notification as read',
       type: PikslotsBaseErrorResponse,
     }),

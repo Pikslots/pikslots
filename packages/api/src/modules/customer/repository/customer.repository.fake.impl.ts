@@ -188,7 +188,12 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
 
   async update(
     customer: Customer,
-  ): Promise<Result<void, CustomerNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError
+    >
+  > {
     await Promise.resolve();
 
     const index = CUSTOMER_TEST_DATA.findIndex(
@@ -202,6 +207,23 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
         value: customer.id,
         message: `Customer not found against ${customer.id}`,
         timestamp: new Date(),
+      });
+    }
+
+    const duplicate = CUSTOMER_TEST_DATA.find(
+      (item) =>
+        item.id !== customer.id &&
+        !customer.isDeleted &&
+        collides(customer, item),
+    );
+
+    if (duplicate) {
+      return err<CustomerAlreadyExistsError>({
+        kind: 'customer_already_exists',
+        message: 'A customer with this email already exists for this business',
+        timestamp: new Date(),
+        email: customer.email ?? '',
+        businessId: customer.businessId,
       });
     }
 

@@ -107,7 +107,7 @@ describe(`POST ${TIMEOFF_ENDPOINTS.REGISTER}`, () => {
         ),
       )
       .send(payload)
-      .expect(401);
+      .expect(403);
 
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
@@ -159,7 +159,7 @@ describe(`POST ${TIMEOFF_ENDPOINTS.REGISTER}`, () => {
         ),
       )
       .send(payload)
-      .expect(401);
+      .expect(403);
 
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });

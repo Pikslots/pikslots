@@ -32,6 +32,7 @@ import type {
   ClassGroupResponse,
   RegisterClassGroupResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Class Groups')
 @Controller('')
@@ -78,7 +79,7 @@ export class ClassGroupController {
   @Patch(CLASS_GROUP_ENDPOINTS.EDIT)
   async editClassGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('classGroupId') classGroupId: string,
+    @Param('classGroupId', UuidParamPipe) classGroupId: string,
     @Body() dto: EditClassGroupDto,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
@@ -106,7 +107,7 @@ export class ClassGroupController {
   @Delete(CLASS_GROUP_ENDPOINTS.DELETE)
   async deleteClassGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('classGroupId') classGroupId: string,
+    @Param('classGroupId', UuidParamPipe) classGroupId: string,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
       await this.classGroupUseCasesFactory.deleteClassGroupUseCase.execute(
@@ -129,7 +130,7 @@ export class ClassGroupController {
   @Get(CLASS_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ClassGroupResponse[]>
   > {

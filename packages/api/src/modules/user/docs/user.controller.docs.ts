@@ -262,7 +262,12 @@ export const SwitchBusinessDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
-      description: 'Session expired or caller is not the platform owner',
+      description: 'Session expired',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'Caller is not the platform owner',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -303,7 +308,7 @@ export const GetBusinessUsersDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller does not have permission to list business users',
       type: PikslotsBaseErrorResponse,
     }),
@@ -802,7 +807,7 @@ export const GetSessionsByUserIdDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to view sessions for this user',
       type: PikslotsBaseErrorResponse,
     }),

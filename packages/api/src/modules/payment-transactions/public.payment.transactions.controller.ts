@@ -7,7 +7,6 @@ import {
   HttpStatus,
   Logger,
   Param,
-  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -36,6 +35,7 @@ import { mapPaymentTransactionError } from './errors/payment.transactions.errors
 import { PaymentTransactionsUseCasesFactory } from './factory/payment.transactions.usecases.factory';
 import { PaymentTransactionResponseMapper } from './mappers/payment.transaction.response.mapper';
 import { clientIp, IpAllowlist } from './webhook/ip.allowlist';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -75,7 +75,7 @@ export class PublicPaymentTransactionsController {
   @Get(PAYMENT_TRANSACTION_ENDPOINTS.PUBLIC_STATUS)
   async paymentStatus(
     @Res({ passthrough: true }) res: Response,
-    @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
+    @Param('transactionId', UuidParamPipe) transactionId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<PublicPaymentStatusResponse>
@@ -102,7 +102,7 @@ export class PublicPaymentTransactionsController {
   @Post(PAYMENT_TRANSACTION_ENDPOINTS.PUBLIC_RETRY)
   async retryPayment(
     @Res({ passthrough: true }) res: Response,
-    @Param('transactionId', new ParseUUIDPipe()) transactionId: string,
+    @Param('transactionId', UuidParamPipe) transactionId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<CheckoutPaymentResponse>
   > {
