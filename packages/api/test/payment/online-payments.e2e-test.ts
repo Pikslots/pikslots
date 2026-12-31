@@ -408,7 +408,12 @@ describe('Online payments', () => {
         (transaction) => transaction.id === transactionId,
       );
       expect(listed?.refunds).toHaveLength(2);
-      expect(JSON.stringify(page)).not.toContain('ct-');
+      // No confirmation token, by its name or its value. The value is matched
+      // from its opening quote: the fake's ids hold a base-36 timestamp, which
+      // can end in "ct" right before a dash.
+      const json = JSON.stringify(page);
+      expect(json).not.toContain('confirmationToken');
+      expect(json).not.toContain('"ct-');
     });
   });
 

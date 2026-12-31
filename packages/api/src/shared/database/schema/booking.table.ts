@@ -1,6 +1,7 @@
 import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
 import type { AuditFields } from './audit.table';
 import type {
+  BookingCancelledBy,
   BookingPaymentStatus,
   BookingStatus,
   CustomFieldAnswer,
@@ -19,6 +20,9 @@ export interface BookingTable extends AuditFields {
   service_snapshot: ServiceSnapshot; // jsonb — frozen copy at booking time
   status: ColumnType<BookingStatus, BookingStatus | undefined, BookingStatus>; // defaults to 'pending'. A cancelled or no_show booking no longer holds its time
   label: ColumnType<string | null, never, never>; // the free text `status` replaced. No longer read or written; kept until a later migration drops it
+  cancelled_at: Date | null; // when the status became cancelled; null while it isn't
+  cancelled_by: BookingCancelledBy | null; // who cancelled it; null while it isn't cancelled, and on bookings cancelled before this was recorded
+  cancelled_by_user_id: string | null; // the team member who cancelled it; null when the customer did. No fk: it is a record of what happened, like the audit columns
   notes: string | null; // optional notes for the booking
   // jsonb, defaults to [] — the customer's answers to the custom fields, with a copy of each field
   custom_field_answers: ColumnType<

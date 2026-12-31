@@ -1102,6 +1102,30 @@ describe('EditBookingUseCaseImpl', () => {
       );
     });
 
+    it('records the team member who cancelled, and forgets them when the booking is active again', async () => {
+      const cancelled = await useCase.execute(
+        buildCommand({
+          ...AT_ITS_TIME,
+          status: 'cancelled',
+          updatedBy: 'user-owner-1',
+        }),
+      );
+
+      expect(cancelled.ok && cancelled.value.cancelledBy).toBe('team');
+      expect(cancelled.ok && cancelled.value.cancelledByUserId).toBe(
+        'user-owner-1',
+      );
+      const stored = await repository.findById('booking-1');
+      expect(stored.ok && stored.value?.cancelledAt).toBeInstanceOf(Date);
+
+      const active = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed' }),
+      );
+
+      expect(active.ok && active.value.cancelledBy).toBeNull();
+      expect(active.ok && active.value.cancelledAt).toBeNull();
+    });
+
     it('does not email the customer about a cancellation when notifyCustomer is false', async () => {
       await useCase.execute(
         buildCommand({

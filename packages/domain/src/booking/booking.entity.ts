@@ -28,6 +28,13 @@ export const BOOKING_STATUSES: readonly BookingStatus[] = [
   'no_show',
 ];
 
+/**
+ * Who called a booking off:
+ * - `customer`: the customer, from their booking link
+ * - `team`: a team member, from the dashboard
+ */
+export type BookingCancelledBy = 'customer' | 'team';
+
 /** Statuses of a booking that no longer holds its time: another booking can take it. */
 export const SLOT_FREEING_BOOKING_STATUSES: readonly BookingStatus[] = ['cancelled', 'no_show'];
 
@@ -53,6 +60,9 @@ export interface BookingProps {
    * none. Only the payments module writes it.
    */
   readonly paymentStatus?: BookingPaymentStatus | null;
+  readonly cancelledAt?: Date | null; // when the status became cancelled; null or left out while it isn't
+  readonly cancelledBy?: BookingCancelledBy | null; // who cancelled it; null on a booking cancelled before this was recorded
+  readonly cancelledByUserId?: string | null; // the team member who cancelled it; null when the customer did
 
   //relations
   readonly customerId: string;
@@ -125,6 +135,9 @@ export class Booking {
       serviceSnapshot: input.serviceSnapshot,
       customerId: input.customerId,
       status: input.status ?? 'confirmed',
+      ...(input.status === 'cancelled'
+        ? { cancelledAt: now, cancelledBy: 'team' as const, cancelledByUserId: input.createdBy }
+        : {}), // recorded as cancelled from the start
       notes: input.notes ?? null,
       customFieldAnswers: input.customFieldAnswers ?? [],
       termsAcceptedAt: input.termsAcceptedAt ?? null,
@@ -214,28 +227,60 @@ export class Booking {
   }): Booking {
     Booking.assertUtcDatetime(input.bookingStartTime, 'bookingStartTime');
     Booking.assertUtcDatetime(input.bookingEndTime, 'bookingEndTime');
+    const now = new Date();
+    const status = input.status ?? this.props.status;
     return new Booking({
       ...this.props,
+      ...this.cancellationAfter(status, now, input.updatedBy),
       bookingStartTime: input.bookingStartTime,
       bookingEndTime: input.bookingEndTime,
       serviceId: input.serviceId,
       serviceSnapshot: input.serviceSnapshot ?? this.props.serviceSnapshot,
       customerId: input.customerId,
       userId: input.userId,
-      status: input.status ?? this.props.status,
+      status,
       notes: input.notes !== undefined ? input.notes : this.props.notes,
-      updatedAt: new Date(),
+      updatedAt: now,
       updatedBy: input.updatedBy,
     });
   }
 
-  /** Calls the booking off. It is kept, and its time is free again. */
-  cancel(cancelledBy: string): Booking {
+  /**
+   * Who cancelled the booking and when, once a team member's edit leaves it
+   * with `status`: recorded when the edit cancels it, kept while it stays
+   * cancelled, and cleared when it is made active again.
+   */
+  private cancellationAfter(
+    status: BookingStatus,
+    now: Date,
+    userId: string,
+  ): Pick<BookingProps, 'cancelledAt' | 'cancelledBy' | 'cancelledByUserId'> {
+    if (status !== 'cancelled')
+      return { cancelledAt: null, cancelledBy: null, cancelledByUserId: null };
+    if (this.props.status === 'cancelled')
+      return {
+        cancelledAt: this.props.cancelledAt ?? null,
+        cancelledBy: this.props.cancelledBy ?? null,
+        cancelledByUserId: this.props.cancelledByUserId ?? null,
+      };
+    return { cancelledAt: now, cancelledBy: 'team', cancelledByUserId: userId };
+  }
+
+  /**
+   * The customer calls the booking off from their booking link. It is kept,
+   * and its time is free again. A team member cancels by setting the status
+   * in `update`.
+   */
+  cancelByCustomer(): Booking {
+    const now = new Date();
     return new Booking({
       ...this.props,
       status: 'cancelled',
-      updatedAt: new Date(),
-      updatedBy: cancelledBy,
+      cancelledAt: now,
+      cancelledBy: 'customer',
+      cancelledByUserId: null,
+      updatedAt: now,
+      updatedBy: this.props.customerId, // the customer is the actor, as on bookings they make on the public page
     });
   }
 
@@ -426,6 +471,16 @@ export class Booking {
   }
   get notes(): string | null {
     return this.props.notes;
+  }
+
+  get cancelledAt(): Date | null {
+    return this.props.cancelledAt ?? null;
+  }
+  get cancelledBy(): BookingCancelledBy | null {
+    return this.props.cancelledBy ?? null;
+  }
+  get cancelledByUserId(): string | null {
+    return this.props.cancelledByUserId ?? null;
   }
 
   get paymentStatus(): BookingPaymentStatus | null {

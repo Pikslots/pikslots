@@ -270,6 +270,9 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `service_snapshot` | `jsonb` | `{ title, durationInMins, cost, colorCode }` as they were when booked |
 | `status` | `varchar(20)`, default `pending` | `pending`, `confirmed`, `completed`, `cancelled` or `no_show`, kept to those by a check constraint. A `cancelled` or `no_show` booking no longer holds its time. |
 | `label` | `varchar`, nullable | The free text `status` replaced. No longer read or written; a later migration drops it. |
+| `cancelled_at` | `timestamptz`, nullable | When the status became `cancelled`. Null while it isn't, and cleared when the booking is made active again. |
+| `cancelled_by` | `varchar(20)`, nullable | `customer` (from their booking link) or `team` (from the dashboard), kept to those by a check constraint. Null on bookings cancelled before this was recorded. |
+| `cancelled_by_user_id` | `uuid`, nullable | The team member who cancelled it. Null when the customer did. |
 | `notes` | `text`, nullable | |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
 | `terms_accepted_at` | `timestamptz`, nullable | When the customer accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for bookings made from the dashboard. |

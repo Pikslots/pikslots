@@ -1,5 +1,9 @@
 import { m } from '$lib/paraglide/messages';
-import { AFTER_START_BOOKING_STATUSES, type BookingStatus } from '@pikslots/shared';
+import {
+	AFTER_START_BOOKING_STATUSES,
+	type BookingCancellationResponse,
+	type BookingStatus
+} from '@pikslots/shared';
 
 export const BOOKING_STATUS_COLORS: Record<BookingStatus, string> = {
 	pending: '#f59e0b',
@@ -38,4 +42,22 @@ export function bookingStatusAllowedAt(
 ): boolean {
 	if (!AFTER_START_BOOKING_STATUSES.includes(status)) return true;
 	return !start || start.getTime() <= now.getTime();
+}
+
+/**
+ * Who cancelled a booking, as a sentence: the customer from their booking
+ * link, or the team member by name. Empty when the booking isn't cancelled or
+ * nothing was recorded, as on bookings cancelled before this was kept.
+ *
+ * `memberName` looks a team member up by id; without a name, the sentence
+ * says only that the team cancelled it.
+ */
+export function bookingCancelledByText(
+	cancellation: BookingCancellationResponse | null | undefined,
+	memberName: (userId: string) => string | undefined
+): string {
+	if (!cancellation?.by) return '';
+	if (cancellation.by === 'customer') return m.booking_cancelled_by_customer();
+	const name = cancellation.userId ? memberName(cancellation.userId) : undefined;
+	return name ? m.booking_cancelled_by_member({ name }) : m.booking_cancelled_by_team();
 }

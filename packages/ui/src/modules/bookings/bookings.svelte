@@ -23,6 +23,7 @@
 	import { LABEL_COLORS, labelText } from './components/labels';
 	import {
 		BOOKING_STATUS_COLORS,
+		bookingCancelledByText,
 		bookingStatusFreesSlot,
 		bookingStatusText
 	} from './components/statuses';
@@ -94,6 +95,10 @@
 
 	// helper for find user role
 	const getUserRole = (userId: string) => users.find((u) => u.id === userId)?.role ?? '';
+	const memberName = (userId: string) => {
+		const user = users.find((u) => u.id === userId);
+		return user ? `${user.name.firstName} ${user.name.lastName}` : undefined;
+	};
 
 	// find business timezone
 	const businessTimezone = $derived(
@@ -210,6 +215,8 @@
 					bookingId: booking.bookingId,
 					source: m.bookings_source_web_app(),
 					status: booking.status,
+					cancelledBy: bookingCancelledByText(booking.cancellation, memberName) || undefined,
+					cancelledAt: booking.cancellation ? new Date(booking.cancellation.at) : undefined,
 					notes: booking.notes ?? undefined,
 					customFieldAnswers: booking.customFieldAnswers,
 					paymentStatus: booking.paymentStatus ?? null,
@@ -314,6 +321,9 @@
 					const status = (info.event.extendedProps as Record<string, unknown>).status as
 						| BookingStatus
 						| undefined; // a booking's status
+					const cancelledBy = (info.event.extendedProps as Record<string, unknown>).cancelledBy as
+						| string
+						| undefined; // "Cancelled by ...", when it was recorded
 
 					const seg = (el: string, cls: string, text: string): HTMLElement => {
 						const node = document.createElement(el);
@@ -353,7 +363,7 @@
 					}
 
 					if (info.view.type === 'listWeek' && status) {
-						const badge = seg('span', 'fc-booking-label', bookingStatusText(status));
+						const badge = seg('span', 'fc-booking-label', cancelledBy || bookingStatusText(status));
 						badge.style.backgroundColor = BOOKING_STATUS_COLORS[status];
 						nodes.push(badge);
 					} else if (info.view.type === 'listWeek' && label) {
@@ -396,6 +406,8 @@
 						source: p.source,
 						color: p.serviceColor as string,
 						status: p.status as BookingStatus,
+						cancelledBy: p.cancelledBy as string | undefined,
+						cancelledAt: p.cancelledAt as Date | undefined,
 						notes: p.notes as string | undefined,
 						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
 						paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
