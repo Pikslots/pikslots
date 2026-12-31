@@ -100,7 +100,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     if (!Booking.canRegisterBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
 
-    const status = command.status ?? 'pending';
+    const status = command.status ?? 'confirmed';
     if (!Booking.canHaveStatus(status, command.bookingStartTime))
       return err(bookingStatusNotAllowed(status, command.bookingStartTime));
     const holdsSlot = !Booking.statusFreesSlot(status); // a booking recorded as cancelled or no-show takes no time, so nothing can be in its way

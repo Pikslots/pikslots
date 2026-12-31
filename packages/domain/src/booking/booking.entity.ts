@@ -82,7 +82,7 @@ export interface CreateBookingInput {
   serviceSnapshot: ServiceSnapshot;
   customerId: string;
   createdBy: string;
-  status?: BookingStatus; // defaults to 'pending'
+  status?: BookingStatus; // defaults to 'confirmed'
   notes?: string | null;
   customFieldAnswers?: readonly CustomFieldAnswer[];
   termsAcceptedAt?: Date | null;
@@ -124,7 +124,7 @@ export class Booking {
       userId: input.userId,
       serviceSnapshot: input.serviceSnapshot,
       customerId: input.customerId,
-      status: input.status ?? 'pending',
+      status: input.status ?? 'confirmed',
       notes: input.notes ?? null,
       customFieldAnswers: input.customFieldAnswers ?? [],
       termsAcceptedAt: input.termsAcceptedAt ?? null,
@@ -174,6 +174,16 @@ export class Booking {
 
   isCancelled(): boolean {
     return this.props.status === 'cancelled';
+  }
+
+  /**
+   * True when this edit confirmed the booking: it is `confirmed` now, and was
+   * `pending` or `cancelled` in `previous`. The customer hears of it as they
+   * would of a new booking.
+   */
+  isNewlyConfirmedFrom(previous: Booking): boolean {
+    if (this.props.status !== 'confirmed') return false;
+    return previous.props.status === 'pending' || previous.props.status === 'cancelled';
   }
 
   /**
@@ -242,7 +252,8 @@ export class Booking {
 
   /**
    * True when the time, service or team member differs from `previous`: the
-   * changes a customer is emailed about. Status, notes and customer edits are not.
+   * changes a customer is emailed about. Notes and customer edits are not, and a
+   * status edit is told apart by `isCancelled` and `isNewlyConfirmedFrom`.
    *
    * Times are compared as instants, not as strings.
    */

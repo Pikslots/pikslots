@@ -63,8 +63,8 @@ The **status** is one of a fixed set, and the rest of the system acts on it:
 
 | Status | Meaning | Effect |
 | --- | --- | --- |
-| `pending` | Made, but not confirmed yet. The default from the dashboard. | No confirmation email, no reminders |
-| `confirmed` | Expected to take place | The customer's confirmation email when created from the dashboard, and the only status the reminder task picks up. Bookings from a public page are always created as `confirmed`. |
+| `pending` | Made, but not confirmed yet | No confirmation email, no reminders. Setting it to `confirmed` later emails the customer the confirmation. |
+| `confirmed` | Expected to take place. The default: the dashboard's New appointment dialog starts on it, and `POST /bookings/register` uses it when the request has no status. | The customer's confirmation email when created from the dashboard, and the only status the reminder task picks up. Bookings from a public page are always created as `confirmed`. |
 | `completed` | The visit took place | Refused with `422` before the booking has started |
 | `cancelled` | Called off, by the team or by the customer from their booking link | The booking is kept, its time is free again, and the customer is emailed that it is cancelled |
 | `no_show` | The customer didn't come | The booking is kept and its time is free again. Refused with `422` before the booking has started. |

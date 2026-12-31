@@ -83,18 +83,10 @@
 	const signedInUserId = $derived(jwtPayload?.userId ?? '');
 
 	// ── Status (a booking) and label (a class session) ─────────────────────────
-	let selectedStatus = $state<BookingStatus | ''>('');
-	let statusError = $state(false);
-	let selectedLabel = $state('');
-	let labelError = $state(false);
-
-	$effect(() => {
-		if (selectedStatus) statusError = false;
-	});
-
-	$effect(() => {
-		if (selectedLabel) labelError = false;
-	});
+	const DEFAULT_STATUS: BookingStatus = 'confirmed'; // a new booking is confirmed to the customer unless the user picks otherwise
+	const DEFAULT_LABEL = 'Confirmed'; // stored as typed; the user can change or clear it
+	let selectedStatus = $state<BookingStatus | ''>(DEFAULT_STATUS);
+	let selectedLabel = $state(DEFAULT_LABEL);
 
 	// ── Cost / Duration overrides ──────────────────────────────────────────────
 	let overrideCost = $state<string>('');
@@ -211,16 +203,6 @@
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
 
-	/** What to say under the form when the Create button was pressed without a status or label. */
-	const pickerError = $derived(
-		bookingType === 'service'
-			? statusError && !selectedStatus
-				? m.bookings_status_required_create()
-				: ''
-			: labelError && !selectedLabel.trim()
-				? m.bookings_label_required_create()
-				: ''
-	);
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails.timeZone || getLocalTimeZone()
 	);
@@ -357,10 +339,8 @@
 		bookingDate = today(getLocalTimeZone());
 		bookingType = 'service';
 		customerSearch = '';
-		selectedStatus = '';
-		statusError = false;
-		selectedLabel = '';
-		labelError = false;
+		selectedStatus = DEFAULT_STATUS;
+		selectedLabel = DEFAULT_LABEL;
 		overrideCost = '';
 		overrideDuration = '';
 		durationUnit = 'mins';
@@ -497,11 +477,10 @@
 					{#if bookingType === 'service'}
 						<StatusPicker
 							bind:value={selectedStatus}
-							invalid={statusError}
 							start={$form.startTime ? new Date($form.startTime) : null}
 						/>
 					{:else}
-						<LabelPicker bind:value={selectedLabel} invalid={labelError} />
+						<LabelPicker bind:value={selectedLabel} />
 					{/if}
 				</div>
 
@@ -730,12 +709,9 @@
 			<div
 				class="flex flex-col-reverse gap-2 border-t bg-muted/30 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
 			>
-				<p class="text-xs text-muted-foreground {pickerError ? '' : 'hidden sm:block'}">
-					{#if pickerError}
-						<span class="text-destructive">{pickerError}</span>
-					{:else}
-						<span class="text-destructive">*</span> {m.common_required()}
-					{/if}
+				<p class="hidden text-xs text-muted-foreground sm:block">
+					<span class="text-destructive">*</span>
+					{m.common_required()}
 				</p>
 				<div class="flex gap-2">
 					<Button
@@ -751,14 +727,7 @@
 						<Button
 							type="button"
 							class="flex-1 sm:flex-none"
-							onclick={() => {
-								if (!selectedStatus) {
-									statusError = true;
-									return;
-								}
-								statusError = false;
-								submit();
-							}}
+							onclick={() => submit()}
 							disabled={registerMutation.isPending || (!!selectedService && !assigneeUserId)}
 						>
 							{#if registerMutation.isPending}
@@ -771,14 +740,7 @@
 						<Button
 							type="button"
 							class="flex-1 sm:flex-none"
-							onclick={() => {
-								if (!selectedLabel.trim()) {
-									labelError = true;
-									return;
-								}
-								labelError = false;
-								classForm?.submit();
-							}}
+							onclick={() => classForm?.submit()}
 							disabled={registerClassSessionMutation.isPending}
 						>
 							{#if registerClassSessionMutation.isPending}

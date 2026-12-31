@@ -18,7 +18,7 @@ export interface RegisterBookingCommand {
   serviceSnapshot: ServiceSnapshot;
   customerId: string;
   createdBy: string;
-  status?: BookingStatus; // defaults to 'pending'
+  status?: BookingStatus; // defaults to 'confirmed', which is confirmed to the customer
   notes?: string | null;
   ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
 }

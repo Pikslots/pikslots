@@ -130,7 +130,7 @@
 
 	// ── Notify prompt: for a cancellation, and for changes to an appointment that has already started ──
 	let notifyPromptOpen = $state(false);
-	let notifyPromptAbout = $state<'cancellation' | 'changes'>('changes');
+	let notifyPromptAbout = $state<'cancellation' | 'confirmation' | 'changes'>('changes');
 	let pendingInput = $state<EditBookingRequest | null>(null);
 
 	/**
@@ -138,13 +138,15 @@
 	 * would email the customer anyway:
 	 * - `cancellation`: the status becomes Cancelled, the Cancellations switch
 	 *   is on and the customer is the same
+	 * - `confirmation`: a pending or cancelled booking becomes Confirmed, the
+	 *   Confirmations switch is on and the customer is the same
 	 * - `changes`: the appointment has already started, the Changes switch is
 	 *   on, the customer is the same and the time, service or team member changed
 	 */
 	function customerEmailToAskAbout(
 		current: BookingEvent,
 		input: EditBookingRequest
-	): 'cancellation' | 'changes' | null {
+	): 'cancellation' | 'confirmation' | 'changes' | null {
 		const notifications = businessStore.selectedBusiness?.customerNotifications;
 		const sameCustomer = input.customerId === current.customerId;
 		if (!sameCustomer) return null;
@@ -154,6 +156,10 @@
 				? 'cancellation'
 				: null;
 		if (input.status === 'no_show') return null; // the customer hears nothing about a no-show
+		const wasUnconfirmed = current.status === 'cancelled' || current.status === 'pending';
+		if (wasUnconfirmed && input.status === 'confirmed')
+			return (notifications?.notifyBookingConfirmation ?? true) ? 'confirmation' : null; // the confirmation carries the new details, so no separate email about changes
+		if (current.status === 'cancelled') return null; // made active again without being confirmed: nobody is emailed
 
 		const hasStarted = current.start.getTime() <= Date.now();
 		const changesOn = notifications?.notifyBookingChanges ?? true;
@@ -646,6 +652,10 @@
 			<Dialog.Description class="text-xs text-muted-foreground">
 				{#if notifyPromptAbout === 'cancellation'}
 					{m.bookings_notify_cancel_description({
+						name: booking?.guests[0]?.name ?? ''
+					})}
+				{:else if notifyPromptAbout === 'confirmation'}
+					{m.bookings_notify_confirm_description({
 						name: booking?.guests[0]?.name ?? ''
 					})}
 				{:else}

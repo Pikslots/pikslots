@@ -49,7 +49,7 @@ export class EditBookingDto implements EditBookingRequest {
     example: 'confirmed',
     enum: BOOKING_STATUSES,
     description:
-      "Where the booking stands. Left out, the status is kept. `cancelled` and `no_show` free the booking's time; `cancelled` also emails the customer that the booking is cancelled, unless `notifyCustomer` is false. `completed` and `no_show` are refused with 422 before the booking has started.",
+      "Where the booking stands. Left out, the status is kept. `cancelled` and `no_show` free the booking's time; `cancelled` also emails the customer that the booking is cancelled, and `confirmed` on a `pending` or `cancelled` booking emails them a confirmation, unless `notifyCustomer` is false. `completed` and `no_show` are refused with 422 before the booking has started.",
     required: false,
   })
   @IsOptional()

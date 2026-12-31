@@ -102,7 +102,7 @@ export class RegisterBookingDto implements RegisterBookingRequest {
     example: 'confirmed',
     enum: BOOKING_STATUSES,
     description:
-      'Where the booking stands. Defaults to `pending`. Only a `confirmed` booking is confirmed to the customer and gets reminders. `completed` and `no_show` are refused with 422 before the booking has started.',
+      'Where the booking stands. Defaults to `confirmed`. Only a `confirmed` booking is confirmed to the customer and gets reminders. `completed` and `no_show` are refused with 422 before the booking has started.',
     required: false,
   })
   @IsOptional()

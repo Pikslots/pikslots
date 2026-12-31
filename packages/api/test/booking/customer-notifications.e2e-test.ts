@@ -203,6 +203,77 @@ describe('Customer booking emails', () => {
     ]);
   });
 
+  it('confirms a booking made without a status, since it is confirmed', async () => {
+    const w = await world();
+    const created = await createBooking(
+      ctx,
+      registerBookingPayload(
+        w.businessId,
+        w.serviceId,
+        w.userId,
+        w.customerId,
+        {
+          bookingStartTime: '2026-10-20T09:00:00.000Z',
+          bookingEndTime: '2026-10-20T09:30:00.000Z',
+        },
+      ),
+      w.token,
+    );
+
+    await waitFor(() => sentTo(w.customerEmail).length === 1);
+    expect(sentTo(w.customerEmail)[0]).toMatchObject({
+      template: 'booking-confirmation',
+      subject: `Your booking is confirmed — ${created.bookingId}`,
+    });
+
+    const row = await ctx.db
+      .selectFrom('bookings')
+      .select('status')
+      .where('id', '=', created.id)
+      .executeTakeFirstOrThrow();
+    expect(row.status).toBe('confirmed');
+  });
+
+  it('confirms a pending booking to the customer once staff confirm it, unless told not to', async () => {
+    const w = await world();
+    const confirm = async (date: string, notifyCustomer?: boolean) => {
+      const booking = await book(
+        w,
+        `${date}T09:00:00.000Z`,
+        `${date}T09:30:00.000Z`,
+        'pending',
+      );
+      const edited = await editBooking(
+        ctx,
+        booking.id,
+        {
+          ...editBookingPayload(
+            {
+              bookingStartTime: booking.payload.bookingStartTime,
+              bookingEndTime: booking.payload.bookingEndTime,
+              serviceId: w.serviceId,
+              customerId: w.customerId,
+              userId: w.userId,
+            },
+            { status: 'confirmed' },
+          ),
+          ...(notifyCustomer === undefined ? {} : { notifyCustomer }),
+        },
+        w.token,
+      );
+      expect(edited.status).toBe(200);
+      return booking;
+    };
+
+    await confirm('2026-10-21', false);
+    const announced = await confirm('2026-10-22');
+
+    await waitFor(() => sentTo(w.customerEmail).length === 1);
+    expect(sentTo(w.customerEmail).map((e) => e.subject)).toEqual([
+      `Your booking is confirmed — ${announced.bookingId}`,
+    ]); // nothing when each was made as pending, and nothing for the one told not to
+  });
+
   it('sends no confirmation when Confirmations is off', async () => {
     const w = await world({ notifyBookingConfirmation: false });
     const booking = await book(

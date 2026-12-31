@@ -86,9 +86,22 @@ describe('Booking.isReviewable', () => {
 });
 
 describe('Booking status', () => {
-  it('is pending when none is given', () => {
+  it('is confirmed when none is given', () => {
     const { status: _status, ...rest } = buildBooking().toProps();
-    expect(Booking.create({ ...rest }).status).toBe('pending');
+    expect(Booking.create({ ...rest }).status).toBe('confirmed');
+  });
+
+  it.each([
+    ['pending', 'confirmed', true],
+    ['cancelled', 'confirmed', true],
+    ['confirmed', 'confirmed', false],
+    ['completed', 'confirmed', false],
+    ['no_show', 'confirmed', false],
+    ['pending', 'completed', false],
+    ['cancelled', 'pending', false],
+  ] as const)('from %s to %s is newly confirmed: %s', (from, to, expected) => {
+    const previous = edit(buildBooking(), { status: from });
+    expect(edit(previous, { status: to }).isNewlyConfirmedFrom(previous)).toBe(expected);
   });
 
   it('keeps the status when an edit leaves it out', () => {

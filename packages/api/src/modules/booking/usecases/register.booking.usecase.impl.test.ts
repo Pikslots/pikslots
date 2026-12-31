@@ -815,10 +815,14 @@ describe('RegisterBookingUseCaseImpl', () => {
       bookingEndTime: '2024-08-12T15:00:00.000Z',
     }; // where user-standard-1 already has booking-2
 
-    it('is pending when the command leaves it out', async () => {
+    it('is confirmed when the command leaves it out, and confirmed to the customer', async () => {
       const result = await useCase.execute(buildCommand());
 
-      expect(result.ok && result.value.status).toBe('pending');
+      expect(result.ok && result.value.status).toBe('confirmed');
+      expect(customerNotificationAdd).toHaveBeenCalledWith(
+        'booking_created',
+        expect.objectContaining({ event: 'booking_created' }),
+      );
     });
 
     it.each(['completed', 'no_show'] as const)(
