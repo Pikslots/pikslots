@@ -71,9 +71,9 @@ The CSS inliner is configured with `loadRemoteStylesheets: false` in `email.conf
 
 | Switch | Email | Sent when |
 | --- | --- | --- |
-| Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking is made from the dashboard with the label `confirmed` |
-| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Label and notes edits don't count, and nothing is sent when the booking is moved to another customer. |
-| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking is deleted |
+| Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking is made from the dashboard with the status `confirmed`, or a cancelled booking is set back to `confirmed` |
+| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Status and notes edits don't count (apart from a cancellation, below), nothing is sent about a booking that is cancelled or a no-show, and nothing is sent when the booking is moved to another customer. |
+| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking's status is set to `cancelled` by the team (unless the edit sends `notifyCustomer: false`) or by the customer from their booking link, or a booking that still held its time is deleted |
 | Reminder (`bookingRemindersTime`) | `booking-reminder` | The set time before a confirmed booking starts. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
 
 - Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.

@@ -21,9 +21,15 @@
 	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
 	import { LABEL_COLORS, labelText } from './components/labels';
+	import {
+		BOOKING_STATUS_COLORS,
+		bookingStatusFreesSlot,
+		bookingStatusText
+	} from './components/statuses';
 	import type {
 		BookingItemResponse,
 		BookingPaymentStatus,
+		BookingStatus,
 		CustomFieldAnswer
 	} from '@pikslots/shared';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -203,7 +209,7 @@
 						: [{ name: m.bookings_customer() }],
 					bookingId: booking.bookingId,
 					source: m.bookings_source_web_app(),
-					label: booking.label ?? undefined,
+					status: booking.status,
 					notes: booking.notes ?? undefined,
 					customFieldAnswers: booking.customFieldAnswers,
 					paymentStatus: booking.paymentStatus ?? null,
@@ -304,7 +310,10 @@
 						.serviceColor as string;
 					const label = (info.event.extendedProps as Record<string, unknown>).label as
 						| string
-						| undefined;
+						| undefined; // a class session's free-text label
+					const status = (info.event.extendedProps as Record<string, unknown>).status as
+						| BookingStatus
+						| undefined; // a booking's status
 
 					const seg = (el: string, cls: string, text: string): HTMLElement => {
 						const node = document.createElement(el);
@@ -319,8 +328,8 @@
 					const time = seg('span', 'fc-booking-time', fmt(start));
 					const title = seg('span', 'fc-booking-title', info.event.title);
 
-					// Cancelled bookings stay on the calendar but are struck through and faded
-					if (label === 'Cancelled') {
+					// Cancelled and no-show bookings stay on the calendar but are struck through and faded
+					if (status ? bookingStatusFreesSlot(status) : label === 'Cancelled') {
 						for (const node of [time, title]) {
 							node.style.textDecoration = 'line-through';
 							node.style.opacity = '0.6';
@@ -343,7 +352,11 @@
 						nodes.push(mark);
 					}
 
-					if (info.view.type === 'listWeek' && label) {
+					if (info.view.type === 'listWeek' && status) {
+						const badge = seg('span', 'fc-booking-label', bookingStatusText(status));
+						badge.style.backgroundColor = BOOKING_STATUS_COLORS[status];
+						nodes.push(badge);
+					} else if (info.view.type === 'listWeek' && label) {
 						const badge = seg('span', 'fc-booking-label', labelText(label));
 						badge.style.backgroundColor = LABEL_COLORS[label] ?? 'var(--primary)';
 						nodes.push(badge);
@@ -382,7 +395,7 @@
 						bookingId: p.bookingId,
 						source: p.source,
 						color: p.serviceColor as string,
-						label: p.label as string | undefined,
+						status: p.status as BookingStatus,
 						notes: p.notes as string | undefined,
 						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
 						paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,

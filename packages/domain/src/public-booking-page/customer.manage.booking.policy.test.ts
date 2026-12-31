@@ -9,6 +9,7 @@ const START = '2026-12-28T10:00:00.000Z';
 const BOTH_ON = { allowRescheduling: true, allowCancellations: true };
 const ONE_HOUR = { cancellationPolicy: { unit: 'hours' as const, value: 1 } };
 const NO_POLICY = { cancellationPolicy: null };
+const BOOKING = { bookingStartTime: START, status: 'confirmed' as const };
 
 describe('lastChangeTime', () => {
   it('is the start when there is no policy', () => {
@@ -46,27 +47,13 @@ describe('customerManageBookingActionState', () => {
 
   it('allows both actions well before the cut-off', () => {
     const now = before('2026-12-27T10:00:00.000Z');
-    expect(
-      customerManageBookingActionState(
-        'reschedule',
-        { bookingStartTime: START },
-        BOTH_ON,
-        ONE_HOUR,
-        now,
-      ),
-    ).toEqual({
-      allowed: true,
-      blockedReason: null,
-    });
-    expect(
-      customerManageBookingActionState(
-        'cancel',
-        { bookingStartTime: START },
-        BOTH_ON,
-        ONE_HOUR,
-        now,
-      ),
-    ).toEqual({
+    expect(customerManageBookingActionState('reschedule', BOOKING, BOTH_ON, ONE_HOUR, now)).toEqual(
+      {
+        allowed: true,
+        blockedReason: null,
+      },
+    );
+    expect(customerManageBookingActionState('cancel', BOOKING, BOTH_ON, ONE_HOUR, now)).toEqual({
       allowed: true,
       blockedReason: null,
     });
@@ -76,70 +63,54 @@ describe('customerManageBookingActionState', () => {
     const now = before('2026-12-27T10:00:00.000Z');
     const setup = { allowRescheduling: false, allowCancellations: true };
     expect(
-      customerManageBookingActionState(
-        'reschedule',
-        { bookingStartTime: START },
-        setup,
-        ONE_HOUR,
-        now,
-      ).blockedReason,
+      customerManageBookingActionState('reschedule', BOOKING, setup, ONE_HOUR, now).blockedReason,
     ).toBe('disabled');
-    expect(
-      customerManageBookingActionState('cancel', { bookingStartTime: START }, setup, ONE_HOUR, now)
-        .allowed,
-    ).toBe(true);
+    expect(customerManageBookingActionState('cancel', BOOKING, setup, ONE_HOUR, now).allowed).toBe(
+      true,
+    );
   });
 
   it('blocks inside the cancellation policy', () => {
     const now = before('2026-12-28T09:30:00.000Z');
     expect(
-      customerManageBookingActionState(
-        'cancel',
-        { bookingStartTime: START },
-        BOTH_ON,
-        ONE_HOUR,
-        now,
-      ).blockedReason,
+      customerManageBookingActionState('cancel', BOOKING, BOTH_ON, ONE_HOUR, now).blockedReason,
     ).toBe('too_late');
   });
 
   it('blocks exactly at the cut-off', () => {
     const now = before('2026-12-28T09:00:00.000Z');
     expect(
-      customerManageBookingActionState(
-        'cancel',
-        { bookingStartTime: START },
-        BOTH_ON,
-        ONE_HOUR,
-        now,
-      ).blockedReason,
+      customerManageBookingActionState('cancel', BOOKING, BOTH_ON, ONE_HOUR, now).blockedReason,
     ).toBe('too_late');
   });
 
   it('allows changes until the start when there is no policy', () => {
     const now = before('2026-12-28T09:59:00.000Z');
     expect(
-      customerManageBookingActionState(
-        'reschedule',
-        { bookingStartTime: START },
-        BOTH_ON,
-        NO_POLICY,
-        now,
-      ).allowed,
+      customerManageBookingActionState('reschedule', BOOKING, BOTH_ON, NO_POLICY, now).allowed,
     ).toBe(true);
   });
 
   it('blocks once the booking has started', () => {
     const now = before('2026-12-28T10:00:00.000Z');
     expect(
+      customerManageBookingActionState('reschedule', BOOKING, BOTH_ON, NO_POLICY, now)
+        .blockedReason,
+    ).toBe('started');
+  });
+});
+
+describe('customerManageBookingActionState for a cancelled booking', () => {
+  it.each(['reschedule', 'cancel'] as const)('refuses %s', (action) => {
+    expect(
       customerManageBookingActionState(
-        'reschedule',
-        { bookingStartTime: START },
+        action,
+        { bookingStartTime: START, status: 'cancelled' },
         BOTH_ON,
         NO_POLICY,
-        now,
-      ).blockedReason,
-    ).toBe('started');
+        new Date('2026-12-27T10:00:00.000Z'),
+      ),
+    ).toEqual({ allowed: false, blockedReason: 'cancelled' });
   });
 });
 

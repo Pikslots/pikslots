@@ -4,6 +4,7 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
+  type BookingStatusNotAllowedError,
   type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
@@ -42,6 +43,7 @@ import {
   serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
+import { bookingStatusNotAllowed } from '../errors/booking.status.errors';
 
 import {
   TeamMemberAvailabilityService,
@@ -96,6 +98,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       | BookingNotFoundError
       | BookingConflictError
       | TeamMemberUnavailableError
+      | BookingStatusNotAllowedError
       | ServiceNotFoundError
       | CustomerNotFoundError
       | UserNotFoundError
@@ -124,6 +127,19 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     if (!Booking.canEditBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    const status = command.status ?? found.value.status;
+    const startMoves =
+      Date.parse(command.bookingStartTime) !==
+      Date.parse(found.value.bookingStartTime);
+
+    // Only checked when the status or the start changes, so a booking that
+    // already has such a status can still have its notes or price edited.
+    if (
+      (status !== found.value.status || startMoves) &&
+      !Booking.canHaveStatus(status, command.bookingStartTime)
+    )
+      return err(bookingStatusNotAllowed(status, command.bookingStartTime));
 
     // Each is checked only when it changes, so a booking whose customer or
     // team member has since been removed can still be edited.
@@ -168,17 +184,22 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     };
 
     // Only checked when the booking moves, so one that already overlaps a class
-    // or booking can still have its label, notes or price edited.
+    // or booking can still have its status, notes or price edited.
     const movesBooking =
       command.userId !== found.value.userId ||
-      Date.parse(command.bookingStartTime) !==
-        Date.parse(found.value.bookingStartTime) ||
+      startMoves ||
       Date.parse(command.bookingEndTime) !==
         Date.parse(found.value.bookingEndTime);
 
+    // A cancelled or no-show booking holds no time, so it can move anywhere.
+    // One made active again takes its time back, which may be taken by now.
+    const holdsSlot = !Booking.statusFreesSlot(status);
+    const reactivated = holdsSlot && !found.value.blocksSlot();
+    const takesSlot = holdsSlot && (movesBooking || reactivated);
+
     // Staff can move a booking to a time the team member is off, but only
     // knowingly: the dashboard asks first, then sends the edit again with the flag.
-    if (movesBooking && !command.ignoreAvailability) {
+    if (takesSlot && !command.ignoreAvailability) {
       const business = await this.businessRepository.findById(
         found.value.businessId,
       );
@@ -205,7 +226,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       }
     }
 
-    if (movesBooking) {
+    if (takesSlot) {
       const conflict = await this.bookingRepository.hasConflict(
         found.value.businessId,
         command.userId,
@@ -235,7 +256,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       customerId: command.customerId,
       userId: command.userId,
       updatedBy: command.updatedBy,
-      label: command.label ?? null,
+      status,
       notes: command.notes ?? null,
       serviceSnapshot: sameSnapshot(
         serviceSnapshot,
@@ -246,7 +267,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     });
 
     // Checked again as it is saved, so two moves to the same time can't both land
-    const saved = movesBooking
+    const saved = takesSlot
       ? await this.bookingRepository.updateIfFree(updated)
       : await this.bookingRepository.update(updated);
 
@@ -288,7 +309,18 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     });
   }
 
+  /** Setting the status to cancelled is a cancellation, and is announced as one. */
   private async notifyTeam(booking: Booking, previous: Booking): Promise<void> {
+    if (booking.isCancelled() && !previous.isCancelled()) {
+      await this.teamNotificationQueue.add('booking_cancelled', {
+        event: 'booking_cancelled',
+        businessId: booking.businessId,
+        actorUserId: this.securityContext.userId,
+        booking: toBookingTeamNotificationSnapshot(booking),
+      });
+      return;
+    }
+
     await this.teamNotificationQueue.add('booking_updated', {
       event: 'booking_updated',
       businessId: booking.businessId,
@@ -299,16 +331,45 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
   }
 
   /**
-   * Only time, service and team member changes reach the customer; label and
-   * notes edits don't. A booking moved to another customer isn't announced to
-   * either of them. The caller can also opt out with `notifyCustomer: false`,
-   * which the dashboard offers when the booking has already started.
+   * What the customer hears about:
+   * - the booking was cancelled: that it is cancelled
+   * - a cancelled booking is confirmed again: a confirmation, as for a new booking
+   * - the time, service or team member changed: what changed
+   *
+   * Notes and other status edits don't reach them, and neither does anything
+   * about a booking that is cancelled or a no-show. A booking moved to another
+   * customer isn't announced to either of them. The caller can also opt out
+   * with `notifyCustomer: false`, which the dashboard offers when the booking
+   * has already started.
    */
   private async notifyCustomer(
     booking: Booking,
     previous: Booking,
   ): Promise<void> {
     if (booking.customerId !== previous.customerId) return;
+
+    if (booking.isCancelled()) {
+      if (previous.isCancelled()) return;
+      await this.customerNotificationQueue.add('booking_cancelled', {
+        event: 'booking_cancelled',
+        businessId: booking.businessId,
+        booking: toBookingCustomerNotificationSnapshot(booking),
+      });
+      return;
+    }
+
+    if (!booking.blocksSlot()) return;
+
+    if (previous.isCancelled()) {
+      if (booking.status !== 'confirmed') return; // as for a new booking: only a confirmed one is confirmed to the customer
+      await this.customerNotificationQueue.add('booking_created', {
+        event: 'booking_created',
+        businessId: booking.businessId,
+        booking: toBookingCustomerNotificationSnapshot(booking),
+      });
+      return;
+    }
+
     if (!booking.hasCustomerFacingChangesFrom(previous)) return;
 
     await this.customerNotificationQueue.add('booking_updated', {

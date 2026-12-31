@@ -105,7 +105,7 @@ export const RequestBusinessReviewsDocs = () =>
     ApiOperation({
       summary: 'Email a review request to recent customers',
       description:
-        'Starts a background job for bookings that ended in the last 30 days, are not labelled Cancelled or No Show, and were not asked yet. The caller is notified when every request is queued.',
+        'Starts a background job for bookings that ended in the last 30 days, are not cancelled or a no-show, and were not asked yet. The caller is notified when every request is queued.',
     }),
     ApiParam({ name: 'id', description: 'Business ID' }),
     ok('Requests queued', { message: 'queued' }, HttpStatus.ACCEPTED),
@@ -164,7 +164,7 @@ export const RequestReviewLinkDocs = () =>
     ApiOperation({
       summary: 'Email a review link to a customer',
       description:
-        'Public. Sends a link for the latest booking labelled Completed of the customer with this email. Answers the same whether or not one was found.',
+        'Public. Sends a link for the latest reviewable booking of the customer with this email. Answers the same whether or not one was found.',
     }),
     ApiParam({ name: 'businessSlug', example: 'joes-barbershop' }),
     ApiBody({ type: RequestReviewLinkDto }),

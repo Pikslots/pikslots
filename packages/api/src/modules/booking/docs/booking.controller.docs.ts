@@ -33,7 +33,14 @@ export const RegisterBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'A booking already exists for this time slot',
+      description:
+        'A booking already exists for this time slot. Cancelled and no-show bookings do not count',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description:
+        'The status is `completed` or `no_show` and the booking has not started yet',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -155,7 +162,7 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
               },
               serviceId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c',
               customerId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d',
-              label: 'Confirmed',
+              status: 'confirmed',
               notes: null,
             },
           ],
@@ -261,7 +268,14 @@ export const EditBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.CONFLICT,
-      description: 'A booking already exists for this time slot',
+      description:
+        'A booking already exists for this time slot. Cancelled and no-show bookings do not count',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNPROCESSABLE_ENTITY,
+      description:
+        'The status is `completed` or `no_show` and the booking has not started yet',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

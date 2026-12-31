@@ -54,7 +54,7 @@ The response is a list of `{ startTime, endTime }` in UTC.
   <Flow columns="3">
     <FlowStep title="Load the team member" tone="brand">Unknown, inactive or suspended members return an error.</FlowStep>
     <FlowStep title="Find the working window" tone="brand" meta="userWorkingHours[weekday]">If that weekday is switched off, return no slots. Otherwise convert open and close times to UTC.</FlowStep>
-    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">The bookings and class sessions that member has during working hours (found by start and end time), their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
+    <FlowStep title="Collect blocked intervals" tone="amber" meta="bookings · classes · breaks · time off">The bookings and class sessions that member has during working hours (found by start and end time; cancelled and no-show bookings are left out), their breaks for the weekday (converted to UTC), and any overlapping time off.</FlowStep>
     <FlowStep title="Work out time off" tone="amber" meta="expandTimeoff">Every repeat that falls in the range is added. An all-day entry covers whole days, its last day included.</FlowStep>
     <FlowStep title="Walk the window" tone="green" meta="step = duration + buffer">From opening time, emit each candidate that doesn't collide with a blocked interval.</FlowStep>
     <FlowStep title="Respect the lead time" tone="green" meta="start ≥ now + leadTime">Drop the candidates that start before now plus the business's lead time. With `ignoreLeadTime`, drop only those that start before now.</FlowStep>
@@ -131,14 +131,14 @@ The booking itself is stored as UTC start and end times plus a date. Both ways o
 | Endpoint | `POST /bookings/register` | `POST /public-booking/register` |
 | Session | Required | None |
 | Customer | An existing `customerId` | Found by email and name, or created from the contact form |
-| Label | Whatever the team member chooses | `confirmed` |
+| Status | The one the team member picks; `pending` when left out | `confirmed` |
 | Conflict check | Yes | Yes |
 | Working hours, breaks and time off | Refused with `409` and `kind: "team_member_unavailable"`, unless the request sends `ignoreAvailability: true` | Refused with `409`; there is no override |
 | Slot grid and buffer | Not checked | The start must be a free slot, or `409` |
 | End time | Sent by the dashboard | Worked out from the service's duration; a `bookingEndTime` in the request is ignored |
 | Team member and service | Any team member of the business | The team member must be active and assigned to the service, or `403`; a service hidden from the booking page answers `404` |
 | Lead time and schedule window | Not checked | Rejected with `400` if the start is sooner than now plus the lead time, or after the window ends |
-| Afterwards | Confirmation email if the label is `confirmed`; team notification queued | Confirmation email if an email was given; team notification queued |
+| Afterwards | Confirmation email if the status is `confirmed`; team notification queued | Confirmation email if an email was given; team notification queued |
 
 ### Working hours, breaks and time off
 

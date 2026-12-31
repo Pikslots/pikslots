@@ -1,4 +1,7 @@
-import type { BusinessCustomerNotifications } from '@pikslots/domain';
+import type {
+  BookingStatus,
+  BusinessCustomerNotifications,
+} from '@pikslots/domain';
 
 import { waitFor } from '../common/wait-for';
 import { setupBookingTestContext } from './support/booking-test-context';
@@ -88,14 +91,14 @@ describe('Customer booking emails', () => {
     w: Awaited<ReturnType<typeof world>>,
     start: string,
     end: string,
-    label = 'confirmed',
+    status: BookingStatus = 'confirmed',
   ) {
     const payload = registerBookingPayload(
       w.businessId,
       w.serviceId,
       w.userId,
       w.customerId,
-      { bookingStartTime: start, bookingEndTime: end, label },
+      { bookingStartTime: start, bookingEndTime: end, status },
     );
     const created = await createBooking(ctx, payload, w.token);
     return { ...created, payload };
@@ -146,6 +149,58 @@ describe('Customer booking emails', () => {
       subject: `Your booking has been cancelled — ${booking.bookingId}`,
       context: { isCancelled: true },
     });
+  });
+
+  it('emails a cancellation when staff set the status to cancelled, unless told not to', async () => {
+    const w = await world({ notifyBookingConfirmation: false });
+    const cancel = async (date: string, notifyCustomer?: boolean) => {
+      const booking = await book(
+        w,
+        `${date}T09:00:00.000Z`,
+        `${date}T09:30:00.000Z`,
+      );
+      const edited = await editBooking(
+        ctx,
+        booking.id,
+        {
+          ...editBookingPayload(
+            {
+              bookingStartTime: booking.payload.bookingStartTime,
+              bookingEndTime: booking.payload.bookingEndTime,
+              serviceId: w.serviceId,
+              customerId: w.customerId,
+              userId: w.userId,
+            },
+            { status: 'cancelled' },
+          ),
+          ...(notifyCustomer === undefined ? {} : { notifyCustomer }),
+        },
+        w.token,
+      );
+      expect(edited.status).toBe(200);
+      return booking;
+    };
+
+    const silent = await cancel('2026-10-05', false);
+    const announced = await cancel('2026-10-06');
+
+    await waitFor(() => sentTo(w.customerEmail).length === 1);
+    expect(sentTo(w.customerEmail)[0]).toMatchObject({
+      template: 'booking-customer-update',
+      subject: `Your booking has been cancelled — ${announced.bookingId}`,
+      context: { isCancelled: true, bookingRef: announced.bookingId },
+    });
+
+    // both are kept as cancelled, not deleted
+    const rows = await ctx.db
+      .selectFrom('bookings')
+      .select(['status', 'is_deleted'])
+      .where('id', 'in', [silent.id, announced.id])
+      .execute();
+    expect(rows).toEqual([
+      { status: 'cancelled', is_deleted: false },
+      { status: 'cancelled', is_deleted: false },
+    ]);
   });
 
   it('sends no confirmation when Confirmations is off', async () => {

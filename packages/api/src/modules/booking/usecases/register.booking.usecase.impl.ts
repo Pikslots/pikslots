@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
+  type BookingStatusNotAllowedError,
   type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
@@ -35,6 +36,7 @@ import {
   type BookingTeamNotificationJobData,
 } from '../../../shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
+import { bookingStatusNotAllowed } from '../errors/booking.status.errors';
 import {
   customerNotInBusiness,
   serviceNotInBusiness,
@@ -81,6 +83,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       Booking,
       | BookingConflictError
       | TeamMemberUnavailableError
+      | BookingStatusNotAllowedError
       | CustomerNotFoundError
       | ServiceNotFoundError
       | UserNotFoundError
@@ -96,6 +99,11 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     if (!Booking.canRegisterBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    const status = command.status ?? 'pending';
+    if (!Booking.canHaveStatus(status, command.bookingStartTime))
+      return err(bookingStatusNotAllowed(status, command.bookingStartTime));
+    const holdsSlot = !Booking.statusFreesSlot(status); // a booking recorded as cancelled or no-show takes no time, so nothing can be in its way
 
     const teamMemberBelongs =
       await this.businessRepository.doesTeamMemberBelongToBusiness(
@@ -132,7 +140,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     // Staff can book a time the team member is off, but only knowingly: the
     // dashboard asks first, then sends the booking again with the flag.
-    if (!command.ignoreAvailability) {
+    if (holdsSlot && !command.ignoreAvailability) {
       const unavailable = await this.findUnavailableReasons(command);
       if (!unavailable.ok) return err(unavailable.error);
       if (unavailable.value.length > 0)
@@ -145,12 +153,14 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
         );
     }
 
-    const conflict = await this.bookingRepository.hasConflict(
-      command.businessId,
-      command.userId,
-      command.bookingStartTime,
-      command.bookingEndTime,
-    );
+    const conflict = holdsSlot
+      ? await this.bookingRepository.hasConflict(
+          command.businessId,
+          command.userId,
+          command.bookingStartTime,
+          command.bookingEndTime,
+        )
+      : ok(false);
 
     if (!conflict.ok) return err(conflict.error);
 
@@ -177,7 +187,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       serviceSnapshot: command.serviceSnapshot,
       customerId: command.customerId,
       createdBy: command.createdBy,
-      label: command.label ?? null,
+      status,
       notes: command.notes ?? null,
     });
 
@@ -219,7 +229,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
   /** Only bookings made as confirmed get a confirmation; the worker checks the business's switch. */
   private async notifyCustomer(booking: Booking): Promise<void> {
-    if (booking.label?.toLowerCase() !== 'confirmed') return;
+    if (booking.status !== 'confirmed') return;
 
     await this.customerNotificationQueue.add('booking_created', {
       event: 'booking_created',

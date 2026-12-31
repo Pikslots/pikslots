@@ -361,11 +361,11 @@ const manageFails = (status: HttpStatus, description: string) =>
 
 const LINK_GONE = manageFails(
   HttpStatus.GONE,
-  'The link is invalid, or a newer email replaced it (the booking moved or was cancelled)',
+  'The link is invalid, the booking was deleted, or a newer email replaced the link (the booking moved)',
 );
 const NOT_ALLOWED = manageFails(
   HttpStatus.FORBIDDEN,
-  'The business does not offer this action, or it is too late under the cancellation policy',
+  'The booking is already cancelled, the business does not offer this action, or it is too late under the cancellation policy',
 );
 const SERVER_ERROR = manageFails(
   HttpStatus.INTERNAL_SERVER_ERROR,
@@ -397,6 +397,7 @@ export const CustomerFindBookingDocs = () =>
       teamMemberName: 'Amina Khan',
       bookingStartTime: '2026-12-28T10:00:00.000Z',
       bookingEndTime: '2026-12-28T10:15:00.000Z',
+      status: 'confirmed',
       timeZone: 'Europe/London',
       customerName: 'Jane Doe',
       maskedEmail: 'ja***@example.com',

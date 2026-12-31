@@ -114,7 +114,7 @@ export type EmailTemplateContextMap = {
     actionLabel: string;
     businessName: string;
   };
-  /** Asks the customer to review a booking labelled Completed. */
+  /** Asks the customer to review a booking that took place. */
   'review-request': {
     firstName: string;
     businessName: string;

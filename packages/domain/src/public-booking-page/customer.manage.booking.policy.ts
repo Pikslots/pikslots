@@ -1,16 +1,23 @@
 import type { BookingPolicies, BookingSetup } from '../business/value-objects/booking.vo';
 import type { TimeUnit } from '../business/types';
+import type { BookingStatus } from '../booking/booking.entity';
 
 export type CustomerManageBookingAction = 'reschedule' | 'cancel';
 
 /**
  * Why a customer can't reschedule or cancel from their booking link:
+ * - `cancelled`: the booking is already cancelled
  * - `disabled`: the business switched the action off in its booking setup
  * - `started`: the booking has already started
  * - `too_late`: it starts sooner than the cancellation policy allows
  * - `no_email`: the customer has no email on file, so no code can be sent
  */
-export type CustomerManageBookingBlockedReason = 'disabled' | 'started' | 'too_late' | 'no_email';
+export type CustomerManageBookingBlockedReason =
+  | 'cancelled'
+  | 'disabled'
+  | 'started'
+  | 'too_late'
+  | 'no_email';
 
 export interface CustomerManageBookingActionState {
   allowed: boolean;
@@ -50,11 +57,13 @@ export function lastChangeTime(
  */
 export function customerManageBookingActionState(
   action: CustomerManageBookingAction,
-  booking: { bookingStartTime: string },
+  booking: { bookingStartTime: string; status: BookingStatus },
   setup: Pick<BookingSetup, 'allowRescheduling' | 'allowCancellations'>,
   policies: Pick<BookingPolicies, 'cancellationPolicy'>,
   now: Date = new Date(),
 ): CustomerManageBookingActionState {
+  if (booking.status === 'cancelled') return { allowed: false, blockedReason: 'cancelled' };
+
   const enabled = action === 'reschedule' ? setup.allowRescheduling : setup.allowCancellations;
   if (!enabled) return { allowed: false, blockedReason: 'disabled' };
 

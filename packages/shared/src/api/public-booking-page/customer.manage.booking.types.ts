@@ -1,14 +1,21 @@
+import type { BookingStatus } from '../booking';
 import type { TimeUnit } from '../business';
 
 /** What a customer can do from the "Manage booking" link in their booking emails. */
 export type CustomerManageBookingAction = 'reschedule' | 'cancel';
 
 /**
- * Why an action is not offered: switched off by the business, the booking has
- * already started, it starts sooner than the cancellation policy allows, or
- * there is no email on file to send the verification code to.
+ * Why an action is not offered: the booking is cancelled, the action is
+ * switched off by the business, the booking has already started, it starts
+ * sooner than the cancellation policy allows, or there is no email on file to
+ * send the verification code to.
  */
-export type CustomerManageBookingBlockedReason = 'disabled' | 'started' | 'too_late' | 'no_email';
+export type CustomerManageBookingBlockedReason =
+  | 'cancelled'
+  | 'disabled'
+  | 'started'
+  | 'too_late'
+  | 'no_email';
 
 /** The API's message for a link replaced by a newer email, so the page can say so. */
 export const CUSTOMER_MANAGE_BOOKING_LINK_EXPIRED_MESSAGE = 'This booking link has expired';
@@ -41,6 +48,7 @@ export interface CustomerManageBookingResponse {
   teamMemberName: string;
   bookingStartTime: string; // ISO 8601 UTC
   bookingEndTime: string; // ISO 8601 UTC
+  status: BookingStatus; // 'cancelled' once the business or the customer called it off
   timeZone: string;
   customerName: string;
   /** Where the verification code goes, partly hidden, e.g. "ja***@example.com". */

@@ -46,7 +46,7 @@ interface BookingProps {
     cost: number;                // smallest currency unit
     colorCode: string;
   };
-  label: string | null;          // free text; "confirmed" has meaning
+  status: BookingStatus;         // pending, confirmed, completed, cancelled or no_show
   notes: string | null;
   customFieldAnswers: {           // given on the public booking page; empty otherwise
     label: string;                // copies of the field at booking time
@@ -59,7 +59,17 @@ interface BookingProps {
 
 **Custom field answers** belong to the booking they were given for: an appointment keeps them on `customFieldAnswers`, and a class guest keeps them on their seat (`class_session_guests`). Each answer copies the field's label and type, so renaming or removing a field later leaves past answers as they were. A returning customer's new answers are saved on the new booking.
 
-The **label** is free text chosen by the team. One value is special: a booking labelled `confirmed` (in any letter case) triggers the customer's confirmation email when created from the dashboard, and is the only kind the reminder task picks up. Bookings from a public page are always created as `confirmed`.
+The **status** is one of a fixed set, and the rest of the system acts on it:
+
+| Status | Meaning | Effect |
+| --- | --- | --- |
+| `pending` | Made, but not confirmed yet. The default from the dashboard. | No confirmation email, no reminders |
+| `confirmed` | Expected to take place | The customer's confirmation email when created from the dashboard, and the only status the reminder task picks up. Bookings from a public page are always created as `confirmed`. |
+| `completed` | The visit took place | Refused with `422` before the booking has started |
+| `cancelled` | Called off, by the team or by the customer from their booking link | The booking is kept, its time is free again, and the customer is emailed that it is cancelled |
+| `no_show` | The customer didn't come | The booking is kept and its time is free again. Refused with `422` before the booking has started. |
+
+`Booking.blocksSlot()` is false for `cancelled` and `no_show`: conflict checks and the free slots leave those bookings out, and neither can be reviewed. Making one active again takes its time back, so it is refused with `409` when the time has been booked meanwhile. Deleting a booking is separate: it soft-deletes the row and removes it from the calendar.
 
 ## Business settings
 

@@ -1,5 +1,6 @@
 import type { ErrorShape, InfrastructureError } from '../../shared';
 import type { BookingConflictError } from '../../booking/errors';
+import type { CustomerManageBookingBlockedReason } from '../customer.manage.booking.policy';
 
 export type PublicBookingPageDetailsNotFound = ErrorShape & {
   kind: 'booking_page_not_found';
@@ -38,7 +39,7 @@ export type CustomerManageBookingNotAllowedError = ErrorShape & {
   kind: 'customer_manage_booking_not_allowed';
   action: 'reschedule' | 'cancel';
   /** `no_email`: there is no address on file to send the verification code to. */
-  reason: 'disabled' | 'started' | 'too_late' | 'no_email';
+  reason: CustomerManageBookingBlockedReason;
 };
 
 /** The emailed verification code is wrong, expired or already used. */

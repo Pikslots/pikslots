@@ -26,7 +26,8 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  * - hasConflict uses strict overlap semantics: start < otherEnd AND end > otherStart
  *   (matches the real repo's `<`/`>` comparisons, not `<=`/`>=`), and supports
  *   excludeBookingId for self-exclusion during updates. It only looks at the
- *   given team member's bookings and class sessions.
+ *   given team member's bookings and class sessions, and skips cancelled
+ *   and no-show bookings.
  */
 const bookingConflict = (booking: Booking): BookingConflictError => ({
   kind: 'booking_conflict',
@@ -158,7 +159,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     const due = BOOKING_TEST_DATA.filter((b) => {
       if (b.isDeleted) return false;
       if (query.kind !== 'customer' && !b.userId) return false;
-      if (b.label?.toLowerCase() !== 'confirmed') return false;
+      if (b.status !== 'confirmed') return false;
       if (this.remindedFor.get(`${query.kind}:${b.id}`) === b.bookingStartTime)
         return false;
       const startTime = new Date(b.bookingStartTime).getTime();
@@ -227,7 +228,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
 
   /** As the real repository: the team member's time is checked as the booking is written. */
   private isBusyFor(booking: Booking, excludeBookingId?: string): boolean {
-    if (!booking.userId) return false;
+    if (!booking.userId || !booking.blocksSlot()) return false;
     return this.overlapsExisting(
       booking.businessId,
       booking.userId,
@@ -269,7 +270,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
     const conflict = BOOKING_TEST_DATA.some((b) => {
       if (b.businessId !== businessId) return false;
       if (b.userId !== userId) return false;
-      if (b.isDeleted) return false;
+      if (b.isDeleted || !b.blocksSlot()) return false;
       if (excludeBookingId && b.id === excludeBookingId) return false;
 
       const existingStart = new Date(b.bookingStartTime).getTime();

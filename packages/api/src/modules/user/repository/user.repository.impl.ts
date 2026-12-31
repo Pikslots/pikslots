@@ -14,6 +14,7 @@ import {
   UserRole,
   WeekDay,
   BookingTimePolicies,
+  SLOT_FREEING_BOOKING_STATUSES,
 } from '@pikslots/domain';
 import { Kysely } from 'kysely';
 import { PIKSLOTS_DB } from '../../../shared/database/pikslots.database.module';
@@ -288,6 +289,7 @@ export class UserRepositoryImpl implements UserRepository {
         .where('booking_start_time', '<', new Date(endDateTime))
         .where('booking_end_time', '>', new Date(startDateTime))
         .where('is_deleted', '=', false)
+        .where('status', 'not in', [...SLOT_FREEING_BOOKING_STATUSES]) // a cancelled or no-show booking's time is free again
         .execute();
 
       return ok(

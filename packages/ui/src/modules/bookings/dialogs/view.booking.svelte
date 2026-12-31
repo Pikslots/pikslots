@@ -27,10 +27,10 @@
 	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { businessStore } from '$stores/business.svelte';
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
-	import { LABEL_COLORS, labelText } from '../components/labels';
+	import { BOOKING_STATUS_COLORS, bookingStatusText } from '../components/statuses';
 	import EditBookingDialog from './edit.booking.svelte';
 	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
-	import type { BookingPaymentStatus, CustomFieldAnswer } from '@pikslots/shared';
+	import type { BookingPaymentStatus, BookingStatus, CustomFieldAnswer } from '@pikslots/shared';
 	import PaymentPanel from '../../payments/components/payment-panel.svelte';
 	import BookingPaymentStatusBadge from '../../payments/components/booking-payment-status-badge.svelte';
 
@@ -45,7 +45,7 @@
 		bookingId: string;
 		source: string;
 		color?: string;
-		label?: string;
+		status: BookingStatus;
 		notes?: string;
 		/** The customer's answers to the custom fields, when booked online. */
 		customFieldAnswers?: CustomFieldAnswer[];
@@ -159,18 +159,16 @@
 					{#if booking.paymentStatus}
 						<BookingPaymentStatusBadge status={booking.paymentStatus} />
 					{/if}
-					{#if booking.label}
+					<span
+						class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
+						style="border-color: {BOOKING_STATUS_COLORS[booking.status]}"
+					>
 						<span
-							class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
-							style="border-color: {LABEL_COLORS[booking.label] ?? 'var(--border)'}"
-						>
-							<span
-								class="size-1.5 rounded-full"
-								style="background-color: {LABEL_COLORS[booking.label] ?? 'var(--primary)'}"
-							></span>
-							<span class="max-w-28 truncate">{labelText(booking.label)}</span>
-						</span>
-					{/if}
+							class="size-1.5 rounded-full"
+							style="background-color: {BOOKING_STATUS_COLORS[booking.status]}"
+						></span>
+						<span class="max-w-28 truncate">{bookingStatusText(booking.status)}</span>
+					</span>
 				</div>
 				<Dialog.Title class="text-lg leading-tight font-semibold">{booking.title}</Dialog.Title>
 				<Dialog.Description class="flex items-center gap-1.5 text-sm text-muted-foreground">

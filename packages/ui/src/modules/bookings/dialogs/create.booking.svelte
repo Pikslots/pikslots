@@ -39,9 +39,14 @@
 	import SlotPicker from '../components/slot-picker.svelte';
 	import AvailabilityOverridePrompt from '../components/availability-override-prompt.svelte';
 	import { teamMemberUnavailableReasons } from '../../api/booking/team.member.unavailable';
-	import type { RegisterBookingRequest, TeamMemberUnavailableReason } from '@pikslots/shared';
+	import type {
+		BookingStatus,
+		RegisterBookingRequest,
+		TeamMemberUnavailableReason
+	} from '@pikslots/shared';
 	import type { Slot } from '../components/slot-options';
 	import LabelPicker from '../components/label-picker.svelte';
+	import StatusPicker from '../components/status-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import ClassSessionForm, {
 		type ClassSessionFormInitial,
@@ -77,9 +82,15 @@
 	const businessCurrency = $derived(businessStore.selectedBusiness?.locationDetails.currency);
 	const signedInUserId = $derived(jwtPayload?.userId ?? '');
 
-	// ── Label ──────────────────────────────────────────────────────────────────
+	// ── Status (a booking) and label (a class session) ─────────────────────────
+	let selectedStatus = $state<BookingStatus | ''>('');
+	let statusError = $state(false);
 	let selectedLabel = $state('');
 	let labelError = $state(false);
+
+	$effect(() => {
+		if (selectedStatus) statusError = false;
+	});
 
 	$effect(() => {
 		if (selectedLabel) labelError = false;
@@ -199,6 +210,17 @@
 	let bookingDate = $state<DateValue>(today(getLocalTimeZone()));
 	let bookingDateOpen = $state<boolean>(false);
 	let bookingType = $state<string>('service');
+
+	/** What to say under the form when the Create button was pressed without a status or label. */
+	const pickerError = $derived(
+		bookingType === 'service'
+			? statusError && !selectedStatus
+				? m.bookings_status_required_create()
+				: ''
+			: labelError && !selectedLabel.trim()
+				? m.bookings_label_required_create()
+				: ''
+	);
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails.timeZone || getLocalTimeZone()
 	);
@@ -245,7 +267,7 @@
 						serviceId: form.data.serviceId,
 						userId: assigneeUserId,
 						customerId: form.data.customerId,
-						...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
+						...(selectedStatus ? { status: selectedStatus } : {}),
 						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {}),
 						serviceSnapshot: {
 							title: service.title,
@@ -335,6 +357,8 @@
 		bookingDate = today(getLocalTimeZone());
 		bookingType = 'service';
 		customerSearch = '';
+		selectedStatus = '';
+		statusError = false;
 		selectedLabel = '';
 		labelError = false;
 		overrideCost = '';
@@ -470,7 +494,15 @@
 							>{m.class_sessions_tab()}</Tabs.Trigger
 						>
 					</Tabs.List>
-					<LabelPicker bind:value={selectedLabel} invalid={labelError} />
+					{#if bookingType === 'service'}
+						<StatusPicker
+							bind:value={selectedStatus}
+							invalid={statusError}
+							start={$form.startTime ? new Date($form.startTime) : null}
+						/>
+					{:else}
+						<LabelPicker bind:value={selectedLabel} invalid={labelError} />
+					{/if}
 				</div>
 
 				<!-- ── Services Tab ────────────────────────────────────────────── -->
@@ -698,13 +730,9 @@
 			<div
 				class="flex flex-col-reverse gap-2 border-t bg-muted/30 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
 			>
-				<p
-					class="text-xs text-muted-foreground {labelError && !selectedLabel.trim()
-						? ''
-						: 'hidden sm:block'}"
-				>
-					{#if labelError && !selectedLabel.trim()}
-						<span class="text-destructive">{m.bookings_label_required_create()}</span>
+				<p class="text-xs text-muted-foreground {pickerError ? '' : 'hidden sm:block'}">
+					{#if pickerError}
+						<span class="text-destructive">{pickerError}</span>
 					{:else}
 						<span class="text-destructive">*</span> {m.common_required()}
 					{/if}
@@ -724,11 +752,11 @@
 							type="button"
 							class="flex-1 sm:flex-none"
 							onclick={() => {
-								if (!selectedLabel.trim()) {
-									labelError = true;
+								if (!selectedStatus) {
+									statusError = true;
 									return;
 								}
-								labelError = false;
+								statusError = false;
 								submit();
 							}}
 							disabled={registerMutation.isPending || (!!selectedService && !assigneeUserId)}

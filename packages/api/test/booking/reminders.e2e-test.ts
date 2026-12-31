@@ -1,3 +1,5 @@
+import type { BookingStatus } from '@pikslots/shared';
+
 import { waitFor } from '../common/wait-for';
 import { setupBookingTestContext } from './support/booking-test-context';
 import {
@@ -43,7 +45,10 @@ describe('Appointment reminders', () => {
     ctx.app.get(BookingReminderScheduler).scanUpcomingBookings();
 
   /** A confirmed booking for a new team member, starting `minutes` from now. */
-  async function bookingStartingIn(minutes: number, label = 'Confirmed') {
+  async function bookingStartingIn(
+    minutes: number,
+    status: BookingStatus = 'confirmed',
+  ) {
     const staff = await createStaffUser(ctx, businessId, 'Standard');
     const start = new Date(Date.now() + minutes * MINUTE);
     const booking = await createBooking(
@@ -51,7 +56,7 @@ describe('Appointment reminders', () => {
       registerBookingPayload(businessId, serviceId, staff.id, customerId, {
         bookingStartTime: start.toISOString(),
         bookingEndTime: new Date(start.getTime() + 30 * MINUTE).toISOString(),
-        label,
+        status,
       }),
       ownerToken,
     );
@@ -158,7 +163,7 @@ describe('Appointment reminders', () => {
         {
           bookingStartTime: start.toISOString(),
           bookingEndTime: new Date(start.getTime() + 30 * MINUTE).toISOString(),
-          label: 'Confirmed',
+          status: 'confirmed',
         },
       ),
       token,
@@ -203,7 +208,7 @@ describe('Appointment reminders', () => {
 
     it('leaves a booking that is not due yet, or not confirmed, alone and unclaimed', async () => {
       const later = await bookingStartingIn(30);
-      const cancelled = await bookingStartingIn(9.5, 'Cancelled');
+      const cancelled = await bookingStartingIn(9.5, 'cancelled');
 
       await scan();
 

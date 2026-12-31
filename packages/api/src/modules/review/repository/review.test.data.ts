@@ -28,7 +28,7 @@ export function reviewTokenService(): ReviewTokenService {
 }
 
 /**
- * A booking of business-1 by customer-1 (Alice Walker), labelled Completed,
+ * A booking of business-1 by customer-1 (Alice Walker), completed,
  * that ended two hours ago. Customer and business come from the shared
  * customer and business test data.
  */
@@ -52,7 +52,7 @@ export function completedBooking(
       cost: 2500,
       colorCode: '#F54927',
     },
-    label: 'Completed',
+    status: 'completed',
     notes: null,
     customFieldAnswers: [],
     createdAt: start,

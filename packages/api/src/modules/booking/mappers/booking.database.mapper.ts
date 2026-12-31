@@ -20,7 +20,7 @@ export class BookingPersistenceMapper {
       customerId: row.customer_id,
       userId: row.user_id,
       serviceSnapshot: row.service_snapshot,
-      label: row.label ?? null,
+      status: row.status,
       notes: row.notes ?? null,
       customFieldAnswers: row.custom_field_answers ?? [],
       termsAcceptedAt: row.terms_accepted_at ?? null,
@@ -41,7 +41,7 @@ export class BookingPersistenceMapper {
       customer_id: booking.customerId,
       user_id: booking.userId,
       service_snapshot: booking.serviceSnapshot,
-      label: booking.label,
+      status: booking.status,
       notes: booking.notes,
       // A string, because `pg` would write a plain array as a Postgres array, not JSON.
       custom_field_answers: JSON.stringify(booking.customFieldAnswers),

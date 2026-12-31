@@ -268,7 +268,8 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `user_id` | `uuid`, nullable | → `users.id`, restrict. The assigned team member. |
 | `booking_start_time`, `booking_end_time` | `timestamptz` | UTC. The booking's date is the start time's date in the business's time zone; it isn't stored separately. |
 | `service_snapshot` | `jsonb` | `{ title, durationInMins, cost, colorCode }` as they were when booked |
-| `label` | `varchar`, nullable | Free text, for example `confirmed` |
+| `status` | `varchar(20)`, default `pending` | `pending`, `confirmed`, `completed`, `cancelled` or `no_show`, kept to those by a check constraint. A `cancelled` or `no_show` booking no longer holds its time. |
+| `label` | `varchar`, nullable | The free text `status` replaced. No longer read or written; a later migration drops it. |
 | `notes` | `text`, nullable | |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
 | `terms_accepted_at` | `timestamptz`, nullable | When the customer accepted the business's terms on the public booking page. Null when acceptance wasn't required, or for bookings made from the dashboard. |
@@ -540,5 +541,6 @@ Applied in filename order. The API runs any that are pending when it starts.
 | `20261108T120000-notification_table` | Creates `notifications` |
 | `20261216T120100-class_session_tables` | Creates `class_sessions` and `class_session_guests` |
 | `20261219T120000-class_session_guest_booking_ref` | Adds `class_session_guests.booking_ref` |
+| `20270102T120000-booking_status` | Adds `bookings.status` and fills it from `bookings.label` |
 
 To change the schema, see [Database and migrations](/docs/backend/database#changing-the-schema).

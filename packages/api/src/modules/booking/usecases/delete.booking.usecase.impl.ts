@@ -84,8 +84,12 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
     const saved = await this.bookingRepository.update(softDeleted);
     if (!saved.ok) return err(saved.error);
 
-    await this.notifyTeam(softDeleted);
-    await this.notifyCustomer(softDeleted);
+    // Deleting a booking that still held its time cancels it. One already
+    // cancelled or a no-show is only tidied away, so nobody is told again.
+    if (found.value.blocksSlot()) {
+      await this.notifyTeam(softDeleted);
+      await this.notifyCustomer(softDeleted);
+    }
 
     return ok(undefined);
   }
