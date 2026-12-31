@@ -154,10 +154,15 @@ export interface BookingPayloadOverrides {
   serviceSnapshot?: ServiceSnapshotOverrides;
   label?: string;
   notes?: string;
+  ignoreAvailability?: boolean; // false asks the API to check working hours, breaks and time off
 }
 
 /**
  * Builds a real RegisterBookingDto payload.
+ *
+ * `ignoreAvailability` is sent as true unless a test says otherwise: the
+ * suites book at arbitrary times, and only the availability tests care
+ * whether the team member is working then.
  *
  * NOTE on `userId`: this is the "book for" target and is what the use
  * case's isSelf/authorization check reads (see RegisterBookingUseCaseImpl).
@@ -181,6 +186,7 @@ export function registerBookingPayload(
     userId,
     customerId,
     serviceSnapshot: serviceSnapshotPayload(overrides.serviceSnapshot),
+    ignoreAvailability: overrides.ignoreAvailability ?? true,
     ...(overrides.label ? { label: overrides.label } : {}),
     ...(overrides.notes ? { notes: overrides.notes } : {}),
   };
@@ -292,8 +298,10 @@ export interface EditBookingPayloadOverrides {
   userId?: string;
   label?: string;
   notes?: string;
+  ignoreAvailability?: boolean; // false asks the API to check working hours, breaks and time off
 }
 
+/** Sends `ignoreAvailability: true` unless a test says otherwise, like registerBookingPayload. */
 export function editBookingPayload(
   base: {
     bookingStartTime: string;
@@ -310,6 +318,7 @@ export function editBookingPayload(
     serviceId: overrides.serviceId ?? base.serviceId,
     customerId: overrides.customerId ?? base.customerId,
     userId: overrides.userId ?? base.userId,
+    ignoreAvailability: overrides.ignoreAvailability ?? true,
     ...(overrides.label ? { label: overrides.label } : {}),
     ...(overrides.notes ? { notes: overrides.notes } : {}),
   };

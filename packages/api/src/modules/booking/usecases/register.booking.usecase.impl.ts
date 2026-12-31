@@ -17,6 +17,8 @@ import {
   RegisterBookingUseCase,
   Result,
   type ServiceNotFoundError,
+  type TeamMemberUnavailableError,
+  type TeamMemberUnavailableReason,
   UnauthorizedError,
   type UserNotFoundError,
 } from '@pikslots/domain';
@@ -38,6 +40,10 @@ import {
   serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
+import {
+  TeamMemberAvailabilityService,
+  teamMemberUnavailable,
+} from '../../user/services/team.member.availability.service';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -53,6 +59,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
+    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
@@ -73,6 +80,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     Result<
       Booking,
       | BookingConflictError
+      | TeamMemberUnavailableError
       | CustomerNotFoundError
       | ServiceNotFoundError
       | UserNotFoundError
@@ -122,6 +130,21 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     if (!customerBelongs.value)
       return err(customerNotInBusiness(command.customerId));
 
+    // Staff can book a time the team member is off, but only knowingly: the
+    // dashboard asks first, then sends the booking again with the flag.
+    if (!command.ignoreAvailability) {
+      const unavailable = await this.findUnavailableReasons(command);
+      if (!unavailable.ok) return err(unavailable.error);
+      if (unavailable.value.length > 0)
+        return err(
+          teamMemberUnavailable(
+            unavailable.value,
+            command.bookingStartTime,
+            command.bookingEndTime,
+          ),
+        );
+    }
+
     const conflict = await this.bookingRepository.hasConflict(
       command.businessId,
       command.userId,
@@ -166,6 +189,23 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     await this.notifyTeam(booking);
 
     return ok(booking);
+  }
+
+  /** Why the team member is off at the booking's time; empty when they aren't. */
+  private async findUnavailableReasons(
+    command: RegisterBookingCommand,
+  ): Promise<Result<TeamMemberUnavailableReason[], InfrastructureError>> {
+    const business = await this.businessRepository.findById(command.businessId);
+    if (!business.ok) return err(business.error as InfrastructureError);
+    if (!business.value) return ok([]); // the parties were just found in it
+
+    return this.teamMemberAvailability.findUnavailableReasons({
+      userId: command.userId,
+      businessId: command.businessId,
+      startTime: command.bookingStartTime,
+      endTime: command.bookingEndTime,
+      timeZone: business.value.locationDetails.timeZone,
+    });
   }
 
   private async notifyTeam(booking: Booking): Promise<void> {

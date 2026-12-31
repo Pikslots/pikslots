@@ -26,6 +26,8 @@ import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
 } from '../../../shared/queue/jobs/pikslot.events';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
+import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -66,6 +68,7 @@ describe('RegisterBookingUseCaseImpl', () => {
   let repository: BookingRepositoryTestImpl;
   let businessRepository: BusinessRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let availability: TeamMemberAvailabilityFake;
   let originalData: typeof BOOKING_TEST_DATA;
 
   beforeEach(async () => {
@@ -90,6 +93,10 @@ describe('RegisterBookingUseCaseImpl', () => {
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
+          provide: TeamMemberAvailabilityService,
+          useClass: TeamMemberAvailabilityFake,
+        },
+        {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },
         },
@@ -103,6 +110,7 @@ describe('RegisterBookingUseCaseImpl', () => {
     useCase = moduleRef.get(RegisterBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
     businessRepository = moduleRef.get(IBusinessRepository);
+    availability = moduleRef.get(TeamMemberAvailabilityService);
   });
 
   describe('authorization', () => {
@@ -274,6 +282,56 @@ describe('RegisterBookingUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('team member availability', () => {
+    it('refuses a time the team member is off, saying why', async () => {
+      availability.reasons = ['time_off', 'break'];
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(result.error).toMatchObject({
+          kind: 'team_member_unavailable',
+          reasons: ['time_off', 'break'],
+          message: 'The team member is on time off at this time',
+        });
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('books the time anyway when asked to, without looking at availability', async () => {
+      availability.reasons = ['outside_working_hours'];
+      const check = jest.spyOn(availability, 'findUnavailableReasons');
+
+      const result = await useCase.execute(
+        buildCommand({ ignoreAvailability: true }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(check).not.toHaveBeenCalled();
+    });
+
+    it('still refuses a time another booking has, even when asked to ignore availability', async () => {
+      // booking-6 occupies user-enhanced-1, 2024-09-01T10:00Z–11:00Z
+      Object.assign(securityContext, {
+        userId: 'user-business-owner-1',
+        role: 'Business Owner',
+      });
+
+      const result = await useCase.execute(
+        buildCommand({
+          businessId: 'business-1',
+          userId: 'user-enhanced-1',
+          bookingStartTime: '2024-09-01T10:15:00.000Z',
+          bookingEndTime: '2024-09-01T10:45:00.000Z',
+          ignoreAvailability: true,
+        }),
+      );
+
+      expect(!result.ok && result.error.kind).toBe('booking_conflict');
     });
   });
 

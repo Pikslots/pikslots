@@ -275,3 +275,55 @@ export function findFreeSlots(input: FreeSlotsInput): TimeRange[] {
   }
   return slots;
 }
+
+/** Why a team member can't take a booking at a time, apart from other bookings. */
+export type UnavailableReason = 'outside_working_hours' | 'break' | 'time_off';
+
+export interface AvailabilityInput {
+  startTime: string; // ISO 8601 UTC
+  endTime: string; // ISO 8601 UTC
+  timezone: string; // IANA timezone the working hours and breaks are in
+  workingHours: Record<string, { enabled: boolean; openTime: string; closeTime: string }>; // by lowercase weekday, local 'HH:mm'
+  breaks: { day: string; startTime: string; endTime: string }[]; // of any weekday, in local 'HH:mm'
+  timeOff: BlockedTime[];
+}
+
+/**
+ * The reasons a time is outside a team member's availability; empty when it is
+ * inside. Follows the same rules as `findFreeSlots`, without the buffer: the
+ * time must fit in the working hours of the day it starts on, and may touch a
+ * break or time off but not overlap it.
+ */
+export function findUnavailableReasons(input: AvailabilityInput): UnavailableReason[] {
+  const { timezone } = input;
+  const startMs = isoToMillis(input.startTime);
+  const endMs = isoToMillis(input.endTime);
+  const overlaps = (time: BlockedTime) => startMs < time.endMs && endMs > time.startMs;
+
+  const date = formatIsoInTimezone(input.startTime, timezone, 'yyyy-MM-dd');
+  const weekDay = getWeekDay(date);
+  const dayHours = input.workingHours[weekDay];
+
+  const reasons: UnavailableReason[] = [];
+
+  // A time that runs past midnight ends after closing, so it is outside too
+  const insideWorkingHours =
+    !!dayHours?.enabled &&
+    startMs >= isoToMillis(workingHourToUTC(date, dayHours.openTime, timezone)) &&
+    endMs <= isoToMillis(workingHourToUTC(date, dayHours.closeTime, timezone));
+  if (!insideWorkingHours) reasons.push('outside_working_hours');
+
+  const breaks = toBlockedTimes(
+    input.breaks
+      .filter((brk) => brk.day === weekDay)
+      .map((brk) => ({
+        startTime: workingHourToUTC(date, brk.startTime, timezone),
+        endTime: workingHourToUTC(date, brk.endTime, timezone),
+      })),
+  );
+  if (breaks.some(overlaps)) reasons.push('break');
+
+  if (input.timeOff.some(overlaps)) reasons.push('time_off');
+
+  return reasons;
+}

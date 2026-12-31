@@ -636,7 +636,7 @@ export async function insertBooking(
 
 /** Direct insert — this suite is exercising GetFreeSlotsForUser, not the Break module itself. */
 export async function insertBreak(
-  ctx: UserTestContext,
+  ctx: Pick<UserTestContext, 'db'>, // only the database, so other suites' contexts fit
   params: {
     businessId: string;
     userId: string;
@@ -668,7 +668,7 @@ export async function insertBreak(
 
 /** Direct insert — this suite is exercising GetFreeSlotsForUser / GetAvailableDatesForBooking, not the Timeoff module itself. */
 export async function insertTimeoff(
-  ctx: UserTestContext,
+  ctx: Pick<UserTestContext, 'db'>, // only the database, so other suites' contexts fit
   params: {
     businessId: string;
     userId: string;

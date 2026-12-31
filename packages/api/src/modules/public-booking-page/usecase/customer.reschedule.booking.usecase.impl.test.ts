@@ -65,6 +65,30 @@ describe('CustomerRescheduleBooking', () => {
     expect(fine.ok).toBe(true);
   });
 
+  it('refuses a time the team member is off, without using the code', async () => {
+    const { token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const code = ctx.lastEmailedCode();
+    ctx.availability.reasons = ['time_off'];
+
+    const off = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(!off.ok && off.error.kind).toBe(
+      'customer_manage_booking_time_unavailable',
+    );
+
+    ctx.availability.reasons = [];
+    const fine = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(fine.ok).toBe(true);
+  });
+
   it('refuses a time already taken', async () => {
     const { token } = ctx.seed(hoursFromNow(48));
     const taken = futureBooking(hoursFromNow(72), 'booking-manage-2');

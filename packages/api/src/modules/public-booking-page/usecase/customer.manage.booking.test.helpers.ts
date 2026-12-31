@@ -33,6 +33,8 @@ import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
 import { CustomerRequestBookingCodeUseCaseImpl } from './customer.request.booking.code.usecase.impl';
 import { CustomerRescheduleBookingUseCaseImpl } from './customer.reschedule.booking.usecase.impl';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
+import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
 
 const HOUR = 3_600_000;
 
@@ -84,6 +86,7 @@ export interface CustomerManageBookingTestContext {
   reschedule: CustomerRescheduleBookingUseCaseImpl;
   tokens: CustomerManageBookingTokenService;
   codes: CustomerManageBookingCodeService;
+  availability: TeamMemberAvailabilityFake; // set `reasons` to put the team member off at every time
   emailQueue: { add: jest.Mock }; // the code emails the use case queued
   teamQueue: { add: jest.Mock };
   customerQueue: { add: jest.Mock };
@@ -173,6 +176,10 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         {
+          provide: TeamMemberAvailabilityService,
+          useClass: TeamMemberAvailabilityFake,
+        },
+        {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: teamQueue,
         },
@@ -189,6 +196,7 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
     ctx.reschedule = module.get(CustomerRescheduleBookingUseCaseImpl);
     ctx.tokens = module.get(CustomerManageBookingTokenService);
     ctx.codes = module.get(CustomerManageBookingCodeService);
+    ctx.availability = module.get(TeamMemberAvailabilityService);
   });
 
   afterEach(async () => {

@@ -50,6 +50,7 @@ import {
   type BookingPayments,
 } from '../../payment-transactions/services/booking.payments.port';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
 
 @Injectable()
 export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUseCase {
@@ -62,6 +63,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     private readonly serviceRepository: ServiceRepository,
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
+    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
@@ -181,6 +183,28 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         kind: 'unauthorized',
         message: 'Cannot assign booking to this team member',
         timestamp: new Date(),
+      });
+    }
+
+    // The page only offers times inside the team member's working hours and
+    // outside their breaks and time off. Checked before the customer is saved,
+    // so a refused time leaves nothing behind.
+    const unavailable =
+      await this.teamMemberAvailability.findUnavailableReasons({
+        userId: command.userId,
+        businessId: command.businessId,
+        startTime: command.bookingStartTime,
+        endTime: command.bookingEndTime,
+        timeZone: business.locationDetails.timeZone,
+      });
+    if (!unavailable.ok) return err(unavailable.error);
+    if (unavailable.value.length > 0) {
+      return err<BookingConflictError>({
+        kind: 'booking_conflict',
+        message: 'This time is not available. Please pick another one.',
+        timestamp: new Date(),
+        startTime: command.bookingStartTime,
+        endTime: command.bookingEndTime,
       });
     }
 

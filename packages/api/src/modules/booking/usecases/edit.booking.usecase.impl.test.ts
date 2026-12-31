@@ -28,6 +28,8 @@ import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
 } from '../../../shared/queue/jobs/pikslot.events';
+import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
+import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -56,6 +58,7 @@ describe('EditBookingUseCaseImpl', () => {
   let serviceRepository: ServiceRepositoryTestImpl;
   let businessRepository: BusinessRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let availability: TeamMemberAvailabilityFake;
   let originalData: typeof BOOKING_TEST_DATA;
 
   beforeEach(async () => {
@@ -80,6 +83,10 @@ describe('EditBookingUseCaseImpl', () => {
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
+          provide: TeamMemberAvailabilityService,
+          useClass: TeamMemberAvailabilityFake,
+        },
+        {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },
         },
@@ -94,6 +101,7 @@ describe('EditBookingUseCaseImpl', () => {
     repository = moduleRef.get(IBookingRepository);
     serviceRepository = moduleRef.get(IServiceRepository);
     businessRepository = moduleRef.get(IBusinessRepository);
+    availability = moduleRef.get(TeamMemberAvailabilityService);
   });
 
   describe('authorization', () => {
@@ -288,6 +296,56 @@ describe('EditBookingUseCaseImpl', () => {
           'booking_not_found',
         );
       }
+    });
+  });
+
+  describe('team member availability', () => {
+    const moved = {
+      bookingId: 'booking-1',
+      bookingStartTime: '2026-12-17T09:30:00.000Z',
+      bookingEndTime: '2026-12-17T10:00:00.000Z',
+    };
+
+    it('refuses to move the booking to a time the team member is off, saying why', async () => {
+      availability.reasons = ['outside_working_hours'];
+      const updateSpy = jest.spyOn(repository, 'updateIfFree');
+
+      const result = await useCase.execute(buildCommand(moved));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(result.error).toMatchObject({
+          kind: 'team_member_unavailable',
+          reasons: ['outside_working_hours'],
+        });
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('moves the booking anyway when asked to', async () => {
+      availability.reasons = ['outside_working_hours'];
+
+      const result = await useCase.execute(
+        buildCommand({ ...moved, ignoreAvailability: true }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('does not look at availability when the time and team member stay the same', async () => {
+      availability.reasons = ['time_off'];
+      const existing = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1')!;
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          userId: existing.userId!,
+          bookingStartTime: existing.bookingStartTime,
+          bookingEndTime: existing.bookingEndTime,
+          notes: 'Only the notes changed',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
     });
   });
 

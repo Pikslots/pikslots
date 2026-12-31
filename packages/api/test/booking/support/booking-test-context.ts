@@ -93,6 +93,15 @@ export function setupBookingTestContext(): BookingTestContext {
     // created under them -- so users (RESTRICT'd against bookings.user_id)
     // can be deleted safely afterward. See the note on createdBusinessIds.
     if (ctx.createdBusinessIds.length > 0) {
+      // Breaks and time off don't cascade, so the availability suite's rows go first
+      await ctx.db
+        .deleteFrom('timeoffs')
+        .where('business_id', 'in', ctx.createdBusinessIds)
+        .execute();
+      await ctx.db
+        .deleteFrom('breaks')
+        .where('business_id', 'in', ctx.createdBusinessIds)
+        .execute();
       await ctx.db
         .deleteFrom('businesses')
         .where('id', 'in', ctx.createdBusinessIds)

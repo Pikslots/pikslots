@@ -21,6 +21,7 @@ import {
   type ServiceNotFoundError,
   type ServiceRepository,
   type ServiceSnapshot,
+  type TeamMemberUnavailableError,
   UnauthorizedError,
   type UserNotFoundError,
 } from '@pikslots/domain';
@@ -41,6 +42,11 @@ import {
   serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
+
+import {
+  TeamMemberAvailabilityService,
+  teamMemberUnavailable,
+} from '../../user/services/team.member.availability.service';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -67,6 +73,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
+    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
@@ -88,6 +95,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       Booking,
       | BookingNotFoundError
       | BookingConflictError
+      | TeamMemberUnavailableError
       | ServiceNotFoundError
       | CustomerNotFoundError
       | UserNotFoundError
@@ -167,6 +175,35 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
         Date.parse(found.value.bookingStartTime) ||
       Date.parse(command.bookingEndTime) !==
         Date.parse(found.value.bookingEndTime);
+
+    // Staff can move a booking to a time the team member is off, but only
+    // knowingly: the dashboard asks first, then sends the edit again with the flag.
+    if (movesBooking && !command.ignoreAvailability) {
+      const business = await this.businessRepository.findById(
+        found.value.businessId,
+      );
+      if (!business.ok) return err(business.error as InfrastructureError);
+
+      if (business.value) {
+        const unavailable =
+          await this.teamMemberAvailability.findUnavailableReasons({
+            userId: command.userId,
+            businessId: found.value.businessId,
+            startTime: command.bookingStartTime,
+            endTime: command.bookingEndTime,
+            timeZone: business.value.locationDetails.timeZone,
+          });
+        if (!unavailable.ok) return err(unavailable.error);
+        if (unavailable.value.length > 0)
+          return err(
+            teamMemberUnavailable(
+              unavailable.value,
+              command.bookingStartTime,
+              command.bookingEndTime,
+            ),
+          );
+      }
+    }
 
     if (movesBooking) {
       const conflict = await this.bookingRepository.hasConflict(

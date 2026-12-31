@@ -84,6 +84,7 @@ export class BookingController {
         createdBy: this.securityContext.userId,
         label: dto.label,
         notes: dto.notes,
+        ignoreAvailability: dto.ignoreAvailability,
       });
 
     if (!result.ok) {
@@ -280,6 +281,7 @@ export class BookingController {
         label: dto.label,
         notes: dto.notes,
         notifyCustomer: dto.notifyCustomer,
+        ignoreAvailability: dto.ignoreAvailability,
         cost: dto.cost,
         durationInMins: dto.durationInMins,
       },
