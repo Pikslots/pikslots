@@ -48,8 +48,7 @@ export class CustomerCancelBookingUseCaseImpl implements CustomerCancelBookingUs
         timestamp: new Date(),
       });
 
-    // the customer is the actor, as on bookings they make on the public page
-    const cancelled = booking.cancel(booking.customerId);
+    const cancelled = booking.cancelByCustomer();
     const saved = await this.bookingRepository.update(cancelled);
     if (!saved.ok)
       return err(

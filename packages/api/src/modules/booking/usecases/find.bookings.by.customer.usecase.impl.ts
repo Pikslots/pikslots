@@ -46,6 +46,9 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
+        | 'cancelledAt'
+        | 'cancelledBy'
+        | 'cancelledByUserId'
       >[],
       UnauthorizedError | InfrastructureError
     >
@@ -79,6 +82,9 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         notes: b.notes,
         customFieldAnswers: b.customFieldAnswers,
         paymentStatus: b.paymentStatus,
+        cancelledAt: b.cancelledAt,
+        cancelledBy: b.cancelledBy,
+        cancelledByUserId: b.cancelledByUserId,
       })),
     );
   }

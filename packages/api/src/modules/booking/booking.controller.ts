@@ -45,6 +45,7 @@ import { RegisterBookingDto } from './dto/register.booking.dto';
 import { EditBookingDto } from './dto/edit.booking.dto';
 import { FindAllBookingsByBusinessForUserDto } from './dto/find.all.bookings.by.business.for.user.dto';
 import { UuidParamPipe } from '../../shared/pipes/uuid.param.pipe';
+import { toBookingCancellationResponse } from './mappers/booking.cancellation.response.mapper';
 
 @ApiTags('Bookings')
 @Controller('')
@@ -152,6 +153,7 @@ export class BookingController {
           notes: b.notes,
           customFieldAnswers: [...b.customFieldAnswers],
           paymentStatus: b.paymentStatus ?? null,
+          cancellation: toBookingCancellationResponse(b),
         })),
       HttpStatus.OK,
     );
@@ -196,6 +198,7 @@ export class BookingController {
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
         paymentStatus: b.paymentStatus ?? null,
+        cancellation: toBookingCancellationResponse(b),
       })),
       HttpStatus.OK,
     );
@@ -239,6 +242,7 @@ export class BookingController {
         notes: b.notes,
         customFieldAnswers: [...b.customFieldAnswers],
         paymentStatus: b.paymentStatus ?? null,
+        cancellation: toBookingCancellationResponse(b),
         createdAt: b.createdAt.toISOString(),
         createdBy: b.createdBy,
         updatedAt: b.updatedAt.toISOString(),

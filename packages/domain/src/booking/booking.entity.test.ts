@@ -118,13 +118,63 @@ describe('Booking status', () => {
     expect(edit(buildBooking(), { status }).blocksSlot()).toBe(blocks);
   });
 
-  it('cancel keeps the booking and frees its slot', () => {
-    const cancelled = buildBooking().cancel('customer_1');
+  it('cancelByCustomer keeps the booking and frees its slot', () => {
+    const cancelled = buildBooking().cancelByCustomer();
     expect(cancelled.status).toBe('cancelled');
     expect(cancelled.isCancelled()).toBe(true);
     expect(cancelled.isDeleted).toBe(false);
     expect(cancelled.blocksSlot()).toBe(false);
     expect(cancelled.updatedBy).toBe('customer_1');
+  });
+
+  describe('who cancelled it', () => {
+    it('is nobody while the booking is not cancelled', () => {
+      const booking = buildBooking();
+      expect(booking.cancelledAt).toBeNull();
+      expect(booking.cancelledBy).toBeNull();
+      expect(booking.cancelledByUserId).toBeNull();
+    });
+
+    it('is the customer when they cancel from their booking link', () => {
+      const cancelled = buildBooking().cancelByCustomer();
+      expect(cancelled.cancelledBy).toBe('customer');
+      expect(cancelled.cancelledByUserId).toBeNull();
+      expect(cancelled.cancelledAt).toEqual(cancelled.updatedAt);
+    });
+
+    it('is the team member whose edit sets the status to cancelled', () => {
+      const cancelled = edit(buildBooking(), { status: 'cancelled', updatedBy: 'user_2' });
+      expect(cancelled.cancelledBy).toBe('team');
+      expect(cancelled.cancelledByUserId).toBe('user_2');
+      expect(cancelled.cancelledAt).toEqual(cancelled.updatedAt);
+    });
+
+    it('is kept when a cancelled booking is edited by someone else', () => {
+      const cancelled = buildBooking().cancelByCustomer();
+      const edited = edit(cancelled, { notes: 'Called to apologise', updatedBy: 'user_2' });
+      expect(edited.cancelledBy).toBe('customer');
+      expect(edited.cancelledByUserId).toBeNull();
+      expect(edited.cancelledAt).toEqual(cancelled.cancelledAt);
+      expect(edited.updatedBy).toBe('user_2');
+    });
+
+    it.each(['pending', 'confirmed', 'no_show'] as const)(
+      'is cleared when the booking becomes %s again',
+      (status) => {
+        const active = edit(buildBooking().cancelByCustomer(), { status });
+        expect(active.cancelledAt).toBeNull();
+        expect(active.cancelledBy).toBeNull();
+        expect(active.cancelledByUserId).toBeNull();
+      },
+    );
+
+    it('is the creator when the booking is recorded as cancelled from the start', () => {
+      const { status: _status, ...rest } = buildBooking().toProps();
+      const cancelled = Booking.create({ ...rest, status: 'cancelled' });
+      expect(cancelled.cancelledBy).toBe('team');
+      expect(cancelled.cancelledByUserId).toBe('user_1');
+      expect(cancelled.cancelledAt).toEqual(cancelled.createdAt);
+    });
   });
 
   describe('canHaveStatus', () => {

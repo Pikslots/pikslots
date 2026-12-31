@@ -163,6 +163,7 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
               serviceId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c',
               customerId: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d',
               status: 'confirmed',
+              cancellation: null,
               notes: null,
             },
           ],

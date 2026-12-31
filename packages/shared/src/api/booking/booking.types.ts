@@ -61,6 +61,13 @@ export interface TeamMemberUnavailableErrorResponse extends BaseErrorResponse {
 
 // --- Response types ---
 
+/** Who cancelled a booking and when. Mirrors @pikslots/domain's BookingCancelledBy. */
+export interface BookingCancellationResponse {
+  at: string; // ISO 8601 UTC
+  by: 'customer' | 'team' | null; // the customer from their booking link, or a team member from the dashboard; null when it wasn't recorded
+  userId: string | null; // the team member who cancelled it; null when the customer did
+}
+
 export interface RegisterBookingResponse {
   message: 'success';
   id: string;
@@ -82,6 +89,7 @@ export interface BookingItemResponse {
   customFieldAnswers: CustomFieldAnswer[];
   /** Where the booking's online payment stands; null when it has none. */
   paymentStatus: BookingPaymentStatus | null;
+  cancellation: BookingCancellationResponse | null; // null unless the status is cancelled, and on bookings cancelled before this was recorded
 }
 
 export type FindAllBookingsByBusinessForUserResponse = BookingItemResponse[];
@@ -103,6 +111,7 @@ export interface FindBookingByIdResponse {
   customFieldAnswers: CustomFieldAnswer[];
   /** Where the booking's online payment stands; null when it has none. */
   paymentStatus: BookingPaymentStatus | null;
+  cancellation: BookingCancellationResponse | null; // null unless the status is cancelled, and on bookings cancelled before this was recorded
   createdAt: string;
   createdBy: string;
   updatedAt: string;

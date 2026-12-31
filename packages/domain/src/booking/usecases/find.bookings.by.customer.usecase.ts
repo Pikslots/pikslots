@@ -23,6 +23,9 @@ export interface FindBookingsByCustomerUseCase {
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
+        | 'cancelledAt'
+        | 'cancelledBy'
+        | 'cancelledByUserId'
       >[],
       UnauthorizedError | InfrastructureError
     >

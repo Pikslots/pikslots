@@ -28,6 +28,9 @@ export interface FindAllBookingsByBusinessForUserUseCase {
         | 'notes'
         | 'customFieldAnswers'
         | 'paymentStatus'
+        | 'cancelledAt'
+        | 'cancelledBy'
+        | 'cancelledByUserId'
       >[],
       UnauthorizedError | InfrastructureError
     >

@@ -12,6 +12,7 @@
 	import {
 		BOOKING_STATUS_COLORS,
 		bookingStatusFreesSlot,
+		bookingCancelledByText,
 		bookingStatusText
 	} from '../../bookings/components/statuses';
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
@@ -136,6 +137,8 @@
 			source: m.bookings_source_web_app(),
 			color: booking.serviceSnapshot.colorCode || '#0d9488',
 			status: booking.status,
+			cancelledBy: cancelledByText(booking) || undefined,
+			cancelledAt: booking.cancellation ? new Date(booking.cancellation.at) : undefined,
 			notes: booking.notes ?? undefined,
 			customFieldAnswers: booking.customFieldAnswers,
 			paymentStatus: booking.paymentStatus ?? null,
@@ -160,6 +163,13 @@
 	}
 
 	const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+
+	/** "Cancelled by ..." for a cancelled booking; empty when who cancelled it wasn't recorded. */
+	function cancelledByText(booking: BookingItemResponse): string {
+		return bookingCancelledByText(booking.cancellation, (userId) =>
+			users.some((u) => u.id === userId) ? teamMember(userId).name : undefined
+		);
+	}
 
 	function teamMember(userId: string | null): { name: string; initial: string } {
 		if (!userId) return { name: m.customers_unassigned(), initial: '?' };
@@ -230,7 +240,7 @@
 						class="size-1.5 rounded-full"
 						style="background-color: {BOOKING_STATUS_COLORS[status]}"
 					></span>
-					{bookingStatusText(status)}
+					{(booking.booking && cancelledByText(booking.booking)) || bookingStatusText(status)}
 				</span>
 			{:else if booking.label}
 				<span

@@ -22,6 +22,9 @@ describe('CustomerCancelBooking', () => {
     expect(stored?.isDeleted).toBe(false); // kept, so the link can say it is cancelled
     expect(stored?.blocksSlot()).toBe(false);
     expect(stored?.updatedBy).toBe('customer-1');
+    expect(stored?.cancelledBy).toBe('customer'); // so the dashboard can say who cancelled it
+    expect(stored?.cancelledByUserId).toBeNull();
+    expect(stored?.cancelledAt).toBeInstanceOf(Date);
     expect(ctx.teamQueue.add).toHaveBeenCalledWith(
       'booking_cancelled',
       expect.objectContaining({ actorUserId: null }),

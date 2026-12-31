@@ -27,7 +27,7 @@ describe('CustomerFindBooking', () => {
   it('still shows a booking the team cancelled, with neither action offered', async () => {
     const { booking, token } = ctx.seed(hoursFromNow(48));
     const index = BOOKING_TEST_DATA.findIndex((b) => b.id === booking.id);
-    BOOKING_TEST_DATA[index] = booking.cancel('user-owner-1');
+    BOOKING_TEST_DATA[index] = booking.cancelByCustomer();
 
     const result = await ctx.find.execute({ token });
 
@@ -47,7 +47,7 @@ describe('CustomerFindBooking', () => {
   it('sends no code for a cancelled booking', async () => {
     const { booking, token } = ctx.seed(hoursFromNow(48));
     const index = BOOKING_TEST_DATA.findIndex((b) => b.id === booking.id);
-    BOOKING_TEST_DATA[index] = booking.cancel('user-owner-1');
+    BOOKING_TEST_DATA[index] = booking.cancelByCustomer();
 
     const result = await ctx.requestCode.execute({
       token,

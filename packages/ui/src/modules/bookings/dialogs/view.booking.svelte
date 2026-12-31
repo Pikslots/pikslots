@@ -46,6 +46,8 @@
 		source: string;
 		color?: string;
 		status: BookingStatus;
+		cancelledBy?: string; // "Cancelled by ...", when the booking is cancelled and who did it was recorded
+		cancelledAt?: Date;
 		notes?: string;
 		/** The customer's answers to the custom fields, when booked online. */
 		customFieldAnswers?: CustomFieldAnswer[];
@@ -175,6 +177,13 @@
 					<CalendarDays class="size-3.5 shrink-0" />
 					{formatDate(booking.start)} · {formatTime(booking.start)} – {formatTime(booking.end)}
 				</Dialog.Description>
+				{#if booking.cancelledBy}
+					<p class="text-xs text-muted-foreground">
+						{booking.cancelledBy}{booking.cancelledAt
+							? ` · ${formatDate(booking.cancelledAt)}, ${formatTime(booking.cancelledAt)}`
+							: ''}
+					</p>
+				{/if}
 			</Dialog.Header>
 
 			<Tabs.Root value="details" class="flex min-h-0 flex-1 flex-col gap-0">
