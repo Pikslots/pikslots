@@ -45,7 +45,7 @@ export interface RegisterBookingRequest {
   userId: string;
   customerId: string;
   serviceSnapshot: ServiceSnapshotRequest;
-  status?: BookingStatus; // defaults to 'pending'
+  status?: BookingStatus; // defaults to 'confirmed', which is confirmed to the customer
   notes?: string;
   ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
 }
@@ -118,7 +118,7 @@ export interface EditBookingRequest {
   serviceId: string;
   customerId: string;
   userId: string;
-  status?: BookingStatus; // left out, the status is kept. 'cancelled' emails the customer that the booking is cancelled
+  status?: BookingStatus; // left out, the status is kept. 'cancelled' emails the customer that the booking is cancelled; 'confirmed' on a pending or cancelled booking emails them a confirmation
   notes?: string;
   /** Email the customer about the changes. Defaults to true. */
   notifyCustomer?: boolean;

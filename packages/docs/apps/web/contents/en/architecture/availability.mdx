@@ -131,7 +131,7 @@ The booking itself is stored as UTC start and end times plus a date. Both ways o
 | Endpoint | `POST /bookings/register` | `POST /public-booking/register` |
 | Session | Required | None |
 | Customer | An existing `customerId` | Found by email and name, or created from the contact form |
-| Status | The one the team member picks; `pending` when left out | `confirmed` |
+| Status | The one the team member picks; `confirmed` when left out | `confirmed` |
 | Conflict check | Yes | Yes |
 | Working hours, breaks and time off | Refused with `409` and `kind: "team_member_unavailable"`, unless the request sends `ignoreAvailability: true` | Refused with `409`; there is no override |
 | Slot grid and buffer | Not checked | The start must be a free slot, or `409` |

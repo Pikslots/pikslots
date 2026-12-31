@@ -162,7 +162,7 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
 }
 ```
 
-The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then checks that the service is on the booking page, that the team member is active and assigned to it, and that the start is a slot `free-slots` offers for them. It then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+The API first checks the contact details and the custom field answers against the business's booking setup (see [Required fields and terms](#required-fields-and-terms)), then checks that the service is on the booking page, that the team member is active and assigned to it, and that the start is a slot `free-slots` offers for them. It then finds or creates the customer, checks for a conflicting booking, saves the booking with the status `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
 
 ```json
 { "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }

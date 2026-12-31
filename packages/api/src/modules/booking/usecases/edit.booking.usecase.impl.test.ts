@@ -886,7 +886,7 @@ describe('EditBookingUseCaseImpl', () => {
           bookingId: 'booking-1',
           bookingStartTime: '2024-08-10T09:00:00.000Z',
           bookingEndTime: '2024-08-10T09:30:00.000Z',
-          status: 'confirmed',
+          status: 'completed',
           notes: 'Bring a towel',
         }),
       );
@@ -1233,6 +1233,64 @@ describe('EditBookingUseCaseImpl', () => {
         'booking_created',
         expect.objectContaining({ event: 'booking_created' }),
       );
+    });
+
+    it('confirms a pending booking to the customer when it is confirmed', async () => {
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed' }),
+      ); // booking-1 is pending
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).toHaveBeenCalledWith(
+        'booking_created',
+        expect.objectContaining({ event: 'booking_created' }),
+      );
+    });
+
+    it('sends one confirmation, not a change, when a pending booking is confirmed and moved', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingStartTime: '2024-08-10T11:00:00.000Z',
+          bookingEndTime: '2024-08-10T11:30:00.000Z',
+          status: 'confirmed',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).toHaveBeenCalledWith(
+        'booking_created',
+        expect.objectContaining({ event: 'booking_created' }),
+      );
+    });
+
+    it('does not confirm again when a confirmed booking is saved as confirmed', async () => {
+      await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed' }),
+      );
+      customerNotificationAdd.mockClear();
+
+      const result = await useCase.execute(
+        buildCommand({ ...AT_ITS_TIME, status: 'confirmed', notes: 'Again' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('does not confirm to the customer when notifyCustomer is false', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          ...AT_ITS_TIME,
+          status: 'confirmed',
+          notifyCustomer: false,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
     });
 
     describe('before the booking has started', () => {

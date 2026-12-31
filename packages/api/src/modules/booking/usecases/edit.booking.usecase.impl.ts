@@ -333,7 +333,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
   /**
    * What the customer hears about:
    * - the booking was cancelled: that it is cancelled
-   * - a cancelled booking is confirmed again: a confirmation, as for a new booking
+   * - a pending or cancelled booking is confirmed: a confirmation, as for a new booking
    * - the time, service or team member changed: what changed
    *
    * Notes and other status edits don't reach them, and neither does anything
@@ -360,8 +360,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     if (!booking.blocksSlot()) return;
 
-    if (previous.isCancelled()) {
-      if (booking.status !== 'confirmed') return; // as for a new booking: only a confirmed one is confirmed to the customer
+    if (booking.isNewlyConfirmedFrom(previous)) {
       await this.customerNotificationQueue.add('booking_created', {
         event: 'booking_created',
         businessId: booking.businessId,
@@ -369,6 +368,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       });
       return;
     }
+
+    if (previous.isCancelled()) return; // made active again without being confirmed: as for a new booking, only a confirmed one is announced
 
     if (!booking.hasCustomerFacingChangesFrom(previous)) return;
 
