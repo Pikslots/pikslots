@@ -23,7 +23,8 @@
 			validators: zod(ChangePasswordFormSchema),
 			SPA: true,
 			resetForm: false,
-			onUpdate({ form }) {
+			// Not onUpdate: superForm writes the submitted values back after it, which would undo the reset below
+			onUpdated({ form }) {
 				if (!form.valid || changePasswordMutation.isPending) return;
 				currentPasswordWrong = false;
 				changePasswordMutation.mutate(

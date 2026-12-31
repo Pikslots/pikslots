@@ -106,22 +106,36 @@ test('the eye shows and hides the current password, without sending the form', a
 	expect(sent).toEqual([]);
 });
 
-test('mistakes in the new password are caught before anything is sent', async ({ page }) => {
-	const sent = await openSecurity(page, 'Admin');
+// One page each: the form writes its values back just after a submit, over anything typed that fast
+for (const { mistake, next, retyped, message } of [
+	{
+		mistake: 'retyped differently',
+		next: NEW,
+		retyped: 'SomethingElse1!',
+		message: 'Passwords do not match'
+	},
+	{
+		mistake: 'the same as the current one',
+		next: CURRENT,
+		retyped: CURRENT,
+		message: 'Your new password must be different from your current one'
+	},
+	{
+		mistake: 'too short',
+		next: 'short',
+		retyped: 'short',
+		message: 'Password must be at least 8 characters'
+	}
+]) {
+	test(`a new password that is ${mistake} is caught before anything is sent`, async ({ page }) => {
+		const sent = await openSecurity(page, 'Admin');
 
-	await submit(page, CURRENT, NEW, 'SomethingElse1!');
-	await expect(page.getByText('Passwords do not match')).toBeVisible();
+		await submit(page, CURRENT, next, retyped);
 
-	await submit(page, CURRENT, CURRENT);
-	await expect(
-		page.getByText('Your new password must be different from your current one')
-	).toBeVisible();
-
-	await submit(page, CURRENT, 'short');
-	await expect(page.getByText('Password must be at least 8 characters')).toBeVisible();
-
-	expect(sent).toEqual([]);
-});
+		await expect(page.getByText(message)).toBeVisible();
+		expect(sent).toEqual([]);
+	});
+}
 
 test('too many attempts says to wait', async ({ page }) => {
 	await openSecurity(page, 'Enhanced', 429);
