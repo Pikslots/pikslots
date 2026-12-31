@@ -195,10 +195,10 @@ describe('BookingReminderProcessor', () => {
         context: {
           firstName: 'Alice',
           intro:
-            'This is a reminder of your booking for Haircut at Acme Salon on 2026-06-16, 10:00 AM – 10:30 AM.',
+            'This is a reminder of your booking for Haircut at Acme Salon on June 16, 2026, 10:00 AM – 10:30 AM (EDT).',
           bookingRef: 'BK0000001',
           serviceName: 'Haircut',
-          timeRange: '2026-06-16, 10:00 AM – 10:30 AM',
+          timeRange: 'June 16, 2026, 10:00 AM – 10:30 AM (EDT)',
           teamMemberName: 'Eve Davis',
           businessName: 'Acme Salon',
           customerManageBookingUrl: '',
@@ -238,7 +238,7 @@ describe('BookingReminderProcessor', () => {
       expect(email.context).toMatchObject({
         firstName: 'Eve',
         intro:
-          "This is a reminder of Alice Walker's Haircut booking with you on 2026-06-16, 10:00 AM – 10:30 AM.",
+          "This is a reminder of Alice Walker's Haircut booking with you on June 16, 2026, 10:00 AM – 10:30 AM (EDT).",
         customerName: 'Alice Walker',
         previousTimeRange: '',
       });

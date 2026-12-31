@@ -67,6 +67,11 @@ export class JwtInviteService {
     return invitedAt.getTime() + this.inviteLifetimeMs() <= Date.now();
   }
 
+  /** How long a new invite link works, as the invite email says it: "7 days", "36 hours". */
+  inviteLifetimeText(): string {
+    return describeDuration(this.inviteLifetimeMs());
+  }
+
   // INVITE_JWT_EXPIRES_IN is a duration string ('7d', '5m'); let jsonwebtoken parse it
   // so the lifetime always matches the `exp` it puts in real invite tokens.
   private inviteLifetimeMs(): number {
@@ -91,4 +96,23 @@ export class JwtInviteService {
       timestamp: new Date(),
     } satisfies UnauthenticatedError;
   }
+}
+
+const DURATION_UNITS = [
+  { name: 'day', ms: 24 * 60 * 60 * 1000 },
+  { name: 'hour', ms: 60 * 60 * 1000 },
+  { name: 'minute', ms: 60 * 1000 },
+] as const;
+
+/**
+ * A duration in the largest unit that holds it exactly: 7 days, 36 hours,
+ * 90 minutes. One that isn't a whole number of minutes is rounded up to the
+ * next minute.
+ */
+export function describeDuration(ms: number): string {
+  const unit =
+    DURATION_UNITS.find(({ ms: size }) => ms >= size && ms % size === 0) ??
+    DURATION_UNITS[DURATION_UNITS.length - 1];
+  const count = Math.max(1, Math.ceil(ms / unit.ms));
+  return `${count} ${unit.name}${count === 1 ? '' : 's'}`;
 }

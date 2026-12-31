@@ -31,7 +31,7 @@ describe('CustomerCancelBooking', () => {
     );
     expect(ctx.customerQueue.add).toHaveBeenCalledWith(
       'booking_cancelled',
-      expect.anything(),
+      expect.objectContaining({ actor: 'customer' }), // their email says they did it, not the business
     );
   });
 

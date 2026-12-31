@@ -73,14 +73,19 @@ export function millisToIso(ms: number): string {
  * @param isoString - UTC ISO 8601 string, e.g. "2025-06-16T14:00:00.000Z"
  * @param timezone  - IANA timezone, e.g. "America/New_York"
  * @param format    - Luxon format tokens, defaults to "d MMM yyyy", e.g. "16 Jun 2025"
+ * @param locale    - BCP 47 tag for month names and localized tokens such as "DDD", e.g. "ru". English when omitted
  * @returns the formatted date/time string in the target timezone
  */
 export function formatIsoInTimezone(
   isoString: string,
   timezone: string,
   format: string = 'd MMM yyyy',
+  locale: string = 'en-US',
 ): string {
-  return DateTime.fromISO(isoString, { zone: 'utc' }).setZone(timezone).toFormat(format);
+  return DateTime.fromISO(isoString, { zone: 'utc' })
+    .setZone(timezone)
+    .setLocale(locale)
+    .toFormat(format);
 }
 
 /**

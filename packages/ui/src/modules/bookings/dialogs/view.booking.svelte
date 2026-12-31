@@ -119,8 +119,10 @@
 				? booking.guests.map((guest) => guest.name).join(', ')
 				: m.bookings_no_customer()
 		});
+		// No email goes out about a booking that has already started
 		const emailsCustomer =
 			booking.guests.length > 0 &&
+			booking.start.getTime() > Date.now() &&
 			businessStore.selectedBusiness?.customerNotifications?.notifyBookingCancellations;
 		return emailsCustomer ? `${description} ${m.bookings_delete_email_notice()}` : description;
 	});

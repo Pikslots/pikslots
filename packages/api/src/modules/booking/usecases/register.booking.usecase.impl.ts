@@ -227,9 +227,14 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     });
   }
 
-  /** Only bookings made as confirmed get a confirmation; the worker checks the business's switch. */
+  /**
+   * Only bookings made as confirmed get a confirmation; the worker checks the
+   * business's switch. One entered after it started is a record of a visit,
+   * not something to confirm.
+   */
   private async notifyCustomer(booking: Booking): Promise<void> {
     if (booking.status !== 'confirmed') return;
+    if (booking.hasStarted()) return;
 
     await this.customerNotificationQueue.add('booking_created', {
       event: 'booking_created',

@@ -1094,6 +1094,7 @@ describe('EditBookingUseCaseImpl', () => {
         expect.objectContaining({
           event: 'booking_cancelled',
           businessId: 'business-1',
+          actor: 'team',
           booking: expect.objectContaining({
             bookingRef: 'BK0000001',
             customerId: 'customer-1',

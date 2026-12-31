@@ -211,6 +211,15 @@ export class Booking {
     return Date.parse(this.props.bookingEndTime) <= now.getTime();
   }
 
+  /**
+   * Whether the booking's start time has passed. The customer isn't emailed
+   * about a booking that is made or deleted after it started: that is the
+   * business keeping its records, not news for them.
+   */
+  hasStarted(now: Date = new Date()): boolean {
+    return Date.parse(this.props.bookingStartTime) <= now.getTime();
+  }
+
   // ── Mutation methods ────────────────────────────────────────────────────────
 
   update(input: {

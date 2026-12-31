@@ -86,9 +86,11 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
 
     // Deleting a booking that still held its time cancels it. One already
     // cancelled or a no-show is only tidied away, so nobody is told again.
+    // The customer isn't told about one that has already started either:
+    // nothing they were expecting is cancelled.
     if (found.value.blocksSlot()) {
       await this.notifyTeam(softDeleted);
-      await this.notifyCustomer(softDeleted);
+      if (!found.value.hasStarted()) await this.notifyCustomer(softDeleted);
     }
 
     return ok(undefined);
@@ -107,6 +109,7 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
     await this.customerNotificationQueue.add('booking_cancelled', {
       event: 'booking_cancelled',
       businessId: booking.businessId,
+      actor: 'team',
       booking: toBookingCustomerNotificationSnapshot(booking),
     });
   }

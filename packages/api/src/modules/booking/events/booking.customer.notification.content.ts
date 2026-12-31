@@ -4,8 +4,15 @@ import type {
   BookingPolicies,
   BookingSetup,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
-import type { BookingCustomerNotificationSnapshot } from '../../../shared/queue/jobs';
+import {
+  formatEmailDateTime,
+  formatEmailDateTimeRange,
+} from '../../../shared/email/email.format';
+import type { EmailFormat } from '../../../shared/email/email.format';
+import type {
+  BookingCustomerNotificationActor,
+  BookingCustomerNotificationSnapshot,
+} from '../../../shared/queue/jobs';
 
 export interface BookingCustomerUpdateContent {
   subject: string;
@@ -20,32 +27,11 @@ export interface BuildBookingCustomerUpdateInput {
   event: Exclude<BookingCustomerEvent, 'booking_created'>;
   booking: BookingCustomerNotificationSnapshot;
   previous?: BookingCustomerNotificationSnapshot;
+  actor: BookingCustomerNotificationActor; // who changed or cancelled it
   businessName: string;
   teamMemberName: string;
   previousTeamMemberName: string;
-  timeZone: string;
-}
-
-export function formatCustomerTimeRange(
-  booking: BookingCustomerNotificationSnapshot,
-  timeZone: string,
-): string {
-  const date = formatCustomerDate(booking, timeZone);
-  const start = formatIsoInTimezone(
-    booking.bookingStartTime,
-    timeZone,
-    'h:mm a',
-  );
-  const end = formatIsoInTimezone(booking.bookingEndTime, timeZone, 'h:mm a');
-  return `${date}, ${start} – ${end}`;
-}
-
-/** The booking's date where the business is, e.g. 2026-06-16. */
-export function formatCustomerDate(
-  booking: BookingCustomerNotificationSnapshot,
-  timeZone: string,
-): string {
-  return formatIsoInTimezone(booking.bookingStartTime, timeZone, 'yyyy-MM-dd');
+  format: EmailFormat;
 }
 
 export interface BuildCustomerManageBookingNoteInput {
@@ -53,7 +39,7 @@ export interface BuildCustomerManageBookingNoteInput {
   setup: Pick<BookingSetup, 'allowRescheduling' | 'allowCancellations'>;
   cancellationPolicy: BookingPolicies['cancellationPolicy'];
   businessName: string;
-  timeZone: string;
+  format: EmailFormat;
   now?: Date;
 }
 
@@ -65,7 +51,7 @@ export interface BuildCustomerManageBookingNoteInput {
 export function buildCustomerManageBookingNote(
   input: BuildCustomerManageBookingNoteInput,
 ): string {
-  const { bookingStartTime, setup, cancellationPolicy, timeZone } = input;
+  const { bookingStartTime, setup, cancellationPolicy } = input;
   const actions = [
     setup.allowRescheduling ? 'reschedule' : '',
     setup.allowCancellations ? 'cancel' : '',
@@ -82,26 +68,31 @@ export function buildCustomerManageBookingNote(
   if (cutoff.getTime() === Date.parse(bookingStartTime))
     return `You can ${actions} online any time before it starts, using the button above.`;
 
-  const until = formatIsoInTimezone(
-    cutoff.toISOString(),
-    timeZone,
-    'yyyy-MM-dd, h:mm a',
-  );
+  const until = formatEmailDateTime(cutoff.toISOString(), input.format);
   return `You can ${actions} online until ${until}, using the button above.`;
 }
 
-/** Subject, intro and the "was" values for a change or cancellation email. */
+/**
+ * Subject, intro and the "was" values for a change or cancellation email. The
+ * intro says who did it: the customer, from their "Manage booking" link, or
+ * the business.
+ */
 export function buildBookingCustomerUpdateContent(
   input: BuildBookingCustomerUpdateInput,
 ): BookingCustomerUpdateContent {
-  const { event, booking, previous, businessName, timeZone } = input;
+  const { event, booking, previous, businessName, format } = input;
+  const byCustomer = input.actor === 'customer';
   const kind = booking.isClass ? 'class booking' : 'booking';
-  const timeRange = formatCustomerTimeRange(booking, timeZone);
+  const timeRange = formatEmailDateTimeRange(booking, format);
 
   if (event === 'booking_cancelled') {
     return {
-      subject: `Your ${kind} has been cancelled — ${booking.bookingRef}`,
-      intro: `Your ${kind} for ${booking.serviceTitle} at ${businessName} on ${timeRange} has been cancelled.`,
+      subject: byCustomer
+        ? `You cancelled your ${kind} — ${booking.bookingRef}`
+        : `Your ${kind} has been cancelled — ${booking.bookingRef}`,
+      intro: byCustomer
+        ? `You cancelled your ${kind} for ${booking.serviceTitle} at ${businessName} on ${timeRange}.`
+        : `${businessName} has cancelled your ${kind} for ${booking.serviceTitle} on ${timeRange}.`,
       previousServiceName: '',
       timeRange,
       previousTimeRange: '',
@@ -110,25 +101,27 @@ export function buildBookingCustomerUpdateContent(
   }
 
   const previousTimeRange = previous
-    ? formatCustomerTimeRange(previous, timeZone)
+    ? formatEmailDateTimeRange(previous, format)
     : '';
+  const rescheduled = !!previousTimeRange && previousTimeRange !== timeRange;
   const teamMemberChanged =
     !!previous &&
     previous.userId !== booking.userId &&
     input.previousTeamMemberName !== input.teamMemberName;
 
   return {
-    subject: `Your ${kind} has changed — ${booking.bookingRef}`,
-    intro: `${businessName} has made changes to your ${kind}. The new details are below.`,
+    subject: byCustomer
+      ? `You ${rescheduled ? 'rescheduled' : 'changed'} your ${kind} — ${booking.bookingRef}`
+      : `Your ${kind} has changed — ${booking.bookingRef}`,
+    intro: byCustomer
+      ? `You ${rescheduled ? 'rescheduled' : 'made changes to'} your ${kind} at ${businessName}. The new details are below.`
+      : `${businessName} has made changes to your ${kind}. The new details are below.`,
     previousServiceName:
       previous && previous.serviceTitle !== booking.serviceTitle
         ? previous.serviceTitle
         : '',
     timeRange,
-    previousTimeRange:
-      previousTimeRange && previousTimeRange !== timeRange
-        ? previousTimeRange
-        : '',
+    previousTimeRange: rescheduled ? previousTimeRange : '',
     previousTeamMemberName: teamMemberChanged
       ? input.previousTeamMemberName
       : '',

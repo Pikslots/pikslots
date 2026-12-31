@@ -34,6 +34,14 @@ interface SentEmail {
 describe('Customer booking emails', () => {
   const ctx = setupBookingTestContext();
 
+  // Bookings are dated from a month ahead: the customer isn't emailed about one that has started.
+  const FIRST_DAY = Date.now() + 30 * 86_400_000;
+  /** The UTC date `n` days into that month, e.g. "2027-01-31". */
+  const day = (n: number): string =>
+    new Date(FIRST_DAY + n * 86_400_000).toISOString().slice(0, 10);
+  /** A UTC time on that day, e.g. at(1, '09:00'). */
+  const at = (n: number, time: string): string => `${day(n)}T${time}:00.000Z`;
+
   const sentTo = (to: string): SentEmail[] =>
     ctx.sentEmails.mock.calls
       .map(([email]) => email as SentEmail)
@@ -106,11 +114,7 @@ describe('Customer booking emails', () => {
 
   it('emails a confirmation, a change and a cancellation to the customer', async () => {
     const w = await world();
-    const booking = await book(
-      w,
-      '2026-10-01T09:00:00.000Z',
-      '2026-10-01T09:30:00.000Z',
-    );
+    const booking = await book(w, at(1, '09:00'), at(1, '09:30'));
 
     await waitFor(() => sentTo(w.customerEmail).length === 1);
     expect(sentTo(w.customerEmail)[0]).toMatchObject({
@@ -122,8 +126,8 @@ describe('Customer booking emails', () => {
       ctx,
       booking.id,
       editBookingPayload({
-        bookingStartTime: '2026-10-01T11:00:00.000Z',
-        bookingEndTime: '2026-10-01T11:30:00.000Z',
+        bookingStartTime: at(1, '11:00'),
+        bookingEndTime: at(1, '11:30'),
         serviceId: w.serviceId,
         customerId: w.customerId,
         userId: w.userId,
@@ -181,8 +185,8 @@ describe('Customer booking emails', () => {
       return booking;
     };
 
-    const silent = await cancel('2026-10-05', false);
-    const announced = await cancel('2026-10-06');
+    const silent = await cancel(day(5), false);
+    const announced = await cancel(day(6));
 
     await waitFor(() => sentTo(w.customerEmail).length === 1);
     expect(sentTo(w.customerEmail)[0]).toMatchObject({
@@ -213,8 +217,8 @@ describe('Customer booking emails', () => {
         w.userId,
         w.customerId,
         {
-          bookingStartTime: '2026-10-20T09:00:00.000Z',
-          bookingEndTime: '2026-10-20T09:30:00.000Z',
+          bookingStartTime: at(20, '09:00'),
+          bookingEndTime: at(20, '09:30'),
         },
       ),
       w.token,
@@ -265,8 +269,8 @@ describe('Customer booking emails', () => {
       return booking;
     };
 
-    await confirm('2026-10-21', false);
-    const announced = await confirm('2026-10-22');
+    await confirm(day(21), false);
+    const announced = await confirm(day(22));
 
     await waitFor(() => sentTo(w.customerEmail).length === 1);
     expect(sentTo(w.customerEmail).map((e) => e.subject)).toEqual([
@@ -276,11 +280,7 @@ describe('Customer booking emails', () => {
 
   it('sends no confirmation when Confirmations is off', async () => {
     const w = await world({ notifyBookingConfirmation: false });
-    const booking = await book(
-      w,
-      '2026-10-02T09:00:00.000Z',
-      '2026-10-02T09:30:00.000Z',
-    );
+    const booking = await book(w, at(2, '09:00'), at(2, '09:30'));
 
     await deleteBooking(ctx, booking.id, w.ownerToken);
 
@@ -292,11 +292,7 @@ describe('Customer booking emails', () => {
 
   it('sends no change email when Changes is off, or when only the notes change', async () => {
     const w = await world({ notifyBookingConfirmation: false });
-    const booking = await book(
-      w,
-      '2026-10-03T09:00:00.000Z',
-      '2026-10-03T09:30:00.000Z',
-    );
+    const booking = await book(w, at(3, '09:00'), at(3, '09:30'));
     const unchangedTimes = {
       bookingStartTime: booking.payload.bookingStartTime,
       bookingEndTime: booking.payload.bookingEndTime,
@@ -334,8 +330,8 @@ describe('Customer booking emails', () => {
       booking.id,
       editBookingPayload({
         ...unchangedTimes,
-        bookingStartTime: '2026-10-03T12:00:00.000Z',
-        bookingEndTime: '2026-10-03T12:30:00.000Z',
+        bookingStartTime: at(3, '12:00'),
+        bookingEndTime: at(3, '12:30'),
       }),
       w.token,
     );
@@ -351,11 +347,7 @@ describe('Customer booking emails', () => {
 
   it('sends no change email when the edit opts out with notifyCustomer: false', async () => {
     const w = await world({ notifyBookingConfirmation: false });
-    const booking = await book(
-      w,
-      '2026-10-06T09:00:00.000Z',
-      '2026-10-06T09:30:00.000Z',
-    );
+    const booking = await book(w, at(6, '09:00'), at(6, '09:30'));
     const base = {
       bookingStartTime: booking.payload.bookingStartTime,
       bookingEndTime: booking.payload.bookingEndTime,
@@ -369,8 +361,8 @@ describe('Customer booking emails', () => {
       booking.id,
       {
         ...editBookingPayload(base, {
-          bookingStartTime: '2026-10-06T12:00:00.000Z',
-          bookingEndTime: '2026-10-06T12:30:00.000Z',
+          bookingStartTime: at(6, '12:00'),
+          bookingEndTime: at(6, '12:30'),
         }),
         notifyCustomer: false,
       },
@@ -389,11 +381,7 @@ describe('Customer booking emails', () => {
 
   it('rejects a notifyCustomer that is not a boolean', async () => {
     const w = await world();
-    const booking = await book(
-      w,
-      '2026-10-07T09:00:00.000Z',
-      '2026-10-07T09:30:00.000Z',
-    );
+    const booking = await book(w, at(7, '09:00'), at(7, '09:30'));
 
     const res = await editBooking(
       ctx,
@@ -416,24 +404,37 @@ describe('Customer booking emails', () => {
 
   it('sends no cancellation when Cancellations is off', async () => {
     const w = await world({ notifyBookingCancellations: false });
-    const booking = await book(
-      w,
-      '2026-10-04T09:00:00.000Z',
-      '2026-10-04T09:30:00.000Z',
-    );
+    const booking = await book(w, at(4, '09:00'), at(4, '09:30'));
     await waitFor(() => sentTo(w.customerEmail).length === 1);
 
     await deleteBooking(ctx, booking.id, w.ownerToken);
 
     // a second confirmed booking is the next job after the cancellation
-    const next = await book(
-      w,
-      '2026-10-05T09:00:00.000Z',
-      '2026-10-05T09:30:00.000Z',
-    );
+    const next = await book(w, at(5, '09:00'), at(5, '09:30'));
     await waitFor(() => sentTo(w.customerEmail).length === 2);
     expect(sentTo(w.customerEmail).map((e) => e.subject)).toEqual([
       `Your booking is confirmed — ${booking.bookingId}`,
+      `Your booking is confirmed — ${next.bookingId}`,
+    ]);
+  });
+
+  it('sends nothing about a booking entered or deleted after it started', async () => {
+    const w = await world();
+    const yesterday = new Date(Date.now() - 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const past = await book(
+      w,
+      `${yesterday}T09:00:00.000Z`,
+      `${yesterday}T09:30:00.000Z`,
+    );
+    const deleted = await deleteBooking(ctx, past.id, w.ownerToken);
+    expect(deleted.status).toBe(200);
+
+    // an upcoming booking is the next job after those two
+    const next = await book(w, at(8, '09:00'), at(8, '09:30'));
+    await waitFor(() => sentTo(w.customerEmail).length === 1);
+    expect(sentTo(w.customerEmail).map((e) => e.subject)).toEqual([
       `Your booking is confirmed — ${next.bookingId}`,
     ]);
   });

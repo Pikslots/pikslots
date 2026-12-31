@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Calendar } from '@fullcalendar/core';
+	import { Calendar, type EventApi } from '@fullcalendar/core';
 	import dayGridPlugin from '@fullcalendar/daygrid';
 	import timeGridPlugin from '@fullcalendar/timegrid';
 	import listPlugin from '@fullcalendar/list';
@@ -12,6 +12,7 @@
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
 	import { getCustomerByIdQueryOptions } from '../api/customer/get.customer.by.id.query';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
+	import { getBookingByIdQueryOptions } from '../api/booking/get.booking.by.id.query';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
 	import ViewBookingDialog from './dialogs/view.booking.svelte';
@@ -270,6 +271,82 @@
 		if (!createDialogOpen) initialCustomerId = undefined;
 	});
 
+	// Opens the booking's dialog from its calendar event
+	function openBooking(
+		id: string,
+		title: string,
+		start: Date,
+		end: Date,
+		p: EventApi['extendedProps']
+	) {
+		selectedBooking = {
+			id: id,
+			title: title,
+			start: start,
+			end: end,
+			durationMins: p.durationMins,
+			host: p.host,
+			guests: p.guests,
+			bookingId: p.bookingId,
+			source: p.source,
+			color: p.serviceColor as string,
+			status: p.status as BookingStatus,
+			cancelledBy: p.cancelledBy as string | undefined,
+			cancelledAt: p.cancelledAt as Date | undefined,
+			notes: p.notes as string | undefined,
+			customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
+			paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
+			serviceId: p.serviceId as string,
+			customerId: p.customerId as string,
+			userId: p.userId as string,
+			serviceSnapshot: p.serviceSnapshot as {
+				title: string;
+				durationInMins: number;
+				cost: number;
+				colorCode: string;
+			}
+		};
+		dialogOpen = true;
+	}
+
+	// ── Booking opened from a link (`?bookingId=`, as in the team's booking emails) ──
+
+	let linkedBookingId = $state<string | null>(null);
+
+	$effect(() => {
+		const id = $page.url.searchParams.get('bookingId');
+		if (!id) return;
+		linkedBookingId = id;
+		goto(resolve('/home/bookings'), { replaceState: true, keepFocus: true });
+	});
+
+	const linkedBookingQuery = createQuery(() => ({
+		...getBookingByIdQueryOptions(linkedBookingId ?? '', !!linkedBookingId),
+		retry: false
+	}));
+
+	// Show the booking's day, so the calendar loads the bookings around it
+	$effect(() => {
+		const linked = linkedBookingQuery.data;
+		if (!linked || linked.id !== linkedBookingId) return;
+		untrack(() => fullCalendar?.gotoDate(linked.bookingStartTime));
+	});
+
+	// A deleted booking, or one of another business, opens nothing
+	$effect(() => {
+		if (linkedBookingQuery.isError) linkedBookingId = null;
+	});
+
+	// Open it once it is on the calendar, with the names of its customer and team member loaded
+	$effect(() => {
+		if (!linkedBookingId) return;
+		if (usersQuery.isPending || customersQuery.isPending) return;
+		const event = bookingEvents.find((e) => e.id === linkedBookingId);
+		if (!event) return;
+		linkedBookingId = null;
+		untrack(() => openBooking(event.id, event.title, event.start, event.end, event.extendedProps));
+	});
+
 	const allEvents = $derived(
 		paymentFilter === 'all' ? [...bookingEvents, ...classSessionEvents] : bookingEvents
 	);
@@ -394,34 +471,7 @@
 						return;
 					}
 
-					selectedBooking = {
-						id: info.event.id,
-						title: info.event.title,
-						start: info.event.start!,
-						end: info.event.end!,
-						durationMins: p.durationMins,
-						host: p.host,
-						guests: p.guests,
-						bookingId: p.bookingId,
-						source: p.source,
-						color: p.serviceColor as string,
-						status: p.status as BookingStatus,
-						cancelledBy: p.cancelledBy as string | undefined,
-						cancelledAt: p.cancelledAt as Date | undefined,
-						notes: p.notes as string | undefined,
-						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
-						paymentStatus: (p.paymentStatus as BookingPaymentStatus | null) ?? null,
-						serviceId: p.serviceId as string,
-						customerId: p.customerId as string,
-						userId: p.userId as string,
-						serviceSnapshot: p.serviceSnapshot as {
-							title: string;
-							durationInMins: number;
-							cost: number;
-							colorCode: string;
-						}
-					};
-					dialogOpen = true;
+					openBooking(info.event.id, info.event.title, info.event.start!, info.event.end!, p);
 				},
 				height: '100%',
 				expandRows: true,
