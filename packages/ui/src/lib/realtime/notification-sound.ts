@@ -34,16 +34,22 @@ function getContext(): AudioContext | null {
 	return context;
 }
 
-// Browsers keep an AudioContext suspended until the user interacts with the page,
-// so resume it on the first interaction to let later socket notifications play.
+// Browsers block audio until the user has interacted with the page. Not every input
+// event counts: Escape and the start of a touch don't.
+function isAudioAllowed(): boolean {
+	return navigator.userActivation?.hasBeenActive ?? true;
+}
+
+// Resume the AudioContext on the first real interaction, so that later socket
+// notifications can play. Keep listening until an event counts as one.
 if (typeof window !== 'undefined') {
+	const events = ['pointerdown', 'pointerup', 'keydown'] as const;
 	const unlock = () => {
+		if (!isAudioAllowed()) return;
 		void getContext()?.resume();
-		window.removeEventListener('pointerdown', unlock);
-		window.removeEventListener('keydown', unlock);
+		for (const event of events) window.removeEventListener(event, unlock);
 	};
-	window.addEventListener('pointerdown', unlock);
-	window.addEventListener('keydown', unlock);
+	for (const event of events) window.addEventListener(event, unlock);
 }
 
 export function setNotificationSoundPreferences(value: SoundPreferences | null): void {
@@ -56,6 +62,7 @@ export function setReminderSoundType(value: SupportedSoundTypes | null): void {
 }
 
 export function playSound(soundType: SupportedSoundTypes): void {
+	if (typeof window === 'undefined' || !isAudioAllowed()) return; // otherwise it would play late, on the first click
 	const ctx = getContext();
 	if (!ctx) return;
 	if (ctx.state === 'suspended') void ctx.resume();
