@@ -1,7 +1,7 @@
+import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { err, ok } from '@pikslots/domain';
 import type {
-  InfrastructureError,
   CustomerManageBookingCodeTooSoonError,
   CustomerManageBookingError,
   CustomerRequestBookingCodeCommand,
@@ -10,8 +10,11 @@ import type {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_CODE_LIMITS } from '@pikslots/shared';
+import { Queue } from 'bullmq';
 import { CustomerManageBookingCodeService } from 'src/shared/cache/customer-manage-booking/customer.manage.booking.code.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import { EMAIL_JOBS } from 'src/shared/queue/jobs';
+import type { EmailSendJobData } from 'src/shared/queue/jobs';
+import { EMAIL_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { maskEmail } from './mask.email';
 
@@ -24,7 +27,12 @@ export class CustomerRequestBookingCodeUseCaseImpl implements CustomerRequestBoo
   constructor(
     private readonly loader: CustomerManageBookingLoader,
     private readonly codes: CustomerManageBookingCodeService,
-    private readonly emailService: PikslotEmailService,
+    @InjectQueue(EMAIL_QUEUE)
+    private readonly emailQueue: Queue<
+      EmailSendJobData,
+      void,
+      typeof EMAIL_JOBS.SEND
+    >,
   ) {}
 
   async execute(
@@ -50,7 +58,7 @@ export class CustomerRequestBookingCodeUseCaseImpl implements CustomerRequestBoo
       });
 
     const verb = command.action === 'reschedule' ? 'reschedule' : 'cancel';
-    const sent = await this.emailService.sendEmail({
+    await this.emailQueue.add(EMAIL_JOBS.SEND, {
       to: customerEmail,
       subject: `Your code to ${verb} booking ${booking.bookingId}`,
       template: 'otp',
@@ -63,13 +71,6 @@ export class CustomerRequestBookingCodeUseCaseImpl implements CustomerRequestBoo
         intro: `Use the code below to ${verb} your booking ${booking.bookingId} at ${business.name}. If you didn't ask for it, you can ignore this email.`,
       },
     });
-    if (!sent.ok)
-      return err<InfrastructureError>({
-        kind: 'infrastructure',
-        message: 'Failed to send the verification code. Please try again.',
-        cause: sent.error,
-        timestamp: new Date(),
-      });
 
     return ok({ maskedEmail: maskEmail(customerEmail) });
   }

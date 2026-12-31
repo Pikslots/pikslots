@@ -12,10 +12,12 @@ import { USER_TEST_DATA } from '../repository/user.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { ResendInviteUseCaseImpl } from './resend.invite.usecase.impl';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import {
+  AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 // Mock uuid to avoid ESM parsing issues
 jest.mock('uuid', () => ({
@@ -31,7 +33,7 @@ type SentEmail = {
 describe('ResendInviteUseCaseImpl', () => {
   let useCase: ResendInviteUseCaseImpl;
   let jwtService: jest.Mocked<JwtInviteService>;
-  let emailService: jest.Mocked<PikslotEmailService>;
+  let emailQueue: { add: jest.Mock };
   let otpService: { delete: jest.Mock };
   let auditLogQueue: { add: jest.Mock };
   let securityContext: SecurityContext;
@@ -51,16 +53,15 @@ describe('ResendInviteUseCaseImpl', () => {
       businessId: 'business-1',
     };
 
+    emailQueue = { add: jest.fn().mockResolvedValue(undefined) };
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         ResendInviteUseCaseImpl,
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
-        {
-          provide: PikslotEmailService,
-          useValue: { sendEmail: jest.fn().mockResolvedValue({ ok: true }) },
-        },
+        { provide: getQueueToken(EMAIL_QUEUE), useValue: emailQueue },
         {
           provide: JwtInviteService,
           useValue: {
@@ -78,7 +79,6 @@ describe('ResendInviteUseCaseImpl', () => {
 
     useCase = moduleRef.get(ResendInviteUseCaseImpl);
     jwtService = moduleRef.get(JwtInviteService);
-    emailService = moduleRef.get(PikslotEmailService);
     repo = moduleRef.get(IUserRepository);
   });
 
@@ -96,8 +96,7 @@ describe('ResendInviteUseCaseImpl', () => {
     const result = await useCase.execute({ userId: 'user-standard-1' });
 
     expect(result.ok).toBe(true);
-    const sent = emailService.sendEmail.mock
-      .calls[0][0] as unknown as SentEmail;
+    const [, sent] = emailQueue.add.mock.calls[0] as [string, SentEmail];
     expect(sent.to).toBe('eve@acme.com');
     expect(sent.template).toBe('user-invite');
     expect(sent.context.acceptUrl).toBe('http://app/user-invite?jid=new-token');
@@ -113,8 +112,7 @@ describe('ResendInviteUseCaseImpl', () => {
     const result = await useCase.execute({ userId: 'user-business-owner-1' });
 
     expect(result.ok).toBe(true);
-    const sent = emailService.sendEmail.mock
-      .calls[0][0] as unknown as SentEmail;
+    const [, sent] = emailQueue.add.mock.calls[0] as [string, SentEmail];
     expect(sent.template).toBe('welcome');
   });
 
@@ -138,11 +136,10 @@ describe('ResendInviteUseCaseImpl', () => {
     });
   });
 
-  it('saves the new link id before sending the email', async () => {
+  it('saves the new link id before queueing the email', async () => {
     let savedIdWhenSent: string | null = null;
-    emailService.sendEmail.mockImplementation(async () => {
+    emailQueue.add.mockImplementation(async () => {
       savedIdWhenSent = (await userOf('user-standard-1')).inviteTokenId;
-      return { ok: true } as never;
     });
 
     await useCase.execute({ userId: 'user-standard-1' });
@@ -180,7 +177,7 @@ describe('ResendInviteUseCaseImpl', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('invite_already_accepted');
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 
   it('returns user_management_not_authorized for a caller from another business', async () => {
@@ -191,7 +188,7 @@ describe('ResendInviteUseCaseImpl', () => {
     expect(result.ok).toBe(false);
     if (!result.ok)
       expect(result.error.kind).toBe('user_management_not_authorized');
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 
   it('returns user_no_access for a No Access user', async () => {
@@ -199,22 +196,6 @@ describe('ResendInviteUseCaseImpl', () => {
 
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('user_no_access');
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
-  });
-
-  it('returns infrastructure error when the email fails', async () => {
-    emailService.sendEmail.mockResolvedValue({
-      ok: false,
-      error: {
-        kind: 'infrastructure',
-        message: 'smtp down',
-        timestamp: new Date(),
-      },
-    } as never);
-
-    const result = await useCase.execute({ userId: 'user-standard-1' });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.kind).toBe('infrastructure');
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 });

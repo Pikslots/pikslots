@@ -6,19 +6,24 @@ import { UserRepositoryTestImpl } from '../repository/user.repository.fake.impl'
 import { RequestInviteOtpUseCaseImpl } from './request.invite.otp.usecase.impl';
 import { InviteOtpCacheService } from 'src/shared/cache/invite/invite.otp.cache.service';
 import { OtpService } from 'src/shared/cache/otp/otp.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import { EMAIL_JOBS } from 'src/shared/queue/jobs';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import {
+  AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 describe('RequestInviteOtpUseCaseImpl', () => {
   let useCase: RequestInviteOtpUseCaseImpl;
   let otpService: jest.Mocked<OtpService>;
   const resetAttempts = jest.fn().mockResolvedValue(undefined);
   let jwtService: jest.Mocked<JwtInviteService>;
-  let emailService: jest.Mocked<PikslotEmailService>;
+  let emailQueue: { add: jest.Mock };
   let repo: UserRepositoryTestImpl;
 
   beforeEach(async () => {
+    emailQueue = { add: jest.fn().mockResolvedValue(undefined) };
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RequestInviteOtpUseCaseImpl,
@@ -31,7 +36,7 @@ describe('RequestInviteOtpUseCaseImpl', () => {
             resetAttempts,
           },
         },
-        { provide: PikslotEmailService, useValue: { sendEmail: jest.fn() } },
+        { provide: getQueueToken(EMAIL_QUEUE), useValue: emailQueue },
         {
           provide: JwtInviteService,
           useValue: { verifyInviteToken: jest.fn() },
@@ -46,7 +51,6 @@ describe('RequestInviteOtpUseCaseImpl', () => {
     useCase = moduleRef.get(RequestInviteOtpUseCaseImpl);
     otpService = moduleRef.get(OtpService);
     jwtService = moduleRef.get(JwtInviteService);
-    emailService = moduleRef.get(PikslotEmailService);
     repo = moduleRef.get(IUserRepository);
   });
 
@@ -58,11 +62,17 @@ describe('RequestInviteOtpUseCaseImpl', () => {
       }),
     );
     otpService.generate.mockResolvedValue('123456');
-    (emailService.sendEmail as jest.Mock).mockResolvedValue({ ok: true });
     const result = await useCase.execute({ token: 'tok' });
 
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.message).toBe('success');
+    expect(emailQueue.add).toHaveBeenCalledWith(
+      EMAIL_JOBS.SEND,
+      expect.objectContaining({
+        template: 'otp',
+        context: expect.objectContaining({ otp: '123456' }) as unknown,
+      }),
+    );
   });
 
   it('starts a new code with a clean wrong-guess count', async () => {
@@ -73,7 +83,6 @@ describe('RequestInviteOtpUseCaseImpl', () => {
       }),
     );
     otpService.generate.mockResolvedValue('123456');
-    (emailService.sendEmail as jest.Mock).mockResolvedValue({ ok: true });
 
     await useCase.execute({ token: 'tok' });
 
@@ -187,7 +196,7 @@ describe('RequestInviteOtpUseCaseImpl', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('invite_link_replaced');
     expect(otpService.generate).not.toHaveBeenCalled();
-    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(emailQueue.add).not.toHaveBeenCalled();
   });
 
   it('returns invite_link_replaced for a link without a jti once the user has a link id', async () => {
@@ -213,7 +222,6 @@ describe('RequestInviteOtpUseCaseImpl', () => {
       }),
     );
     otpService.generate.mockResolvedValue('123456');
-    (emailService.sendEmail as jest.Mock).mockResolvedValue({ ok: true });
 
     const result = await useCase.execute({ token: 'new-tok' });
 

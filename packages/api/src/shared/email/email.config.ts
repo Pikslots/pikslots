@@ -20,7 +20,13 @@ export const EmailConfigModule = MailerModule.forRootAsync({
     },
     template: {
       dir: join(__dirname, 'templates'),
-      adapter: new HandlebarsAdapter(),
+      // The templates link a web font. Left on, the CSS inliner downloads that
+      // stylesheet for every email with a blocking call, which freezes the
+      // whole API for a second or more. Nothing from it reaches the email: the
+      // inliner drops the link and the font rules, so the HTML is the same.
+      adapter: new HandlebarsAdapter(undefined, {
+        inlineCssOptions: { loadRemoteStylesheets: false },
+      }),
       options: { strict: true },
     },
     // Shared snippets (e.g. {{> logo}}) — the adapter reads partials from the top-level options

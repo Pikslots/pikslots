@@ -15,9 +15,12 @@ jest.mock('uuid', () => ({
 }));
 
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import { EMAIL_JOBS } from 'src/shared/queue/jobs';
 import { JwtInviteService } from 'src/shared/security/jwt/jwt.invite.service';
-import { AUDIT_LOG_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import {
+  AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 import { InviteUserUsecaseImpl } from './invite.user.usecase.impl';
 
 describe('InviteUserUsecaseImpl', () => {
@@ -43,10 +46,8 @@ describe('InviteUserUsecaseImpl', () => {
           },
         },
         {
-          provide: PikslotEmailService,
-          useValue: {
-            sendEmail: jest.fn().mockResolvedValue({ ok: true }),
-          },
+          provide: getQueueToken(EMAIL_QUEUE),
+          useValue: { add: jest.fn().mockResolvedValue(undefined) },
         },
         {
           provide: JwtInviteService,
@@ -279,7 +280,7 @@ describe('InviteUserUsecaseImpl', () => {
 
   describe('invite emails', () => {
     const createUseCaseWithEmailSpy = async () => {
-      const sendEmail = jest.fn().mockResolvedValue({ ok: true });
+      const queueEmail = jest.fn().mockResolvedValue(undefined);
       const signInviteToken = jest.fn().mockReturnValue('token');
       const moduleRef: TestingModule = await Test.createTestingModule({
         providers: [
@@ -297,7 +298,10 @@ describe('InviteUserUsecaseImpl', () => {
               businessId: null,
             },
           },
-          { provide: PikslotEmailService, useValue: { sendEmail } },
+          {
+            provide: getQueueToken(EMAIL_QUEUE),
+            useValue: { add: queueEmail },
+          },
           {
             provide: JwtInviteService,
             useValue: { signInviteToken },
@@ -317,21 +321,21 @@ describe('InviteUserUsecaseImpl', () => {
 
       return {
         useCase: moduleRef.get(InviteUserUsecaseImpl),
-        sendEmail,
+        queueEmail,
         signInviteToken,
         repo: moduleRef.get<UserRepositoryTestImpl>(IUserRepository),
       };
     };
 
-    it('sends the welcome email with an accept link to an invited Business Owner', async () => {
-      const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+    it('queues the welcome email with an accept link to an invited Business Owner', async () => {
+      const { useCase, queueEmail } = await createUseCaseWithEmailSpy();
       const command = buildCommand('Business Owner');
 
       const result = await useCase.execute(command);
 
       expect(result.ok).toBe(true);
-      expect(sendEmail).toHaveBeenCalledTimes(1);
-      expect(sendEmail).toHaveBeenCalledWith({
+      expect(queueEmail).toHaveBeenCalledTimes(1);
+      expect(queueEmail).toHaveBeenCalledWith(EMAIL_JOBS.SEND, {
         to: command.email,
         subject: 'Welcome to Pikslots',
         template: 'welcome',
@@ -361,15 +365,16 @@ describe('InviteUserUsecaseImpl', () => {
     });
 
     it.each(['Admin', 'Enhanced', 'Standard'] as UserRole[])(
-      'sends the user-invite email to an invited %s',
+      'queues the user-invite email for an invited %s',
       async (role) => {
-        const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+        const { useCase, queueEmail } = await createUseCaseWithEmailSpy();
 
         const result = await useCase.execute(buildCommand(role));
 
         expect(result.ok).toBe(true);
-        expect(sendEmail).toHaveBeenCalledTimes(1);
-        const [options] = sendEmail.mock.calls[0] as [
+        expect(queueEmail).toHaveBeenCalledTimes(1);
+        const [, options] = queueEmail.mock.calls[0] as [
+          string,
           { template: string; context: { businessName: string } },
         ];
         expect(options.template).toBe('user-invite');
@@ -377,13 +382,13 @@ describe('InviteUserUsecaseImpl', () => {
       },
     );
 
-    it('sends no email to an invited No Access user', async () => {
-      const { useCase, sendEmail } = await createUseCaseWithEmailSpy();
+    it('queues no email for an invited No Access user', async () => {
+      const { useCase, queueEmail } = await createUseCaseWithEmailSpy();
 
       const result = await useCase.execute(buildCommand('No Access'));
 
       expect(result.ok).toBe(true);
-      expect(sendEmail).not.toHaveBeenCalled();
+      expect(queueEmail).not.toHaveBeenCalled();
     });
   });
 });

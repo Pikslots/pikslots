@@ -7,6 +7,7 @@ export const CUSTOMER_IMPORT_QUEUE = 'customer.import' as const;
 export const REVIEW_REQUEST_QUEUE = 'review.request' as const;
 export const PAYMENT_TRANSACTION_QUEUE = 'payment.transaction' as const;
 export const PAYMENT_PROVIDER_QUEUE = 'payment.provider' as const;
+export const EMAIL_QUEUE = 'email' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {

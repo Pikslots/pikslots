@@ -44,14 +44,21 @@ The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.em
 
 | Flow | Template | Sent | If sending fails |
 | --- | --- | --- | --- |
-| Invite a member | `welcome` or `user-invite` | During the request | The request fails |
-| Resend an invitation | same | During the request | An error is returned |
-| Invitation code | `otp` | During the request | An error is returned |
-| Password reset code | `otp` | During the request | An error is returned |
+| Invite a member | `welcome` or `user-invite` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Resend an invitation | same | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Invitation code | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Code to reschedule or cancel from the booking's link | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
+| Password reset code | `otp` | By a queue worker (`email` queue) | The job is retried, up to 3 attempts; the request has already answered success |
 | Booking confirmation, change or cancellation to the customer | `booking-confirmation` or `booking-customer-update` | By a queue worker | The job is retried, up to 3 attempts |
 | Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
 
 Members with the role `No Access` are never emailed an invitation, since they can't sign in.
+
+No email is sent during a request. The first five go through the `email` queue, so the request doesn't wait for the mail server, and a real account and an unknown address answer a password reset in the same time. If an invitation never arrives, **Resend invite** sends a new one. To queue another email, add an `EMAIL_JOBS.SEND` job to the `email` queue with the same options `sendEmail` takes; `EmailProcessor` in `shared/email/` sends it.
+
+<Callout title="No remote stylesheets">
+The CSS inliner is configured with `loadRemoteStylesheets: false` in `email.config.ts`. With the library's default it downloads every stylesheet a template links, for every email, with a blocking call that stops the API from serving any request for a second or more. Keep the setting, and put a template's CSS in its own `<style>` block.
+</Callout>
 
 ### Booking emails
 
