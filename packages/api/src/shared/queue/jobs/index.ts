@@ -9,3 +9,4 @@ export * from './customer.import.events';
 export * from './review.request.events';
 export * from './payment.transaction.events';
 export * from './payment.provider.events';
+export * from './email.events';

@@ -5,7 +5,7 @@ import { setupUserTestContext } from './support/user-test-context';
 import {
   createBusiness,
   createStaffUser,
-  extractOtp,
+  waitForPasswordResetOtp,
   extractSessionCookie,
   forgotPassword,
   login,
@@ -33,7 +33,7 @@ describe(`POST ${USER_ENDPOINTS.FORGOT_PASSWORD} -> ${USER_ENDPOINTS.VERIFY_PASS
     await forgotPassword(ctx, email).then((res) =>
       expect(res.status).toBe(200),
     );
-    const otp = extractOtp(ctx, email);
+    const otp = await waitForPasswordResetOtp(ctx, email);
 
     const verifyResponse = await verifyPasswordResetOtp(ctx, { email, otp });
     expect(verifyResponse.status).toBe(200);
@@ -78,7 +78,7 @@ describe(`POST ${USER_ENDPOINTS.FORGOT_PASSWORD} -> ${USER_ENDPOINTS.VERIFY_PASS
     await forgotPassword(ctx, email).then((res) =>
       expect(res.status).toBe(200),
     );
-    const otp = extractOtp(ctx, email);
+    const otp = await waitForPasswordResetOtp(ctx, email);
     const wrongOtp = otp === '000000' ? '111111' : '000000';
 
     for (let i = 0; i < 4; i++) {
@@ -100,7 +100,7 @@ describe(`POST ${USER_ENDPOINTS.FORGOT_PASSWORD} -> ${USER_ENDPOINTS.VERIFY_PASS
     const { id: businessId } = await createBusiness(ctx);
     const { email } = await createStaffUser(ctx, businessId, 'Standard');
     await forgotPassword(ctx, email);
-    const otp = extractOtp(ctx, email);
+    const otp = await waitForPasswordResetOtp(ctx, email);
     const { resetToken } = successBody<{ resetToken: string }>(
       await verifyPasswordResetOtp(ctx, { email, otp }),
     ).data;

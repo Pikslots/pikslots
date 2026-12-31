@@ -11,6 +11,7 @@ import {
 import { unique } from '../../common/unique-id';
 import { endpointForParams } from '../../common/endpoint-path';
 import { authHeader, tokenFor } from '../../common/auth';
+import { waitFor } from '../../common/wait-for';
 import type { SupertestResponse } from '../../common/http-envelope';
 import type {
   EmailTemplateContextMap,
@@ -176,15 +177,36 @@ export function inviteUserPayload(
   };
 }
 
+/**
+ * Emails are queued and sent by a worker, so one arrives a moment after its
+ * request has answered. This runs the request and, when it succeeds, waits
+ * for the email, so the caller can read the link or the code straight away.
+ */
+async function andWaitForItsEmail(
+  ctx: UserTestContext,
+  send: () => PromiseLike<SupertestResponse>,
+): Promise<SupertestResponse> {
+  const emailsBefore = ctx.sentEmails.mock.calls.length;
+  const response = await send();
+  if (response.status < 300)
+    await waitFor(() => ctx.sentEmails.mock.calls.length > emailsBefore);
+  return response;
+}
+
 export async function inviteUser(
   ctx: UserTestContext,
   payload: InviteUserPayload,
   actorToken: string,
 ): Promise<SupertestResponse> {
-  return request(ctx.app.getHttpServer())
-    .post(USER_ENDPOINTS.INVITE)
-    .set(authHeader(actorToken))
-    .send(payload);
+  const send = () =>
+    request(ctx.app.getHttpServer())
+      .post(USER_ENDPOINTS.INVITE)
+      .set(authHeader(actorToken))
+      .send(payload);
+
+  return payload.role === 'No Access' // never emailed, since they can't sign in
+    ? send()
+    : andWaitForItsEmail(ctx, send);
 }
 
 function findCapturedEmail<T extends keyof EmailTemplateContextMap>(
@@ -232,18 +254,22 @@ export async function resendInvite(
   userId: string,
   actorToken: string,
 ): Promise<SupertestResponse> {
-  return request(ctx.app.getHttpServer())
-    .post(endpointForParams(USER_ENDPOINTS.RESEND_INVITE, { userId }))
-    .set(authHeader(actorToken));
+  return andWaitForItsEmail(ctx, () =>
+    request(ctx.app.getHttpServer())
+      .post(endpointForParams(USER_ENDPOINTS.RESEND_INVITE, { userId }))
+      .set(authHeader(actorToken)),
+  );
 }
 
 export async function requestInviteOtp(
   ctx: UserTestContext,
   token: string,
 ): Promise<SupertestResponse> {
-  return request(ctx.app.getHttpServer())
-    .post(USER_ENDPOINTS.REQUEST_INVITE_OTP)
-    .send({ token });
+  return andWaitForItsEmail(ctx, () =>
+    request(ctx.app.getHttpServer())
+      .post(USER_ENDPOINTS.REQUEST_INVITE_OTP)
+      .send({ token }),
+  );
 }
 
 /** Pulls the real OTP code out of the captured 'otp' email, matched by recipient. */
@@ -253,6 +279,24 @@ export function extractOtp(
 ): string {
   const email = findCapturedEmail(ctx, 'otp', recipientEmail);
   return email.context.otp;
+}
+
+/**
+ * The password reset code. That email is queued and sent by a worker, so it
+ * arrives a moment after the request has answered.
+ */
+export async function waitForPasswordResetOtp(
+  ctx: UserTestContext,
+  recipientEmail: string,
+): Promise<string> {
+  await waitFor(() =>
+    (
+      ctx.sentEmails.mock.calls as Array<
+        Array<SendEmailOptions<keyof EmailTemplateContextMap>>
+      >
+    ).some((c) => c[0]?.template === 'otp' && c[0]?.to === recipientEmail),
+  );
+  return extractOtp(ctx, recipientEmail);
 }
 
 export async function acceptInvite(

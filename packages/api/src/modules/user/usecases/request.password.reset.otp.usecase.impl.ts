@@ -20,12 +20,13 @@ import {
   PASSWORD_RESET_OTP_EXPIRY_IN_MINS,
   PasswordResetCacheService,
 } from 'src/shared/cache/password-reset/password.reset.cache.service';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import {
   AUDIT_LOG_QUEUE,
+  EMAIL_QUEUE,
   PIKSLOT_EVENTS,
 } from 'src/shared/queue/jobs/pikslot.events';
-import type { AuditLogJobName } from 'src/shared/queue/jobs';
+import { EMAIL_JOBS } from 'src/shared/queue/jobs';
+import type { AuditLogJobName, EmailSendJobData } from 'src/shared/queue/jobs';
 
 @Injectable()
 export class RequestPasswordResetOtpUseCaseImpl implements RequestPasswordResetOtpUseCase {
@@ -34,7 +35,12 @@ export class RequestPasswordResetOtpUseCaseImpl implements RequestPasswordResetO
     private readonly userRepository: UserRepository,
     private readonly otpService: OtpService,
     private readonly passwordResetCache: PasswordResetCacheService,
-    private readonly emailService: PikslotEmailService,
+    @InjectQueue(EMAIL_QUEUE)
+    private readonly emailQueue: Queue<
+      EmailSendJobData,
+      void,
+      typeof EMAIL_JOBS.SEND
+    >,
     @InjectQueue(AUDIT_LOG_QUEUE)
     private readonly auditLogQueue: Queue<
       AuditLogJobDataShape,
@@ -73,7 +79,9 @@ export class RequestPasswordResetOtpUseCaseImpl implements RequestPasswordResetO
     );
     await this.passwordResetCache.resetAttempts(user.id);
 
-    const emailResult = await this.emailService.sendEmail({
+    // Queued, not sent here: waiting for the mail server would make a real
+    // account answer slower than an unknown one, which tells them apart.
+    await this.emailQueue.add(EMAIL_JOBS.SEND, {
       to: user.email,
       subject: 'Your Pikslots password reset code',
       template: 'otp',
@@ -84,15 +92,6 @@ export class RequestPasswordResetOtpUseCaseImpl implements RequestPasswordResetO
         intro: 'Use the code below to reset your Pikslots password.',
       },
     });
-
-    if (!emailResult.ok) {
-      return err<InfrastructureError>({
-        kind: 'infrastructure',
-        message: 'Failed to send password reset email. Please try again.',
-        timestamp: new Date(),
-        cause: 'Failed to send password reset email',
-      });
-    }
 
     await this.logPasswordResetRequestedAudit(user);
 
