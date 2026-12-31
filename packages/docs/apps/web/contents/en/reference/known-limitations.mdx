@@ -17,6 +17,7 @@ These settings are saved and returned by the API, and most have a control in the
 | Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
 | Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
 | Some booking-setup switches | `bookingSetup`: customer login, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
+| Booking page switches with no control | `bookingSetup`: `showFirstAvailable`, `showBookNewButton`, `hidePikslotsBranding`; `bookingCustomization`: `showLocalTime`; `appearInSearchResults` | <Badge tone="amber">Not applied</Badge> Hidden in the dashboard until they do something. The "book another" button follows `bookingCustomization.showBookAnotherAppointmentButton`. |
 | Business status and subscription | `status`, `subscriptionPlan`, `subscriptionStatus`, `trialEndsAt` | <Badge tone="amber">Not applied</Badge> Nothing is gated on them. |
 
 ## Not built yet

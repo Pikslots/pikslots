@@ -56,7 +56,6 @@
 	let accordionView = $state(false);
 	let allowRescheduling = $state(false);
 	let allowCancellations = $state(false);
-	let bookNewButton = $state(false);
 
 	// ── Contact fields ─────────────────────────────────────────────
 	let contactFields = $state([
@@ -124,7 +123,6 @@
 			accordionView = s.accordionView;
 			allowRescheduling = s.allowRescheduling;
 			allowCancellations = s.allowCancellations;
-			bookNewButton = s.showBookNewButton;
 
 			contactFields = [
 				{
@@ -187,7 +185,6 @@
 				accordionView !== business.bookingSetup.accordionView ||
 				allowRescheduling !== business.bookingSetup.allowRescheduling ||
 				allowCancellations !== business.bookingSetup.allowCancellations ||
-				bookNewButton !== business.bookingSetup.showBookNewButton ||
 				contactFields[0].required !== business.bookingContactFields.name.required ||
 				contactFields[1].enabled !== business.bookingContactFields.phone.enabled ||
 				contactFields[1].required !== business.bookingContactFields.phone.required ||
@@ -267,7 +264,7 @@
 			accordionView,
 			allowRescheduling,
 			allowCancellations,
-			showBookNewButton: bookNewButton,
+			showBookNewButton: business.bookingSetup.showBookNewButton,
 			nameEnabled: contactFields[0].enabled,
 			nameRequired: contactFields[0].required,
 			emailEnabled: contactFields[2].enabled,
@@ -332,7 +329,7 @@
 
 			<div class="flex flex-col gap-2.5">
 				{#if business === null}
-					{#each Array(9) as _, i (i)}
+					{#each Array(5) as _, i (i)}
 						<div class="flex items-center gap-3">
 							<Skeleton class="h-5 w-9 rounded-full" />
 							<Skeleton class="h-3.5 w-36 rounded" />
@@ -455,25 +452,6 @@
 					   shadow-md group-hover:block"
 							>
 								{m.prefs_tip_cancel()}
-							</div>
-						</div>
-					</div>
-
-					<!-- 'Book new appointment' button -->
-					<div class="flex items-center gap-3">
-						<Switch bind:checked={bookNewButton} />
-						<span class="text-xs">{m.prefs_book_new_button()}</span>
-						<div class="group relative">
-							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
-
-							<div
-								class="absolute bottom-full left-1/2 z-50 mt-2
-					   hidden w-48 -translate-x-1/2
-					   rounded-md bg-popover px-3 py-2
-					   text-xs text-popover-foreground
-					   shadow-md group-hover:block"
-							>
-								{m.prefs_tip_book_new()}
 							</div>
 						</div>
 					</div>

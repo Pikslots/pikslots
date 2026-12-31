@@ -43,7 +43,6 @@
 	let showPrices = $state(false);
 	let showDuration = $state(false);
 	let showBusinessHours = $state(false);
-	let showLocalTime = $state(false);
 	let bookAnotherButton = $state(false);
 
 	// ── Labels ─────────────────────────────────────────────────────
@@ -75,7 +74,6 @@
 			showPrices = c.showServiceAndClassPrices;
 			showDuration = c.showServiceAndClassDuration;
 			showBusinessHours = c.showBusinessHours;
-			showLocalTime = c.showLocalTime;
 			bookAnotherButton = c.showBookAnotherAppointmentButton;
 
 			labelService = l.service;
@@ -102,7 +100,6 @@
 				showPrices !== business.bookingCustomization.showServiceAndClassPrices ||
 				showDuration !== business.bookingCustomization.showServiceAndClassDuration ||
 				showBusinessHours !== business.bookingCustomization.showBusinessHours ||
-				showLocalTime !== business.bookingCustomization.showLocalTime ||
 				bookAnotherButton !== business.bookingCustomization.showBookAnotherAppointmentButton ||
 				labelService !== business.bookingLabelOverrides.service ||
 				labelClass !== business.bookingLabelOverrides.class ||
@@ -147,7 +144,7 @@
 			showServiceAndClassPrices: showPrices,
 			showServiceAndClassDuration: showDuration,
 			showBusinessHours,
-			showLocalTime,
+			showLocalTime: business.bookingCustomization.showLocalTime,
 			labelService,
 			labelClass,
 			labelTeamMember,
@@ -261,7 +258,7 @@
 
 			<div class="flex flex-col gap-2.5">
 				{#if business === null}
-					{#each Array(5) as _, i (i)}
+					{#each Array(4) as _, i (i)}
 						<div class="flex items-center gap-3">
 							<Skeleton class="h-5 w-9 rounded-full" />
 							<Skeleton class="h-3.5 w-40 rounded" />
@@ -279,10 +276,6 @@
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={showBusinessHours} />
 						<span class="text-xs">{m.prefs_show_hours()}</span>
-					</div>
-					<div class="flex items-center gap-3">
-						<Switch bind:checked={showLocalTime} />
-						<span class="text-xs">{m.prefs_show_local_time()}</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={bookAnotherButton} />
