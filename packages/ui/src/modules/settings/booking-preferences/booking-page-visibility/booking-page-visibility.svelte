@@ -3,11 +3,6 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import BrandInstagram from '@tabler/icons-svelte/icons/brand-instagram';
-	import BrandFacebook from '@tabler/icons-svelte/icons/brand-facebook';
-	import BrandGoogle from '@tabler/icons-svelte/icons/brand-google';
-	import Code from '@tabler/icons-svelte/icons/code';
-	import Plus from '@tabler/icons-svelte/icons/plus';
 	import AlertTriangle from '@tabler/icons-svelte/icons/alert-triangle';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
@@ -23,27 +18,14 @@
 	const business = $derived(businessStore.selectedBusiness);
 
 	let onlineBooking = $state(true);
-	let appearInSearch = $state(false);
-
-	const channels = [
-		{ label: m.prefs_channel_instagram(), icon: BrandInstagram },
-		{ label: 'Facebook', icon: BrandFacebook },
-		{ label: m.prefs_channel_google(), icon: BrandGoogle },
-		{ label: m.prefs_channel_widget(), icon: Code }
-	];
 
 	$effect(() => {
 		if (business) {
 			onlineBooking = business.onlineBookingEnabled;
-			appearInSearch = business.appearInSearchResults;
 		}
 	});
 
-	const isDirty = $derived(
-		!!business &&
-			(onlineBooking !== business.onlineBookingEnabled ||
-				appearInSearch !== business.appearInSearchResults)
-	);
+	const isDirty = $derived(!!business && onlineBooking !== business.onlineBookingEnabled);
 
 	const updateMutation = createMutation<
 		BusinessUpdateVisibilityResult,
@@ -67,7 +49,7 @@
 		if (!business) return;
 		updateMutation.mutate({
 			id: business.id,
-			appearInSearchResults: appearInSearch,
+			appearInSearchResults: business.appearInSearchResults,
 			onlineBookingEnabled: onlineBooking
 		});
 	}
@@ -110,53 +92,6 @@
 					<span>{m.prefs_online_booking_off_notice()}</span>
 				</div>
 			{/if}
-		</div>
-
-		<!-- Search results -->
-		<div
-			class="flex flex-col gap-3 transition-opacity {onlineBooking
-				? ''
-				: 'pointer-events-none opacity-50'}"
-			aria-disabled={!onlineBooking}
-		>
-			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">{m.prefs_search_results()}</span>
-				<span class="text-xs text-muted-foreground">{m.prefs_search_results_hint()}</span>
-			</div>
-			<div class="flex items-center gap-3">
-				{#if business === null}
-					<Skeleton class="h-5 w-9 rounded-full" />
-					<Skeleton class="h-3.5 w-36 rounded" />
-				{:else}
-					<Switch bind:checked={appearInSearch} disabled={!onlineBooking} />
-					<span class="text-xs">{m.prefs_appear_in_search()}</span>
-				{/if}
-			</div>
-		</div>
-
-		<!-- Connect your booking channels -->
-		<div
-			class="flex flex-col gap-3 transition-opacity {onlineBooking
-				? ''
-				: 'pointer-events-none opacity-50'}"
-			aria-disabled={!onlineBooking}
-		>
-			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">{m.prefs_channels()}</span>
-				<span class="text-xs text-muted-foreground">{m.prefs_channels_hint()}</span>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				{#each channels as channel (channel.label)}
-					<Button variant="outline" class="gap-2 rounded-full text-xs font-normal">
-						<channel.icon size={15} />
-						{channel.label}
-					</Button>
-				{/each}
-				<Button variant="outline" class="gap-1.5 rounded-full text-xs font-normal">
-					<Plus size={14} />
-					{m.prefs_more()}
-				</Button>
-			</div>
 		</div>
 	</div>
 </div>
