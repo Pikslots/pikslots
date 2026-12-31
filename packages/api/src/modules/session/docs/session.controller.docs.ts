@@ -77,7 +77,7 @@ export const GetSessionDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to view this session',
       type: PikslotsBaseErrorResponse,
     }),
@@ -116,7 +116,7 @@ export const DeleteSessionDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not allowed to end this session',
       type: PikslotsBaseErrorResponse,
     }),

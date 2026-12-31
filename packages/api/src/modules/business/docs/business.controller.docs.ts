@@ -49,12 +49,12 @@ export const GetBusinessByIdDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Business suspended or inactive',
+      description: "Business suspended or inactive, or not the caller's own",
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
-      description: 'Unauthorized',
+      description: 'Missing, invalid, or expired session cookie',
       type: PikslotsBaseErrorResponse,
     }),
   );

@@ -109,6 +109,30 @@ export class UserRepositoryTestImpl implements UserRepository {
     return ok(undefined);
   }
 
+  async updateProfile(
+    user: User,
+  ): Promise<
+    Result<
+      void,
+      UserNotFoundError | UserAlreadyExistsError | InfrastructureError
+    >
+  > {
+    const taken = USER_TEST_DATA.some(
+      (item) => item.id !== user.id && item.email === user.email,
+    );
+
+    if (taken) {
+      return err<UserAlreadyExistsError>({
+        kind: 'user_already_exists',
+        message: 'A user with this email already exists',
+        timestamp: new Date(),
+        field: 'email',
+      });
+    }
+
+    return this.update(user);
+  }
+
   async existsByEmail(
     email: string,
   ): Promise<Result<boolean, InfrastructureError>> {

@@ -25,7 +25,7 @@ export const CreateBreakDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to create this break',
       type: PikslotsBaseErrorResponse,
     }),
@@ -65,7 +65,7 @@ export const FindBreaksByUserDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view these breaks',
       type: PikslotsBaseErrorResponse,
     }),
@@ -115,7 +115,7 @@ export const FindBreakByIdDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this break',
       type: PikslotsBaseErrorResponse,
     }),
@@ -157,7 +157,7 @@ export const UpdateBreakDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to update this break',
       type: PikslotsBaseErrorResponse,
     }),
@@ -193,7 +193,7 @@ export const DeleteBreakDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this break',
       type: PikslotsBaseErrorResponse,
     }),

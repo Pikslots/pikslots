@@ -38,6 +38,7 @@ import { mapTimeoffError } from './errors/timeoff.error.map';
 import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @Controller('')
 @UseInterceptors(AuditLogInterceptor)
@@ -92,7 +93,7 @@ export class TimeOffController {
   @Get(TIMEOFF_ENDPOINTS.FIND)
   async findById(
     @Res({ passthrough: true }) res: Response,
-    @Param('findById') id: string,
+    @Param('findById', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindTimeoffByIdResponse>
   > {
@@ -136,8 +137,8 @@ export class TimeOffController {
   @Get(TIMEOFF_ENDPOINTS.FINDALL)
   async findAll(
     @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
-    @Param('businessId') businessId: string,
+    @Param('userId', UuidParamPipe) userId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllTimeoffByUserResponse>
@@ -191,7 +192,7 @@ export class TimeOffController {
   @Patch(TIMEOFF_ENDPOINTS.UPDATE)
   async update(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: EditTimeoffDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<EditTimeoffResponse>
@@ -231,7 +232,7 @@ export class TimeOffController {
   @Delete(TIMEOFF_ENDPOINTS.DELETE)
   async delete(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteTimeoffResponse>
   > {

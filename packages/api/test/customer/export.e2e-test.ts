@@ -125,9 +125,26 @@ describe(`GET ${CUSTOMER_ENDPOINTS.EXPORT_BY_BUSINESS}`, () => {
         ),
       );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect((response.body as { message: string }).message).toBe(
       'Access Denied',
+    );
+  });
+
+  it('returns 400 for a business id that is not a UUID', async () => {
+    const response = await request(ctx.app.getHttpServer())
+      .get(
+        endpointFor(CUSTOMER_ENDPOINTS.EXPORT_BY_BUSINESS, { businessId: 'x' }),
+      )
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      );
+
+    expect(response.status).toBe(400);
+    expect((response.body as { message: string }).message).toBe(
+      'businessId must be a UUID',
     );
   });
 });

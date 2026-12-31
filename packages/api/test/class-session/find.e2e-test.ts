@@ -91,7 +91,7 @@ describe(`GET ${CLASS_SESSION_ENDPOINTS.FIND_ALL_BY_BUSINESS} and friends`, () =
     expect(
       successBody<ClassSessionResponse[]>(own).data.map((s) => s.id),
     ).toEqual([providerSessionId]);
-    expect(all.status).toBe(401);
+    expect(all.status).toBe(403);
   });
 
   it('returns a session with its guests', async () => {
@@ -130,6 +130,6 @@ describe(`GET ${CLASS_SESSION_ENDPOINTS.FIND_ALL_BY_BUSINESS} and friends`, () =
       await tokenAs(ctx, 'Admin', 'a-different-business'),
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 });

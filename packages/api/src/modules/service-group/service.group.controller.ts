@@ -32,6 +32,7 @@ import type {
   RegisterServiceGroupResponse,
   ServiceGroupResponse,
 } from '@pikslots/shared';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Service Groups')
 @Controller('')
@@ -81,7 +82,7 @@ export class ServiceGroupController {
   @Patch(SERVICE_GROUP_ENDPOINTS.EDIT)
   async editServiceGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceGroupId') serviceGroupId: string,
+    @Param('serviceGroupId', UuidParamPipe) serviceGroupId: string,
     @Body() dto: EditServiceGroupDto,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
@@ -109,7 +110,7 @@ export class ServiceGroupController {
   @Delete(SERVICE_GROUP_ENDPOINTS.DELETE)
   async deleteServiceGroup(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceGroupId') serviceGroupId: string,
+    @Param('serviceGroupId', UuidParamPipe) serviceGroupId: string,
   ): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<void>> {
     const result =
       await this.serviceGroupUseCasesFactory.deleteServiceGroupUseCase.execute(
@@ -131,7 +132,7 @@ export class ServiceGroupController {
   @Get(SERVICE_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<ServiceGroupResponse[]>
   > {

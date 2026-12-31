@@ -25,7 +25,7 @@ export const SaveTimeoffDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to create time-off',
       type: PikslotsBaseErrorResponse,
     }),
@@ -128,7 +128,7 @@ export const FindAllTimeoffsByUserDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view these time-off entries',
       type: PikslotsBaseErrorResponse,
     }),
@@ -165,7 +165,7 @@ export const EditTimeoffDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this time-off entry',
       type: PikslotsBaseErrorResponse,
     }),
@@ -201,7 +201,7 @@ export const DeleteTimeoffDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this time-off entry',
       type: PikslotsBaseErrorResponse,
     }),

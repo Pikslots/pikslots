@@ -78,13 +78,9 @@ export const FindAllAuditLogsDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Caller is not authorized to view these audit logs',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'Caller role is not permitted to view audit logs',
+      description:
+        'Caller role is not permitted to view audit logs, or the logs belong to another business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

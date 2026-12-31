@@ -140,7 +140,7 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER}`, () => {
     expect(successBody(response).data).toHaveLength(1);
   });
 
-  it('returns 401 when the caller belongs to a different business', async () => {
+  it('returns 403 when the caller belongs to a different business', async () => {
     const businessId = await createOwningBusiness(ctx);
     const otherBusinessId = await createOwningBusiness(ctx);
     const customerId = await createCustomerForBusiness(ctx, businessId);
@@ -152,8 +152,8 @@ describe(`GET ${BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER}`, () => {
       await tokenForRole(ctx, 'Admin', otherBusinessId, randomUUID()),
     );
 
-    expect(response.status).toBe(401);
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(response.status).toBe(403);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('allows a Platform Owner to view a customer bookings in any business', async () => {

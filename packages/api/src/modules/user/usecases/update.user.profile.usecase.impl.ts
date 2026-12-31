@@ -10,6 +10,7 @@ import {
 } from '@pikslots/domain';
 import type {
   SessionRepository,
+  UserAlreadyExistsError,
   UserNotFoundError,
   UpdateUserProfileCommand,
   UpdateUserProfileUseCase,
@@ -33,7 +34,13 @@ export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {
   async execute(
     command: UpdateUserProfileCommand,
   ): Promise<
-    Result<User, UserNotFoundError | UnauthorizedError | InfrastructureError>
+    Result<
+      User,
+      | UserNotFoundError
+      | UserAlreadyExistsError
+      | UnauthorizedError
+      | InfrastructureError
+    >
   > {
     const findResult = await this.userRepository.findById(command.userId);
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
@@ -98,7 +105,7 @@ export class UpdateUserProfileUseCaseImpl implements UpdateUserProfileUseCase {
       updatedBy: this.securityContext.userId,
     });
 
-    const updateResult = await this.userRepository.update(updated);
+    const updateResult = await this.userRepository.updateProfile(updated);
 
     if (!updateResult.ok) return err(updateResult.error);
 

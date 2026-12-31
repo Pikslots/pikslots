@@ -22,9 +22,9 @@
 
 	const sessions = $derived(sessionsQuery.data ?? []);
 
-	// The API answers 401 for a member whose role is not below the viewer's own
+	// The API answers 403 for a member whose role is not below the viewer's own
 	const notAllowed = $derived(
-		axios.isAxiosError(sessionsQuery.error) && sessionsQuery.error.response?.status === 401
+		axios.isAxiosError(sessionsQuery.error) && sessionsQuery.error.response?.status === 403
 	);
 
 	function formatDate(value: string): string {

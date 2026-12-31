@@ -61,7 +61,8 @@ export class DeleteCustomerUseCaseImpl implements DeleteCustomerUseCase {
 
     const saved = await this.customerRepository.update(softDeleted);
 
-    if (!saved.ok) return err(saved.error);
+    if (!saved.ok)
+      return err(saved.error as CustomerNotFoundError | InfrastructureError); // a soft delete changes no email or phone, so it can't collide
 
     return ok(undefined);
   }

@@ -86,7 +86,7 @@ describe(`GET ${TIMEOFF_ENDPOINTS.FINDALL}`, () => {
       businessId,
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 
@@ -100,7 +100,7 @@ describe(`GET ${TIMEOFF_ENDPOINTS.FINDALL}`, () => {
       'a-different-business',
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 });

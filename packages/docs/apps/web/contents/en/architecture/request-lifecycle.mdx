@@ -126,12 +126,12 @@ Requests from a booking page skip steps 2 and 3: the route is on the middleware'
 | Status | Produced by | Example |
 | --- | --- | --- |
 | 400 | `ValidationPipe`, or a `validation` error from an entity | A missing field; a service with no team member |
-| 401 | Session middleware; also `unauthorized` errors from use cases | No cookie; acting on another business |
-| 403 | `RolesGuard` | A Standard member calling an admin-only route |
+| 401 | Session middleware; also `unauthenticated` errors from use cases | No cookie; a wrong password |
+| 403 | `RolesGuard`; also `unauthorized` errors from use cases | A Standard member calling an admin-only route; acting on another business |
 | 404 | A `*_not_found` error | Unknown booking id |
 | 409 | A conflict error | Overlapping booking; duplicate slug or email |
 | 500 | An `infrastructure` error, with a generic message | The database is unreachable |
 
-<Callout title="401 has two meanings">
-A 401 can mean "sign in again" or "you are signed in but may not do this". The frontend tells them apart by the message: only the exact text of `SESSION_EXPIRED_MESSAGE` from `@pikslots/shared` triggers the redirect to the login page.
+<Callout title="401 or 403?">
+A 401 means the caller isn't identified: there is no session, or the credentials or link are wrong. A 403 means the caller is signed in but may not do this. The frontend redirects to the login page only for a 401 that carries the exact text of `SESSION_EXPIRED_MESSAGE` from `@pikslots/shared`, so a wrong password on the sign-in form doesn't trigger it.
 </Callout>

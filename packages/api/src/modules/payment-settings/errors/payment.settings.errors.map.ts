@@ -24,7 +24,7 @@ const paymentSettingsErrorMap: Record<
 > = {
   business_not_found: respond(HttpStatus.NOT_FOUND),
   validation: respond(HttpStatus.BAD_REQUEST),
-  unauthorized: respond(HttpStatus.UNAUTHORIZED),
+  unauthorized: respond(HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   ValidateNested,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
@@ -67,6 +68,7 @@ export class OnboardingUserDto {
   @ApiProperty({ example: '+12025551234' })
   @IsOptional()
   @IsString()
+  @MaxLength(20)
   phone?: string;
 }
 

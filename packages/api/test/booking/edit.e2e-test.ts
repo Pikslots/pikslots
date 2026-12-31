@@ -247,7 +247,7 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     expect(response.status).toBe(200);
   });
 
-  it("returns 401 when a different Standard user tries to edit someone else's booking", async () => {
+  it("returns 403 when a different Standard user tries to edit someone else's booking", async () => {
     const businessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
     const otherUser = await createStaffUser(ctx, businessId, 'Standard');
@@ -280,8 +280,8 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
       await tokenForRole(ctx, 'Standard', businessId, otherUser.id),
     );
 
-    expect(response.status).toBe(401);
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(response.status).toBe(403);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 409 when the new time slot overlaps another active booking in the same business', async () => {

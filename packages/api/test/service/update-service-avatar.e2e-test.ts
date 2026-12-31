@@ -182,7 +182,7 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR}`, () => {
       .expect(403);
   });
 
-  it('returns 401 for a Business Owner updating a service outside their own business', async () => {
+  it('returns 403 for a Business Owner updating a service outside their own business', async () => {
     const ownBusinessId = await createBusiness(ctx);
     const otherBusinessId = await createBusiness(ctx);
     const serviceId = await createService(ctx, { businessId: ownBusinessId });
@@ -204,6 +204,6 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR}`, () => {
         ),
       )
       .send({ avatarKey: 'e2e/service/other-business/avatar.png' })
-      .expect(401);
+      .expect(403);
   });
 });

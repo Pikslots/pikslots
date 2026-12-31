@@ -1,6 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import type {
   InfrastructureError,
+  ServiceAlreadyExistsError,
   ServiceNotFoundError,
   UnauthorizedError,
   ValidationError,
@@ -9,6 +10,7 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 
 type ServiceError =
   | ServiceNotFoundError
+  | ServiceAlreadyExistsError
   | UnauthorizedError
   | InfrastructureError
   | ValidationError;
@@ -19,8 +21,10 @@ const serviceErrorMap: Record<
 > = {
   service_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  service_already_exists: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   unauthorized: (error) =>
-    new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   validation: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   infrastructure: () =>

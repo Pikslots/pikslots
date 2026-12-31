@@ -32,7 +32,7 @@ export const GetPresignedUploadUrlDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: "The business is not the caller's own",
       type: PikslotsBaseErrorResponse,
     }),

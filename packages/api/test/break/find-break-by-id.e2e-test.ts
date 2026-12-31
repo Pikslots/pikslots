@@ -60,7 +60,7 @@ describe(`GET ${BREAK_ENDPOINTS.FIND_BY_ID}`, () => {
       .expect(200);
   });
 
-  it("returns 401 when a different Standard user tries to view someone else's break", async () => {
+  it("returns 403 when a different Standard user tries to view someone else's break", async () => {
     const { id: businessId } = await createBusiness(ctx);
     const userId = await createUser(ctx, businessId, 'Standard');
     const otherUserId = await createUser(ctx, businessId, 'Standard');
@@ -77,9 +77,9 @@ describe(`GET ${BREAK_ENDPOINTS.FIND_BY_ID}`, () => {
           await tokenForRole(ctx, 'Standard', businessId, otherUserId),
         ),
       )
-      .expect(401);
+      .expect(403);
 
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 404 for a break that does not exist', async () => {

@@ -93,7 +93,7 @@ describe(`POST ${S3_ENDPOINTS.PRESIGNED_UPLOAD}`, () => {
       businessId: otherBusinessId,
     });
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/another business/i);
   });
 

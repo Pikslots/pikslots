@@ -31,6 +31,24 @@ function hasPgErrorCode(cause: unknown): cause is { code: string } {
   );
 }
 
+/** The customer's value that collided, read from the name of the unique index. */
+function duplicateCustomerError(
+  cause: { code: string },
+  customer: Customer,
+): CustomerAlreadyExistsError {
+  const index = (cause as { constraint?: unknown }).constraint;
+  const field =
+    typeof index === 'string' && index.includes('phone') ? 'phone' : 'email';
+
+  return {
+    kind: 'customer_already_exists',
+    message: `A customer with this ${field} already exists for this business`,
+    timestamp: new Date(),
+    email: customer.email ?? '',
+    businessId: customer.businessId,
+  };
+}
+
 @Injectable()
 export class CustomerRepositoryImpl implements CustomerRepository {
   private readonly mapper = new CustomerPersistenceMapper();
@@ -149,16 +167,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
         .execute();
       return ok(undefined);
     } catch (cause) {
-      // unique constraint violation (email + business_id)
-      if (hasPgErrorCode(cause) && cause.code === '23505') {
-        return err<CustomerAlreadyExistsError>({
-          kind: 'customer_already_exists',
-          message: `A customer with this email already exists for this business`,
-          timestamp: new Date(),
-          email: customer.email ?? '',
-          businessId: customer.businessId,
-        });
-      }
+      if (hasPgErrorCode(cause) && cause.code === '23505')
+        return err(duplicateCustomerError(cause, customer));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to save customer',
@@ -351,7 +362,12 @@ export class CustomerRepositoryImpl implements CustomerRepository {
 
   async update(
     customer: Customer,
-  ): Promise<Result<void, CustomerNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      void,
+      CustomerNotFoundError | CustomerAlreadyExistsError | InfrastructureError
+    >
+  > {
     try {
       const result = await this.db
         .updateTable('customers')
@@ -372,6 +388,9 @@ export class CustomerRepositoryImpl implements CustomerRepository {
 
       return ok(undefined);
     } catch (cause) {
+      if (hasPgErrorCode(cause) && cause.code === '23505')
+        return err(duplicateCustomerError(cause, customer));
+
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to update customer',

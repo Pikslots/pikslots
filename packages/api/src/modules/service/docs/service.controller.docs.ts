@@ -96,7 +96,7 @@ export const EditServiceDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this service',
       type: PikslotsBaseErrorResponse,
     }),
@@ -140,7 +140,7 @@ export const FindAllServicesByBusinessDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description:
         "The business is not the caller's own (a Platform Owner may read any business)",
       type: PikslotsBaseErrorResponse,

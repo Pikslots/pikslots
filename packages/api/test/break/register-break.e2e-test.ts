@@ -52,7 +52,7 @@ describe(`POST ${BREAK_ENDPOINTS.CREATE}`, () => {
       .expect(201);
   });
 
-  it('returns 401 when a Standard user tries to create a break for someone else', async () => {
+  it('returns 403 when a Standard user tries to create a break for someone else', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const targetUserId = await createUser(ctx, businessId, 'Standard');
     const payload = breakPayload({ userId: targetUserId, businessId });
@@ -61,12 +61,12 @@ describe(`POST ${BREAK_ENDPOINTS.CREATE}`, () => {
       .post(BREAK_ENDPOINTS.CREATE)
       .set(authHeader(await tokenForRole(ctx, 'Standard', businessId)))
       .send(payload)
-      .expect(401);
+      .expect(403);
 
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
-  it('returns 401 when the caller belongs to a different business', async () => {
+  it('returns 403 when the caller belongs to a different business', async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { id: otherBusinessId } = await createBusiness(ctx);
     const userId = await createUser(ctx, businessId, 'Standard');
@@ -76,9 +76,9 @@ describe(`POST ${BREAK_ENDPOINTS.CREATE}`, () => {
       .post(BREAK_ENDPOINTS.CREATE)
       .set(authHeader(await tokenForRole(ctx, 'Admin', otherBusinessId)))
       .send(payload)
-      .expect(401);
+      .expect(403);
 
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 409 when the new break overlaps an existing one for the same user/day', async () => {

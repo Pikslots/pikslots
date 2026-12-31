@@ -94,7 +94,7 @@ describe(`DELETE ${BREAK_ENDPOINTS.DELETE}`, () => {
       .expect(200);
   });
 
-  it("returns 401 when a different Standard user tries to delete someone else's break", async () => {
+  it("returns 403 when a different Standard user tries to delete someone else's break", async () => {
     const { id: businessId } = await createBusiness(ctx);
     const userId = await createUser(ctx, businessId, 'Standard');
     const otherUserId = await createUser(ctx, businessId, 'Standard');
@@ -111,9 +111,9 @@ describe(`DELETE ${BREAK_ENDPOINTS.DELETE}`, () => {
           await tokenForRole(ctx, 'Standard', businessId, otherUserId),
         ),
       )
-      .expect(401);
+      .expect(403);
 
-    expect(errorBody(response).statusCode).toBe(401);
+    expect(errorBody(response).statusCode).toBe(403);
   });
 
   it('returns 404 when deleting a break that does not exist', async () => {

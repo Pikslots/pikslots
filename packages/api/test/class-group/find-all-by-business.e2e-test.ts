@@ -64,7 +64,7 @@ describe(`GET ${CLASS_GROUP_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
         otherBusinessId,
       );
 
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(403);
     },
   );
 });

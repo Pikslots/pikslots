@@ -190,7 +190,8 @@ export const RegisterPublicBookingDocs = () =>
     }),
     ApiResponse({
       status: HttpStatus.FORBIDDEN,
-      description: 'The business has turned online booking off',
+      description:
+        'The business has turned online booking off, or the chosen team member is not part of it',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
@@ -202,11 +203,6 @@ export const RegisterPublicBookingDocs = () =>
       status: HttpStatus.CONFLICT,
       description:
         'A booking already exists for this time slot, or customer already exists',
-      type: PikslotsBaseErrorResponse,
-    }),
-    ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
-      description: 'Assigned team member is not part of this business',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

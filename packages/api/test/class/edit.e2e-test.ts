@@ -69,7 +69,7 @@ describe(`PATCH ${CLASS_ENDPOINTS.UPDATE}`, () => {
       'a-different-business',
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toMatch(/unauthorized/i);
   });
 
@@ -88,7 +88,7 @@ describe(`PATCH ${CLASS_ENDPOINTS.UPDATE}`, () => {
       otherBusinessId,
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
 
     const row = await ctx.db
       .selectFrom('classes')

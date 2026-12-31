@@ -48,7 +48,7 @@ const paymentProviderErrorMap: Record<
         : HttpStatus.BAD_REQUEST,
     ),
   validation: respond(HttpStatus.BAD_REQUEST),
-  unauthorized: respond(HttpStatus.UNAUTHORIZED),
+  unauthorized: respond(HttpStatus.FORBIDDEN),
   infrastructure: () =>
     new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

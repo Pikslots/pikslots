@@ -80,6 +80,29 @@ describe('UpdateUserProfileUseCaseImpl', () => {
     useCase = moduleRef.get(UpdateUserProfileUseCaseImpl);
   });
 
+  describe('an email another user already has', () => {
+    it('returns user_already_exists and leaves the email as it was', async () => {
+      const result = await useCase.execute(
+        buildCommand('user-admin-1', { email: 'bob@acme.com' }), // user-business-owner-1's email
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('user_already_exists');
+        expect(result.error).toMatchObject({ field: 'email' });
+      }
+      expect(findUser('user-admin-1')?.email).toBe('carol@acme.com');
+    });
+
+    it('lets a user keep their own email', async () => {
+      const result = await useCase.execute(
+        buildCommand('user-admin-1', { firstName: 'Renamed' }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('who can be edited', () => {
     it('lets a Business Owner edit a member below them in their business', async () => {
       const result = await useCase.execute(

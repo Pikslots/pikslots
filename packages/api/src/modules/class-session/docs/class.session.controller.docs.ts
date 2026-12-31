@@ -43,7 +43,7 @@ const seatsExceeded = ApiResponse({
 });
 
 const unauthorized = ApiResponse({
-  status: HttpStatus.UNAUTHORIZED,
+  status: HttpStatus.FORBIDDEN,
   description: 'Caller is not allowed to do this',
   type: PikslotsBaseErrorResponse,
 });

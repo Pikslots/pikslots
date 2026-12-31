@@ -29,6 +29,7 @@ import {
 } from './docs/notification.controller.docs';
 import { NotificationUsecasesFactory } from './factory/notification.usecases.factory';
 import { FindNotificationsDto } from './dto/find.notifications.dto';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 function toNotificationResponse(
   notification: Notification,
@@ -97,7 +98,7 @@ export class NotificationController {
   @Patch(NOTIFICATION_ENDPOINTS.MARK_AS_READ)
   async markNotificationAsRead(
     @Res({ passthrough: true }) res: Response,
-    @Param('notificationId') notificationId: string,
+    @Param('notificationId', UuidParamPipe) notificationId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<MarkNotificationAsReadResponse>

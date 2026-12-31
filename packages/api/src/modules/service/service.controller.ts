@@ -47,6 +47,7 @@ import {
   IPikslotS3Service,
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Services')
 @Controller('')
@@ -118,7 +119,7 @@ export class ServiceController {
   @Patch(SERVICE_ENDPOINTS.UPDATE)
   async editService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
     @Body() dto: EditServiceDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateServiceResponse>
@@ -167,7 +168,7 @@ export class ServiceController {
   @Delete(SERVICE_ENDPOINTS.DELETE)
   async deleteService(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteServiceResponse>
   > {
@@ -194,7 +195,7 @@ export class ServiceController {
   @Get(SERVICE_ENDPOINTS.FIND_ALL_BY_BUSINESS)
   async findAllByBusiness(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllServicesByBusinessResponse>
@@ -240,7 +241,7 @@ export class ServiceController {
   @Patch(SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR)
   async UpdateServiceAvatar(
     @Res({ passthrough: true }) res: Response,
-    @Param('serviceId') serviceId: string,
+    @Param('serviceId', UuidParamPipe) serviceId: string,
     @Body() dto: UpdateServiceAvatarDto,
   ) {
     const result =

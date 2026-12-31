@@ -141,7 +141,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_AVATAR}`, () => {
     expect(await s3ObjectExists(s3, storedKey)).toBe(true); // not deleted
   });
 
-  it("returns 401 when a Standard user tries to update someone else's avatar", async () => {
+  it("returns 403 when a Standard user tries to update someone else's avatar", async () => {
     const { id: businessId } = await createBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
     const otherStandard = await createStaffUser(ctx, businessId, 'Standard');
@@ -154,7 +154,7 @@ describe(`PATCH ${USER_ENDPOINTS.UPDATE_AVATAR}`, () => {
       await tokenForRole(ctx, 'Standard', businessId, otherStandard.id),
     );
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 
   it('returns 404 for a user that does not exist', async () => {

@@ -14,7 +14,7 @@ import type {
   InviteLinkReplacedError,
   RequestInviteOtpCommand,
   RequestInviteOtpUseCase,
-  UnauthorizedError,
+  UnauthenticatedError,
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
@@ -30,8 +30,8 @@ import {
 } from 'src/shared/queue/jobs/pikslot.events';
 import type { AuditLogJobName } from 'src/shared/queue/jobs';
 
-const UNAUTHORIZED_ERROR: UnauthorizedError = {
-  kind: 'unauthorized',
+const INVALID_INVITE_LINK: UnauthenticatedError = {
+  kind: 'unauthenticated',
   message: 'Invite link is not valid',
   timestamp: new Date(),
 };
@@ -64,7 +64,7 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
   ): Promise<
     Result<
       { message: 'success' },
-      | UnauthorizedError
+      | UnauthenticatedError
       | UserNotFoundError
       | InviteAlreadyAcceptedError
       | InviteLinkReplacedError
@@ -76,9 +76,9 @@ export class RequestInviteOtpUseCaseImpl implements RequestInviteOtpUseCase {
 
     if (!tokenResult.ok)
       return err(
-        tokenResult.error.kind === 'unauthorized'
+        tokenResult.error.kind === 'unauthenticated'
           ? tokenResult.error // says why, e.g. "Invite link has expired", as accepting the invite does
-          : UNAUTHORIZED_ERROR,
+          : INVALID_INVITE_LINK,
       );
 
     const { userId, jti } = tokenResult.value;

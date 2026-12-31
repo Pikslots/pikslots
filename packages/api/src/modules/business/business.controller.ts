@@ -92,6 +92,7 @@ import {
   IPikslotS3Service,
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Businesses')
 @Controller('')
@@ -138,7 +139,7 @@ export class BusinessController {
   @Get(BUSINESS_ENDPOINTS.GET_BY_ID)
   async getBusinessById(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<GetBusinessByIdResponse>
   > {
@@ -200,7 +201,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS)
   async updateBusinessBrandDetails(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessBrandDetailsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -245,7 +246,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_APPEARANCE)
   async updateBusinessAppearance(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessAppearanceDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -288,7 +289,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_LOCATION)
   async updateBusinessLocation(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessLocationDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -332,7 +333,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_GENERAL)
   async updateBusinessGeneral(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessGeneralDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -370,7 +371,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BOOKING_POLICIES)
   async updateBusinessBookingPolicies(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessBookingPoliciesDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -414,7 +415,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BOOKING_SETUP)
   async updateBusinessBookingSetup(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessBookingSetupDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -479,7 +480,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BOOKING_CUSTOMIZATION)
   async updateBusinessBookingCustomization(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessBookingCustomizationDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -538,7 +539,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY)
   async updateBusinessVisibility(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessVisibilityDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -579,7 +580,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_TEAM_NOTIFICATIONS)
   async updateBusinessTeamNotifications(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessTeamNotificationsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -623,7 +624,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_CUSTOMER_NOTIFICATIONS)
   async updateBusinessCustomerNotifications(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessCustomerNotificationsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -667,7 +668,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_NOTIFICATION_CUSTOMIZATION)
   async updateBusinessNotificationCustomization(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessNotificationCustomizationDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -708,7 +709,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BUSINESS_HOURS)
   async updateBusinessHours(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessHoursDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -754,7 +755,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BUSINESS_LINKS)
   async updateBusinessLinks(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessLinksDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -800,7 +801,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_ANALYTICS)
   async updateBusinessAnalytics(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessAnalyticsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -843,7 +844,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_REVIEW_SETTINGS)
   async updateBusinessReviewSettings(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessReviewSettingsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -887,7 +888,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_CONTACT_DETAILS)
   async updateBusinessContactDetails(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessContactDetailsDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -932,7 +933,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS_IMAGES)
   async updateBusinessBrandDetailsImages(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessBrandDetailsImagesDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -974,7 +975,7 @@ export class BusinessController {
   @Patch(BUSINESS_ENDPOINTS.UPDATE_GALLERY_PHOTOS)
   async updateBusinessGalleryPhotos(
     @Res({ passthrough: true }) res: Response,
-    @Param('id') id: string,
+    @Param('id', UuidParamPipe) id: string,
     @Body() dto: UpdateBusinessGalleryPhotosDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<{ message: 'success' }>

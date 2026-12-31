@@ -444,6 +444,45 @@ describe('EditCustomerUseCaseImpl', () => {
     });
   });
 
+  describe('a value another customer already has', () => {
+    it('returns customer_already_exists for the email of another customer in the business', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'brian.chen@example.com',
+          profileImageUrl: issuedKey(),
+        }), // customer-2's email
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('customer_already_exists');
+
+      const persisted = CUSTOMER_TEST_DATA.find((c) => c.id === 'customer-1');
+      expect(persisted?.email).toBe('alice.walker@example.com');
+    });
+
+    it('lets a customer keep their own email', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'alice.walker@example.com',
+          profileImageUrl: issuedKey(),
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('lets a customer take an email used in another business', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          email: 'derek.owusu@example.com',
+          profileImageUrl: issuedKey(),
+        }), // belongs to business-2
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('successful edit', () => {
     it('updates the customer and returns ok(undefined)', async () => {
       const updateSpy = jest.spyOn(repository, 'update');

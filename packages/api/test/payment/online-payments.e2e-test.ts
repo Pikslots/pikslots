@@ -237,7 +237,7 @@ describe('Online payments', () => {
       await request(server())
         .get(endpointFor(PAYMENT_PROVIDER_ENDPOINTS.GET_SETUP, businessId))
         .set(authHeader(outsider))
-        .expect(401);
+        .expect(403);
 
       const staff = await tokenFor(
         ctx.sessionCacheService,

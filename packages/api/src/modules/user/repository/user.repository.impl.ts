@@ -208,6 +208,27 @@ export class UserRepositoryImpl implements UserRepository {
     }
   }
 
+  async updateProfile(
+    user: User,
+  ): Promise<
+    Result<
+      void,
+      UserNotFoundError | UserAlreadyExistsError | InfrastructureError
+    >
+  > {
+    const result = await this.update(user);
+    if (result.ok || result.error.kind !== 'infrastructure') return result;
+    if (!isUniqueViolation(result.error.cause)) return result;
+
+    const field = getUniqueViolationField(result.error.cause);
+    return err<UserAlreadyExistsError>({
+      kind: 'user_already_exists',
+      message: `A user with this ${field} already exists`,
+      timestamp: new Date(),
+      field,
+    });
+  }
+
   async existsByEmail(
     email: string,
   ): Promise<Result<boolean, InfrastructureError>> {

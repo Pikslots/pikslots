@@ -44,6 +44,7 @@ import { BookingUseCasesFactory } from './factory/booking.usecases.factory';
 import { RegisterBookingDto } from './dto/register.booking.dto';
 import { EditBookingDto } from './dto/edit.booking.dto';
 import { FindAllBookingsByBusinessForUserDto } from './dto/find.all.bookings.by.business.for.user.dto';
+import { UuidParamPipe } from 'src/shared/pipes/uuid.param.pipe';
 
 @ApiTags('Bookings')
 @Controller('')
@@ -108,8 +109,8 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_USER)
   async findAllBookingsByBusinessForUser(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
-    @Param('userId') userId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
+    @Param('userId', UuidParamPipe) userId: string,
     @Query() query: FindAllBookingsByBusinessForUserDto,
   ): Promise<
     | PikslotsBaseErrorResponse
@@ -161,8 +162,8 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_ALL_BY_BUSINESS_FOR_CUSTOMER)
   async findAllBookingsByBusinessForCustomer(
     @Res({ passthrough: true }) res: Response,
-    @Param('businessId') businessId: string,
-    @Param('customerId') customerId: string,
+    @Param('businessId', UuidParamPipe) businessId: string,
+    @Param('customerId', UuidParamPipe) customerId: string,
   ): Promise<
     | PikslotsBaseErrorResponse
     | PikslotsBaseResponse<FindAllBookingsByBusinessForCustomerResponse>
@@ -205,7 +206,7 @@ export class BookingController {
   @Get(BOOKING_ENDPOINTS.FIND_BY_ID)
   async findBookingById(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<FindBookingByIdResponse>
   > {
@@ -262,7 +263,7 @@ export class BookingController {
   @Patch(BOOKING_ENDPOINTS.EDIT)
   async editBooking(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
     @Body() dto: EditBookingDto,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<EditBookingResponse>
@@ -310,7 +311,7 @@ export class BookingController {
   @Delete(BOOKING_ENDPOINTS.DELETE)
   async deleteBooking(
     @Res({ passthrough: true }) res: Response,
-    @Param('bookingId') bookingId: string,
+    @Param('bookingId', UuidParamPipe) bookingId: string,
   ): Promise<
     PikslotsBaseErrorResponse | PikslotsBaseResponse<DeleteBookingResponse>
   > {

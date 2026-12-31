@@ -10,6 +10,7 @@ import {
   EditServiceUseCase,
   Result,
   Service,
+  ServiceAlreadyExistsError,
 } from '@pikslots/domain';
 import type {
   SyncServiceServiceGroupsEvent,
@@ -78,6 +79,7 @@ export class EditServiceUseCaseImpl implements EditServiceUseCase {
     Result<
       void,
       | ServiceNotFoundError
+      | ServiceAlreadyExistsError
       | UnauthorizedError
       | InfrastructureError
       | ValidationError

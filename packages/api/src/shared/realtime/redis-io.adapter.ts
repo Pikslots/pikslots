@@ -46,11 +46,7 @@ export class RedisIoAdapter extends IoAdapter {
           origin: string | undefined,
           callback: (err: Error | null, allow?: boolean) => void,
         ) => {
-          if (isAllowedOrigin(origin, this.corsOriginMatchers)) {
-            callback(null, true);
-          } else {
-            callback(new Error(`Not allowed by CORS: ${origin}`));
-          }
+          callback(null, isAllowedOrigin(origin, this.corsOriginMatchers)); // false sends no CORS headers; an Error would answer 500
         },
         credentials: true,
       },

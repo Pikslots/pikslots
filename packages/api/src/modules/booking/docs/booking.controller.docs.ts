@@ -37,7 +37,7 @@ export const RegisterBookingDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to register this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -109,7 +109,7 @@ export const FindAllBookingsByBusinessForUserDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view these bookings',
       type: PikslotsBaseErrorResponse,
     }),
@@ -165,7 +165,7 @@ export const FindAllBookingsByBusinessForCustomerDocs = () =>
       },
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this customer bookings',
       type: PikslotsBaseErrorResponse,
     }),
@@ -222,7 +222,7 @@ export const FindBookingByIdDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to view this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -265,7 +265,7 @@ export const EditBookingDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to edit this booking',
       type: PikslotsBaseErrorResponse,
     }),
@@ -301,7 +301,7 @@ export const DeleteBookingDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
-      status: HttpStatus.UNAUTHORIZED,
+      status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this booking',
       type: PikslotsBaseErrorResponse,
     }),

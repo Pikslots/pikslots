@@ -204,7 +204,7 @@ describe('Customer CSV import', () => {
       },
       { fileName: 'customers.csv', size: 10 },
     );
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
     expect(errorBody(response).message).toBe('Access Denied');
   });
 
@@ -288,6 +288,6 @@ describe('Customer CSV import', () => {
       },
       importId,
     );
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(403);
   });
 });

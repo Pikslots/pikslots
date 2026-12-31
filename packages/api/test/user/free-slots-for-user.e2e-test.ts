@@ -357,4 +357,29 @@ describe(`GET ${USER_ENDPOINTS.FREE_SLOTS}`, () => {
 
     expect(response.status).toBe(400);
   });
+
+  it.each(['2026-02-30', '2026-13-01', '2026-2-3'])(
+    'returns 400 for %s, which is not a calendar date',
+    async (date) => {
+      const { id: businessId } = await createBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+
+      const response = await getFreeSlotsForUser(ctx, userId, businessId, date);
+
+      expect(response.status).toBe(400);
+    },
+  );
+
+  it('returns 400 for a user id that is not a UUID', async () => {
+    const { id: businessId } = await createBusiness(ctx);
+
+    const response = await getFreeSlotsForUser(
+      ctx,
+      'x',
+      businessId,
+      futureDateOnWeekday(1),
+    );
+
+    expect(response.status).toBe(400);
+  });
 });

@@ -20,6 +20,9 @@ export interface UserRepository {
   findAllByIds(ids: string[]): Promise<Result<User[], InfrastructureError>>;
   findAllByRole(role: UserRole, businessId?: string): Promise<Result<User[], InfrastructureError>>; // businessId limits the list to one business
   update(user: User): Promise<Result<void, UserNotFoundError | InfrastructureError>>;
+  updateProfile(
+    user: User,
+  ): Promise<Result<void, UserNotFoundError | UserAlreadyExistsError | InfrastructureError>>; // `update` for a write that may change the email: UserAlreadyExistsError when another user has it
   existsByEmail(email: string): Promise<Result<boolean, InfrastructureError>>;
   existsByUsername(username: string): Promise<Result<boolean, InfrastructureError>>;
   /** Times the team member is booked, overlapping [startDateTime, endDateTime). */

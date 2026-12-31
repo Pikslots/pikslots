@@ -86,7 +86,10 @@ export class UpdateCustomerProfileImageUseCaseImpl implements UpdateCustomerProf
     const updated = target.updateProfileImageUrl(imageKey.value);
 
     const updateResult = await this.customerRepository.update(updated);
-    if (!updateResult.ok) return err(updateResult.error);
+    if (!updateResult.ok)
+      return err(
+        updateResult.error as CustomerNotFoundError | InfrastructureError, // only the image changes, so no email or phone can collide
+      );
 
     if (
       target.profileImageUrl &&
