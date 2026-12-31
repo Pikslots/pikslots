@@ -261,11 +261,27 @@ describe('findFreeSlots', () => {
     expect(starts({ breaks: [{ day: 'monday', ...lunch }] })).toHaveLength(3);
   });
 
-  it('starts at the next 5-minute mark after the earliest start', () => {
+  it('keeps the grid where it is and drops the slots before the earliest start', () => {
     expect(starts({ earliestStartMs: isoToMillis(at('09:31')) })).toEqual([
-      at('09:35'),
-      at('10:35'),
+      at('10:00'),
+      at('11:00'),
     ]);
+    expect(starts({ earliestStartMs: isoToMillis(at('10:00')) })).toEqual([
+      at('10:00'),
+      at('11:00'),
+    ]);
+  });
+
+  it('steps by duration plus buffer from opening time', () => {
+    expect(starts({ durationInMins: 45, bufferTimeInMins: 10 })).toEqual([
+      at('09:00'),
+      at('09:55'),
+      at('10:50'),
+    ]);
+  });
+
+  it('returns nothing for a duration of zero', () => {
+    expect(starts({ durationInMins: 0 })).toEqual([]);
   });
 });
 

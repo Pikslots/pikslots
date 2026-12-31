@@ -22,5 +22,6 @@ import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.intercepto
     },
     AuditLogInterceptor,
   ],
+  exports: [IServiceUserAssignmentRepository],
 })
 export class ServiceUserAssignmentModule {}

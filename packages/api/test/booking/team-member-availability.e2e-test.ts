@@ -44,7 +44,12 @@ describe('Bookings respect working hours, breaks and time off', () => {
     const businessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
     const customerId = await createCustomerForBusiness(ctx, businessId);
-    const serviceId = await createServiceForBusiness(ctx, businessId);
+    // Half-hour slots from 09:00, offered for this team member
+    const serviceId = await createServiceForBusiness(ctx, businessId, {
+      associatedUsers: [userId],
+      durationInMins: 30,
+      bufferTimeInMins: 0,
+    });
     const token = await tokenForRole(ctx, 'Standard', businessId, userId);
     // 12:00 to 13:00 lunch on Mondays, and Monday 15:00 to 16:00 off
     await insertBreak(ctx, {

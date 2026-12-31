@@ -8,6 +8,7 @@ import { USER_EVENTS } from './events';
 import { SessionModule } from '../session/session.module';
 import { BusinessModule } from '../business/business.module';
 import { TeamMemberAvailabilityService } from './services/team.member.availability.service';
+import { TeamMemberSlotsService } from './services/team.member.slots.service';
 import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.interceptor';
 
 @Module({
@@ -20,7 +21,12 @@ import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.intercepto
     ...USER_EVENTS,
     AuditLogInterceptor,
     TeamMemberAvailabilityService,
+    TeamMemberSlotsService,
   ],
-  exports: [IUserRepository, TeamMemberAvailabilityService],
+  exports: [
+    IUserRepository,
+    TeamMemberAvailabilityService,
+    TeamMemberSlotsService,
+  ],
 })
 export class UserModule {}

@@ -1,6 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { bookingWindowRange } from '@pikslots/datetime';
-import { err, IBookingRepository, ok } from '@pikslots/domain';
+import {
+  err,
+  IBookingRepository,
+  IServiceRepository,
+  lastChangeTime,
+  ok,
+} from '@pikslots/domain';
 import type {
   BookingConflictError,
   BookingRepository,
@@ -11,6 +17,7 @@ import type {
   CustomerRescheduleBookingResult,
   CustomerRescheduleBookingUseCase,
   Result,
+  ServiceRepository,
 } from '@pikslots/domain';
 import { CUSTOMER_MANAGE_BOOKING_CODE_INVALID_MESSAGE } from '@pikslots/shared';
 import { CustomerManageBookingCodeService } from '../../../shared/cache/customer-manage-booking/customer.manage.booking.code.service';
@@ -20,15 +27,17 @@ import {
 } from '../../../shared/customer-manage-booking/customer.manage.booking.token.service';
 import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
-import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
 
 /**
  * The customer moves their own booking to another time from the "Manage
  * booking" link, after typing the code emailed to them. The service, team
  * member and booking reference stay the same. The new time must be one the
- * booking page would offer: within the lead time and scheduling window, and
- * free. The time and the conflict are checked before the code is used up, so a
- * slot taken meanwhile doesn't cost the customer their code.
+ * booking page would offer: within the lead time and scheduling window, a free
+ * slot of the team member, and far enough ahead that the cancellation policy
+ * would still let it be changed. The time and the conflict are checked before
+ * the code is used up, so a slot taken meanwhile doesn't cost the customer
+ * their code.
  */
 @Injectable()
 export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleBookingUseCase {
@@ -39,7 +48,9 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
     private readonly notifications: CustomerManageBookingNotifications,
-    private readonly teamMemberAvailability: TeamMemberAvailabilityService,
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
+    private readonly slots: TeamMemberSlotsService,
   ) {}
 
   async execute(
@@ -61,6 +72,13 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
         }),
       );
 
+    const timeUnavailable = err<CustomerManageBookingTimeUnavailableError>({
+      kind: 'customer_manage_booking_time_unavailable',
+      bookingStartTime: command.bookingStartTime,
+      message: 'This time is not available. Please pick another one.',
+      timestamp: new Date(),
+    });
+
     const start = Date.parse(command.bookingStartTime);
     const timeZone = business.locationDetails.timeZone;
     const window = bookingWindowRange(
@@ -74,36 +92,46 @@ export class CustomerRescheduleBookingUseCaseImpl implements CustomerRescheduleB
       start >= Date.parse(window.end) ||
       start === Date.parse(booking.bookingStartTime)
     )
-      return err<CustomerManageBookingTimeUnavailableError>({
-        kind: 'customer_manage_booking_time_unavailable',
-        bookingStartTime: command.bookingStartTime,
-        message: 'This time is not available. Please pick another one.',
-        timestamp: new Date(),
-      });
+      return timeUnavailable;
 
     const bookingStartTime = new Date(start).toISOString();
     const bookingEndTime = new Date(
       start + booking.serviceSnapshot.durationInMins * 60_000,
     ).toISOString();
 
-    // The page only offers times inside the team member's working hours and
-    // outside their breaks and time off
-    const unavailable =
-      await this.teamMemberAvailability.findUnavailableReasons({
-        userId: booking.userId,
-        businessId: booking.businessId,
-        startTime: bookingStartTime,
-        endTime: bookingEndTime,
-        timeZone,
-      });
-    if (!unavailable.ok) return err(unavailable.error);
-    if (unavailable.value.length > 0)
-      return err<CustomerManageBookingTimeUnavailableError>({
-        kind: 'customer_manage_booking_time_unavailable',
-        bookingStartTime: command.bookingStartTime,
-        message: 'This time is not available. Please pick another one.',
-        timestamp: new Date(),
-      });
+    // A time so close that the policy would no longer let it be changed is not
+    // one to move to: the customer could book at short notice this way.
+    const cutoff = lastChangeTime(
+      bookingStartTime,
+      business.bookingPolicies.cancellationPolicy,
+    );
+    if (cutoff.getTime() <= Date.now()) return timeUnavailable;
+
+    // The buffer is the service's, as on the page; none if the service is gone
+    const service = await this.serviceRepository.findById(booking.serviceId);
+    if (!service.ok && service.error.kind === 'infrastructure')
+      return err(service.error);
+    const bufferTimeInMins = service.ok
+      ? (service.value?.bufferTimeInMins ?? 0)
+      : 0;
+
+    // Only a slot the page would offer: on the slot grid, inside the working
+    // hours, clear of breaks, time off, other bookings and their buffer. The
+    // booking's own time doesn't block it.
+    const isFreeSlot = await this.slots.isFreeSlot({
+      userId: booking.userId,
+      businessId: booking.businessId,
+      startTime: bookingStartTime,
+      timeZone,
+      durationInMins: booking.serviceSnapshot.durationInMins,
+      bufferTimeInMins,
+      ignore: {
+        startTime: booking.bookingStartTime,
+        endTime: booking.bookingEndTime,
+      },
+    });
+    if (!isFreeSlot.ok) return err(isFreeSlot.error);
+    if (!isFreeSlot.value) return timeUnavailable;
 
     const conflict = await this.bookingRepository.hasConflict(
       booking.businessId,

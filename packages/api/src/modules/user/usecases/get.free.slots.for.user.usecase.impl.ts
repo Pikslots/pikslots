@@ -7,7 +7,6 @@ import {
   Result,
   Slot,
   UserNotFoundError,
-  WeekDay,
 } from '@pikslots/domain';
 import type {
   GetFreeSlotsForUser,
@@ -18,33 +17,16 @@ import type {
 } from '@pikslots/domain';
 import {
   bookingWindowRange,
-  findFreeSlots,
-  getWeekDay,
   isoToMillis,
   millisToIso,
-  toBlockedTimes,
-  workingWindow,
 } from '@pikslots/datetime';
-import { expandTimeoff } from '../../timeoff/helpers/expand.timeoff';
-
-const USER_SUSPENDED_ERR: UserSuspendedError = {
-  kind: 'user_suspended',
-  reason: 'selected users has been suspended',
-  message: 'selected users has been suspended',
-  timestamp: new Date(),
-};
-
-const USER_INACTIVE_ERR: UserInactiveError = {
-  kind: 'user_inactive',
-  status: 'inactive',
-  message: 'selected user is inactive',
-  timestamp: new Date(),
-};
+import { TeamMemberSlotsService } from '../services/team.member.slots.service';
 
 @Injectable()
 export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
   constructor(
     @Inject(IUserRepository) private readonly userRepository: UserRepository,
+    private readonly slots: TeamMemberSlotsService,
   ) {}
 
   async execute(
@@ -58,119 +40,37 @@ export class GetFreeSlotsForUserUseCaseImpl implements GetFreeSlotsForUser {
       | InfrastructureError
     >
   > {
-    const userResult = await this.userRepository.findById(command.userId);
+    // Staff can book at short notice, so the dashboard's slots start from now
+    const now = Date.now();
+    const slots = await this.slots.findFreeSlots({
+      userId: command.userId,
+      businessId: command.businessId,
+      date: command.date,
+      timeZone: command.businessTimezone,
+      durationInMins: command.durationInMins,
+      bufferTimeInMins: command.bufferTimeInMins,
+      earliestStartMs: now,
+    });
+    if (!slots.ok || command.ignoreLeadTime) return slots;
 
-    if (!userResult.ok) return err(userResult.error);
-
-    // This route needs no sign-in, so a user is only answered for inside their own business.
-    if (
-      !userResult.value ||
-      userResult.value.businessId !== command.businessId
-    ) {
-      return err<UserNotFoundError>({
-        kind: 'user_not_found',
-        message: `User not found by id: ${command.userId}`,
-        by: 'id',
-        value: command.userId,
-        timestamp: new Date(),
-      });
-    }
-
-    if (userResult.value.status === 'inactive') return err(USER_INACTIVE_ERR);
-
-    if (userResult.value.status === 'suspended') return err(USER_SUSPENDED_ERR);
-
-    const user = userResult.value;
-    const weekDay = getWeekDay(command.date) as WeekDay;
-    const dayHours = user.userWorkingHours[weekDay];
-
-    // working day is off i.e monday is off
-    if (!dayHours.enabled) return ok([]);
-
-    // The working hours in UTC. `lookupEnd` is one buffer past closing, because
-    // whatever starts within it still blocks the last slot of the day.
-    const window = workingWindow(
-      command.date,
-      dayHours,
-      command.businessTimezone,
-      command.bufferTimeInMins,
-    );
-
-    // already booked bookings
-    const bookedResult = await this.userRepository.findBookedSlotsForUser(
-      command.userId,
+    // The booking page's start at now plus the business's lead time
+    const policies = await this.userRepository.findBookingTimePolicies(
       command.businessId,
-      window.start,
-      window.lookupEnd,
     );
-
-    if (!bookedResult.ok) return err(bookedResult.error);
-
-    // class sessions the user runs during the working window
-    const classSessionsResult =
-      await this.userRepository.findClassSessionSlotsForUser(
-        command.userId,
-        command.businessId,
-        window.start,
-        window.lookupEnd,
-      );
-
-    if (!classSessionsResult.ok) return err(classSessionsResult.error);
-
-    // user breaks
-    const breaksResult = await this.userRepository.findUserBreaks(
-      command.userId,
-      command.businessId,
-      weekDay,
+    if (!policies.ok) return err(policies.error);
+    const earliestStartMs = isoToMillis(
+      bookingWindowRange(
+        command.businessTimezone,
+        policies.value.leadTime,
+        policies.value.scheduleWindow,
+        millisToIso(now),
+      ).start,
     );
-
-    if (!breaksResult.ok) return err(breaksResult.error);
-
-    // user timeoffs
-    const timeoffsResult = await this.userRepository.findUserTimeoffsForRange(
-      command.userId,
-      command.businessId,
-      window.start,
-      window.lookupEnd,
-    );
-
-    if (!timeoffsResult.ok) return err(timeoffsResult.error);
-
-    // The earliest bookable instant is now plus the business's lead time,
-    // unless the caller is the dashboard, where staff can book at short notice.
-    let earliestStartMs = Date.now();
-    if (!command.ignoreLeadTime) {
-      const policiesResult = await this.userRepository.findBookingTimePolicies(
-        command.businessId,
-      );
-      if (!policiesResult.ok) return err(policiesResult.error);
-      earliestStartMs = isoToMillis(
-        bookingWindowRange(
-          command.businessTimezone,
-          policiesResult.value.leadTime,
-          policiesResult.value.scheduleWindow,
-          millisToIso(earliestStartMs),
-        ).start,
-      );
-    } // just earliest time start time of the slots with lead time
 
     return ok(
-      findFreeSlots({
-        date: command.date,
-        timezone: command.businessTimezone,
-        dayHours,
-        durationInMins: command.durationInMins,
-        bufferTimeInMins: command.bufferTimeInMins,
-        earliestStartMs,
-        blocked: toBlockedTimes([
-          ...bookedResult.value,
-          ...classSessionsResult.value,
-          ...timeoffsResult.value.flatMap((timeoff) =>
-            expandTimeoff(timeoff, window.start, window.lookupEnd),
-          ),
-        ]),
-        breaks: breaksResult.value,
-      }),
+      slots.value.filter(
+        (slot) => isoToMillis(slot.startTime) >= earliestStartMs,
+      ),
     );
   }
 }

@@ -19,6 +19,9 @@ import {
   ICustomerRepository,
   InfrastructureError,
   IServiceRepository,
+  IServiceUserAssignmentRepository,
+  User,
+  type UserProps,
   IUserRepository,
   type CustomContactField,
   type InvalidCustomFieldAnswerError,
@@ -44,8 +47,8 @@ import { ServiceRepositoryTestImpl } from '../../service/repository/service.repo
 import { SERVICE_TEST_DATA } from '../../service/repository/service.test.data';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { USER_TEST_DATA } from '../../user/repository/user.test.data';
-import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
-import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
+import { TeamMemberSlotsFake } from '../../user/services/team.member.slots.service.fake';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
@@ -74,7 +77,6 @@ function buildCommand(
     serviceId: 'service-haircut-1',
     userId: 'user-standard-1',
     bookingStartTime: '2026-06-16T15:00:00.000Z',
-    bookingEndTime: '2026-06-16T15:45:00.000Z',
     contact: {
       firstName: 'Jane',
       lastName: 'Doe',
@@ -101,7 +103,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   let originalServices: typeof SERVICE_TEST_DATA;
   let originalUsers: typeof USER_TEST_DATA;
   let originalBusinesses: typeof BUSINESS_TEST_DATA;
-  let availability: TeamMemberAvailabilityFake;
+  let slots: TeamMemberSlotsFake;
+  let assigned: jest.Mock; // whether the team member offers the service
 
   beforeEach(async () => {
     if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
@@ -130,6 +133,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
 
+    assigned = jest.fn().mockResolvedValue(ok(true));
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterPublicBookingUseCaseImpl,
@@ -138,8 +143,12 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
         {
-          provide: TeamMemberAvailabilityService,
-          useClass: TeamMemberAvailabilityFake,
+          provide: IServiceUserAssignmentRepository,
+          useValue: { existsByServiceAndUser: assigned },
+        },
+        {
+          provide: TeamMemberSlotsService,
+          useClass: TeamMemberSlotsFake,
         },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         {
@@ -164,7 +173,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterPublicBookingUseCaseImpl);
     bookingRepository = moduleRef.get(IBookingRepository);
-    availability = moduleRef.get(TeamMemberAvailabilityService);
+    slots = moduleRef.get(TeamMemberSlotsService);
     customerRepository = moduleRef.get(ICustomerRepository);
   });
 
@@ -356,23 +365,89 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.value.booking.userId).toBe('user-enhanced-1');
   });
 
-  it.each(['outside_working_hours', 'break', 'time_off'] as const)(
-    'refuses a time the team member is off (%s), and saves no customer',
-    async (reason) => {
-      availability.reasons = [reason];
-      const saveSpy = jest.spyOn(bookingRepository, 'save');
-      const customerSpy = jest.spyOn(customerRepository, 'save');
+  it('refuses a time that is not a free slot, and saves no customer', async () => {
+    slots.free = false;
+    const saveSpy = jest.spyOn(bookingRepository, 'save');
+    const customerSpy = jest.spyOn(customerRepository, 'save');
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok)
+      expect(result.error).toMatchObject({
+        kind: 'booking_conflict',
+        message: 'This time is not available. Please pick another one.',
+      });
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(customerSpy).not.toHaveBeenCalled();
+  });
+
+  it('asks for a slot of the service, with its duration and buffer', async () => {
+    const service = SERVICE_TEST_DATA.find(
+      (s) => s.id === 'service-haircut-1',
+    )!;
+    const check = jest.spyOn(slots, 'isFreeSlot');
+
+    await useCase.execute(buildCommand());
+
+    expect(check).toHaveBeenCalledWith({
+      userId: 'user-standard-1',
+      businessId: 'business-1',
+      startTime: '2026-06-16T15:00:00.000Z',
+      timeZone: BUSINESS_TEST_DATA.find((b) => b.id === 'business-1')!
+        .locationDetails.timeZone,
+      durationInMins: service.durationInMins,
+      bufferTimeInMins: service.bufferTimeInMins,
+    });
+  });
+
+  it("ends the booking when the service's duration is over", async () => {
+    const service = SERVICE_TEST_DATA.find(
+      (s) => s.id === 'service-haircut-1',
+    )!;
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.booking.bookingEndTime).toBe(
+      new Date(
+        Date.parse('2026-06-16T15:00:00.000Z') +
+          service.durationInMins * 60_000,
+      ).toISOString(),
+    );
+  });
+
+  it('refuses a service hidden from the booking page', async () => {
+    const result = await useCase.execute(
+      buildCommand({ serviceId: 'service-massage-1' }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('service_not_found');
+  });
+
+  it('refuses a team member who is not assigned to the service', async () => {
+    assigned.mockResolvedValue(ok(false));
+    const customerSpy = jest.spyOn(customerRepository, 'save');
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(!result.ok && result.error.kind).toBe('unauthorized');
+    expect(customerSpy).not.toHaveBeenCalled();
+  });
+
+  it.each(['suspended', 'inactive'] as const)(
+    'refuses a %s team member',
+    async (status) => {
+      const index = USER_TEST_DATA.findIndex((u) => u.id === 'user-standard-1');
+      USER_TEST_DATA[index] = User.reconstitute({
+        ...(USER_TEST_DATA[index] as unknown as { props: UserProps }).props,
+        status,
+      });
 
       const result = await useCase.execute(buildCommand());
 
-      expect(result.ok).toBe(false);
-      if (!result.ok)
-        expect(result.error).toMatchObject({
-          kind: 'booking_conflict',
-          message: 'This time is not available. Please pick another one.',
-        });
-      expect(saveSpy).not.toHaveBeenCalled();
-      expect(customerSpy).not.toHaveBeenCalled();
+      expect(!result.ok && result.error.kind).toBe('unauthorized');
     },
   );
 
@@ -385,7 +460,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const result = await useCase.execute(
       buildCommand({
         bookingStartTime: '2024-08-10T09:15:00.000Z',
-        bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
     );
 
@@ -406,7 +480,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       buildCommand({
         userId: 'user-enhanced-1',
         bookingStartTime: '2024-08-10T09:15:00.000Z',
-        bookingEndTime: '2024-08-10T09:45:00.000Z',
       }),
     );
 
@@ -421,7 +494,6 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     const result = await useCase.execute(
       buildCommand({
         bookingStartTime: '2026-12-16T09:15:00.000Z',
-        bookingEndTime: '2026-12-16T10:00:00.000Z',
       }),
     );
 
@@ -570,10 +642,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     // business-1 accepts bookings up to 10 days ahead.
     const slotDaysFromNow = (days: number) => {
       const start = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-      const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
         bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
       };
     };
 
@@ -615,10 +685,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     };
     const slotMinutesFromNow = (minutes: number) => {
       const start = new Date(Date.now() + minutes * 60 * 1000);
-      const end = new Date(start.getTime() + 45 * 60 * 1000);
       return {
         bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
       };
     };
 

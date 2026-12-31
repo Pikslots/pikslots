@@ -9,8 +9,8 @@ import {
   insertClass,
   insertClassSession,
   registerService,
+  publicSlot,
 } from './support/public-booking-page-fixtures';
-import { futureDateOnWeekday } from '../user/support/user-fixtures';
 
 describe('Required contact fields and terms on public bookings', () => {
   const ctx = setupPublicBookingPageTestContext();
@@ -21,7 +21,6 @@ describe('Required contact fields and terms on public bookings', () => {
   let userId: string;
   let serviceId: string;
   let slot = 0;
-  const monday = futureDateOnWeekday(1, 1); // 1-7 days out: inside the test business's 10-day scheduling window
 
   beforeAll(async () => {
     const business = await createBusiness(ctx);
@@ -70,17 +69,13 @@ describe('Required contact fields and terms on public bookings', () => {
 
   function book(body: Record<string, unknown>) {
     slot += 1;
-    const start = new Date(`${monday}T08:00:00.000Z`);
-    start.setUTCHours(8 + slot);
-    const end = new Date(start.getTime() + 30 * 60_000);
     return request(server())
       .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
       .send({
         businessId,
         serviceId,
         userId,
-        bookingStartTime: start.toISOString(),
-        bookingEndTime: end.toISOString(),
+        bookingStartTime: publicSlot(slot % 12), // a new time each call
         contact: contact(),
         ...body,
       });

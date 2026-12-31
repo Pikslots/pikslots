@@ -65,11 +65,11 @@ describe('CustomerRescheduleBooking', () => {
     expect(fine.ok).toBe(true);
   });
 
-  it('refuses a time the team member is off, without using the code', async () => {
+  it('refuses a time that is not a free slot, without using the code', async () => {
     const { token } = ctx.seed(hoursFromNow(48));
     await ctx.requestCode.execute({ token, action: 'reschedule' });
     const code = ctx.lastEmailedCode();
-    ctx.availability.reasons = ['time_off'];
+    ctx.slots.free = false;
 
     const off = await ctx.reschedule.execute({
       token,
@@ -80,13 +80,61 @@ describe('CustomerRescheduleBooking', () => {
       'customer_manage_booking_time_unavailable',
     );
 
-    ctx.availability.reasons = [];
+    ctx.slots.free = true;
     const fine = await ctx.reschedule.execute({
       token,
       code,
       bookingStartTime: hoursFromNow(72),
     });
     expect(fine.ok).toBe(true);
+  });
+
+  it('refuses a time the cancellation policy would no longer let them change', async () => {
+    ctx.settings({ cancellationPolicy: { unit: 'days', value: 2 } });
+    const { token } = ctx.seed(hoursFromNow(96));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const code = ctx.lastEmailedCode();
+
+    const tooSoon = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(24),
+    });
+    expect(!tooSoon.ok && tooSoon.error.kind).toBe(
+      'customer_manage_booking_time_unavailable',
+    );
+
+    const fine = await ctx.reschedule.execute({
+      token,
+      code,
+      bookingStartTime: hoursFromNow(72),
+    });
+    expect(fine.ok).toBe(true);
+  });
+
+  it("asks for a slot of the booking's length, leaving out its own time", async () => {
+    const { booking, token } = ctx.seed(hoursFromNow(48));
+    await ctx.requestCode.execute({ token, action: 'reschedule' });
+    const check = jest.spyOn(ctx.slots, 'isFreeSlot');
+    const newStart = hoursFromNow(72);
+
+    await ctx.reschedule.execute({
+      token,
+      code: ctx.lastEmailedCode(),
+      bookingStartTime: newStart,
+    });
+
+    expect(check).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: booking.userId,
+        startTime: newStart,
+        durationInMins: booking.serviceSnapshot.durationInMins,
+        ignore: {
+          startTime: booking.bookingStartTime,
+          endTime: booking.bookingEndTime,
+        },
+      }),
+    );
   });
 
   it('refuses a time already taken', async () => {

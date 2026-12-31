@@ -6,6 +6,7 @@ import {
   IBookingRepository,
   IBusinessRepository,
   ICustomerRepository,
+  IServiceRepository,
   IUserRepository,
 } from '@pikslots/domain';
 import { Cacheable } from 'cacheable';
@@ -33,8 +34,9 @@ import { CustomerManageBookingLoader } from './customer.manage.booking.loader';
 import { CustomerManageBookingNotifications } from './customer.manage.booking.notifications';
 import { CustomerRequestBookingCodeUseCaseImpl } from './customer.request.booking.code.usecase.impl';
 import { CustomerRescheduleBookingUseCaseImpl } from './customer.reschedule.booking.usecase.impl';
-import { TeamMemberAvailabilityService } from '../../user/services/team.member.availability.service';
-import { TeamMemberAvailabilityFake } from '../../user/services/team.member.availability.service.fake';
+import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
+import { TeamMemberSlotsService } from '../../user/services/team.member.slots.service';
+import { TeamMemberSlotsFake } from '../../user/services/team.member.slots.service.fake';
 
 const HOUR = 3_600_000;
 
@@ -86,7 +88,7 @@ export interface CustomerManageBookingTestContext {
   reschedule: CustomerRescheduleBookingUseCaseImpl;
   tokens: CustomerManageBookingTokenService;
   codes: CustomerManageBookingCodeService;
-  availability: TeamMemberAvailabilityFake; // set `reasons` to put the team member off at every time
+  slots: TeamMemberSlotsFake; // set `free` to false to leave the team member no free slot
   emailQueue: { add: jest.Mock }; // the code emails the use case queued
   teamQueue: { add: jest.Mock };
   customerQueue: { add: jest.Mock };
@@ -175,9 +177,10 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
         { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         {
-          provide: TeamMemberAvailabilityService,
-          useClass: TeamMemberAvailabilityFake,
+          provide: TeamMemberSlotsService,
+          useClass: TeamMemberSlotsFake,
         },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -196,7 +199,7 @@ export function useCustomerManageBookingTestModule(): CustomerManageBookingTestC
     ctx.reschedule = module.get(CustomerRescheduleBookingUseCaseImpl);
     ctx.tokens = module.get(CustomerManageBookingTokenService);
     ctx.codes = module.get(CustomerManageBookingCodeService);
-    ctx.availability = module.get(TeamMemberAvailabilityService);
+    ctx.slots = module.get(TeamMemberSlotsService);
   });
 
   afterEach(async () => {
