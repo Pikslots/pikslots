@@ -160,7 +160,11 @@ describe(`POST ${USER_ENDPOINTS.CHANGE_PASSWORD}`, () => {
 
   // The suite runs with limits off (see load-test-env.ts); this switches them on.
   describe('with rate limits on', () => {
-    beforeAll(() => {
+    let cookie: string;
+
+    beforeAll(async () => {
+      const { email } = await newMember();
+      cookie = await signIn(email); // before limits are on: another suite may have used up this minute's logins
       ctx.app.get(RateLimitSettings).enabled = true;
     });
 
@@ -172,8 +176,6 @@ describe(`POST ${USER_ENDPOINTS.CHANGE_PASSWORD}`, () => {
       const perMinute = ctx.app
         .get<ConfigService<Env, true>>(ConfigService)
         .get('RATE_LIMIT_AUTH_PER_IP_PER_MINUTE', { infer: true });
-      const { email } = await newMember();
-      const cookie = await signIn(email);
 
       for (let i = 0; i < perMinute; i++) {
         const guess = await changePassword(cookie, {

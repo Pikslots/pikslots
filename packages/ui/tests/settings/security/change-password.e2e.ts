@@ -27,6 +27,14 @@ async function openSecurity(page: Page, role: UserRole, status = 200) {
 		'access-control-allow-headers': 'content-type'
 	});
 
+	// A real API would answer the other requests with "session expired", since the session is
+	// made up, and the app would go to the login page. So none of them reach it.
+	await page.route('**/*', (route) => {
+		const request = route.request();
+		if (!['xhr', 'fetch'].includes(request.resourceType())) return route.fallback();
+		const isOwnOrigin = new URL(request.url()).origin === new URL(request.frame().url()).origin;
+		return isOwnOrigin ? route.fallback() : route.abort();
+	});
 	await page.route('**/sessions/me', (route) =>
 		route.fulfill({
 			json: { data: session(role) },
