@@ -51,6 +51,7 @@ import {
   ForgotPasswordDocs,
   VerifyPasswordResetOtpDocs,
   ResetPasswordDocs,
+  ChangePasswordDocs,
   UpdateNotificationPreferencesDocs,
   UpdateAppointmentRemindersDocs,
   BanUserDocs,
@@ -79,6 +80,7 @@ import type {
   ForgotPasswordResponse,
   VerifyPasswordResetOtpResponse,
   ResetPasswordResponse,
+  ChangePasswordResponse,
   UpdateNotificationPreferencesResponse,
   UpdateAppointmentRemindersResponse,
   BanUserResponse,
@@ -97,6 +99,7 @@ import { AcceptInviteDto } from './dto/accept.invite.dto';
 import { ForgotPasswordDto } from './dto/forgot.password.dto';
 import { VerifyPasswordResetOtpDto } from './dto/verify.password.reset.otp.dto';
 import { ResetPasswordDto } from './dto/reset.password.dto';
+import { ChangePasswordDto } from './dto/change.password.dto';
 import { GetFreeSlotsForUserDto } from './dto/get.free.slots.for.user.dto';
 import { SecurityContext } from '../../shared/security/context/security.context';
 import { JwtInviteService } from '../../shared/security/jwt/jwt.invite.service';
@@ -795,6 +798,47 @@ export class UserController {
 
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<ResetPasswordResponse>(
+      result.value,
+      HttpStatus.OK,
+    );
+  }
+
+  @ChangePasswordDocs()
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(RateLimitGuard)
+  @AuthRateLimit()
+  @Post(USER_ENDPOINTS.CHANGE_PASSWORD)
+  async changePassword(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<ChangePasswordResponse>
+  > {
+    const { userId, sessionId } = this.securityContext;
+
+    if (!sessionId) {
+      res.status(HttpStatus.UNAUTHORIZED);
+      return new PikslotsBaseErrorResponse(
+        SESSION_EXPIRED_MESSAGE,
+        HttpStatus.UNAUTHORIZED,
+      );
+    }
+
+    const result = await this.userUseCaseFactory.changePasswordUseCase.execute({
+      userId,
+      currentSessionId: sessionId,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+    });
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<ChangePasswordResponse>(
       result.value,
       HttpStatus.OK,
     );

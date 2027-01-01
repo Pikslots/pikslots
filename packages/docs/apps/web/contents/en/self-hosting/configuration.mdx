@@ -90,7 +90,7 @@ YooKassa sends webhooks only over HTTPS on port 443 or 8443, so `BACKEND_PUBLIC_
 
 ### Rate limits
 
-The public routes of the booking page and of reviews are limited per caller, and so are login, password reset and the invite code routes. Resending an invite is limited per invited user, and login also per account. Counts are kept in Redis, so a limit holds across API instances. Over a limit the API answers `429`. Behind a reverse proxy set `TRUSTED_PROXY_IPS`, or every visitor counts as the proxy and shares one limit.
+The public routes of the booking page and of reviews are limited per caller, and so are login, changing a password, password reset and the invite code routes. Resending an invite is limited per invited user, and login also per account. Counts are kept in Redis, so a limit holds across API instances. Over a limit the API answers `429`. Behind a reverse proxy set `TRUSTED_PROXY_IPS`, or every visitor counts as the proxy and shares one limit.
 
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ The public routes of the booking page and of reviews are limited per caller, and
 | `RATE_LIMIT_EMAIL_PER_BUSINESS_PER_HOUR` | no | `30` | Review link requests one business's booking page accepts per hour, from all callers together. |
 | `RATE_LIMIT_INVITE_RESEND_PER_MINUTE` | no | `1` | Times one user's invite may be resent per minute, whoever resends it. |
 | `RATE_LIMIT_INVITE_RESEND_PER_HOUR` | no | `5` | Times one user's invite may be resent per hour. |
-| `RATE_LIMIT_AUTH_PER_IP_PER_MINUTE` | no | `10` | Requests one caller may make per minute to login and to each password reset and invite code route. |
+| `RATE_LIMIT_AUTH_PER_IP_PER_MINUTE` | no | `10` | Requests one caller may make per minute to login, to changing a password and to each password reset and invite code route. |
 | `RATE_LIMIT_LOGIN_PER_ACCOUNT_PER_HOUR` | no | `20` | Login attempts on one account per hour, from all callers together. Past it, that account can't sign in until the hour is over. |
 
 ## `env/ui.env`: the UI
