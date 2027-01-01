@@ -20,7 +20,7 @@
 		BusinessUpdateLinksInput,
 		BusinessUpdateLinksResult
 	} from '../../../api/business/models/business-model';
-	import type { BaseErrorResponse } from '@pikslots/shared';
+	import { isEmptyOrExternalUrl, type BaseErrorResponse } from '@pikslots/shared';
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
 
@@ -79,6 +79,10 @@
 					if (l.type === 'linkedin') return l.value !== (business.businessLinks.LinkedIn ?? '');
 					return false;
 				}))
+	);
+
+	const allLinksValid = $derived(
+		[website, instagram, facebook, ...extraLinks.map((l) => l.value)].every(isEmptyOrExternalUrl)
 	);
 
 	const updateMutation = createMutation<
@@ -158,7 +162,11 @@
 			>
 				{m.common_cancel()}
 			</Button>
-			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+			<Button
+				size="sm"
+				onclick={handleSave}
+				disabled={!isDirty || !allLinksValid || updateMutation.isPending}
+			>
 				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
@@ -179,17 +187,44 @@
 
 			<div class="flex flex-col gap-2">
 				<Label for="website">{m.customers_field_website()}</Label>
-				<Input id="website" type="url" bind:value={website} placeholder="" />
+				<Input
+					id="website"
+					type="url"
+					bind:value={website}
+					placeholder=""
+					aria-invalid={!isEmptyOrExternalUrl(website)}
+				/>
+				{#if !isEmptyOrExternalUrl(website)}
+					<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+				{/if}
 			</div>
 
 			<div class="flex flex-col gap-2">
 				<Label for="instagram">Instagram</Label>
-				<Input id="instagram" type="url" bind:value={instagram} placeholder="" />
+				<Input
+					id="instagram"
+					type="url"
+					bind:value={instagram}
+					placeholder=""
+					aria-invalid={!isEmptyOrExternalUrl(instagram)}
+				/>
+				{#if !isEmptyOrExternalUrl(instagram)}
+					<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+				{/if}
 			</div>
 
 			<div class="flex flex-col gap-2">
 				<Label for="facebook">Facebook</Label>
-				<Input id="facebook" type="url" bind:value={facebook} placeholder="" />
+				<Input
+					id="facebook"
+					type="url"
+					bind:value={facebook}
+					placeholder=""
+					aria-invalid={!isEmptyOrExternalUrl(facebook)}
+				/>
+				{#if !isEmptyOrExternalUrl(facebook)}
+					<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+				{/if}
 			</div>
 
 			{#each extraLinks as link (link.type)}
@@ -198,7 +233,15 @@
 						<link.icon size={13} class="text-muted-foreground" />
 						{link.label}
 					</Label>
-					<Input type="url" bind:value={link.value} placeholder="" />
+					<Input
+						type="url"
+						bind:value={link.value}
+						placeholder=""
+						aria-invalid={!isEmptyOrExternalUrl(link.value)}
+					/>
+					{#if !isEmptyOrExternalUrl(link.value)}
+						<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+					{/if}
 				</div>
 			{/each}
 

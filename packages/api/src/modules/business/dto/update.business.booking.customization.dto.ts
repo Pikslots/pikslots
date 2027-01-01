@@ -5,6 +5,7 @@ import type {
 } from '@pikslots/shared';
 import {
   PikSlotsEnumValidation,
+  PikSlotsExternalLinkValidation,
   PikSlotsStringValidation,
 } from '../../../shared/decorators/validations';
 import { IsBoolean } from 'class-validator';
@@ -62,7 +63,7 @@ export class UpdateBusinessBookingCustomizationDto implements UpdateBusinessBook
   @PikSlotsStringValidation(0, 255)
   termsLabel: string;
   @ApiProperty({ example: '' })
-  @PikSlotsStringValidation(0, 500)
+  @PikSlotsExternalLinkValidation()
   termsLink: string;
   @ApiProperty() @IsBoolean() requireTermsAcceptance: boolean;
 
@@ -70,6 +71,6 @@ export class UpdateBusinessBookingCustomizationDto implements UpdateBusinessBook
   @PikSlotsStringValidation(0, 255)
   redirectLabel: string;
   @ApiProperty({ example: '' })
-  @PikSlotsStringValidation(0, 500)
+  @PikSlotsExternalLinkValidation()
   redirectLink: string;
 }
