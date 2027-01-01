@@ -140,6 +140,8 @@ Only `email` is sent. A reminder whose channel is `sms` is skipped; the settings
 
 Customers are emailed when their booking is confirmed, changed or cancelled. The use cases add a job to the `booking.customer.notification` queue, and `BookingCustomerNotificationProcessor` sends it if the business's matching customer notification switch is on (`business.shouldNotifyCustomer(event)`). There is one recipient per job, so a failed send throws and BullMQ retries it. See [Email](/docs/backend/email#booking-emails) for which edits count as a change.
 
+When the team moves a class session, gives it another instructor or deletes it, `ClassSessionGuestNotifications` adds one job per guest to the same queue, so one failed email doesn't affect the other guests. It runs after the change is saved: if the jobs can't be queued, that is logged and the change stands.
+
 ## Sending a notification from your own code
 
 Inject `NotificationDispatchService` and call `dispatch`. Target a user, a business, or both:

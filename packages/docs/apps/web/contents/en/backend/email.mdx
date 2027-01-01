@@ -76,12 +76,13 @@ The CSS inliner is configured with `loadRemoteStylesheets: false` in `email.conf
 | Switch | Email | Sent when |
 | --- | --- | --- |
 | Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking that hasn't started yet is made from the dashboard with the status `confirmed` (the default), or a `pending` or `cancelled` booking is set to `confirmed` |
-| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Status and notes edits don't count (apart from a confirmation, above, and a cancellation, below), nothing is sent about a booking that is cancelled or a no-show, and nothing is sent when the booking is moved to another customer. |
-| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking's status is set to `cancelled` by the team (unless the edit sends `notifyCustomer: false`) or by the customer from their booking link, or a booking that still held its time, and hasn't started yet, is deleted |
+| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Status and notes edits don't count (apart from a confirmation, above, and a cancellation, below), nothing is sent about a booking that is cancelled or a no-show, and nothing is sent when the booking is moved to another customer. Also sent to each guest of a class session whose time or instructor is edited. |
+| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking's status is set to `cancelled` by the team (unless the edit sends `notifyCustomer: false`) or by the customer from their booking link, or a booking that still held its time, and hasn't started yet, is deleted. Also sent to each guest of a class session that is deleted before it starts |
 | Reminder (`bookingRemindersTime`) | `booking-reminder` | The set time before a confirmed booking starts. See [Booking reminders](/docs/architecture/notifications#booking-reminders). |
 
 - Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.
 - A booking entered or deleted after its start time is the business keeping its records: the customer gets no confirmation or cancellation for it. The team is still told.
+- A class session's guests are each emailed about their own seat, with their own booking reference. A guest added or removed in the same edit isn't told about the change, and no one is emailed when the session's start time, after the edit, has already passed.
 - The change email shows the previous time, service or team member, struck through, next to the new value.
 - `PATCH /bookings/:bookingId` takes an optional `notifyCustomer` (default `true`). With `false`, the edit is saved and the team is told as usual, but no change email goes to the customer. The dashboard asks "Notify the customer?" when the booking has already started and the edit would send a change email, and passes the answer as `notifyCustomer`.
 

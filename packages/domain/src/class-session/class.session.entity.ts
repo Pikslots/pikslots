@@ -236,6 +236,14 @@ export class ClassSession {
     return other.guestCustomerIds.filter((id) => !now.has(id));
   }
 
+  /**
+   * Whether the session's start time has passed. Guests aren't emailed about a
+   * change or deletion then, as for a booking: see `Booking.hasStarted`.
+   */
+  hasStarted(now: Date = new Date()): boolean {
+    return Date.parse(this.props.startTime) <= now.getTime();
+  }
+
   isRunBy(userId: string | null): boolean {
     return this.props.userId === userId;
   }
