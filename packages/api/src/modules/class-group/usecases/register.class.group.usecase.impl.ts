@@ -20,7 +20,10 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { v7 as uuidv7 } from 'uuid';
 
@@ -41,7 +44,7 @@ export class RegisterClassGroupUseCaseImpl implements RegisterClassGroupUseCase 
   constructor(
     @Inject(IClassGroupRepository)
     private readonly classGroupRepository: ClassGroupRepository,
-    @InjectQueue(PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_GROUP_CLASSES)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly classGroupAssignmentQueue: Queue<
       SyncClassGroupClassesEvent,
       void,
@@ -116,6 +119,7 @@ export class RegisterClassGroupUseCaseImpl implements RegisterClassGroupUseCase 
           classIds: command.associatedClasses,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: group.updatedAt.toISOString(),
         },
       );
     }

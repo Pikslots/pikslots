@@ -11,10 +11,35 @@ export const PAYMENT_PROVIDER_QUEUE = 'payment.provider' as const;
 export const USER_NOTIFICATION_QUEUE = 'user.notification' as const;
 export const EMAIL_QUEUE = 'email' as const;
 
+// Queue names live here, separate from the job names in PIKSLOT_EVENTS.
+// The existing *_QUEUE string values are kept as they are so jobs already in
+// Redis are still processed after a deploy.
+export const PIKSLOT_QUEUES = {
+  AUDIT_LOG: AUDIT_LOG_QUEUE,
+  BOOKING_TEAM_NOTIFICATION: BOOKING_TEAM_NOTIFICATION_QUEUE,
+  BOOKING_CUSTOMER_NOTIFICATION: BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_REMINDER: BOOKING_REMINDER_QUEUE,
+  CUSTOMER_IMPORT: CUSTOMER_IMPORT_QUEUE,
+  REVIEW_REQUEST: REVIEW_REQUEST_QUEUE,
+  PAYMENT_TRANSACTION: PAYMENT_TRANSACTION_QUEUE,
+  PAYMENT_PROVIDER: PAYMENT_PROVIDER_QUEUE,
+  EMAIL: EMAIL_QUEUE,
+  SYNC_ASSIGNMENTS: 'sync.assignments',
+} as const;
+
+export const SYNC_ASSIGNMENTS_QUEUE = PIKSLOT_QUEUES.SYNC_ASSIGNMENTS;
+
+// The five single-purpose sync.* queues used before the merge. Their pending
+// jobs are moved into SYNC_ASSIGNMENTS_QUEUE on startup.
+export const LEGACY_SYNC_QUEUE_NAMES = [
+  'sync.service.service.groups',
+  'sync.service.group.services',
+  'sync.service.to.users',
+  'sync.class.class.groups',
+  'sync.class.group.classes',
+] as const;
+
 export const PIKSLOT_EVENTS = {
-  USER: {
-    USER_ASSIGN_TO_BUSINESS: 'user.assign.to.business',
-  },
   // juntion table many to many
   SERVICE_GROUP_ASSIGNMENT: {
     SYNC_SERVICE_SERVICE_GROUPS: 'sync.service.service.groups',

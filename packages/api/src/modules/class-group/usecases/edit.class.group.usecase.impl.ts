@@ -21,7 +21,10 @@ import type {
   ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -41,7 +44,7 @@ export class EditClassGroupUseCaseImpl implements EditClassGroupUseCase {
   constructor(
     @Inject(IClassGroupRepository)
     private readonly classGroupRepository: ClassGroupRepository,
-    @InjectQueue(PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_GROUP_CLASSES)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly classGroupAssignmentQueue: Queue<
       SyncClassGroupClassesEvent,
       void,
@@ -128,6 +131,7 @@ export class EditClassGroupUseCaseImpl implements EditClassGroupUseCase {
         classIds: command.classIds,
         businessId,
         assignedBy: command.updatedBy,
+        updatedAt: group.updatedAt.toISOString(),
       },
     );
 

@@ -6,6 +6,7 @@ import { UserModule } from './modules/user/user.module';
 import { PikslotsSecurityModule } from './shared/security/pikslots.security.module';
 import { BusinessModule } from './modules/business/business.module';
 import { PikslotsQueueModule } from './shared/queue/pikslots.queue.module';
+import { AssignmentSyncModule } from './shared/queue/sync/assignment.sync.module';
 import { PikslotEmailModule } from './shared/email/pikslot.email.module';
 import { PikslotCacheModule } from './shared/cache/pikslot.cache.module';
 import { PikslotsRateLimitModule } from './shared/rate-limit/rate.limit.module';
@@ -43,6 +44,7 @@ import { PaymentTransactionsModule } from './modules/payment-transactions/paymen
     PikslotsDatabaseModule, // also runs the migrations
     ScheduleModule.forRoot(),
     PikslotsQueueModule,
+    AssignmentSyncModule,
     PikslotEmailModule,
     PikslotCacheModule,
     PikslotsRateLimitModule,

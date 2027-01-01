@@ -16,7 +16,10 @@ import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { RegisterServiceUseCaseImpl } from './register.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { IPikslotS3Service } from '../../../shared/s3/s3.service';
 import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
@@ -49,7 +52,6 @@ describe('RegisterServiceUseCaseImpl', () => {
   let useCase: RegisterServiceUseCaseImpl;
   let repository: ServiceRepositoryTestImpl;
   let groupQueue: jest.Mocked<Queue>;
-  let userQueue: jest.Mocked<Queue>;
   let groupAddSpy: jest.SpyInstance;
   let userAddSpy: jest.SpyInstance;
   let securityContext: SecurityContext;
@@ -101,15 +103,7 @@ describe('RegisterServiceUseCaseImpl', () => {
           },
         },
         {
-          provide: getQueueToken(
-            PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-          ),
-          useValue: { add: jest.fn().mockResolvedValue(undefined) },
-        },
-        {
-          provide: getQueueToken(
-            PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
-          ),
+          provide: getQueueToken(SYNC_ASSIGNMENTS_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
         },
         {
@@ -124,19 +118,23 @@ describe('RegisterServiceUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterServiceUseCaseImpl);
     repository = moduleRef.get(IServiceRepository);
-    groupQueue = moduleRef.get(
-      getQueueToken(
-        PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-      ),
-    );
-    userQueue = moduleRef.get(
-      getQueueToken(
-        PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
-      ),
-    );
+    groupQueue = moduleRef.get(getQueueToken(SYNC_ASSIGNMENTS_QUEUE));
     groupAddSpy = jest.spyOn(groupQueue, 'add');
-    userAddSpy = jest.spyOn(userQueue, 'add');
+    userAddSpy = groupAddSpy;
   });
+
+  const groupAddCalls = (): unknown[][] =>
+    (groupAddSpy.mock.calls as unknown[][]).filter(
+      (call) =>
+        call[0] ===
+        PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
+    );
+  const userAddCalls = (): unknown[][] =>
+    (userAddSpy.mock.calls as unknown[][]).filter(
+      (call) =>
+        call[0] ===
+        PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
+    );
 
   const uploadedKey = (
     businessId: string,
@@ -207,8 +205,8 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
       }
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('denies an Admin acting outside their own business', async () => {
@@ -281,7 +279,7 @@ describe('RegisterServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('refuses service groups from another business', async () => {
@@ -295,7 +293,7 @@ describe('RegisterServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
     });
   });
 
@@ -320,8 +318,8 @@ describe('RegisterServiceUseCaseImpl', () => {
       if (!result.ok) {
         expect(result.error).toEqual(infraError);
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('returns service_already_exists for a title the business already uses', async () => {
@@ -338,8 +336,8 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect(result.error.kind).toBe('service_already_exists');
         expect(result.error.message).toContain('Haircut & Style');
       }
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
   });
 
@@ -386,8 +384,8 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect(result.error.message).toMatch(/team member/i);
       }
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('rejects registration with an empty associatedUsers list even when service groups are provided', async () => {
@@ -407,8 +405,8 @@ describe('RegisterServiceUseCaseImpl', () => {
         expect(result.error.kind).toBe('validation');
       }
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('enqueues only the service-user sync job when only users are provided', async () => {
@@ -421,7 +419,7 @@ describe('RegisterServiceUseCaseImpl', () => {
 
       await useCase.execute(command);
 
-      expect(userAddSpy).toHaveBeenCalledTimes(1);
+      expect(userAddCalls()).toHaveLength(1);
       expect(userAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
         {
@@ -429,9 +427,10 @@ describe('RegisterServiceUseCaseImpl', () => {
           userIds: command.associatedUsers,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
-      expect(groupAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
     });
 
     it('enqueues both sync jobs when both association lists are non-empty', async () => {
@@ -444,7 +443,7 @@ describe('RegisterServiceUseCaseImpl', () => {
 
       await useCase.execute(command);
 
-      expect(groupAddSpy).toHaveBeenCalledTimes(1);
+      expect(groupAddCalls()).toHaveLength(1);
       expect(groupAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
         {
@@ -452,9 +451,10 @@ describe('RegisterServiceUseCaseImpl', () => {
           serviceGroupIds: command.associatedServiceGroups,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
-      expect(userAddSpy).toHaveBeenCalledTimes(1);
+      expect(userAddCalls()).toHaveLength(1);
       expect(userAddSpy).toHaveBeenCalledWith(
         PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS,
         {
@@ -462,6 +462,7 @@ describe('RegisterServiceUseCaseImpl', () => {
           userIds: command.associatedUsers,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });
@@ -511,8 +512,8 @@ describe('RegisterServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(groupAddSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(groupAddCalls()).toHaveLength(0);
+      expect(userAddCalls()).toHaveLength(0);
       expect(
         SERVICE_TEST_DATA.find((s) => s.id === 'mock-generated-id'),
       ).toBeUndefined();
@@ -536,7 +537,7 @@ describe('RegisterServiceUseCaseImpl', () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error.kind).toBe('validation');
       expect(saveSpy).not.toHaveBeenCalled();
-      expect(userAddSpy).not.toHaveBeenCalled();
+      expect(userAddCalls()).toHaveLength(0);
     });
 
     it('stores a key issued to the caller for the business of the new service', async () => {

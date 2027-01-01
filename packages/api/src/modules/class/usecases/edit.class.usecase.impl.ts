@@ -25,7 +25,10 @@ import {
 } from '../../../shared/s3/s3.service';
 import { acceptImageKeys } from '../../../shared/s3/image.key.guard';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 
 import type { ClassRepository } from '@pikslots/domain';
 
@@ -47,7 +50,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
     @Inject(IClassRepository)
     private readonly classRepository: ClassRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly classGroupAssignmentQueue: Queue<
       SyncClassClassGroupsEvent,
       void,
@@ -139,6 +142,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
         classGroupIds: command.associatedClassGroupIds,
         businessId,
         assignedBy: command.updatedBy,
+        updatedAt: updated.updatedAt.toISOString(),
       },
     );
 

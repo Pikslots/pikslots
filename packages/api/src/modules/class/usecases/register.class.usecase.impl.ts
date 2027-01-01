@@ -26,7 +26,10 @@ import {
 import { acceptImageKeys } from '../../../shared/s3/image.key.guard';
 import { v7 as uuidv7 } from 'uuid';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -46,7 +49,7 @@ export class RegisterClassUseCaseImpl implements RegisterClassUseCase {
     @Inject(IClassRepository)
     private readonly classRepository: ClassRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly classGroupAssignmentQueue: Queue<
       SyncClassClassGroupsEvent,
       void,
@@ -117,6 +120,7 @@ export class RegisterClassUseCaseImpl implements RegisterClassUseCase {
           classGroupIds: command.associatedClassGroupIds,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: cls.updatedAt.toISOString(),
         },
       );
     }

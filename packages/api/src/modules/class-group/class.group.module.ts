@@ -14,5 +14,6 @@ import { ClassGroupRepositoryImpl } from './repository/class.group.repository.im
     { useClass: ClassGroupRepositoryImpl, provide: IClassGroupRepository },
     { useClass: ClassRepositoryImpl, provide: IClassRepository }, // to check that grouped classes are in the group's business
   ],
+  exports: [IClassGroupRepository],
 })
 export class ClassGroupModule {}

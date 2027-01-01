@@ -30,7 +30,10 @@ import { acceptImageKey } from '../../../shared/s3/image.key.guard';
 import { v7 as uuidv7 } from 'uuid';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { checkServiceReferences } from '../service.references';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -52,15 +55,13 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
     @Inject(IServiceRepository)
     private readonly serviceRepository: ServiceRepository,
     private readonly securityContext: SecurityContext,
-    @InjectQueue(
-      PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS,
-    )
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly serviceGroupAssignmentQueue: Queue<
       SyncServiceServiceGroupsEvent,
       void,
       typeof PIKSLOT_EVENTS.SERVICE_GROUP_ASSIGNMENT.SYNC_SERVICE_SERVICE_GROUPS
     >,
-    @InjectQueue(PIKSLOT_EVENTS.SERVICE_USER_ASSIGNMENT.SYNC_SERVICE_TO_USERS)
+    @InjectQueue(SYNC_ASSIGNMENTS_QUEUE)
     private readonly serviceUserAssignmentQueue: Queue<
       SyncServiceToUsersEvent,
       void,
@@ -143,6 +144,7 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
           serviceGroupIds: command.associatedServiceGroups,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: service.updatedAt.toISOString(),
         },
       );
     }
@@ -156,6 +158,7 @@ export class RegisterServiceUseCaseImpl implements RegisterServiceUseCase {
           userIds: command.associatedUsers,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: service.updatedAt.toISOString(),
         },
       );
     }

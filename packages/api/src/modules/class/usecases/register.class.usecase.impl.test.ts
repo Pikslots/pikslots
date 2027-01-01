@@ -15,7 +15,10 @@ import { CLASS_TEST_DATA } from '../repository/class.test.data';
 import { RegisterClassUseCaseImpl } from './register.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
-import { PIKSLOT_EVENTS } from '../../../shared/queue/jobs/pikslot.events';
+import {
+  PIKSLOT_EVENTS,
+  SYNC_ASSIGNMENTS_QUEUE,
+} from '../../../shared/queue/jobs/pikslot.events';
 import { IPikslotS3Service } from '../../../shared/s3/s3.service';
 import { buildImageUploadKey } from '../../../shared/s3/image.upload.key';
 
@@ -81,9 +84,7 @@ describe('RegisterClassUseCaseImpl', () => {
           },
         },
         {
-          provide: getQueueToken(
-            PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
-          ),
+          provide: getQueueToken(SYNC_ASSIGNMENTS_QUEUE),
           useValue: { add: jest.fn().mockResolvedValue(undefined) },
         },
       ],
@@ -91,11 +92,7 @@ describe('RegisterClassUseCaseImpl', () => {
 
     useCase = moduleRef.get(RegisterClassUseCaseImpl);
     repository = moduleRef.get(IClassRepository);
-    queue = moduleRef.get(
-      getQueueToken(
-        PIKSLOT_EVENTS.CLASS_GROUP_ASSIGNMENT.SYNC_CLASS_CLASS_GROUPS,
-      ),
-    );
+    queue = moduleRef.get(getQueueToken(SYNC_ASSIGNMENTS_QUEUE));
     // Captured once here so assertions below reference a plain variable
     // instead of the bare `queue.add` property access, which trips
     // @typescript-eslint/unbound-method on jest mocks.
@@ -389,6 +386,7 @@ describe('RegisterClassUseCaseImpl', () => {
           classGroupIds: command.associatedClassGroupIds,
           businessId: command.businessId,
           assignedBy: command.createdBy,
+          updatedAt: expect.any(String) as unknown,
         },
       );
     });
