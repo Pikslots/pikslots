@@ -48,7 +48,11 @@
 	import { getGroupsByClassQueryOptions } from '../api/class-group-assignment/get.groups.by.class.query';
 	import { copyTitle } from './utils/copy-title';
 	import type { ClassResponse, ServiceResponse } from '@pikslots/shared';
-	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import { ConfirmDialog, NoticeDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import {
+		describeUpcomingBookings,
+		upcomingBookingsBlockingDelete
+	} from '../api/common/has.upcoming.bookings';
 	import { toast } from 'svelte-sonner';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
@@ -81,6 +85,8 @@
 	let deleteGroupName = $state<string>('');
 	let deleteServiceId = $state<string | null>(null);
 	let deleteServiceTitle = $state<string>('');
+	let serviceDeleteBlocked = $state(false); // the API refused: the service still has upcoming bookings
+	let serviceDeleteBlockedDescription = $state('');
 	let editGroupDialogOpen = $state(false);
 	let editingGroup = $state<ServiceGroupModel | null>(null);
 	let newClassGroupDialogOpen = $state(false);
@@ -204,6 +210,16 @@
 			toast.success(m.common_deleted_named({ name: deleteServiceTitle }));
 		},
 		onError: (error) => {
+			const upcoming = upcomingBookingsBlockingDelete(error);
+			if (upcoming) {
+				deleteServiceId = null;
+				serviceDeleteBlockedDescription = m.delete_blocked_description({
+					name: deleteServiceTitle,
+					upcoming: describeUpcomingBookings(upcoming)
+				});
+				serviceDeleteBlocked = true;
+				return;
+			}
 			toast.error(error.response?.data?.message ?? m.services_delete_service_failed());
 		}
 	}));
@@ -406,6 +422,12 @@
 	loading={deleteServiceMutation.isPending}
 	onConfirm={() => deleteServiceMutation.mutate(deleteServiceId!)}
 	onCancel={() => (deleteServiceId = null)}
+/>
+
+<NoticeDialog
+	bind:open={serviceDeleteBlocked}
+	title={m.delete_blocked_service_title()}
+	description={serviceDeleteBlockedDescription}
 />
 
 <ConfirmDialog

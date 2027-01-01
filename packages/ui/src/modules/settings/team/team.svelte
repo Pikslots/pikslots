@@ -9,7 +9,11 @@
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import { ConfirmDialog, NoticeDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import {
+		describeUpcomingBookings,
+		upcomingBookingsBlockingDelete
+	} from '../../api/common/has.upcoming.bookings';
 	import DotsVertical from '@tabler/icons-svelte/icons/dots-vertical';
 	import Ban from '@tabler/icons-svelte/icons/ban';
 	import UserCheck from '@tabler/icons-svelte/icons/user-check';
@@ -48,6 +52,8 @@
 	let editMemberOpen = $state(false);
 	let suspendMemberOpen = $state(false);
 	let deleteMemberOpen = $state(false);
+	let memberDeleteBlocked = $state(false); // the API refused: the member still has upcoming bookings
+	let memberDeleteBlockedDescription = $state('');
 
 	$effect(() => {
 		if ($page.url.searchParams.get('invite') === 'true') {
@@ -114,8 +120,19 @@
 					: m.team_removed()
 			);
 		},
-		onError: (error) => {
-			toast.error(error.response?.data?.message ?? m.team_delete_failed());
+		onError: (error, { userId }) => {
+			const upcoming = upcomingBookingsBlockingDelete(error);
+			if (!upcoming) {
+				toast.error(error.response?.data?.message ?? m.team_delete_failed());
+				return;
+			}
+			const member = members.find((m) => m.id === userId);
+			deleteMemberOpen = false;
+			memberDeleteBlockedDescription = m.delete_blocked_description({
+				name: member ? `${member.name.firstName} ${member.name.lastName}` : '',
+				upcoming: describeUpcomingBookings(upcoming)
+			});
+			memberDeleteBlocked = true;
 		}
 	}));
 
@@ -190,6 +207,11 @@
 		confirmLabel={m.common_delete()}
 		loading={deleteMemberMutation.isPending}
 		onConfirm={() => deleteMemberMutation.mutate({ userId: selected.id })}
+	/>
+	<NoticeDialog
+		bind:open={memberDeleteBlocked}
+		title={m.delete_blocked_team_member_title()}
+		description={memberDeleteBlockedDescription}
 	/>
 {/if}
 

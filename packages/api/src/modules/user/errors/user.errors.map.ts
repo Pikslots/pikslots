@@ -10,6 +10,7 @@ import {
   type UnauthorizedError,
   type UserAlreadyExistsError,
   type UserNotFoundError,
+  type HasUpcomingBookingsError,
   type UserNoAccessError,
   type UserSuspendedError,
   type UserManagementNotAuthorizedError,
@@ -25,6 +26,7 @@ import {
   type IncorrectPasswordError,
   type PasswordUnchangedError,
 } from '@pikslots/domain';
+import { HasUpcomingBookingsResponse } from '../../booking/errors/has.upcoming.bookings.error';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type UserError =
@@ -34,6 +36,7 @@ type UserError =
   | UnauthorizedError
   | UnauthenticatedError
   | UserNotFoundError
+  | HasUpcomingBookingsError
   | UserInactiveError
   | UserNoAccessError
   | UserSuspendedError
@@ -65,6 +68,8 @@ const userErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   working_hours_update_not_authorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
+  has_upcoming_bookings: (error) =>
+    new HasUpcomingBookingsResponse(error as HasUpcomingBookingsError),
   user_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   user_suspended: (error) =>

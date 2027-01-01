@@ -141,14 +141,42 @@ export class ServiceRepositoryImpl implements ServiceRepository {
 
   async delete(
     id: string,
+    deletedBy: string,
   ): Promise<Result<void, ServiceNotFoundError | InfrastructureError>> {
     try {
-      const result = await this.db
-        .deleteFrom('services')
-        .where('id', '=', id)
-        .executeTakeFirst();
+      const deleted = await this.db.transaction().execute(async (trx) => {
+        const now = new Date();
+        const result = await trx
+          .updateTable('services')
+          .set({
+            is_deleted: true,
+            deleted_at: now,
+            deleted_by: deletedBy,
+            updated_at: now,
+            updated_by: deletedBy,
+          })
+          .where('id', '=', id)
+          .where('is_deleted', '=', false)
+          .executeTakeFirst();
 
-      if (!result.numDeletedRows || result.numDeletedRows === BigInt(0)) {
+        if (!result.numUpdatedRows || result.numUpdatedRows === BigInt(0))
+          return false;
+
+        // the service row stays for its past bookings, so the cascade that
+        // removed these on a hard delete no longer runs
+        await trx
+          .deleteFrom('service_user_assignments')
+          .where('service_id', '=', id)
+          .execute();
+        await trx
+          .deleteFrom('service_group_assignments')
+          .where('service_id', '=', id)
+          .execute();
+
+        return true;
+      });
+
+      if (!deleted) {
         return err<ServiceNotFoundError>({
           kind: 'service_not_found',
           by: 'id',

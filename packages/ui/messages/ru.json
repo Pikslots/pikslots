@@ -583,6 +583,37 @@
 	"common_duplicate": "Дублировать",
 	"common_copy_link": "Копировать ссылку",
 	"common_deleted_named": "Удалено: «{name}»",
+	"common_got_it": "Понятно",
+	"delete_blocked_service_title": "Эту услугу пока нельзя удалить",
+	"delete_blocked_customer_title": "Этого клиента пока нельзя удалить",
+	"delete_blocked_team_member_title": "Этого сотрудника пока нельзя удалить",
+	"delete_blocked_description": "У «{name}» есть {upcoming}. Отмените или перенесите их и попробуйте снова.",
+	"delete_blocked_and": "{first} и {second}",
+	"delete_blocked_see_appointments": "Показать записи",
+	"delete_blocked_upcoming_bookings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} предстоящая запись",
+				"countPlural=few": "{count} предстоящие записи",
+				"countPlural=many": "{count} предстоящих записей",
+				"countPlural=other": "{count} предстоящей записи"
+			}
+		}
+	],
+	"delete_blocked_upcoming_class_sessions": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} предстоящее групповое занятие",
+				"countPlural=few": "{count} предстоящих групповых занятия",
+				"countPlural=many": "{count} предстоящих групповых занятий",
+				"countPlural=other": "{count} предстоящего группового занятия"
+			}
+		}
+	],
 	"common_mins": "мин",
 	"services_title": "Услуги",
 	"services_classes": "Занятия",

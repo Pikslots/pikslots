@@ -6,12 +6,16 @@ import {
   CustomerNotFoundError,
   DeleteCustomerCommand,
   DeleteCustomerUseCase,
+  type BookingRepository,
   type CustomerRepository,
+  HasUpcomingBookingsError,
+  IBookingRepository,
   ICustomerRepository,
   InfrastructureError,
   Result,
   UnauthorizedError,
 } from '@pikslots/domain';
+import { hasUpcomingBookings } from '../../booking/errors/has.upcoming.bookings.error';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
@@ -25,6 +29,8 @@ export class DeleteCustomerUseCaseImpl implements DeleteCustomerUseCase {
   constructor(
     @Inject(ICustomerRepository)
     private readonly customerRepository: CustomerRepository,
+    @Inject(IBookingRepository)
+    private readonly bookingRepository: BookingRepository,
     private readonly securityContext: SecurityContext,
   ) {}
 
@@ -33,7 +39,10 @@ export class DeleteCustomerUseCaseImpl implements DeleteCustomerUseCase {
   ): Promise<
     Result<
       void,
-      CustomerNotFoundError | UnauthorizedError | InfrastructureError
+      | CustomerNotFoundError
+      | HasUpcomingBookingsError
+      | UnauthorizedError
+      | InfrastructureError
     >
   > {
     const found = await this.customerRepository.findById(command.id);
@@ -56,6 +65,17 @@ export class DeleteCustomerUseCaseImpl implements DeleteCustomerUseCase {
 
     if (!Customer.canDeleteCustomer(callerRole, isPartOfSameBusiness))
       return err(UNAUTHORIZED_ERROR);
+
+    const upcoming = await this.bookingRepository.countUpcoming({
+      businessId: found.value.businessId,
+      by: 'customer',
+      id: found.value.id,
+      now: new Date(),
+    });
+    if (!upcoming.ok) return err(upcoming.error);
+
+    if (upcoming.value.bookings > 0 || upcoming.value.classSessions > 0)
+      return err(hasUpcomingBookings('This customer', upcoming.value));
 
     const softDeleted = found.value.softDelete(command.deletedBy);
 

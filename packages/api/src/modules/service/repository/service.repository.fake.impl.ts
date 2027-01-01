@@ -135,6 +135,7 @@ export class ServiceRepositoryTestImpl implements ServiceRepository {
 
   async delete(
     id: string,
+    _deletedBy: string, // the real repo records it; the fake removes the row, as every fake read expects
   ): Promise<Result<void, ServiceNotFoundError | InfrastructureError>> {
     try {
       await Promise.resolve();

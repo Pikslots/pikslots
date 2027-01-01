@@ -21,6 +21,19 @@ export interface ClaimedBookingReminder {
   leadMinutes: number; // how long before the start the reminder was set to go out
 }
 
+/** Whose upcoming bookings `countUpcoming` counts. */
+export interface UpcomingBookingsQuery {
+  businessId: string;
+  by: 'service' | 'customer' | 'user';
+  id: string; // the service, customer or team member id
+  now: Date; // bookings and sessions ending after this count
+}
+
+export interface UpcomingBookingsCount {
+  bookings: number;
+  classSessions: number; // sessions the team member runs or the customer has a seat on; always 0 for a service
+}
+
 export interface BookingRepository {
   /**
    * Saves a new booking. Checking that the team member is free and saving are
@@ -70,6 +83,15 @@ export interface BookingRepository {
     booking: Booking,
   ): Promise<Result<void, BookingNotFoundError | BookingConflictError | InfrastructureError>>;
   delete(id: string): Promise<Result<void, BookingNotFoundError | InfrastructureError>>;
+  /**
+   * Counts the bookings of a service, customer or team member that haven't
+   * ended yet, leaving out cancelled, no-show and deleted ones. For a customer
+   * or team member it also counts the class sessions not yet ended that the
+   * customer has a seat on or the team member runs.
+   */
+  countUpcoming(
+    query: UpcomingBookingsQuery,
+  ): Promise<Result<UpcomingBookingsCount, InfrastructureError>>;
   /**
    * True when the team member already has a booking or runs a class session
    * overlapping [startTime, endTime). Other team members are not considered,

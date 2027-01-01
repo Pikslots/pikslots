@@ -1,5 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  HasUpcomingBookingsError,
+  IBookingRepository,
   ISessionRepository,
   IUserRepository,
   InfrastructureError,
@@ -9,6 +11,7 @@ import {
   ok,
 } from '@pikslots/domain';
 import type {
+  BookingRepository,
   DeleteUserCommand,
   DeleteUserUseCase,
   SessionRepository,
@@ -16,6 +19,7 @@ import type {
   UserNotFoundError,
   UserRepository,
 } from '@pikslots/domain';
+import { hasUpcomingBookings } from '../../booking/errors/has.upcoming.bookings.error';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { SessionCacheService } from '../../../shared/cache/session/session.cache.service';
 
@@ -26,6 +30,8 @@ export class DeleteUserUseCaseImpl implements DeleteUserUseCase {
     private readonly userRepository: UserRepository,
     @Inject(ISessionRepository)
     private readonly sessionRepository: SessionRepository,
+    @Inject(IBookingRepository)
+    private readonly bookingRepository: BookingRepository,
     private readonly sessionCacheService: SessionCacheService,
     private readonly securityContext: SecurityContext,
   ) {}
@@ -35,7 +41,10 @@ export class DeleteUserUseCaseImpl implements DeleteUserUseCase {
   ): Promise<
     Result<
       void,
-      UserNotFoundError | UserManagementNotAuthorizedError | InfrastructureError
+      | UserNotFoundError
+      | UserManagementNotAuthorizedError
+      | HasUpcomingBookingsError
+      | InfrastructureError
     >
   > {
     const findResult = await this.userRepository.findById(command.userId);
@@ -69,6 +78,17 @@ export class DeleteUserUseCaseImpl implements DeleteUserUseCase {
         timestamp: new Date(),
       });
     }
+
+    const upcoming = await this.bookingRepository.countUpcoming({
+      businessId: target.businessId,
+      by: 'user',
+      id: target.id,
+      now: new Date(),
+    });
+    if (!upcoming.ok) return err(upcoming.error);
+
+    if (upcoming.value.bookings > 0 || upcoming.value.classSessions > 0)
+      return err(hasUpcomingBookings('This team member', upcoming.value));
 
     const deleted = target.softDelete(this.securityContext.userId);
 

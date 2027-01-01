@@ -9,7 +9,7 @@ import { successBody } from '../common/http-envelope';
 describe(`DELETE ${SERVICE_ENDPOINTS.DELETE}`, () => {
   const ctx = setupServiceTestContext();
 
-  it('deletes a service for real', async () => {
+  it('soft-deletes the service', async () => {
     const businessId = await createBusiness(ctx);
     const serviceId = await createService(ctx, { businessId });
 
@@ -28,10 +28,11 @@ describe(`DELETE ${SERVICE_ENDPOINTS.DELETE}`, () => {
 
     const row = await ctx.db
       .selectFrom('services')
-      .select('id')
+      .select(['is_deleted', 'deleted_at'])
       .where('id', '=', serviceId)
-      .executeTakeFirst();
-    expect(row).toBeUndefined();
+      .executeTakeFirstOrThrow();
+    expect(row.is_deleted).toBe(true);
+    expect(row.deleted_at).not.toBeNull();
   });
 
   it('returns 404 for an unknown service id', async () => {

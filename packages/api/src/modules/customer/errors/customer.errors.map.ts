@@ -6,15 +6,18 @@ import type {
   CustomerImportInvalidStateError,
   CustomerImportNotFoundError,
   CustomerNotFoundError,
+  HasUpcomingBookingsError,
   InfrastructureError,
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
+import { HasUpcomingBookingsResponse } from '../../booking/errors/has.upcoming.bookings.error';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
 type CustomerError =
   | CustomerNotFoundError
   | CustomerAlreadyExistsError
+  | HasUpcomingBookingsError
   | CustomerImportNotFoundError
   | CustomerImportAlreadyActiveError
   | CustomerImportInvalidStateError
@@ -27,6 +30,8 @@ const customerErrorMap: Record<
   CustomerError['kind'],
   (error: CustomerError) => PikslotsBaseErrorResponse
 > = {
+  has_upcoming_bookings: (error) =>
+    new HasUpcomingBookingsResponse(error as HasUpcomingBookingsError),
   customer_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   customer_already_exists: (error) =>

@@ -9,6 +9,9 @@ import {
   ClaimedBookingReminder,
   APPOINTMENT_REMINDER_MINUTES_BEFORE,
   MAX_REMINDER_LEAD_MINUTES,
+  SLOT_FREEING_BOOKING_STATUSES,
+  UpcomingBookingsCount,
+  UpcomingBookingsQuery,
   err,
   InfrastructureError,
   ok,
@@ -379,6 +382,63 @@ export class BookingRepositoryImpl implements BookingRepository {
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to delete booking',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  async countUpcoming(
+    query: UpcomingBookingsQuery,
+  ): Promise<Result<UpcomingBookingsCount, InfrastructureError>> {
+    try {
+      const column = (
+        {
+          service: 'service_id',
+          customer: 'customer_id',
+          user: 'user_id',
+        } as const
+      )[query.by];
+
+      const bookings = await this.db
+        .selectFrom('bookings')
+        .select((eb) => eb.fn.countAll<string>().as('count'))
+        .where('business_id', '=', query.businessId)
+        .where(column, '=', query.id)
+        .where('is_deleted', '=', false)
+        .where('status', 'not in', [...SLOT_FREEING_BOOKING_STATUSES])
+        .where('booking_end_time', '>', query.now)
+        .executeTakeFirstOrThrow();
+
+      let classSessions = 0;
+      if (query.by === 'user') {
+        const row = await this.db
+          .selectFrom('class_sessions')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where('business_id', '=', query.businessId)
+          .where('user_id', '=', query.id)
+          .where('is_deleted', '=', false)
+          .where('end_time', '>', query.now)
+          .executeTakeFirstOrThrow();
+        classSessions = Number(row.count);
+      } else if (query.by === 'customer') {
+        const row = await this.db
+          .selectFrom('class_session_guests as g')
+          .innerJoin('class_sessions as s', 's.id', 'g.class_session_id')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where('g.business_id', '=', query.businessId)
+          .where('g.customer_id', '=', query.id)
+          .where('s.is_deleted', '=', false)
+          .where('s.end_time', '>', query.now)
+          .executeTakeFirstOrThrow();
+        classSessions = Number(row.count);
+      }
+
+      return ok({ bookings: Number(bookings.count), classSessions });
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to count upcoming bookings',
         timestamp: new Date(),
         cause,
       });

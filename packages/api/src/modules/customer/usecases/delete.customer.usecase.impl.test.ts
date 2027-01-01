@@ -1,9 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  Booking,
+  BookingProps,
+  ClassSession,
+  ClassSessionProps,
   Customer,
   CustomerNotFoundError,
   DeleteCustomerCommand,
   err,
+  HasUpcomingBookingsError,
+  IBookingRepository,
   ICustomerRepository,
   InfrastructureError,
   UnauthorizedError,
@@ -12,6 +18,38 @@ import { CUSTOMER_TEST_DATA } from '../repository/customer.test.data';
 import { DeleteCustomerUseCaseImpl } from './delete.customer.usecase.impl';
 import { CustomerRepositoryTestImpl } from '../repository/customer.repository.fake.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
+import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
+
+const HOUR = 60 * 60 * 1000;
+const inHours = (hours: number): string =>
+  new Date(Date.now() + hours * HOUR).toISOString();
+
+function bookingFor(customerId: string, props: Partial<BookingProps> = {}) {
+  return Booking.reconstitute({
+    ...BOOKING_TEST_DATA[0].toProps(),
+    id: `booking-for-${customerId}`,
+    customerId,
+    bookingStartTime: inHours(1),
+    bookingEndTime: inHours(2),
+    ...props,
+  });
+}
+
+function sessionWithGuest(
+  customerId: string,
+  props: Partial<ClassSessionProps> = {},
+) {
+  return ClassSession.reconstitute({
+    ...CLASS_SESSION_TEST_DATA[0].toProps(),
+    id: `session-with-${customerId}`,
+    guestCustomerIds: [customerId],
+    startTime: inHours(1),
+    endTime: inHours(2),
+    ...props,
+  });
+}
 
 function buildCommand(
   overrides: Partial<DeleteCustomerCommand> = {},
@@ -28,6 +66,8 @@ describe('DeleteCustomerUseCaseImpl', () => {
   let repository: CustomerRepositoryTestImpl;
   let securityContext: SecurityContext;
   let originalData: Customer[];
+  let originalBookings: Booking[];
+  let originalSessions: ClassSession[];
 
   beforeEach(async () => {
     // Snapshot once, restore before every test so update() in one test
@@ -35,6 +75,12 @@ describe('DeleteCustomerUseCaseImpl', () => {
     if (!originalData) originalData = [...CUSTOMER_TEST_DATA];
     CUSTOMER_TEST_DATA.length = 0;
     CUSTOMER_TEST_DATA.push(...originalData);
+    if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
+    BOOKING_TEST_DATA.length = 0;
+    BOOKING_TEST_DATA.push(...originalBookings);
+    if (!originalSessions) originalSessions = [...CLASS_SESSION_TEST_DATA];
+    CLASS_SESSION_TEST_DATA.length = 0;
+    CLASS_SESSION_TEST_DATA.push(...originalSessions);
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -49,6 +95,7 @@ describe('DeleteCustomerUseCaseImpl', () => {
           provide: ICustomerRepository,
           useClass: CustomerRepositoryTestImpl,
         },
+        { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
@@ -244,6 +291,63 @@ describe('DeleteCustomerUseCaseImpl', () => {
           'customer_not_found',
         );
       }
+    });
+  });
+
+  describe('upcoming bookings', () => {
+    const blockedWith = async (bookings: number, classSessions: number) => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as HasUpcomingBookingsError;
+        expect(error.kind).toBe('has_upcoming_bookings');
+        expect(error.upcomingBookings).toBe(bookings);
+        expect(error.upcomingClassSessions).toBe(classSessions);
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+    };
+
+    it('refuses while the customer has a booking that has not ended', async () => {
+      BOOKING_TEST_DATA.push(bookingFor('customer-1'));
+
+      await blockedWith(1, 0);
+    });
+
+    it('refuses while the customer has a seat on an upcoming class session', async () => {
+      CLASS_SESSION_TEST_DATA.push(sessionWithGuest('customer-1'));
+
+      await blockedWith(0, 1);
+    });
+
+    it('counts both bookings and class seats', async () => {
+      BOOKING_TEST_DATA.push(bookingFor('customer-1'));
+      CLASS_SESSION_TEST_DATA.push(sessionWithGuest('customer-1'));
+
+      await blockedWith(1, 1);
+    });
+
+    it('deletes when the upcoming booking is cancelled', async () => {
+      BOOKING_TEST_DATA.push(bookingFor('customer-1', { status: 'cancelled' }));
+
+      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('deletes when the class session has already ended', async () => {
+      CLASS_SESSION_TEST_DATA.push(
+        sessionWithGuest('customer-1', {
+          startTime: inHours(-2),
+          endTime: inHours(-1),
+        }),
+      );
+
+      const result = await useCase.execute(buildCommand({ id: 'customer-1' }));
+
+      expect(result.ok).toBe(true);
     });
   });
 

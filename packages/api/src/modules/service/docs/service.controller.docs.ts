@@ -64,6 +64,22 @@ export const DeleteServiceDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description:
+        "The service has bookings that haven't ended and aren't cancelled or no-show. Cancel or move them first. Past bookings don't block deleting.",
+      schema: {
+        example: {
+          message:
+            'This service has 2 upcoming bookings. Cancel or move them, then try again.',
+          statusCode: 409,
+          timestamp: 'Fri, 01 Jan 2027 00:00:00 GMT',
+          kind: 'has_upcoming_bookings',
+          upcomingBookings: 2,
+          upcomingClassSessions: 0,
+        },
+      },
+    }),
+    ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,
