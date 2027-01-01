@@ -15,6 +15,7 @@ import type {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import { ClassSessionGuestNotifications } from '../events/class.session.guest.notifications.helper';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -28,6 +29,7 @@ export class DeleteClassSessionUseCaseImpl implements DeleteClassSessionUseCase 
     @Inject(IClassSessionRepository)
     private readonly classSessionRepository: ClassSessionRepository,
     private readonly securityContext: SecurityContext,
+    private readonly guestNotifications: ClassSessionGuestNotifications,
   ) {}
 
   async execute(
@@ -60,10 +62,11 @@ export class DeleteClassSessionUseCaseImpl implements DeleteClassSessionUseCase 
     )
       return err(UNAUTHORIZED_ERROR);
 
-    const saved = await this.classSessionRepository.update(
-      found.value.softDelete(command.deletedBy),
-    );
+    const softDeleted = found.value.softDelete(command.deletedBy);
+    const saved = await this.classSessionRepository.update(softDeleted);
     if (!saved.ok) return err(saved.error);
+
+    await this.guestNotifications.cancelled(softDeleted);
 
     return ok(undefined);
   }

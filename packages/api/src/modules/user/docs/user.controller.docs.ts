@@ -19,6 +19,7 @@ import { SwitchBusinessDto } from '../dto/switch.business.dto';
 import { ForgotPasswordDto } from '../dto/forgot.password.dto';
 import { VerifyPasswordResetOtpDto } from '../dto/verify.password.reset.otp.dto';
 import { ResetPasswordDto } from '../dto/reset.password.dto';
+import { ChangePasswordDto } from '../dto/change.password.dto';
 
 export const InviteUserDocs = () =>
   applyDecorators(
@@ -683,6 +684,43 @@ export const ResetPasswordDocs = () =>
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
       description: 'Reset token is invalid, expired or already used',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const ChangePasswordDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: "Change the signed-in user's password",
+      description:
+        "Needs the current password. The caller's own session stays signed in; all of their other sessions are removed.",
+    }),
+    ApiBody({ type: ChangePasswordDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Password changed',
+      schema: {
+        example: {
+          data: { message: 'success' },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'The current password is wrong, or the new one is too short, too simple or unchanged',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Not signed in',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.TOO_MANY_REQUESTS,
+      description: 'Too many attempts from this caller',
       type: PikslotsBaseErrorResponse,
     }),
   );

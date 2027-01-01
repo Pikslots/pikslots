@@ -11,6 +11,11 @@ export interface SessionRepository {
   findAllByUserId(userId: string): Promise<Result<Session[], InfrastructureError>>;
   delete(id: string): Promise<Result<void, SessionNotFound | InfrastructureError>>;
   deleteAllByUserId(userId: string): Promise<Result<void, InfrastructureError>>;
+  /** Deletes every session of the user except `keepSessionId`. */
+  deleteOthersByUserId(
+    userId: string,
+    keepSessionId: string,
+  ): Promise<Result<void, InfrastructureError>>;
 }
 
 export const ISessionRepository = Symbol('ISessionRepository');

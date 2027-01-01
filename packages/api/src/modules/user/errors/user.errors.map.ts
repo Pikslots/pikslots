@@ -22,6 +22,8 @@ import {
   type SessionNotFound,
   type TooManyOtpAttemptsError,
   type InvalidResetTokenError,
+  type IncorrectPasswordError,
+  type PasswordUnchangedError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
@@ -44,6 +46,8 @@ type UserError =
   | InviteLinkReplacedError
   | TooManyOtpAttemptsError
   | InvalidResetTokenError
+  | IncorrectPasswordError
+  | PasswordUnchangedError
   | InfrastructureError
   | ValidationError
   | BusinessNotFoundError
@@ -90,6 +94,10 @@ const userErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.TOO_MANY_REQUESTS),
   invalid_reset_token: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  incorrect_password: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST), // not 401: the session is still valid
+  password_unchanged: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   invite_already_accepted: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   invite_link_replaced: (error) =>

@@ -26,7 +26,8 @@ export const site = {
     license: 'https://opensource.org/licenses/MIT',
     contributing: `${DOCS_URL}/docs/guides/contributing`,
     /** Setup instructions live in the docs, not on this site. */
-    quickStart: `${DOCS_URL}/docs/get-started/quick-start`,
+    quickStart: `${DOCS_URL}/docs/get-started/quick-start`, // developer setup: runs the code on your machine
+    getStarted: `${DOCS_URL}/docs/self-hosting/install`, // every "Get started" button: installs pikslots with Docker Compose
     /**
      * URL of a hosted dashboard, e.g. 'https://app.pikslots.com'.
      * Leave empty to hide the "Sign in" link in the header.

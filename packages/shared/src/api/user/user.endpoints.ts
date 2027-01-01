@@ -14,6 +14,7 @@ export const USER_ENDPOINTS = {
   FORGOT_PASSWORD: '/users/password/forgot',
   VERIFY_PASSWORD_RESET_OTP: '/users/password/verify-otp',
   RESET_PASSWORD: '/users/password/reset',
+  CHANGE_PASSWORD: '/users/password/change',
   FREE_SLOTS: '/users/free-slots/:userId',
   AVAILABLE_DATES: '/users/available-dates/:userId',
   UPDATE_AVATAR: '/users/:userId/avatar',

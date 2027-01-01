@@ -1,3 +1,4 @@
+import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
 import {
   IClassSessionRepository,
@@ -6,9 +7,12 @@ import {
   type UserRole,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import type { BookingCustomerNotificationJobData } from '../../../shared/queue/jobs';
+import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { ClassSessionRepositoryTestImpl } from '../repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../repository/class.session.test.data';
+import { ClassSessionGuestNotifications } from '../events/class.session.guest.notifications.helper';
 import { EditClassSessionUseCaseImpl } from './edit.class.session.usecase.impl';
 import {
   resetClassSessionTestDataBeforeEach,
@@ -33,10 +37,17 @@ function command(
   };
 }
 
+const addBulk = jest.fn();
+
 async function build(role: UserRole, userId?: string, businessId?: string) {
   const moduleRef = await Test.createTestingModule({
     providers: [
       EditClassSessionUseCaseImpl,
+      ClassSessionGuestNotifications,
+      {
+        provide: getQueueToken(BOOKING_CUSTOMER_NOTIFICATION_QUEUE),
+        useValue: { addBulk },
+      },
       {
         provide: IClassSessionRepository,
         useClass: ClassSessionRepositoryTestImpl,
@@ -55,6 +66,7 @@ const stored = (id: string) => CLASS_SESSION_TEST_DATA.find((s) => s.id === id);
 
 describe('EditClassSessionUseCaseImpl', () => {
   resetClassSessionTestDataBeforeEach();
+  beforeEach(() => addBulk.mockReset());
 
   it('refuses a move onto another session of the new provider', async () => {
     const useCase = await build('Admin', 'user-admin-1');
@@ -201,5 +213,116 @@ describe('EditClassSessionUseCaseImpl', () => {
     const result = await useCase.execute(command());
 
     expect(!result.ok && result.error.kind).toBe('unauthorized');
+  });
+
+  describe('guest emails', () => {
+    const moved = {
+      startTime: '2099-12-16T16:15:00.000Z',
+      endTime: '2099-12-16T17:15:00.000Z',
+    };
+    const jobs = () =>
+      addBulk.mock.calls.flatMap(
+        ([bulk]: [
+          { name: string; data: BookingCustomerNotificationJobData }[],
+        ]) => bulk,
+      );
+
+    it('queues one job per guest, with the old and the new time', async () => {
+      const useCase = await build('Admin', 'user-admin-1');
+
+      await useCase.execute(command(moved));
+
+      expect(jobs().map((job) => job.data.booking.customerId)).toEqual([
+        'customer-1',
+        'customer-2',
+      ]);
+      const [first, second] = jobs();
+      expect(first).toMatchObject({
+        name: 'booking_updated',
+        data: {
+          event: 'booking_updated',
+          businessId: 'business-1',
+          actor: 'team',
+          booking: {
+            bookingStartTime: moved.startTime,
+            bookingEndTime: moved.endTime,
+            serviceTitle: 'Morning Yoga Flow',
+            isClass: true,
+          },
+          previous: {
+            bookingStartTime: '2026-12-16T09:00:00.000Z',
+            bookingEndTime: '2026-12-16T10:00:00.000Z',
+          },
+        },
+      });
+      expect(first.data.booking.bookingRef).toMatch(/^BK/);
+      expect(first.data.booking.bookingRef).not.toBe(
+        second.data.booking.bookingRef,
+      );
+    });
+
+    it('queues a job when only the instructor changes', async () => {
+      const useCase = await build('Admin', 'user-admin-1');
+      await useCase.execute(command(moved));
+      addBulk.mockClear();
+
+      await useCase.execute(command({ ...moved, userId: 'user-admin-1' }));
+
+      expect(jobs()).toHaveLength(2);
+      expect(jobs()[0].data.booking.userId).toBe('user-admin-1');
+      expect(jobs()[0].data.previous?.userId).toBe('user-standard-1');
+    });
+
+    it('leaves out guests added or removed in the same edit', async () => {
+      const useCase = await build('Admin', 'user-admin-1');
+
+      await useCase.execute(
+        command({ ...moved, customerIds: ['customer-2', 'customer-3'] }),
+      );
+
+      expect(jobs().map((job) => job.data.booking.customerId)).toEqual([
+        'customer-2',
+      ]);
+    });
+
+    it('queues nothing when the time and instructor stay the same', async () => {
+      const useCase = await build('Admin', 'user-admin-1');
+      await useCase.execute(command(moved));
+      addBulk.mockClear();
+
+      await useCase.execute(
+        command({
+          startTime: '2099-12-16T16:15:00Z', // the same time, written another way
+          endTime: '2099-12-16T17:15:00Z',
+          notes: 'Room 2',
+          cost: 25,
+        }),
+      );
+
+      expect(addBulk).not.toHaveBeenCalled();
+    });
+
+    it('queues nothing when the new time has already passed', async () => {
+      const useCase = await build('Admin', 'user-admin-1');
+
+      await useCase.execute(
+        command({
+          startTime: '2025-12-16T09:00:00.000Z',
+          endTime: '2025-12-16T10:00:00.000Z',
+        }),
+      );
+
+      expect(addBulk).not.toHaveBeenCalled();
+    });
+
+    it('still saves the change when the queue is down', async () => {
+      addBulk.mockRejectedValue(new Error('redis is down'));
+      const useCase = await build('Admin', 'user-admin-1');
+
+      const result = await useCase.execute(command(moved));
+
+      expect(result.ok).toBe(true);
+      expect(stored('class-session-yoga-1')?.startTime).toBe(moved.startTime);
+    });
   });
 });

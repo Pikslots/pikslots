@@ -14,6 +14,7 @@
 	import Bell from '@tabler/icons-svelte/icons/bell';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import LayoutSidebarLeftCollapse from '@tabler/icons-svelte/icons/layout-sidebar-left-collapse';
+	import Lock from '@tabler/icons-svelte/icons/lock';
 	import Logs from '@tabler/icons-svelte/icons/logs';
 	import Star from '@tabler/icons-svelte/icons/star';
 	import Cash from '@tabler/icons-svelte/icons/cash';
@@ -198,13 +199,13 @@
 					icon: Logs,
 					href: resolve('/home/settings/logs'),
 					roles: privilegedRoles
+				},
+				{
+					id: 'security',
+					label: m.security_title(),
+					icon: Lock,
+					href: resolve('/home/settings/security')
 				}
-				// {
-				// 	label: 'Security',
-				// 	icon: Lock,
-				// 	href: resolve('/home/settings/security'),
-				// 	roles: privilegedRoles
-				// }
 			]
 		}
 	]);

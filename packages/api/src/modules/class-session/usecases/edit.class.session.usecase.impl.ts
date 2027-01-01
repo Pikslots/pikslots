@@ -17,6 +17,7 @@ import type {
   UserRepository,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import { ClassSessionGuestNotifications } from '../events/class.session.guest.notifications.helper';
 import {
   validateGuests,
   validateProvider,
@@ -38,6 +39,7 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
     @Inject(IUserRepository)
     private readonly userRepository: UserRepository,
     private readonly securityContext: SecurityContext,
+    private readonly guestNotifications: ClassSessionGuestNotifications,
   ) {}
 
   async execute(
@@ -135,6 +137,9 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
       ? await this.classSessionRepository.updateIfFree(updated.value)
       : await this.classSessionRepository.update(updated.value);
     if (!saved.ok) return err(saved.error);
+
+    if (movedOrReassigned)
+      await this.guestNotifications.changed(updated.value, existing);
 
     return ok(updated.value);
   }

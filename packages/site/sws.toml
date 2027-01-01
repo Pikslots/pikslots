@@ -27,6 +27,18 @@ health = true
 
 [advanced]
 
+# English lives at the site root, but the docs put it under /en/, so visitors try /en/ here too.
+# Send /en and everything under /en/ to the same page without the prefix.
+[[advanced.redirects]]
+source = "/en"
+destination = "/"
+kind = 301
+
+[[advanced.redirects]]
+source = "/en/{**}"
+destination = "/$1"
+kind = 301
+
 # Rules are applied in order, and a later one replaces an earlier header of the same name.
 
 # Pages, sitemap, llms.txt: always checked with the server, so a new deploy is visible at once.
