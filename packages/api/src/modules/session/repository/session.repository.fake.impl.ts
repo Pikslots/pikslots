@@ -102,4 +102,17 @@ export class SessionRepositoryTestImpl implements SessionRepository {
     }
     return ok(undefined);
   }
+
+  async deleteOthersByUserId(
+    userId: string,
+    keepSessionId: string,
+  ): Promise<Result<void, InfrastructureError>> {
+    await Promise.resolve('');
+    for (let i = SESSION_TEST_DATA.length - 1; i >= 0; i--) {
+      const session = SESSION_TEST_DATA[i];
+      if (session.userId === userId && session.id !== keepSessionId)
+        SESSION_TEST_DATA.splice(i, 1);
+    }
+    return ok(undefined);
+  }
 }

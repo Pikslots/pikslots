@@ -25,6 +25,12 @@ export type EmailTemplateContextMap = {
     otpExpiryInMins: number;
     intro?: string;
   };
+  /** A signed-in user changed their password. Sent to them, in case it wasn't them. */
+  'password-changed': {
+    firstName: string;
+    email: string;
+    changedAt: string; // in the business's time zone, e.g. "December 31, 2026 at 6:30 AM EST"
+  };
   'booking-confirmation': {
     firstName: string;
     isTeamMember: boolean;

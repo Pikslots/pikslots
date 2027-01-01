@@ -19,6 +19,7 @@ import {
   IRequestPasswordResetOtpUseCase,
   IVerifyPasswordResetOtpUseCase,
   IResetPasswordUseCase,
+  IChangePasswordUseCase,
   IUpdateNotificationPreferencesUseCase,
   IUpdateAppointmentRemindersUseCase,
   IBanUserUseCase,
@@ -47,6 +48,7 @@ import type {
   RequestPasswordResetOtpUseCase,
   VerifyPasswordResetOtpUseCase,
   ResetPasswordUseCase,
+  ChangePasswordUseCase,
   UpdateNotificationPreferencesUseCase,
   UpdateAppointmentRemindersUseCase,
   BanUserUseCase,
@@ -117,6 +119,9 @@ export class UserUsecasesFactory {
 
   @Inject(IResetPasswordUseCase)
   public readonly resetPasswordUseCase: ResetPasswordUseCase;
+
+  @Inject(IChangePasswordUseCase)
+  public readonly changePasswordUseCase: ChangePasswordUseCase;
 
   @Inject(IUpdateNotificationPreferencesUseCase)
   public readonly updateNotificationPreferencesUseCase: UpdateNotificationPreferencesUseCase;

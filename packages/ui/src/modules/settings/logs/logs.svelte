@@ -64,6 +64,7 @@
 		['invite.accepted', { icon: UserCheck, class: ACCESS_TONE }],
 		['invite.resent', { icon: MailForward, class: ACCESS_TONE }],
 		['password.reset.requested', { icon: Key, class: ACCESS_TONE }],
+		['password.changed', { icon: Key, class: ACCESS_TONE }],
 		['password.reset', { icon: Key, class: ACCESS_TONE }],
 		['user.invited', { icon: MailForward, class: ACCESS_TONE }],
 		['user.assigned', { icon: UserPlus, class: CREATE_TONE }],

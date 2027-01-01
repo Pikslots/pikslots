@@ -9,6 +9,7 @@ const ACTION_LABELS: Record<string, () => string> = {
 	'audit.log.user.unbanned': () => m.log_action_user_unbanned(),
 	'audit.log.user.switch.business': () => m.log_action_user_switch_business(),
 	'audit.log.user.profile.updated': () => m.log_action_user_profile_updated(),
+	'audit.log.user.password.changed': () => m.log_action_user_password_changed(),
 	'audit.log.user.password.reset': () => m.log_action_user_password_reset(),
 	'audit.log.user.password.reset.requested': () => m.log_action_user_password_reset_requested(),
 	'audit.log.user.notification.preferences.updated': () =>
