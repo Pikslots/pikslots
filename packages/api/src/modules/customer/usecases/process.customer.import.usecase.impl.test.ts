@@ -55,7 +55,7 @@ const csv = (...lines: string[]) => lines.join('\r\n');
 function rows(count: number, from = 1): string[] {
   return Array.from({ length: count }, (_, i) => {
     const n = from + i;
-    return `Person${n},Test,person${n}@import.test,+9-000-${n}`;
+    return `Person${n},Test,person${n}@import.test,+9-000-${String(n).padStart(4, '0')}`;
   });
 }
 
@@ -131,7 +131,7 @@ describe('ProcessCustomerImportUseCaseImpl', () => {
       const result = await run(
         csv(
           HEADER,
-          'Ada,Lovelace,ada@import.test,+44-1',
+          'Ada,Lovelace,ada@import.test,+44-20-7946-0001',
           ',NoFirstName,nofirst@import.test,',
           'Grace,Hopper,not-an-email,',
           'Alan,,alan@import.test,',
@@ -208,11 +208,35 @@ describe('ProcessCustomerImportUseCaseImpl', () => {
     });
   });
 
+  describe('invalid values', () => {
+    it('fails a row whose phone is text or whose first name is only spaces', async () => {
+      const result = await run(
+        csv(
+          HEADER,
+          'Ada,Lovelace,ada@import.test,call me',
+          '   ,Blank,blank@import.test,',
+        ),
+      );
+      if (!result.ok) throw new Error(JSON.stringify(result.error));
+
+      const done = current();
+      expect(done.createdCount).toBe(0);
+      expect(done.issues).toEqual([
+        {
+          row: 2,
+          kind: 'failed',
+          errors: ['Primary Phone must be a phone number of 6 to 15 digits'],
+        },
+        { row: 3, kind: 'failed', errors: ['First Name is required'] },
+      ]);
+    });
+  });
+
   describe('duplicates', () => {
     it('skips a row reusing a contact from an earlier row, across chunks', async () => {
       const lines = rows(CUSTOMER_IMPORT_CHUNK_SIZE + 50);
       lines.push('Copy,Cat,PERSON1@import.test,');
-      lines.push('Phone,Twin,,+9-000-7');
+      lines.push('Phone,Twin,,+9-000-0007');
       await run(csv(HEADER, ...lines));
 
       const done = current();

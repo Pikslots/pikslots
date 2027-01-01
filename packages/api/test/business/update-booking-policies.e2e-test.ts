@@ -40,4 +40,43 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BOOKING_POLICIES}`, () => {
     };
     expect(policies.bookingPolicyText).toBe('E2E policy text');
   });
+
+  it.each([
+    [
+      'a lead time longer than the scheduling window',
+      { leadTime: { unit: 'days', value: 30 } },
+    ],
+    [
+      'a scheduling window of 999999999 months',
+      { scheduleWindow: { unit: 'months', value: 999999999 } },
+    ],
+  ])(
+    'refuses %s with 400 and keeps the saved policies',
+    async (_, overrides) => {
+      await request(ctx.app.getHttpServer())
+        .patch(
+          endpointFor(BUSINESS_ENDPOINTS.UPDATE_BOOKING_POLICIES, businessId),
+        )
+        .set(
+          authHeader(
+            await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+          ),
+        )
+        .send({
+          leadTime: { unit: 'hours', value: 2 },
+          scheduleWindow: { unit: 'days', value: 14 },
+          cancellationPolicy: { unit: 'hours', value: 24 },
+          bookingPolicyText: 'Refused policy text',
+          showPolicyOnBookingPage: true,
+          ...overrides,
+        })
+        .expect(400);
+
+      const body = await getBusiness(ctx, businessId);
+      const policies = body.data.bookingPolicies as {
+        bookingPolicyText: string;
+      };
+      expect(policies.bookingPolicyText).toBe('E2E policy text');
+    },
+  );
 });

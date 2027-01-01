@@ -131,6 +131,29 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
     expect(row).toBeUndefined();
   });
 
+  it('returns 400 and saves nothing for a title that is only spaces', async () => {
+    const businessId = await createBusiness(ctx);
+    const payload = await registerPayload(ctx, { businessId, title: '   ' });
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    expect(errorBody(response).message).toContain('title');
+    const row = await ctx.db
+      .selectFrom('services')
+      .select('id')
+      .where('business_id', '=', businessId)
+      .executeTakeFirst();
+    expect(row).toBeUndefined();
+  });
+
   it('returns 400 for an invalid payload', async () => {
     const businessId = await createBusiness(ctx);
 

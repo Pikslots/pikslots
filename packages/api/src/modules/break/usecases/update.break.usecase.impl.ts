@@ -14,9 +14,12 @@ import {
   ok,
   Result,
   UnauthorizedError,
+  ValidationError,
+  timeOfDayRangeProblem,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
+import { validationError } from '../../../shared/utils/validation.error';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -42,6 +45,7 @@ export class UpdateBreakUseCaseImpl implements UpdateBreakUseCase {
       | BreakNotFoundError
       | BreakConflictError
       | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   > {
@@ -77,11 +81,20 @@ export class UpdateBreakUseCaseImpl implements UpdateBreakUseCase {
       return err(UNAUTHORIZED_ERROR);
     }
 
+    // a patch can send one side of the range: check the times the break will have
+    const day = command.day ?? found.value.day;
+    const startTime = command.startTime ?? found.value.startTime;
+    const endTime = command.endTime ?? found.value.endTime;
+
+    const timeProblem = timeOfDayRangeProblem(startTime, endTime);
+    if (timeProblem) return err(validationError(timeProblem));
+
     const conflict = await this.breakRepository.hasConflict(
       found.value.userId,
-      command.day,
-      command.startTime,
-      command.endTime,
+      day,
+      startTime,
+      endTime,
+      found.value.id, // the break's own current time is not a conflict
     );
 
     if (!conflict.ok) return err(conflict.error);
@@ -89,18 +102,18 @@ export class UpdateBreakUseCaseImpl implements UpdateBreakUseCase {
     if (conflict.value) {
       return err<BreakConflictError>({
         kind: 'break_conflict',
-        day: command.day,
-        startTime: command.startTime,
-        endTime: command.endTime,
+        day,
+        startTime,
+        endTime,
         message: 'A break already exists for this time slot',
         timestamp: new Date(),
       });
     }
 
     const updated = found.value.update({
-      day: command.day,
-      startTime: command.startTime,
-      endTime: command.endTime,
+      day,
+      startTime,
+      endTime,
       updatedBy: command.updatedBy,
     });
 

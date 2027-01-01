@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import { safeExternalUrl } from '@pikslots/shared';
+	import { isPhoneNumber, safeExternalUrl } from '@pikslots/shared';
 	import { splitAround } from '$lib/i18n/locale';
 	import { Field, FieldGroup, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -36,7 +36,6 @@
 	const UNCHECKED = 'false';
 
 	const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-	const PHONE_REGEX = /^[+\d][\d\s().-]*$/;
 
 	const MESSAGES: Record<StandardFieldKey, string> = {
 		firstName: m.public_first_name_required(),
@@ -193,9 +192,9 @@
 		}
 
 		if (key === 'phone') {
-			const phone = z.string().trim().regex(PHONE_REGEX, m.public_phone_invalid());
+			const phone = z.string().trim().refine(isPhoneNumber, m.public_phone_invalid()); // the check the API runs
 			return config.required
-				? z.string().trim().min(1, MESSAGES.phone).regex(PHONE_REGEX, m.public_phone_invalid())
+				? z.string().trim().min(1, MESSAGES.phone).refine(isPhoneNumber, m.public_phone_invalid())
 				: z.union([z.literal(''), phone]);
 		}
 

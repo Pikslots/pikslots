@@ -1,12 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsString, Matches, ValidateNested } from 'class-validator';
+import { IsBoolean, ValidateNested } from 'class-validator';
+import { PikSlotsTimeValidation } from '../../../shared/decorators/validations';
 import type {
   UpdateUserWorkingHoursInput,
   UserDayHours,
 } from '@pikslots/shared';
-
-const TIME_PATTERN = /^\d{2}:\d{2}$/;
 
 class UserDayHoursDto implements UserDayHours {
   @ApiProperty({ example: true })
@@ -14,13 +13,11 @@ class UserDayHoursDto implements UserDayHours {
   enabled: boolean;
 
   @ApiProperty({ example: '09:00' })
-  @IsString()
-  @Matches(TIME_PATTERN)
+  @PikSlotsTimeValidation()
   openTime: string;
 
   @ApiProperty({ example: '17:00' })
-  @IsString()
-  @Matches(TIME_PATTERN)
+  @PikSlotsTimeValidation()
   closeTime: string;
 }
 

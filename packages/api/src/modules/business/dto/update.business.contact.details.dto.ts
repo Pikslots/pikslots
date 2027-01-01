@@ -2,14 +2,19 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsString, ValidateNested } from 'class-validator';
 import type { UpdateBusinessContactDetailsInput } from '@pikslots/shared';
+import {
+  PikSlotsCallingCodeValidation,
+  PikSlotsOptionalPhoneNumberValidation,
+} from '../../../shared/decorators/validations';
 
 class PhoneEntryDto {
   @ApiProperty({ example: '+92' })
-  @IsString()
+  @PikSlotsCallingCodeValidation()
   countryCode: string;
 
-  @ApiProperty({ example: '3001234567' })
+  @ApiProperty({ example: '3001234567', description: 'Empty for no phone' })
   @IsString()
+  @PikSlotsOptionalPhoneNumberValidation()
   number: string;
 }
 

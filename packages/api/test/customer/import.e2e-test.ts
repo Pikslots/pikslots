@@ -121,7 +121,7 @@ describe('Customer CSV import', () => {
     const tag = randomUUID().slice(0, 8);
     const csv = [
       '﻿First Name,Last Name,Email,Primary Phone,Instagram,Notes',
-      `Ada,Lovelace,ada.${tag}@example.com,+44 ${tag},https://instagram.com/ada,'=1+1`,
+      `Ada,Lovelace,ada.${tag}@example.com,+44 20 7946 0958,https://instagram.com/ada,'=1+1`,
       `,Nobody,nobody.${tag}@example.com,,,`,
       `Alan,,alan.${tag}@example.com,,,`,
       `Copy,Cat,ADA.${tag}@example.com,,,`,

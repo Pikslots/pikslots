@@ -10,12 +10,14 @@ import {
   MinLength,
   IsObject,
 } from 'class-validator';
+import {
+  PikSlotsNameValidation,
+  PikSlotsOptionalPhoneNumberValidation,
+} from '../../../shared/decorators/validations';
 
 export class EditCustomerDto implements Omit<EditCustomerInput, 'id'> {
   @ApiProperty({ example: 'John' })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
+  @PikSlotsNameValidation(255, 'firstName')
   firstName: string;
 
   @ApiProperty({ example: 'Doe' })
@@ -46,15 +48,11 @@ export class EditCustomerDto implements Omit<EditCustomerInput, 'id'> {
   additionalEmail: string | null;
 
   @ApiProperty({ example: '+15551234567', nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @PikSlotsOptionalPhoneNumberValidation()
   primaryPhone: string | null;
 
   @ApiProperty({ example: '+15557654321', nullable: true })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @PikSlotsOptionalPhoneNumberValidation()
   additionalPhone: string | null;
 
   @ApiProperty({ example: 'Acme Corp', nullable: true })

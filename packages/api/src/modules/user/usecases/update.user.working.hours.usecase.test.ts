@@ -157,4 +157,47 @@ describe('UpdateUserWorkingHoursUseCaseImpl', () => {
     if (result.ok)
       expect(result.value.userWorkingHours.monday.openTime).toBe('10:00');
   });
+
+  it.each([
+    [
+      'a day that ends before it starts',
+      { enabled: true, openTime: '17:00', closeTime: '09:00' },
+    ],
+    [
+      'times that do not exist',
+      { enabled: true, openTime: '25:00', closeTime: '99:99' },
+    ],
+  ])('refuses %s with a validation error', async (_, tuesday) => {
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        UpdateUserWorkingHoursUseCaseImpl,
+        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+        AUDIT_LOG_QUEUE_PROVIDER,
+        {
+          provide: SecurityContext,
+          useValue: {
+            userId: 'user-standard-1',
+            role: 'Standard',
+            businessId: 'business-1',
+          },
+        },
+      ],
+    }).compile();
+
+    const useCase = moduleRef.get(UpdateUserWorkingHoursUseCaseImpl);
+    const repository = moduleRef.get<UserRepositoryTestImpl>(IUserRepository);
+    const updateSpy = jest.spyOn(repository, 'update');
+
+    const result = await useCase.execute({
+      userId: 'user-standard-1',
+      userWorkingHours: { ...WORKING_HOURS, tuesday },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.kind).toBe('validation');
+      expect(result.error.message).toMatch(/^Tuesday: /);
+    }
+    expect(updateSpy).not.toHaveBeenCalled();
+  });
 });

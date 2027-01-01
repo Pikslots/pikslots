@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Timeoff } from './timeoff.entity';
+import { MAX_TIMEOFF_DAYS, Timeoff } from './timeoff.entity';
 import type { UserRole } from '../user/types';
 
 // Signature: (role, targetRole, isSelf, isPartOfSameBusiness)
@@ -36,5 +36,46 @@ describe.each(CHECKS)('Timeoff.%s', (_, check) => {
     ['No Access', 'No Access', true, true, false],
   ])('%s → %s (self: %s, same business: %s) → %s', (role, target, isSelf, same, expected) => {
     expect(check(role, target, isSelf, same)).toBe(expected);
+  });
+});
+
+describe('Timeoff.timeRangeProblem', () => {
+  it('accepts a time off that ends after it starts', () => {
+    expect(
+      Timeoff.timeRangeProblem('2025-06-16T10:00:00.000Z', '2025-06-16T12:00:00.000Z', false),
+    ).toBeNull();
+  });
+
+  it('accepts a single all-day time off, which starts and ends at the same time', () => {
+    expect(
+      Timeoff.timeRangeProblem('2025-06-16T00:00:00.000Z', '2025-06-16T00:00:00.000Z', true),
+    ).toBeNull();
+  });
+
+  it.each([
+    ['ends before it starts', '2025-06-16T12:00:00.000Z', '2025-06-16T10:00:00.000Z', false],
+    ['ends the moment it starts', '2025-06-16T10:00:00.000Z', '2025-06-16T10:00:00.000Z', false],
+    [
+      'is all day and ends the day before',
+      '2025-06-16T00:00:00.000Z',
+      '2025-06-15T00:00:00.000Z',
+      true,
+    ],
+  ])('refuses a time off that %s', (_, start, end, allDay) => {
+    expect(Timeoff.timeRangeProblem(start, end, allDay)).toBe(
+      'The time off must end after it starts',
+    );
+  });
+
+  it('refuses a time off longer than a year', () => {
+    expect(
+      Timeoff.timeRangeProblem('2025-01-01T00:00:00.000Z', '2026-01-03T00:00:00.000Z', true),
+    ).toBe(`A time off can last at most ${MAX_TIMEOFF_DAYS} days`);
+  });
+
+  it('refuses dates that are not dates', () => {
+    expect(Timeoff.timeRangeProblem('soon', '2025-06-16T10:00:00.000Z', false)).toBe(
+      'The time off needs a valid start and end',
+    );
   });
 });

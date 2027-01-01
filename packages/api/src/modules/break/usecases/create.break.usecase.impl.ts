@@ -13,10 +13,13 @@ import {
   ok,
   Result,
   UnauthorizedError,
+  ValidationError,
+  timeOfDayRangeProblem,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
 import { v7 as uuidv7 } from 'uuid';
+import { validationError } from '../../../shared/utils/validation.error';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -37,7 +40,13 @@ export class CreateBreakUseCaseImpl implements CreateBreakUseCase {
   async execute(
     command: CreateBreakCommand,
   ): Promise<
-    Result<Break, BreakConflictError | UnauthorizedError | InfrastructureError>
+    Result<
+      Break,
+      | BreakConflictError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
+    >
   > {
     const access = await resolveTargetAccess(
       this.userRepository,
@@ -59,6 +68,12 @@ export class CreateBreakUseCaseImpl implements CreateBreakUseCase {
     ) {
       return err(UNAUTHORIZED_ERROR);
     }
+
+    const timeProblem = timeOfDayRangeProblem(
+      command.startTime,
+      command.endTime,
+    );
+    if (timeProblem) return err(validationError(timeProblem));
 
     const conflict = await this.breakRepository.hasConflict(
       command.userId,

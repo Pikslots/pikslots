@@ -6,10 +6,12 @@ import {
   Result,
   err,
   ok,
+  weekHoursProblem,
 } from '@pikslots/domain';
 import type {
   BusinessNotFoundError,
   UnauthorizedError,
+  ValidationError,
   BusinessRepository,
   UpdateBusinessHoursCommand,
   UpdateBusinessHoursUseCase,
@@ -19,6 +21,7 @@ import {
   CANNOT_UPDATE_BUSINESS,
   canUpdateBusinessSettings,
 } from './business.access';
+import { validationError } from '../../../shared/utils/validation.error';
 
 const BUSINESS_NOT_FOUND = (id: string): BusinessNotFoundError => ({
   kind: 'business_not_found',
@@ -41,11 +44,17 @@ export class UpdateBusinessHoursUseCaseImpl implements UpdateBusinessHoursUseCas
   ): Promise<
     Result<
       Business,
-      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+      | BusinessNotFoundError
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
     >
   > {
     if (!canUpdateBusinessSettings(this.securityContext, command.id))
       return err(CANNOT_UPDATE_BUSINESS());
+
+    const hoursProblem = weekHoursProblem(command.businessHours);
+    if (hoursProblem) return err(validationError(hoursProblem));
 
     const findResult = await this.businessRepository.findById(command.id);
     if (!findResult.ok) return err(findResult.error as InfrastructureError);

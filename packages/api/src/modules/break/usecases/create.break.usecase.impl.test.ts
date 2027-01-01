@@ -202,6 +202,25 @@ describe('CreateBreakUseCaseImpl', () => {
     });
   });
 
+  describe('time range', () => {
+    it.each([
+      ['an end before the start', '14:00', '13:00'],
+      ['an end equal to the start', '10:00', '10:00'],
+      ['a range past midnight', '22:00', '02:00'],
+      ['times that do not exist', '25:00', '99:99'],
+    ])('refuses %s with a validation error', async (_, startTime, endTime) => {
+      const saveSpy = jest.spyOn(repository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ startTime, endTime }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('repository failures', () => {
     it('propagates an InfrastructureError from hasConflict', async () => {
       const infraError: InfrastructureError = {

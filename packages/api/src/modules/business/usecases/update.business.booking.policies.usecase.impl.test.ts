@@ -97,6 +97,27 @@ describe('UpdateBusinessBookingPoliciesUseCaseImpl', () => {
     });
   });
 
+  describe('invalid policies', () => {
+    it.each([
+      [
+        'a lead time longer than the scheduling window',
+        { leadTime: { unit: 'weeks' as const, value: 5 } },
+      ],
+      [
+        'a scheduling window of 999999999 months',
+        { scheduleWindow: { unit: 'months' as const, value: 999999999 } },
+      ],
+    ])('refuses %s without touching the business', async (_, overrides) => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(buildCommand(overrides));
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('not found', () => {
     // Only the Platform Owner can reach a business that is not their own.
     beforeEach(() => {

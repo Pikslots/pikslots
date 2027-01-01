@@ -5,13 +5,12 @@ import {
   IsArray,
   IsString,
   IsUUID,
-  MaxLength,
-  MinLength,
   IsBoolean,
   IsOptional,
 } from 'class-validator';
 import {
   PikSlotsIntValidation,
+  PikSlotsNameValidation,
   PikSlotsOptionalStringValidation,
   PikSlotsStringValidation,
 } from '../../../shared/decorators/validations';
@@ -21,9 +20,7 @@ export class RegisterServiceDto implements RegisterServiceInput {
     example: 'Haircut',
     description: 'Service title, unique per business',
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
+  @PikSlotsNameValidation(255, 'title')
   title: string;
 
   @ApiProperty({

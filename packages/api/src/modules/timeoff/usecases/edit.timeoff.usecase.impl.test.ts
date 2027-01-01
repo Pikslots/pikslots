@@ -231,6 +231,54 @@ describe('EditTimeoffByIdUseCaseImpl', () => {
     });
   });
 
+  describe('time range', () => {
+    it.each([
+      [
+        'ends before it starts',
+        '2024-12-20T12:00:00Z',
+        '2024-12-20T10:00:00Z',
+        false,
+      ],
+      [
+        'ends the moment it starts',
+        '2024-12-20T10:00:00Z',
+        '2024-12-20T10:00:00Z',
+        false,
+      ],
+      [
+        'lasts over a year',
+        '2024-01-01T00:00:00Z',
+        '2025-06-01T00:00:00Z',
+        true,
+      ],
+    ])(
+      'refuses a time off that %s',
+      async (_, startDateTime, endDateTime, allDay) => {
+        const spy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(
+          buildCommand({ startDateTime, endDateTime, allDay }),
+        );
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('validation');
+        expect(spy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('accepts a single all-day time off', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          startDateTime: '2024-12-20T00:00:00Z',
+          endDateTime: '2024-12-20T00:00:00Z',
+          allDay: true,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('not found', () => {
     it('returns TimeOffNotFound when the timeoff does not exist', async () => {
       const result = await useCase.execute(

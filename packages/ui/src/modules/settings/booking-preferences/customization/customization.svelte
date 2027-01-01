@@ -13,7 +13,7 @@
 		BusinessUpdateBookingCustomizationInput,
 		BusinessUpdateBookingCustomizationResult
 	} from '../../../api/business/models/business-model';
-	import type { BaseErrorResponse } from '@pikslots/shared';
+	import { isEmptyOrExternalUrl, type BaseErrorResponse } from '@pikslots/shared';
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
 
@@ -115,6 +115,9 @@
 				redirectLink !== business.bookingLabelOverrides.redirection.link)
 	);
 
+	const termsLinkValid = $derived(isEmptyOrExternalUrl(termsLink));
+	const redirectLinkValid = $derived(isEmptyOrExternalUrl(redirectLink));
+
 	const updateMutation = createMutation<
 		BusinessUpdateBookingCustomizationResult,
 		AxiosError<BaseErrorResponse>,
@@ -164,7 +167,11 @@
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
 		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
-		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+		<Button
+			size="sm"
+			onclick={handleSave}
+			disabled={!isDirty || !termsLinkValid || !redirectLinkValid || updateMutation.isPending}
+		>
 			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
@@ -371,7 +378,10 @@
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
-						<Input bind:value={termsLink} class="text-xs" />
+						<Input bind:value={termsLink} class="text-xs" aria-invalid={!termsLinkValid} />
+						{#if !termsLinkValid}
+							<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+						{/if}
 					{/if}
 				</div>
 			</div>
@@ -414,7 +424,10 @@
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
-						<Input bind:value={redirectLink} class="text-xs" />
+						<Input bind:value={redirectLink} class="text-xs" aria-invalid={!redirectLinkValid} />
+						{#if !redirectLinkValid}
+							<p class="text-xs text-destructive">{m.common_validation_link()}</p>
+						{/if}
 					{/if}
 				</div>
 			</div>

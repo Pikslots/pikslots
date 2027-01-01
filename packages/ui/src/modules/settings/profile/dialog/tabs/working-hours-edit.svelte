@@ -41,6 +41,10 @@
 		);
 	});
 
+	// a working day has to end after it starts, or it has no slots at all
+	const invalidDays = $derived(days.map((d) => d.enabled && toHHmm(d.end) <= toHHmm(d.start)));
+	const hasInvalidDay = $derived(invalidDays.some(Boolean));
+
 	function applyToAll(index: number) {
 		const source = days[index];
 		days = days.map((d, i) => (i === index ? d : { ...d, start: source.start, end: source.end }));
@@ -99,7 +103,12 @@
 
 				{#if day.enabled}
 					<Select.Root type="single" bind:value={day.start}>
-						<Select.Trigger class="w-28 text-xs">
+						<Select.Trigger
+							class="w-28 text-xs {invalidDays[i]
+								? 'border-destructive ring-1 ring-destructive'
+								: ''}"
+							aria-invalid={invalidDays[i]}
+						>
 							{timeLabel(day.start)}
 						</Select.Trigger>
 						<Select.Content class="max-h-60 overflow-y-auto">
@@ -112,7 +121,12 @@
 					<span class="text-muted-foreground">—</span>
 
 					<Select.Root type="single" bind:value={day.end}>
-						<Select.Trigger class="w-28 text-xs">
+						<Select.Trigger
+							class="w-28 text-xs {invalidDays[i]
+								? 'border-destructive ring-1 ring-destructive'
+								: ''}"
+							aria-invalid={invalidDays[i]}
+						>
 							{timeLabel(day.end)}
 						</Select.Trigger>
 						<Select.Content class="max-h-60 overflow-y-auto">
@@ -143,6 +157,9 @@
 	</div>
 
 	<div class="flex items-center justify-end gap-2 py-4">
+		{#if hasInvalidDay}
+			<p class="mr-auto text-xs text-destructive">{m.common_validation_end_after_start()}</p>
+		{/if}
 		<Button
 			variant="ghost"
 			onclick={reset}
@@ -150,7 +167,10 @@
 		>
 			{m.common_cancel()}
 		</Button>
-		<Button onclick={save} disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}>
+		<Button
+			onclick={save}
+			disabled={!isWorkingHoursDirty || hasInvalidDay || workingHoursMutation.isPending}
+		>
 			{workingHoursMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>

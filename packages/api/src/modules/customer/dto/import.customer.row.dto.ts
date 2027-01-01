@@ -1,10 +1,11 @@
 import {
   IsEmail,
-  IsNotEmpty,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
+import { PikSlotsOptionalPhoneNumberValidation } from '../../../shared/decorators/validations';
 
 const tooLong = (label: string, max: number) => ({
   message: `${label} must be at most ${max} characters`,
@@ -18,7 +19,7 @@ const tooLong = (label: string, max: number) => ({
  */
 export class ImportCustomerRowDto {
   @IsString()
-  @IsNotEmpty({ message: 'First Name is required' })
+  @Matches(/\S/, { message: 'First Name is required' }) // a name of only spaces is no name
   @MaxLength(255, tooLong('First Name', 255))
   firstName: string;
 
@@ -36,12 +37,10 @@ export class ImportCustomerRowDto {
   @MaxLength(255, tooLong('Additional Email', 255))
   additionalEmail: string | null;
 
-  @IsOptional()
-  @MaxLength(50, tooLong('Primary Phone', 50))
+  @PikSlotsOptionalPhoneNumberValidation('Primary Phone')
   primaryPhone: string | null;
 
-  @IsOptional()
-  @MaxLength(50, tooLong('Additional Phone', 50))
+  @PikSlotsOptionalPhoneNumberValidation('Additional Phone')
   additionalPhone: string | null;
 
   @IsOptional()

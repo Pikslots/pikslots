@@ -13,7 +13,10 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
+import {
+  PikSlotsOptionalPhoneNumberValidation,
+  PikSlotsUtcDateTimeValidation,
+} from '../../../shared/decorators/validations';
 import { Type } from 'class-transformer';
 
 export class PublicBookingContactDto {
@@ -38,9 +41,7 @@ export class PublicBookingContactDto {
   email?: string | null;
 
   @ApiProperty({ example: '+15551234567', nullable: true, required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(50)
+  @PikSlotsOptionalPhoneNumberValidation()
   phone?: string | null;
 
   @ApiProperty({ example: '123 Main St', nullable: true, required: false })

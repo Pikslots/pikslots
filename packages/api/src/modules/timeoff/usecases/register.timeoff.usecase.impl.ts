@@ -10,11 +10,13 @@ import {
   Timeoff,
   UnauthorizedError,
   CreateTimeoffCommand,
+  ValidationError,
 } from '@pikslots/domain';
 import type { TimeOffRepository, UserRepository } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
 import { v7 as uuidv7 } from 'uuid';
+import { validationError } from '../../../shared/utils/validation.error';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -31,7 +33,9 @@ export class RegisterTimeOffUseCaseImpl implements RegisterTimeOffUseCase {
   ) {}
   async execute(
     command: CreateTimeoffCommand,
-  ): Promise<Result<Timeoff, UnauthorizedError | InfrastructureError>> {
+  ): Promise<
+    Result<Timeoff, UnauthorizedError | ValidationError | InfrastructureError>
+  > {
     const access = await resolveTargetAccess(
       this.userRepository,
       this.securityContext,
@@ -51,6 +55,13 @@ export class RegisterTimeOffUseCaseImpl implements RegisterTimeOffUseCase {
       )
     )
       return err(UNAUTHORIZED_ERROR);
+
+    const timeProblem = Timeoff.timeRangeProblem(
+      command.startDateTime,
+      command.endDateTime,
+      command.allDay,
+    );
+    if (timeProblem) return err(validationError(timeProblem));
 
     const timeoff = Timeoff.create({
       id: uuidv7(),

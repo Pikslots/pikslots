@@ -6,6 +6,7 @@ import {
   User,
   err,
   ok,
+  weekHoursProblem,
 } from '@pikslots/domain';
 import type {
   UserNotFoundError,
@@ -13,8 +14,10 @@ import type {
   UpdateUserWorkingHoursCommand,
   UpdateUserWorkingHoursUseCase,
   UserRepository,
+  ValidationError,
 } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import { validationError } from '../../../shared/utils/validation.error';
 
 @Injectable()
 export class UpdateUserWorkingHoursUseCaseImpl implements UpdateUserWorkingHoursUseCase {
@@ -31,6 +34,7 @@ export class UpdateUserWorkingHoursUseCaseImpl implements UpdateUserWorkingHours
       User,
       | UserNotFoundError
       | WorkingHoursUpdateNotAuthorizedError
+      | ValidationError
       | InfrastructureError
     >
   > {
@@ -71,6 +75,9 @@ export class UpdateUserWorkingHoursUseCaseImpl implements UpdateUserWorkingHours
         timestamp: new Date(),
       });
     }
+
+    const hoursProblem = weekHoursProblem(command.userWorkingHours);
+    if (hoursProblem) return err(validationError(hoursProblem));
 
     const updated = target.updateWorkingHours({
       userWorkingHours: command.userWorkingHours,
