@@ -25,6 +25,7 @@ import {
   type TeamMemberUnavailableError,
   UnauthorizedError,
   type UserNotFoundError,
+  type ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from '../../../shared/security/context/security.context';
@@ -40,10 +41,11 @@ import {
 } from '../../../shared/queue/jobs';
 import {
   customerNotInBusiness,
-  serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
 import { bookingStatusNotAllowed } from '../errors/booking.status.errors';
+import { bookingTimeNotAllowed } from '../errors/booking.time.errors';
+import { snapshotOfService } from './booking.service.snapshot';
 
 import {
   TeamMemberAvailabilityService,
@@ -103,6 +105,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       | CustomerNotFoundError
       | UserNotFoundError
       | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   > {
@@ -132,6 +135,19 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     const startMoves =
       Date.parse(command.bookingStartTime) !==
       Date.parse(found.value.bookingStartTime);
+    const endMoves =
+      Date.parse(command.bookingEndTime) !==
+      Date.parse(found.value.bookingEndTime);
+
+    // Only checked when the times change, so a booking saved before the check
+    // existed can still have its status, notes or price edited.
+    if (startMoves || endMoves) {
+      const timeProblem = Booking.timeRangeProblem(
+        command.bookingStartTime,
+        command.bookingEndTime,
+      );
+      if (timeProblem) return err(bookingTimeNotAllowed(timeProblem));
+    }
 
     // Only checked when the status or the start changes, so a booking that
     // already has such a status can still have its notes or price edited.
@@ -167,7 +183,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     let baseSnapshot = found.value.serviceSnapshot;
     if (command.serviceId !== found.value.serviceId) {
-      const snapshot = await this.snapshotOfService(
+      const snapshot = await snapshotOfService(
+        this.serviceRepository,
         command.serviceId,
         found.value.businessId,
       );
@@ -175,21 +192,21 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       baseSnapshot = snapshot.value;
     }
 
-    // Price and duration can be set per booking; title and color always come
-    // from the service.
+    // Only the price can be set per booking; the duration is the booking's
+    // real length, and the title and color come from the service.
     const serviceSnapshot: ServiceSnapshot = {
       ...baseSnapshot,
       cost: command.cost ?? baseSnapshot.cost,
-      durationInMins: command.durationInMins ?? baseSnapshot.durationInMins,
+      durationInMins: Booking.lengthInMins(
+        command.bookingStartTime,
+        command.bookingEndTime,
+      ),
     };
 
     // Only checked when the booking moves, so one that already overlaps a class
     // or booking can still have its status, notes or price edited.
     const movesBooking =
-      command.userId !== found.value.userId ||
-      startMoves ||
-      Date.parse(command.bookingEndTime) !==
-        Date.parse(found.value.bookingEndTime);
+      command.userId !== found.value.userId || startMoves || endMoves;
 
     // A cancelled or no-show booking holds no time, so it can move anywhere.
     // One made active again takes its time back, which may be taken by now.
@@ -281,32 +298,6 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       await this.notifyCustomer(updated, found.value);
 
     return ok(updated);
-  }
-
-  /**
-   * Builds the booking's copy of a service's details from the service as it is
-   * now. Only called when the booking moves to another service, so editing a
-   * service later never rewrites the bookings already made for it.
-   */
-  private async snapshotOfService(
-    serviceId: string,
-    businessId: string,
-  ): Promise<
-    Result<ServiceSnapshot, ServiceNotFoundError | InfrastructureError>
-  > {
-    const found = await this.serviceRepository.findById(serviceId);
-    if (!found.ok) return err(found.error);
-
-    const service = found.value;
-    if (!service || service.businessId !== businessId)
-      return err(serviceNotInBusiness(serviceId));
-
-    return ok({
-      title: service.title,
-      durationInMins: service.durationInMins,
-      cost: service.cost,
-      colorCode: service.colorCode,
-    });
   }
 
   /** Setting the status to cancelled is a cancellation, and is announced as one. */

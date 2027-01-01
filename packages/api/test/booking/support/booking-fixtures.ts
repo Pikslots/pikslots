@@ -157,28 +157,10 @@ export async function tokenForRole(
 
 // ── Booking payload / register / lookups ────────────────────────────────────
 
-export interface ServiceSnapshotOverrides {
-  title?: string;
-  durationInMins?: number;
-  cost?: number;
-  colorCode?: string;
-}
-
-export function serviceSnapshotPayload(
-  overrides: ServiceSnapshotOverrides = {},
-) {
-  return {
-    title: overrides.title ?? 'Haircut',
-    durationInMins: overrides.durationInMins ?? 30,
-    cost: overrides.cost ?? 2500,
-    colorCode: overrides.colorCode ?? '#0d9488',
-  };
-}
-
 export interface BookingPayloadOverrides {
   bookingStartTime?: string;
   bookingEndTime?: string;
-  serviceSnapshot?: ServiceSnapshotOverrides;
+  cost?: number; // the booking's price; left out, the service's
   status?: BookingStatus;
   notes?: string;
   ignoreAvailability?: boolean; // false asks the API to check working hours, breaks and time off
@@ -212,7 +194,7 @@ export function registerBookingPayload(
     serviceId,
     userId,
     customerId,
-    serviceSnapshot: serviceSnapshotPayload(overrides.serviceSnapshot),
+    ...(overrides.cost !== undefined ? { cost: overrides.cost } : {}),
     ignoreAvailability: overrides.ignoreAvailability ?? true,
     ...(overrides.status ? { status: overrides.status } : {}),
     ...(overrides.notes ? { notes: overrides.notes } : {}),

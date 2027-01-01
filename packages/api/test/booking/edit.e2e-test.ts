@@ -67,7 +67,7 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
       .executeTakeFirstOrThrow();
     expect(row.service_snapshot).toEqual({
       title: otherService.title,
-      durationInMins: otherService.duration_in_mins,
+      durationInMins: 30, // the booking's length (13:00 to 13:30), not the service's
       cost: otherService.cost,
       colorCode: otherService.color_code,
     });
@@ -115,7 +115,7 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     expect(row.service_id).toBe(serviceId);
   });
 
-  it('stores a new price and duration in the snapshot when only those change', async () => {
+  it('stores a new price in the snapshot and ignores a sent duration', async () => {
     const businessId = await createOwningBusiness(ctx);
     const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
     const customerId = await createCustomerForBusiness(ctx, businessId);
@@ -165,7 +165,7 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     expect(row.service_snapshot).toEqual({
       ...before.service_snapshot,
       cost: 4200,
-      durationInMins: 55,
+      durationInMins: 30, // follows the times (09:00 to 09:30); the sent 55 is ignored
     });
   });
 
@@ -206,6 +206,85 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     expect(response.status).toBe(400);
     expect(errorBody(response).statusCode).toBe(400);
   });
+
+  it.each([
+    // every row has four values, or jest-each takes the fourth parameter for `done`
+    [
+      'ends before it starts',
+      '2026-09-05T10:00:00.000Z',
+      '2026-09-05T09:00:00.000Z',
+      undefined,
+    ],
+    [
+      'lasts 30 days',
+      '2026-09-05T09:00:00.000Z',
+      '2026-10-05T09:00:00.000Z',
+      undefined,
+    ],
+    [
+      'starts in the year 9999',
+      '9999-09-05T09:00:00.000Z',
+      '9999-09-05T09:30:00.000Z',
+      undefined,
+    ],
+    [
+      'has a price larger than the column holds',
+      '2026-09-05T09:00:00.000Z',
+      '2026-09-05T09:30:00.000Z',
+      99999999999999,
+    ],
+  ])(
+    'returns 400 and leaves the booking unchanged when it %s',
+    async (_, bookingStartTime, bookingEndTime, cost) => {
+      const businessId = await createOwningBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+      const customerId = await createCustomerForBusiness(ctx, businessId);
+      const serviceId = await createServiceForBusiness(ctx, businessId);
+      const token = await tokenForRole(ctx, 'Standard', businessId, userId);
+      const registerPayload = registerBookingPayload(
+        businessId,
+        serviceId,
+        userId,
+        customerId,
+        {
+          bookingStartTime: '2026-09-05T09:00:00.000Z',
+          bookingEndTime: '2026-09-05T09:30:00.000Z',
+        },
+      );
+      const created = await createBooking(ctx, registerPayload, token);
+      const before = await ctx.db
+        .selectFrom('bookings')
+        .selectAll()
+        .where('id', '=', created.id)
+        .executeTakeFirstOrThrow();
+
+      const response = await editBooking(
+        ctx,
+        created.id,
+        {
+          ...editBookingPayload({
+            bookingStartTime,
+            bookingEndTime,
+            serviceId,
+            customerId,
+            userId,
+          }),
+          ...(cost !== undefined ? { cost } : {}),
+        },
+        token,
+      );
+
+      expect(response.status).toBe(400);
+      const after = await ctx.db
+        .selectFrom('bookings')
+        .selectAll()
+        .where('id', '=', created.id)
+        .executeTakeFirstOrThrow();
+      expect(after.booking_start_time).toEqual(before.booking_start_time);
+      expect(after.booking_end_time).toEqual(before.booking_end_time);
+      expect(after.service_snapshot).toEqual(before.service_snapshot);
+    },
+  );
 
   it("allows an Admin in the same business to edit another user's booking", async () => {
     const businessId = await createOwningBusiness(ctx);

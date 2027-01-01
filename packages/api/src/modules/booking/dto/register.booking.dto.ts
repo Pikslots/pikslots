@@ -3,50 +3,12 @@ import {
   BOOKING_STATUSES,
   type BookingStatus,
   type RegisterBookingRequest,
-  type ServiceSnapshotRequest,
 } from '@pikslots/shared';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import {
-  IsBoolean,
-  IsIn,
-  IsNotEmpty,
-  IsNumber,
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Min,
-  ValidateNested,
-} from 'class-validator';
-import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
-import { Type } from 'class-transformer';
-
-export class ServiceSnapshotDto implements ServiceSnapshotRequest {
-  @ApiProperty({ example: 'Haircut', description: 'Name of the service' })
-  @IsString()
-  @IsNotEmpty()
-  title: string;
-
-  @ApiProperty({ example: 30, description: 'Service duration in minutes' })
-  @IsNumber()
-  @Min(1)
-  durationInMins: number;
-
-  @ApiProperty({
-    example: 2500,
-    description: 'Cost in smallest currency unit (e.g. cents)',
-  })
-  @IsNumber()
-  @Min(0)
-  cost: number;
-
-  @ApiProperty({
-    example: '#0d9488',
-    description: 'Service color code',
-  })
-  @IsString()
-  @IsNotEmpty()
-  colorCode: string;
-}
+  PikSlotsIntValidation,
+  PikSlotsUtcDateTimeValidation,
+} from '../../../shared/decorators/validations';
 
 export class RegisterBookingDto implements RegisterBookingRequest {
   @ApiProperty({
@@ -58,7 +20,8 @@ export class RegisterBookingDto implements RegisterBookingRequest {
 
   @ApiProperty({
     example: '2025-06-16T10:00:00.000Z',
-    description: 'Booking end time as ISO 8601 UTC datetime string',
+    description:
+      "Booking end time as ISO 8601 UTC datetime string. It must be after the start, at most 24 hours later, and the start at most 2 years from now, or the booking is refused with 400. The booking's duration follows from the two times.",
   })
   @PikSlotsUtcDateTimeValidation()
   bookingEndTime: string;
@@ -82,11 +45,15 @@ export class RegisterBookingDto implements RegisterBookingRequest {
   @IsUUID()
   customerId: string;
 
-  @ApiProperty({ type: ServiceSnapshotDto })
-  @IsObject()
-  @ValidateNested()
-  @Type(() => ServiceSnapshotDto)
-  serviceSnapshot: ServiceSnapshotDto;
+  @ApiProperty({
+    example: 2500,
+    description:
+      "Price for this booking in the smallest currency unit (e.g. cents). Left out, the service's price. The service's title and color are always used.",
+    required: false,
+  })
+  @IsOptional()
+  @PikSlotsIntValidation(0)
+  cost?: number;
 
   @ApiProperty({
     example: false,

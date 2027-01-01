@@ -10,6 +10,7 @@ import type {
   TeamMemberUnavailableReason,
   UnauthorizedError,
   UserNotFoundError,
+  ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
@@ -22,6 +23,7 @@ type BookingError =
   | CustomerNotFoundError
   | UserNotFoundError
   | UnauthorizedError
+  | ValidationError
   | InfrastructureError;
 
 /**
@@ -63,6 +65,8 @@ const bookingErrorMap: Record<
       error.message,
       HttpStatus.UNPROCESSABLE_ENTITY,
     ),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>

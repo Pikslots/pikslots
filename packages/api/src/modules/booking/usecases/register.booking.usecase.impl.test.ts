@@ -8,14 +8,18 @@ import {
   IBookingRepository,
   IBusinessRepository,
   InfrastructureError,
+  IServiceRepository,
+  MAX_BOOKING_DAYS_AHEAD,
   RegisterBookingCommand,
   ServiceNotFoundError,
   UnauthorizedError,
   UserNotFoundError,
+  ValidationError,
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
+import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
 import { RegisterBookingUseCaseImpl } from './register.booking.usecase.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import type {
@@ -43,12 +47,6 @@ function buildCommand(
     customerId: 'customer-1',
     bookingStartTime: '2024-09-05T09:00:00.000Z',
     bookingEndTime: '2024-09-05T09:30:00.000Z',
-    serviceSnapshot: {
-      title: 'Haircut',
-      durationInMins: 30,
-      cost: 25,
-      colorCode: '#F54927',
-    },
     createdBy: 'customer-1',
     ...overrides,
   };
@@ -67,6 +65,7 @@ describe('RegisterBookingUseCaseImpl', () => {
   let useCase: RegisterBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
   let businessRepository: BusinessRepositoryTestImpl;
+  let serviceRepository: ServiceRepositoryTestImpl;
   let securityContext: SecurityContext;
   let availability: TeamMemberAvailabilityFake;
   let originalData: typeof BOOKING_TEST_DATA;
@@ -91,6 +90,7 @@ describe('RegisterBookingUseCaseImpl', () => {
         RegisterBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
+        { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: TeamMemberAvailabilityService,
@@ -110,6 +110,7 @@ describe('RegisterBookingUseCaseImpl', () => {
     useCase = moduleRef.get(RegisterBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
     businessRepository = moduleRef.get(IBusinessRepository);
+    serviceRepository = moduleRef.get(IServiceRepository);
     availability = moduleRef.get(TeamMemberAvailabilityService);
   });
 
@@ -552,12 +553,6 @@ describe('RegisterBookingUseCaseImpl', () => {
         customerId: 'customer-1',
         bookingStartTime: '2024-09-07T09:00:00.000Z',
         bookingEndTime: '2024-09-07T09:30:00.000Z',
-        serviceSnapshot: {
-          title: 'Haircut',
-          durationInMins: 30,
-          cost: 25,
-          colorCode: '#F54927',
-        },
         createdBy: 'customer-1',
       });
 
@@ -570,7 +565,12 @@ describe('RegisterBookingUseCaseImpl', () => {
         expect(result.value.customerId).toBe(command.customerId);
         expect(result.value.bookingStartTime).toBe(command.bookingStartTime);
         expect(result.value.bookingEndTime).toBe(command.bookingEndTime);
-        expect(result.value.serviceSnapshot).toEqual(command.serviceSnapshot);
+        expect(result.value.serviceSnapshot).toEqual({
+          title: 'Haircut & Style',
+          durationInMins: 30,
+          cost: 40,
+          colorCode: '#F4A261',
+        });
         expect(result.value.createdBy).toBe(command.createdBy);
         expect(result.value.isDeleted).toBe(false);
         expect(result.value.deletedAt).toBeNull();
@@ -633,8 +633,8 @@ describe('RegisterBookingUseCaseImpl', () => {
           bookingRef: result.value.bookingId,
           bookingStartTime: '2024-09-05T09:00:00.000Z',
           bookingEndTime: '2024-09-05T09:30:00.000Z',
-          serviceTitle: 'Haircut',
-          price: 25,
+          serviceTitle: 'Haircut & Style',
+          price: 40,
           userId: 'user-standard-1',
           customerId: 'customer-1',
           isClass: false,
@@ -702,7 +702,7 @@ describe('RegisterBookingUseCaseImpl', () => {
           bookingId: result.value.bookingId,
           bookingStartTime: result.value.bookingStartTime,
           bookingEndTime: result.value.bookingEndTime,
-          serviceTitle: 'Haircut',
+          serviceTitle: 'Haircut & Style',
           userId: result.value.userId,
           customerId: result.value.customerId,
         },
@@ -811,7 +811,7 @@ describe('RegisterBookingUseCaseImpl', () => {
 
     it('propagates an InfrastructureError from checking the service', async () => {
       jest
-        .spyOn(businessRepository, 'doesServiceBelongToBusiness')
+        .spyOn(serviceRepository, 'findById')
         .mockResolvedValueOnce(err(INFRA_ERROR));
 
       const result = await useCase.execute(buildCommand());
@@ -829,6 +829,119 @@ describe('RegisterBookingUseCaseImpl', () => {
 
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toEqual(INFRA_ERROR);
+    });
+  });
+
+  describe('service snapshot', () => {
+    it('takes the title and color from the service and the duration from the times', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingStartTime: '2024-09-05T09:00:00.000Z',
+          bookingEndTime: '2024-09-05T10:15:00.000Z',
+        }),
+      );
+
+      expect(result.ok && result.value.serviceSnapshot).toEqual({
+        title: 'Haircut & Style',
+        durationInMins: 75,
+        cost: 40,
+        colorCode: '#F4A261',
+      });
+    });
+
+    it('uses the price from the command when one is given', async () => {
+      const result = await useCase.execute(buildCommand({ cost: 0 }));
+
+      expect(result.ok && result.value.serviceSnapshot.cost).toBe(0);
+      expect(result.ok && result.value.serviceSnapshot.title).toBe(
+        'Haircut & Style',
+      );
+    });
+
+    it('returns ServiceNotFoundError when the service does not exist', async () => {
+      const result = await useCase.execute(
+        buildCommand({ serviceId: 'service-does-not-exist' }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('service_not_found');
+    });
+  });
+
+  describe('times', () => {
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString();
+
+    it.each([
+      [
+        'ends before it starts',
+        '2024-09-05T10:00:00.000Z',
+        '2024-09-05T09:00:00.000Z',
+      ],
+      ['has no length', '2024-09-05T09:00:00.000Z', '2024-09-05T09:00:00.000Z'],
+      [
+        'lasts longer than a day',
+        '2024-09-05T09:00:00.000Z',
+        '2024-09-06T09:01:00.000Z',
+      ],
+      ['lasts 30 days', '2024-09-05T09:00:00.000Z', '2024-10-05T09:00:00.000Z'],
+      [
+        'starts in the year 9999',
+        '9999-01-01T09:00:00.000Z',
+        '9999-01-01T10:00:00.000Z',
+      ],
+    ])(
+      'returns a ValidationError and saves nothing when the booking %s',
+      async (_, bookingStartTime, bookingEndTime) => {
+        const saveSpy = jest.spyOn(repository, 'save');
+
+        const result = await useCase.execute(
+          buildCommand({ bookingStartTime, bookingEndTime }),
+        );
+
+        expect(result.ok).toBe(false);
+        if (!result.ok)
+          expect((result.error as ValidationError).kind).toBe('validation');
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it('accepts a booking that lasts exactly a day', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingStartTime: '2024-09-05T09:00:00.000Z',
+          bookingEndTime: '2024-09-06T09:00:00.000Z',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('accepts a booking that starts just inside the furthest allowed day', async () => {
+      const start = inDays(MAX_BOOKING_DAYS_AHEAD - 1);
+      const result = await useCase.execute(
+        buildCommand({
+          bookingStartTime: start,
+          bookingEndTime: new Date(Date.parse(start) + 1_800_000).toISOString(),
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+
+    it('refuses a booking that starts past the furthest allowed day', async () => {
+      const start = inDays(MAX_BOOKING_DAYS_AHEAD + 1);
+      const result = await useCase.execute(
+        buildCommand({
+          bookingStartTime: start,
+          bookingEndTime: new Date(Date.parse(start) + 1_800_000).toISOString(),
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
     });
   });
 

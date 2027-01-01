@@ -13,15 +13,18 @@ import {
   IBookingRepository,
   IBusinessRepository,
   InfrastructureError,
+  IServiceRepository,
   ok,
   RegisterBookingCommand,
   RegisterBookingUseCase,
   Result,
   type ServiceNotFoundError,
+  type ServiceRepository,
   type TeamMemberUnavailableError,
   type TeamMemberUnavailableReason,
   UnauthorizedError,
   type UserNotFoundError,
+  type ValidationError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from '../../../shared/security/context/security.context';
@@ -39,9 +42,10 @@ import { v7 as uuidv7 } from 'uuid';
 import { bookingStatusNotAllowed } from '../errors/booking.status.errors';
 import {
   customerNotInBusiness,
-  serviceNotInBusiness,
   teamMemberNotInBusiness,
 } from '../errors/booking.party.errors';
+import { bookingTimeNotAllowed } from '../errors/booking.time.errors';
+import { snapshotOfService } from './booking.service.snapshot';
 import {
   TeamMemberAvailabilityService,
   teamMemberUnavailable,
@@ -60,6 +64,8 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     private readonly bookingRepository: BookingRepository,
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
     private readonly securityContext: SecurityContext,
     private readonly teamMemberAvailability: TeamMemberAvailabilityService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
@@ -88,6 +94,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       | ServiceNotFoundError
       | UserNotFoundError
       | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   > {
@@ -99,6 +106,12 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
 
     if (!Booking.canRegisterBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    const timeProblem = Booking.timeRangeProblem(
+      command.bookingStartTime,
+      command.bookingEndTime,
+    );
+    if (timeProblem) return err(bookingTimeNotAllowed(timeProblem));
 
     const status = command.status ?? 'confirmed';
     if (!Booking.canHaveStatus(status, command.bookingStartTime))
@@ -116,16 +129,23 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     if (!teamMemberBelongs.value)
       return err(teamMemberNotInBusiness(command.userId));
 
-    const serviceBelongs =
-      await this.businessRepository.doesServiceBelongToBusiness(
-        command.serviceId,
-        command.businessId,
-      );
+    const service = await snapshotOfService(
+      this.serviceRepository,
+      command.serviceId,
+      command.businessId,
+    );
+    if (!service.ok) return err(service.error);
 
-    if (!serviceBelongs.ok) return err(serviceBelongs.error);
-
-    if (!serviceBelongs.value)
-      return err(serviceNotInBusiness(command.serviceId));
+    // Only the price can be set per booking; the duration is the booking's
+    // real length, and the title and color come from the service.
+    const serviceSnapshot = {
+      ...service.value,
+      cost: command.cost ?? service.value.cost,
+      durationInMins: Booking.lengthInMins(
+        command.bookingStartTime,
+        command.bookingEndTime,
+      ),
+    };
 
     const customerBelongs =
       await this.businessRepository.doesCustomerBelongToBusiness(
@@ -184,7 +204,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
       businessId: command.businessId,
       serviceId: command.serviceId,
       userId: command.userId,
-      serviceSnapshot: command.serviceSnapshot,
+      serviceSnapshot,
       customerId: command.customerId,
       createdBy: command.createdBy,
       status,

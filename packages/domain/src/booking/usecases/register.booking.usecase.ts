@@ -1,10 +1,10 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type {
   BookingConflictError,
   BookingStatusNotAllowedError,
   TeamMemberUnavailableError,
 } from '../errors';
-import type { Booking, BookingStatus, ServiceSnapshot } from '../booking.entity';
+import type { Booking, BookingStatus } from '../booking.entity';
 import type { CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
 import type { UserNotFoundError } from '../../user';
@@ -15,7 +15,7 @@ export interface RegisterBookingCommand {
   businessId: string;
   serviceId: string;
   userId: string;
-  serviceSnapshot: ServiceSnapshot;
+  cost?: number; // price for this booking in minor units; left out, the service's price. Title, color and duration never come from the caller
   customerId: string;
   createdBy: string;
   status?: BookingStatus; // defaults to 'confirmed', which is confirmed to the customer
@@ -38,6 +38,7 @@ export interface RegisterBookingUseCase {
       | ServiceNotFoundError
       | UserNotFoundError
       | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   >;
