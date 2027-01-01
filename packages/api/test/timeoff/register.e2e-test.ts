@@ -196,4 +196,29 @@ describe(`POST ${TIMEOFF_ENDPOINTS.REGISTER}`, () => {
 
     expect(errorBody(response).message).toMatch(/uuid/i);
   });
+
+  it('returns 400 and saves nothing when the time off ends before it starts', async () => {
+    const payload = registerTimeoffPayload(standardUserId, businessId, {
+      title: 'Register-Backwards',
+      startDateTime: '2025-06-16T12:00:00.000Z',
+      endDateTime: '2025-06-16T10:00:00.000Z',
+    });
+
+    await request(ctx.app.getHttpServer())
+      .post(TIMEOFF_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    const rows = await ctx.db
+      .selectFrom('timeoffs')
+      .select('id')
+      .where('title', '=', payload.title)
+      .execute();
+    expect(rows).toHaveLength(0);
+  });
 });

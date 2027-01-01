@@ -1087,6 +1087,7 @@
 	"brand_links_saved": "Links saved successfully.",
 	"brand_links_title": "Your links",
 	"brand_links_hint": "Drive Booking Page visitors to your site, socials and more.",
+	"common_validation_end_after_start": "The end time must be after the start time",
 	"common_validation_link": "Enter a link such as https://example.com",
 	"brand_currency_pkr": "Pakistan - PKR Rs",
 	"brand_currency_usd": "United States - USD $",

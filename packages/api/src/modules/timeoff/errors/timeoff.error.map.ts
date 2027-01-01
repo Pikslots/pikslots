@@ -3,10 +3,15 @@ import {
   InfrastructureError,
   TimeOffNotFound,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
-type TimeoffError = TimeOffNotFound | UnauthorizedError | InfrastructureError;
+type TimeoffError =
+  | TimeOffNotFound
+  | UnauthorizedError
+  | ValidationError
+  | InfrastructureError;
 
 const timeoffErrorMap: Record<
   TimeoffError['kind'],
@@ -14,6 +19,8 @@ const timeoffErrorMap: Record<
 > = {
   timeoff_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>

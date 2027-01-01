@@ -73,6 +73,15 @@
 			})
 	);
 
+	// an open day has to close after it opens, or nobody can book it
+	const invalidDays = $derived(
+		new Set(
+			DAYS.filter(
+				({ key }) => days[key].enabled && toHHmm(days[key].end) <= toHHmm(days[key].start)
+			).map(({ key }) => key)
+		)
+	);
+
 	const updateMutation = createMutation<
 		BusinessUpdateHoursResult,
 		AxiosError<BaseErrorResponse>,
@@ -147,7 +156,11 @@
 			>
 				{m.common_cancel()}
 			</Button>
-			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+			<Button
+				size="sm"
+				onclick={handleSave}
+				disabled={!isDirty || invalidDays.size > 0 || updateMutation.isPending}
+			>
 				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
@@ -174,7 +187,12 @@
 						{#if days[key].enabled}
 							<!-- Start time -->
 							<Select.Root type="single" bind:value={days[key].start}>
-								<Select.Trigger class="w-28 text-xs">
+								<Select.Trigger
+									class="w-28 text-xs {invalidDays.has(key)
+										? 'border-destructive ring-1 ring-destructive'
+										: ''}"
+									aria-invalid={invalidDays.has(key)}
+								>
 									{timeLabel(days[key].start)}
 								</Select.Trigger>
 								<Select.Content class="max-h-60 overflow-y-auto">
@@ -188,7 +206,12 @@
 
 							<!-- End time -->
 							<Select.Root type="single" bind:value={days[key].end}>
-								<Select.Trigger class="w-28 text-xs">
+								<Select.Trigger
+									class="w-28 text-xs {invalidDays.has(key)
+										? 'border-destructive ring-1 ring-destructive'
+										: ''}"
+									aria-invalid={invalidDays.has(key)}
+								>
 									{timeLabel(days[key].end)}
 								</Select.Trigger>
 								<Select.Content class="max-h-60 overflow-y-auto">
@@ -218,6 +241,9 @@
 					</div>
 				{/each}
 			</div>
+			{#if invalidDays.size > 0}
+				<p class="pt-2 text-xs text-destructive">{m.common_validation_end_after_start()}</p>
+			{/if}
 		</div>
 
 		<!-- Right: Preview -->

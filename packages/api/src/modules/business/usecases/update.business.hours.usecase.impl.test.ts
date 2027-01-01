@@ -103,6 +103,49 @@ describe('UpdateBusinessHoursUseCaseImpl', () => {
     });
   });
 
+  describe('invalid hours', () => {
+    it.each([
+      [
+        'a day that closes before it opens',
+        { enabled: true, openTime: '17:00', closeTime: '09:00' },
+      ],
+      [
+        'a day that opens and closes at once',
+        { enabled: true, openTime: '10:00', closeTime: '10:00' },
+      ],
+      [
+        'times that do not exist',
+        { enabled: true, openTime: '25:00', closeTime: '99:99' },
+      ],
+    ])('refuses %s without touching the business', async (_, monday) => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ businessHours: { ...NEW_HOURS, monday } }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('validation');
+        expect(result.error.message).toMatch(/^Monday: /);
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('lets a closed day keep a backwards range', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          businessHours: {
+            ...NEW_HOURS,
+            sunday: { enabled: false, openTime: '17:00', closeTime: '09:00' },
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('not found', () => {
     // Only the Platform Owner can reach a business that is not their own.
     beforeEach(() => {

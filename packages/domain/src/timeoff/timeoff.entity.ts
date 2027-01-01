@@ -1,5 +1,7 @@
 import type { UserRole } from '../user';
 
+export const MAX_TIMEOFF_DAYS = 366; // one entry covers at most a year; a longer absence is a recurring entry or several
+
 // _________props___________________________________
 export interface TimeoffProps {
   readonly id: string;
@@ -40,6 +42,26 @@ export class Timeoff {
   private readonly props: TimeoffProps;
   constructor(props: TimeoffProps) {
     this.props = props;
+  }
+
+  /**
+   * Why a time off can't have these times, or null when it can: both must be
+   * valid date-times, the time off can last at most `MAX_TIMEOFF_DAYS`, and
+   * it must end after it starts. An all-day time off ends at the start of its
+   * last day, so one that is a single day starts and ends at the same time.
+   */
+  static timeRangeProblem(
+    startDateTime: string,
+    endDateTime: string,
+    allDay: boolean,
+  ): string | null {
+    const start = Date.parse(startDateTime);
+    const end = Date.parse(endDateTime);
+    if (isNaN(start) || isNaN(end)) return 'The time off needs a valid start and end';
+    if (allDay ? end < start : end <= start) return 'The time off must end after it starts';
+    if (end - start > MAX_TIMEOFF_DAYS * 24 * 60 * 60_000)
+      return `A time off can last at most ${MAX_TIMEOFF_DAYS} days`;
+    return null;
   }
 
   static create(input: CreateTimeoffInput) {

@@ -51,6 +51,13 @@
 	let startDateOpen = $state(false);
 	let endDateOpen = $state(false);
 
+	// the API refuses a time off that ends before it starts; an all-day one can start and end on the same day
+	const rangeValid = $derived(
+		allDay
+			? endDate.compare(startDate) >= 0
+			: `${endDate.toString()}T${endTime}` > `${startDate.toString()}T${startTime}`
+	);
+
 	// a repeat is usually one day long; a longer one keeps its end date in view
 	const showEndDate = $derived(repeat === 'none' || endDate.compare(startDate) !== 0);
 
@@ -82,6 +89,7 @@
 	}
 
 	function handleAdd() {
+		if (!rangeValid) return;
 		if (!title.trim()) return;
 
 		registerMutation.mutate({
@@ -219,13 +227,16 @@
 			{#if repeat !== 'none' && repeat !== 'custom'}
 				<TimeoffRepeatEndFields bind:end={repeatEnd} {startDate} />
 			{/if}
+			{#if !rangeValid}
+				<p class="text-xs text-destructive" role="alert">{m.common_validation_end_after_start()}</p>
+			{/if}
 		</FieldGroup>
 
 		<Dialog.Footer>
 			<Button variant="ghost" onclick={() => (open = false)} disabled={registerMutation.isPending}>
 				{m.common_cancel()}
 			</Button>
-			<Button onclick={handleAdd} disabled={registerMutation.isPending}>
+			<Button onclick={handleAdd} disabled={registerMutation.isPending || !rangeValid}>
 				{registerMutation.isPending ? m.common_adding() : m.common_add()}
 			</Button>
 		</Dialog.Footer>

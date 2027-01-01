@@ -11,10 +11,12 @@ import {
   Timeoff,
   TimeOffNotFound,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import type { TimeOffRepository, UserRepository } from '@pikslots/domain';
 import { SecurityContext } from '../../../shared/security/context/security.context';
 import { resolveTargetAccess } from '../../../shared/security/access/resolve.target.access';
+import { validationError } from '../../../shared/utils/validation.error';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -34,7 +36,13 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
   async execute(
     command: EditTimeoffCommand,
   ): Promise<
-    Result<void, TimeOffNotFound | UnauthorizedError | InfrastructureError>
+    Result<
+      void,
+      | TimeOffNotFound
+      | UnauthorizedError
+      | ValidationError
+      | InfrastructureError
+    >
   > {
     const result = await this.timeoffRepositoryImpl.findById(command.id);
 
@@ -67,6 +75,13 @@ export class EditTimeoffByIdUseCaseImpl implements EditTImeOffByIdUseCase {
       )
     )
       return err(UNAUTHORIZED_ERROR);
+
+    const timeProblem = Timeoff.timeRangeProblem(
+      command.startDateTime,
+      command.endDateTime,
+      command.allDay,
+    );
+    if (timeProblem) return err(validationError(timeProblem));
 
     const updated = result.value.update({
       title: command.title,

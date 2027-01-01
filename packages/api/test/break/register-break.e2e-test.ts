@@ -165,4 +165,27 @@ describe(`POST ${BREAK_ENDPOINTS.CREATE}`, () => {
 
     expect(errorBody(response).statusCode).toBe(400);
   });
+
+  it.each([
+    ['an end before the start', '14:00', '13:00'],
+    ['an end equal to the start', '10:00', '10:00'],
+    ['times that do not exist', '25:00', '99:99'],
+  ])('returns 400 and saves nothing for %s', async (_, startTime, endTime) => {
+    const { id: businessId } = await createBusiness(ctx);
+    const userId = await createUser(ctx, businessId, 'Standard');
+
+    const response = await request(ctx.app.getHttpServer())
+      .post(BREAK_ENDPOINTS.CREATE)
+      .set(authHeader(await tokenForRole(ctx, 'Standard', businessId, userId)))
+      .send(breakPayload({ userId, businessId, startTime, endTime }))
+      .expect(400);
+
+    expect(errorBody(response).statusCode).toBe(400);
+    const rows = await ctx.db
+      .selectFrom('breaks')
+      .select('id')
+      .where('user_id', '=', userId)
+      .execute();
+    expect(rows).toHaveLength(0);
+  });
 });

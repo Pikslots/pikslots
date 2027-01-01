@@ -236,9 +236,9 @@ describe('UpdateBreakUseCaseImpl', () => {
       const result = await useCase.execute(
         buildCommand({
           id: 'break-standard-1',
-          day: 'monday',
-          startTime: '13:00',
-          endTime: '13:30',
+          day: 'wednesday', // break-standard-2 is 10:00–10:30 on Wednesday
+          startTime: '10:15',
+          endTime: '10:45',
         }),
       );
 
@@ -265,8 +265,8 @@ describe('UpdateBreakUseCaseImpl', () => {
     });
   });
 
-  describe('known bug: self-conflict on unchanged time slot', () => {
-    it('reports a conflict when updating a break to its own unchanged time slot', async () => {
+  describe('its own time slot', () => {
+    it('does not count the break itself as a conflict', async () => {
       const result = await useCase.execute(
         buildCommand({
           id: 'break-standard-1',
@@ -277,11 +277,69 @@ describe('UpdateBreakUseCaseImpl', () => {
         }),
       );
 
+      expect(result.ok).toBe(true);
+    });
+
+    it('passes its own id to hasConflict so it is left out', async () => {
+      const conflictSpy = jest.spyOn(repository, 'hasConflict');
+
+      await useCase.execute(buildCommand());
+
+      expect(conflictSpy).toHaveBeenCalledWith(
+        'user-standard-1',
+        'monday',
+        '18:00',
+        '18:30',
+        'break-standard-1',
+      );
+    });
+  });
+
+  describe('time range', () => {
+    it.each([
+      ['an end before the start', '14:00', '13:00'],
+      ['an end equal to the start', '10:00', '10:00'],
+      ['a range past midnight', '22:00', '02:00'],
+      ['times that do not exist', '25:00', '99:99'],
+    ])('refuses %s with a validation error', async (_, startTime, endTime) => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({ startTime, endTime }),
+      );
+
       expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect((result.error as BreakConflictError).kind).toBe(
-          'break_conflict',
-        );
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('checks a new end against the stored start when only the end is sent', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          day: undefined,
+          startTime: undefined,
+          endTime: '12:00',
+        }), // stored: Monday 13:00–13:30
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('validation');
+    });
+
+    it('keeps the stored day and start when only the end is sent', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          day: undefined,
+          startTime: undefined,
+          endTime: '14:00',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.day).toBe('monday');
+        expect(result.value.startTime).toBe('13:00');
+        expect(result.value.endTime).toBe('14:00');
       }
     });
   });

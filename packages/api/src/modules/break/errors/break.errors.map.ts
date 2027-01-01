@@ -4,6 +4,7 @@ import type {
   BreakNotFoundError,
   InfrastructureError,
   UnauthorizedError,
+  ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
 
@@ -11,6 +12,7 @@ type BreakError =
   | BreakNotFoundError
   | BreakConflictError
   | UnauthorizedError
+  | ValidationError
   | InfrastructureError;
 
 const breakErrorMap: Record<
@@ -21,6 +23,8 @@ const breakErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   break_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   infrastructure: () =>

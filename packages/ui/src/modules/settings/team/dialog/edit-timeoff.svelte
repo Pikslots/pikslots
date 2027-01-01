@@ -56,6 +56,13 @@
 	let startDateOpen = $state(false);
 	let endDateOpen = $state(false);
 
+	// the API refuses a time off that ends before it starts; an all-day one can start and end on the same day
+	const rangeValid = $derived(
+		allDay
+			? endDate.compare(startDate) >= 0
+			: `${endDate.toString()}T${endTime}` > `${startDate.toString()}T${startTime}`
+	);
+
 	const repeatOptions = $derived<TimeoffRepeat[]>(
 		timeoff && savedRepeat(timeoff) === 'custom' ? [...TIMEOFF_REPEATS, 'custom'] : TIMEOFF_REPEATS
 	);
@@ -104,6 +111,7 @@
 	}
 
 	function handleSave() {
+		if (!rangeValid) return;
 		if (!title.trim() || !timeoff) return;
 
 		editMutation.mutate({
@@ -241,13 +249,16 @@
 			{#if repeat !== 'none' && repeat !== 'custom'}
 				<TimeoffRepeatEndFields bind:end={repeatEnd} {startDate} />
 			{/if}
+			{#if !rangeValid}
+				<p class="text-xs text-destructive" role="alert">{m.common_validation_end_after_start()}</p>
+			{/if}
 		</FieldGroup>
 
 		<Dialog.Footer>
 			<Button variant="ghost" onclick={() => (open = false)} disabled={editMutation.isPending}>
 				{m.common_cancel()}
 			</Button>
-			<Button onclick={handleSave} disabled={editMutation.isPending}>
+			<Button onclick={handleSave} disabled={editMutation.isPending || !rangeValid}>
 				{editMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</Dialog.Footer>
