@@ -149,6 +149,16 @@ describe('ClassSession.update', () => {
   });
 });
 
+describe('ClassSession.hasStarted', () => {
+  it('is true from the start time on', () => {
+    const session = created();
+    const start = Date.parse(session.startTime);
+
+    expect(session.hasStarted(new Date(start - 1))).toBe(false);
+    expect(session.hasStarted(new Date(start))).toBe(true);
+  });
+});
+
 describe('ClassSession.softDelete', () => {
   it('marks the session deleted by the caller', () => {
     const deleted = created().softDelete('user-9');

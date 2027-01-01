@@ -7,6 +7,7 @@ import { ClassSessionController } from './class.session.controller';
 import { ClassSessionUseCasesFactory } from './factory/class.session.usecases.factory';
 import { ClassSessionRepositoryImpl } from './repository/class.session.repository.impl';
 import { CLASS_SESSION_USECASES } from './usecases';
+import { ClassSessionGuestNotifications } from './events/class.session.guest.notifications.helper';
 
 @Module({
   imports: [ClassModule, UserModule],
@@ -14,6 +15,7 @@ import { CLASS_SESSION_USECASES } from './usecases';
   providers: [
     ClassSessionUseCasesFactory,
     ...CLASS_SESSION_USECASES,
+    ClassSessionGuestNotifications,
     { useClass: ClassSessionRepositoryImpl, provide: IClassSessionRepository },
     AuditLogInterceptor,
   ],

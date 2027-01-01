@@ -384,6 +384,21 @@ describe('BookingCustomerNotificationProcessor', () => {
     });
   });
 
+  it.each([
+    ['booking_updated', 'Your class booking has changed — BK0000001'],
+    ['booking_cancelled', 'Your class booking has been cancelled — BK0000001'],
+  ] as const)('words %s for a class guest', async (event, subject) => {
+    await processor.process(
+      buildJob({ event, booking: { ...SNAPSHOT, isClass: true } }),
+    );
+
+    expect(sentEmail()).toMatchObject({
+      subject,
+      template: 'booking-customer-update',
+      context: { isClass: true },
+    });
+  });
+
   describe('customer notification switches', () => {
     it.each([
       ['booking_created', 'notifyBookingConfirmation'],
