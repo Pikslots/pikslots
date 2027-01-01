@@ -87,7 +87,7 @@ Source: ${absoluteUrl('/open-source/')}
 
 ## Running it yourself
 
-Setup, configuration and deployment are covered in the documentation: ${site.links.quickStart}
+Setup, configuration and deployment are covered in the documentation: ${site.links.getStarted}
 
 ## Packages
 
