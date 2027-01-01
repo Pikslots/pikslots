@@ -19,9 +19,14 @@ const MINUTES_PER_TIME_UNIT: Record<TimeUnit, number> = {
   months: 30 * 24 * 60, // a month counts as 30 days
 };
 
+/** How many minutes `value` `unit`s is, a month counting as 30 days. */
+export function timeValueInMinutes(time: { unit: TimeUnit; value: number }): number {
+  return time.value * MINUTES_PER_TIME_UNIT[time.unit];
+}
+
 /** How many minutes before a booking starts its reminder is due. */
 export function reminderLeadMinutes(time: Pick<BookingRemindersTime, 'unit' | 'value'>): number {
-  return time.value * MINUTES_PER_TIME_UNIT[time.unit];
+  return timeValueInMinutes(time);
 }
 
 /** Whether a reminder can be set this long before a booking. */

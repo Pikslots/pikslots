@@ -1,5 +1,6 @@
 import type { WeekDay } from '../../shared';
 import type { TimeUnit } from '../types';
+import { timeValueInMinutes } from './notifications.vo';
 
 export interface StandardContactField {
   enabled: boolean;
@@ -54,6 +55,35 @@ export interface BookingPolicies {
   } | null;
   bookingPolicyText: string;
   showPolicyOnBookingPage: boolean;
+}
+
+export const MAX_SCHEDULE_WINDOW_DAYS = 2 * 365; // as far ahead as a booking can start, like the booking's own limit
+export const MAX_CANCELLATION_NOTICE_DAYS = 2 * 365;
+
+/**
+ * Why these booking policies can't be saved, or null when they can: the
+ * scheduling window can reach at most `MAX_SCHEDULE_WINDOW_DAYS` ahead, the
+ * lead time must be shorter than it (or no slot could ever be booked), and
+ * the cancellation notice can be at most `MAX_CANCELLATION_NOTICE_DAYS`.
+ */
+export function bookingPoliciesProblem(
+  policies: Pick<BookingPolicies, 'leadTime' | 'scheduleWindow' | 'cancellationPolicy'>,
+): string | null {
+  const times = [policies.leadTime, policies.scheduleWindow, policies.cancellationPolicy];
+  if (times.some((time) => time && (!Number.isInteger(time.value) || time.value < 0)))
+    return 'Booking policy times must be whole numbers of 0 or more';
+
+  const windowMinutes = timeValueInMinutes(policies.scheduleWindow);
+  if (windowMinutes > MAX_SCHEDULE_WINDOW_DAYS * 24 * 60)
+    return `The scheduling window can be at most ${MAX_SCHEDULE_WINDOW_DAYS / 365} years`;
+  if (timeValueInMinutes(policies.leadTime) >= windowMinutes)
+    return 'The lead time must be shorter than the scheduling window';
+  if (
+    policies.cancellationPolicy &&
+    timeValueInMinutes(policies.cancellationPolicy) > MAX_CANCELLATION_NOTICE_DAYS * 24 * 60
+  )
+    return `The cancellation notice can be at most ${MAX_CANCELLATION_NOTICE_DAYS / 365} years`;
+  return null;
 }
 
 export interface BookingSetup {

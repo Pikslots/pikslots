@@ -5,7 +5,7 @@
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
-	import type { TimeUnit } from '@pikslots/shared';
+	import { bookingPoliciesProblem, type TimeUnit } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessBookingPolicies } from '../../../api/business/update.business.booking.policies.mutation';
@@ -88,6 +88,26 @@
 						cancellationPolicyUnit !== business.bookingPolicies.cancellationPolicy.unit)))
 	);
 
+	const leadTime = $derived({ unit: leadTimeUnit, value: Number(leadTimeValue) });
+	const scheduleWindow = $derived({
+		unit: schedulingWindowUnit,
+		value: Number(schedulingWindowValue)
+	});
+	const cancellationPolicy = $derived(
+		cancellationPolicyUnit === 'none'
+			? null
+			: { unit: cancellationPolicyUnit, value: Number(cancellationPolicyValue) }
+	);
+	const policiesProblem = $derived(
+		bookingPoliciesProblem({ leadTime, scheduleWindow, cancellationPolicy })
+	);
+	const POLICIES_PROBLEM_MESSAGES = {
+		not_whole_number: m.prefs_validation_not_whole_number,
+		window_too_long: m.prefs_validation_window_too_long,
+		lead_not_shorter: m.prefs_validation_lead_not_shorter,
+		cancellation_too_long: m.prefs_validation_cancellation_too_long
+	};
+
 	const updateMutation = createMutation<
 		BusinessUpdateBookingPoliciesResult,
 		AxiosError<BaseErrorResponse>,
@@ -107,15 +127,12 @@
 	});
 
 	function handleSave() {
-		if (!business) return;
+		if (!business || policiesProblem) return;
 		updateMutation.mutate({
 			id: business.id,
-			leadTime: { unit: leadTimeUnit, value: Number(leadTimeValue) },
-			scheduleWindow: { unit: schedulingWindowUnit, value: Number(schedulingWindowValue) },
-			cancellationPolicy:
-				cancellationPolicyUnit === 'none'
-					? null
-					: { unit: cancellationPolicyUnit, value: Number(cancellationPolicyValue) },
+			leadTime,
+			scheduleWindow,
+			cancellationPolicy,
 			bookingPolicyText,
 			showPolicyOnBookingPage: addPolicyToHome
 		});
@@ -126,7 +143,11 @@
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
 		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
-		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+		<Button
+			size="sm"
+			onclick={handleSave}
+			disabled={!isDirty || !!policiesProblem || updateMutation.isPending}
+		>
 			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
@@ -254,6 +275,12 @@
 					{/if}
 				</div>
 			</div>
+
+			{#if policiesProblem}
+				<p class="pb-2.5 text-xs text-destructive" role="alert">
+					{POLICIES_PROBLEM_MESSAGES[policiesProblem]()}
+				</p>
+			{/if}
 
 			<!-- Booking policy text -->
 			<div class="flex flex-col gap-2.5 py-2.5">
