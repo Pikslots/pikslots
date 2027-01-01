@@ -11,6 +11,8 @@ import {
   InfrastructureError,
   ok,
   Result,
+  UpcomingBookingsCount,
+  UpcomingBookingsQuery,
 } from '@pikslots/domain';
 import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { BOOKING_TEST_DATA } from './booking.test.data';
@@ -28,6 +30,9 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  *   excludeBookingId for self-exclusion during updates. It only looks at the
  *   given team member's bookings and class sessions, and skips cancelled
  *   and no-show bookings.
+ * - countUpcoming counts bookings ending after `now` that aren't deleted,
+ *   cancelled or no-show, and for a team member or customer the class
+ *   sessions ending after `now` they run or have a seat on.
  */
 const bookingConflict = (booking: Booking): BookingConflictError => ({
   kind: 'booking_conflict',
@@ -236,6 +241,44 @@ export class BookingRepositoryTestImpl implements BookingRepository {
       booking.bookingEndTime,
       excludeBookingId,
     );
+  }
+
+  async countUpcoming(
+    query: UpcomingBookingsQuery,
+  ): Promise<Result<UpcomingBookingsCount, InfrastructureError>> {
+    await Promise.resolve('');
+    const now = query.now.getTime();
+
+    const ownerOf = (b: Booking): string | null =>
+      query.by === 'service'
+        ? b.serviceId
+        : query.by === 'customer'
+          ? b.customerId
+          : b.userId;
+
+    const bookings = BOOKING_TEST_DATA.filter(
+      (b) =>
+        b.businessId === query.businessId &&
+        ownerOf(b) === query.id &&
+        !b.isDeleted &&
+        b.blocksSlot() &&
+        new Date(b.bookingEndTime).getTime() > now,
+    ).length;
+
+    const classSessions =
+      query.by === 'service'
+        ? 0
+        : CLASS_SESSION_TEST_DATA.filter(
+            (s) =>
+              s.businessId === query.businessId &&
+              !s.isDeleted &&
+              new Date(s.endTime).getTime() > now &&
+              (query.by === 'user'
+                ? s.userId === query.id
+                : s.guestCustomerIds.includes(query.id)),
+          ).length;
+
+    return ok({ bookings, classSessions });
   }
 
   async hasConflict(

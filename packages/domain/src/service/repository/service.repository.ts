@@ -15,7 +15,14 @@ export interface ServiceRepository {
     ids: string[],
     businessId: string,
   ): Promise<Result<boolean, InfrastructureError>>; // true when every id is a live record of that business
-  delete(id: string): Promise<Result<void, ServiceNotFoundError | InfrastructureError>>;
+  /**
+   * Soft-deletes the service, so its past bookings keep pointing at it, and
+   * removes its team member and group assignments.
+   */
+  delete(
+    id: string,
+    deletedBy: string,
+  ): Promise<Result<void, ServiceNotFoundError | InfrastructureError>>;
 }
 
 export const IServiceRepository = Symbol('IServiceRepository');

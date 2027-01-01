@@ -597,6 +597,33 @@
 	"common_duplicate": "Duplicate",
 	"common_copy_link": "Copy link",
 	"common_deleted_named": "\"{name}\" deleted",
+	"common_got_it": "Got it",
+	"delete_blocked_service_title": "Can't delete this service yet",
+	"delete_blocked_customer_title": "Can't delete this customer yet",
+	"delete_blocked_team_member_title": "Can't delete this team member yet",
+	"delete_blocked_description": "\"{name}\" has {upcoming}. Cancel or move them, then try again.",
+	"delete_blocked_and": "{first} and {second}",
+	"delete_blocked_see_appointments": "See appointments",
+	"delete_blocked_upcoming_bookings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} upcoming booking",
+				"countPlural=other": "{count} upcoming bookings"
+			}
+		}
+	],
+	"delete_blocked_upcoming_class_sessions": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} upcoming class session",
+				"countPlural=other": "{count} upcoming class sessions"
+			}
+		}
+	],
 	"common_mins": "mins",
 	"services_title": "Services",
 	"services_classes": "Classes",

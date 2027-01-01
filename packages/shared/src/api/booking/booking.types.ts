@@ -59,6 +59,16 @@ export interface TeamMemberUnavailableErrorResponse extends BaseErrorResponse {
   reasons: TeamMemberUnavailableReason[];
 }
 
+/**
+ * The 409 a delete gets while the service, customer or team member still has
+ * bookings that haven't ended (cancelled and no-show ones aside).
+ */
+export interface HasUpcomingBookingsErrorResponse extends BaseErrorResponse {
+  kind: 'has_upcoming_bookings';
+  upcomingBookings: number;
+  upcomingClassSessions: number; // sessions the team member runs or the customer has a seat on; always 0 for a service
+}
+
 // --- Response types ---
 
 /** Who cancelled a booking and when. Mirrors @pikslots/domain's BookingCancelledBy. */

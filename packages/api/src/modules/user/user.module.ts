@@ -1,6 +1,7 @@
+import { BookingRepositoryImpl } from '../booking/repository/booking.repository.impl';
 import { Module } from '@nestjs/common';
 import { UserRepositoryImpl } from './repository/user.repository.impl';
-import { IUserRepository } from '@pikslots/domain';
+import { IBookingRepository, IUserRepository } from '@pikslots/domain';
 import { UserController } from './user.controller';
 import { USER_USECASES } from './usecases';
 import { UserUsecasesFactory } from './factory/user.usecases.factory';
@@ -16,6 +17,7 @@ import { AuditLogInterceptor } from '../../shared/audit-log/audit.log.intercepto
   controllers: [UserController],
   providers: [
     { useClass: UserRepositoryImpl, provide: IUserRepository },
+    { useClass: BookingRepositoryImpl, provide: IBookingRepository }, // to refuse a delete while there are upcoming bookings
     ...USER_USECASES,
     UserUsecasesFactory,
     ...USER_EVENTS,

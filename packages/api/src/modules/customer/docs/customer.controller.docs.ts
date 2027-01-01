@@ -113,6 +113,22 @@ export const DeleteCustomerDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description:
+        "The customer has bookings or class seats that haven't ended, leaving out cancelled and no-show bookings. Cancel or move them first.",
+      schema: {
+        example: {
+          message:
+            'This customer has 2 upcoming bookings and 1 upcoming class session. Cancel or move them, then try again.',
+          statusCode: 409,
+          timestamp: 'Fri, 01 Jan 2027 00:00:00 GMT',
+          kind: 'has_upcoming_bookings',
+          upcomingBookings: 2,
+          upcomingClassSessions: 1,
+        },
+      },
+    }),
+    ApiResponse({
       status: HttpStatus.FORBIDDEN,
       description: 'Caller is not authorized to delete this customer',
       type: PikslotsBaseErrorResponse,

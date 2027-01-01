@@ -191,6 +191,7 @@ export async function createService(
     .select('id')
     .where('business_id', '=', payload.businessId)
     .where('title', '=', payload.title)
+    .where('is_deleted', '=', false) // a deleted service may have had the same title
     .executeTakeFirstOrThrow();
 
   ctx.createdServiceIds.push(row.id);

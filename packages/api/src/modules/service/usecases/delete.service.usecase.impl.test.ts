@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  Booking,
+  BookingProps,
   err,
+  HasUpcomingBookingsError,
+  IBookingRepository,
   IServiceRepository,
   InfrastructureError,
   Service,
@@ -11,12 +15,26 @@ import { SERVICE_TEST_DATA } from '../repository/service.test.data';
 import { DeleteServiceUseCaseImpl } from './delete.service.usecase.impl';
 import { ServiceRepositoryTestImpl } from '../repository/service.repository.fake.impl';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
+
+const HOUR = 60 * 60 * 1000;
+
+function bookingOf(serviceId: string, props: Partial<BookingProps>): Booking {
+  return Booking.reconstitute({
+    ...BOOKING_TEST_DATA[0].toProps(),
+    id: `booking-of-${serviceId}`,
+    serviceId,
+    ...props,
+  });
+}
 
 describe('DeleteServiceUseCaseImpl', () => {
   let useCase: DeleteServiceUseCaseImpl;
   let repository: ServiceRepositoryTestImpl;
   let securityContext: SecurityContext;
   let originalData: Service[];
+  let originalBookings: Booking[];
 
   beforeEach(async () => {
     // Snapshot once, restore before every test so delete() in one test
@@ -24,6 +42,9 @@ describe('DeleteServiceUseCaseImpl', () => {
     if (!originalData) originalData = [...SERVICE_TEST_DATA];
     SERVICE_TEST_DATA.length = 0;
     SERVICE_TEST_DATA.push(...originalData);
+    if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
+    BOOKING_TEST_DATA.length = 0;
+    BOOKING_TEST_DATA.push(...originalBookings);
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -35,6 +56,7 @@ describe('DeleteServiceUseCaseImpl', () => {
       providers: [
         DeleteServiceUseCaseImpl,
         { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
+        { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
@@ -231,6 +253,82 @@ describe('DeleteServiceUseCaseImpl', () => {
     });
   });
 
+  describe('upcoming bookings', () => {
+    it('refuses while the service has a booking that has not ended', async () => {
+      BOOKING_TEST_DATA.push(
+        bookingOf('service-haircut-1', {
+          bookingStartTime: new Date(Date.now() + HOUR).toISOString(),
+          bookingEndTime: new Date(Date.now() + 2 * HOUR).toISOString(),
+        }),
+      );
+      const deleteSpy = jest.spyOn(repository, 'delete');
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as HasUpcomingBookingsError;
+        expect(error.kind).toBe('has_upcoming_bookings');
+        expect(error.upcomingBookings).toBe(1);
+        expect(error.upcomingClassSessions).toBe(0);
+      }
+      expect(deleteSpy).not.toHaveBeenCalled();
+    });
+
+    it('refuses while a booking is under way', async () => {
+      BOOKING_TEST_DATA.push(
+        bookingOf('service-haircut-1', {
+          bookingStartTime: new Date(Date.now() - HOUR).toISOString(),
+          bookingEndTime: new Date(Date.now() + HOUR).toISOString(),
+        }),
+      );
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(result.ok).toBe(false);
+    });
+
+    it.each(['cancelled', 'no_show'] as const)(
+      'deletes when the only upcoming booking is %s',
+      async (status) => {
+        BOOKING_TEST_DATA.push(
+          bookingOf('service-haircut-1', {
+            bookingStartTime: new Date(Date.now() + HOUR).toISOString(),
+            bookingEndTime: new Date(Date.now() + 2 * HOUR).toISOString(),
+            status,
+          }),
+        );
+
+        const result = await useCase.execute('service-haircut-1');
+
+        expect(result.ok).toBe(true);
+      },
+    );
+
+    it('deletes a service whose bookings are all in the past', async () => {
+      expect(
+        BOOKING_TEST_DATA.some((b) => b.serviceId === 'service-haircut-1'),
+      ).toBe(true);
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(result.ok).toBe(true);
+    });
+
+    it("doesn't count another service's upcoming bookings", async () => {
+      BOOKING_TEST_DATA.push(
+        bookingOf('service-color-1', {
+          bookingStartTime: new Date(Date.now() + HOUR).toISOString(),
+          bookingEndTime: new Date(Date.now() + 2 * HOUR).toISOString(),
+        }),
+      );
+
+      const result = await useCase.execute('service-haircut-1');
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('successful deletion', () => {
     it('deletes the service and returns ok(undefined)', async () => {
       const deleteSpy = jest.spyOn(repository, 'delete');
@@ -241,7 +339,10 @@ describe('DeleteServiceUseCaseImpl', () => {
       if (result.ok) {
         expect(result.value).toBeUndefined();
       }
-      expect(deleteSpy).toHaveBeenCalledWith('service-massage-1');
+      expect(deleteSpy).toHaveBeenCalledWith(
+        'service-massage-1',
+        'user-business-owner-1',
+      );
 
       const persisted = SERVICE_TEST_DATA.find(
         (s) => s.id === 'service-massage-1',

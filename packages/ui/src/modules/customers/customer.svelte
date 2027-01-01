@@ -6,7 +6,11 @@
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
-	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import { ConfirmDialog, NoticeDialog } from '$lib/components/ui/confirm-dialog/index.js';
+	import {
+		describeUpcomingBookings,
+		upcomingBookingsBlockingDelete
+	} from '../api/common/has.upcoming.bookings';
 	import { businessStore } from '$stores/business.svelte';
 	import { authStore } from '$stores/auth.svelte';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
@@ -46,6 +50,9 @@
 	let editCustomerOpen = $state(false);
 	let deleteCustomerId = $state<string | null>(null);
 	let deleteCustomerName = $state<string>('');
+	let blockedCustomerId = $state<string | null>(null); // the API refused: the customer still has upcoming bookings
+	let customerDeleteBlocked = $state(false);
+	let customerDeleteBlockedDescription = $state('');
 	let exportingCustomers = $state(false);
 	let importCustomersOpen = $state(false);
 
@@ -101,8 +108,28 @@
 			deleteCustomerName = '';
 			toast.success(m.customers_deleted());
 		},
-		onError: () => toast.error(m.customers_delete_failed())
+		onError: (error) => {
+			const upcoming = upcomingBookingsBlockingDelete(error);
+			if (!upcoming) {
+				toast.error(m.customers_delete_failed());
+				return;
+			}
+			blockedCustomerId = deleteCustomerId;
+			customerDeleteBlockedDescription = m.delete_blocked_description({
+				name: deleteCustomerName,
+				upcoming: describeUpcomingBookings(upcoming)
+			});
+			deleteCustomerId = null;
+			deleteCustomerName = '';
+			customerDeleteBlocked = true;
+		}
 	}));
+
+	function showBlockedCustomerAppointments() {
+		if (!blockedCustomerId) return;
+		selectedCustomerId = blockedCustomerId;
+		activeTab = 'appointments';
+	}
 
 	// ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -387,4 +414,12 @@
 		deleteCustomerId = null;
 		deleteCustomerName = '';
 	}}
+/>
+
+<NoticeDialog
+	bind:open={customerDeleteBlocked}
+	title={m.delete_blocked_customer_title()}
+	description={customerDeleteBlockedDescription}
+	actionLabel={m.delete_blocked_see_appointments()}
+	onAction={showBlockedCustomerAppointments}
 />

@@ -1,4 +1,5 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { HasUpcomingBookingsError } from '../../booking/errors';
 import type { CustomerNotFoundError } from '../errors';
 
 export interface DeleteCustomerCommand {
@@ -11,5 +12,10 @@ export const IDeleteCustomerUseCase = Symbol('IDeleteCustomerUseCase');
 export interface DeleteCustomerUseCase {
   execute(
     command: DeleteCustomerCommand,
-  ): Promise<Result<void, CustomerNotFoundError | UnauthorizedError | InfrastructureError>>;
+  ): Promise<
+    Result<
+      void,
+      CustomerNotFoundError | HasUpcomingBookingsError | UnauthorizedError | InfrastructureError
+    >
+  >;
 }
