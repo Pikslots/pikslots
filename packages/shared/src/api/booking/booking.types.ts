@@ -30,13 +30,6 @@ export interface ServiceSnapshotResponse {
 
 // --- Request types ---
 
-export interface ServiceSnapshotRequest {
-  title: string;
-  durationInMins: number;
-  cost: number;
-  colorCode: string;
-}
-
 export interface RegisterBookingRequest {
   bookingStartTime: string;
   bookingEndTime: string;
@@ -44,7 +37,7 @@ export interface RegisterBookingRequest {
   serviceId: string;
   userId: string;
   customerId: string;
-  serviceSnapshot: ServiceSnapshotRequest;
+  cost?: number; // price for this booking in minor units (cents); left out, the service's price. Title, color and duration come from the service and the booking's times
   status?: BookingStatus; // defaults to 'confirmed', which is confirmed to the customer
   notes?: string;
   ignoreAvailability?: boolean; // true books the time even outside the team member's working hours, or during their break or time off
@@ -142,10 +135,7 @@ export interface EditBookingRequest {
   /** Email the customer about the changes. Defaults to true. */
   notifyCustomer?: boolean;
   ignoreAvailability?: boolean; // true moves the booking even outside the team member's working hours, or into their break or time off
-  /** Price for this booking in minor units (cents). Left out, the current price is kept. */
-  cost?: number;
-  /** Duration for this booking in minutes. Left out, the current duration is kept. */
-  durationInMins?: number;
+  cost?: number; // price for this booking in minor units (cents); left out, the current price is kept. The duration always follows the booking's times
 }
 
 export interface EditBookingResponse {

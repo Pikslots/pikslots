@@ -41,6 +41,9 @@ export const SLOT_FREEING_BOOKING_STATUSES: readonly BookingStatus[] = ['cancell
 /** Statuses that say what happened at the visit, so they can't be set before it starts. */
 export const AFTER_START_BOOKING_STATUSES: readonly BookingStatus[] = ['completed', 'no_show'];
 
+export const MAX_BOOKING_LENGTH_MINS = 24 * 60; // a booking lasts at most a day
+export const MAX_BOOKING_DAYS_AHEAD = 2 * 365; // how far from now a booking can start; past starts are allowed, to record visits after the fact
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export interface BookingProps {
@@ -178,6 +181,33 @@ export class Booking {
   ): boolean {
     if (!AFTER_START_BOOKING_STATUSES.includes(status)) return true;
     return Date.parse(bookingStartTime) <= now.getTime();
+  }
+
+  /** Whole minutes from `bookingStartTime` to `bookingEndTime`. */
+  static lengthInMins(bookingStartTime: string, bookingEndTime: string): number {
+    return Math.round((Date.parse(bookingEndTime) - Date.parse(bookingStartTime)) / 60_000);
+  }
+
+  /**
+   * Why a booking can't have these times, or null when it can: the end must
+   * come after the start, the booking can last at most
+   * `MAX_BOOKING_LENGTH_MINS`, and it can start at most
+   * `MAX_BOOKING_DAYS_AHEAD` days from `now`.
+   */
+  static timeRangeProblem(
+    bookingStartTime: string,
+    bookingEndTime: string,
+    now: Date = new Date(),
+  ): string | null {
+    const start = Date.parse(bookingStartTime);
+    const end = Date.parse(bookingEndTime);
+    if (isNaN(start) || isNaN(end)) return 'The booking needs a valid start and end time';
+    if (end <= start) return 'The booking must end after it starts';
+    if (end - start > MAX_BOOKING_LENGTH_MINS * 60_000)
+      return `A booking can last at most ${MAX_BOOKING_LENGTH_MINS / 60} hours`;
+    if (start > now.getTime() + MAX_BOOKING_DAYS_AHEAD * 24 * 60 * 60_000)
+      return `A booking can start at most ${MAX_BOOKING_DAYS_AHEAD / 365} years from now`;
+    return null;
   }
 
   /** False once the booking is cancelled or a no-show: its time can be booked again. */

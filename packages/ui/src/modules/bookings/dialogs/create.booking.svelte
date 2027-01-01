@@ -22,7 +22,6 @@
 		CalendarDays,
 		CalendarPlus,
 		ChevronDown,
-		Clock,
 		LoaderCircle,
 		MessageSquare,
 		UserRound
@@ -88,10 +87,8 @@
 	let selectedStatus = $state<BookingStatus | ''>(DEFAULT_STATUS);
 	let selectedLabel = $state(DEFAULT_LABEL);
 
-	// ── Cost / Duration overrides ──────────────────────────────────────────────
+	// ── Cost override ──────────────────────────────────────────────────────────
 	let overrideCost = $state<string>('');
-	let overrideDuration = $state<string>('');
-	let durationUnit = $state<'mins' | 'hrs'>('mins');
 	let serviceSelectOpen = $state(false);
 	let bookingNotes = $state('');
 
@@ -235,12 +232,6 @@
 
 					const costCents =
 						overrideCost !== '' ? Math.round(parseFloat(overrideCost) * 100) : service.cost;
-					const durationMins =
-						overrideDuration !== ''
-							? durationUnit === 'hrs'
-								? Math.round(parseFloat(overrideDuration) * 60)
-								: parseInt(overrideDuration, 10)
-							: service.durationInMins;
 
 					registerBooking({
 						bookingStartTime: form.data.startTime,
@@ -251,12 +242,7 @@
 						customerId: form.data.customerId,
 						...(selectedStatus ? { status: selectedStatus } : {}),
 						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {}),
-						serviceSnapshot: {
-							title: service.title,
-							durationInMins: durationMins,
-							cost: costCents,
-							colorCode: service.colorCode
-						}
+						cost: costCents // the server takes the title, color and duration from the service and the times
 					});
 				}
 			}
@@ -304,13 +290,8 @@
 		untrack(() => {
 			if (selectedService) {
 				overrideCost = (selectedService.cost / 100).toFixed(2);
-				overrideDuration =
-					durationUnit === 'mins'
-						? String(selectedService.durationInMins)
-						: String((selectedService.durationInMins / 60).toFixed(1));
 			} else {
 				overrideCost = '';
-				overrideDuration = '';
 			}
 		});
 	});
@@ -342,8 +323,6 @@
 		selectedStatus = DEFAULT_STATUS;
 		selectedLabel = DEFAULT_LABEL;
 		overrideCost = '';
-		overrideDuration = '';
-		durationUnit = 'mins';
 		bookingNotes = '';
 		if (canBookForOthers) assigneeUserId = '';
 		reset({
@@ -565,49 +544,21 @@
 								{/if}
 							</Field>
 
-							<div class="grid grid-cols-2 gap-3">
-								<Field>
-									<FieldLabel>{m.bookings_price()}</FieldLabel>
-									<InputGroup.Root>
-										<InputGroup.Addon>
-											<InputGroup.Text>{businessCurrency || '$'}</InputGroup.Text>
-										</InputGroup.Addon>
-										<InputGroup.Input
-											type="number"
-											step="0.01"
-											min="0"
-											placeholder={(selectedService.cost / 100).toFixed(2)}
-											bind:value={overrideCost}
-										/>
-									</InputGroup.Root>
-								</Field>
-								<Field>
-									<FieldLabel>{m.bookings_duration()}</FieldLabel>
-									<div class="flex">
-										<InputGroup.Root class="min-w-0 flex-1">
-											<InputGroup.Addon><Clock /></InputGroup.Addon>
-											<InputGroup.Input
-												type="number"
-												step="1"
-												min="1"
-												placeholder={durationUnit === 'mins'
-													? String(selectedService.durationInMins)
-													: String((selectedService.durationInMins / 60).toFixed(1))}
-												bind:value={overrideDuration}
-											/>
-										</InputGroup.Root>
-										<Select.Root type="single" bind:value={durationUnit}>
-											<Select.Trigger class="w-18 shrink-0 border-l-0">
-												{durationUnit === 'mins' ? m.duration_unit_mins() : m.duration_unit_hrs()}
-											</Select.Trigger>
-											<Select.Content>
-												<Select.Item value="mins">{m.duration_unit_mins()}</Select.Item>
-												<Select.Item value="hrs">{m.duration_unit_hrs()}</Select.Item>
-											</Select.Content>
-										</Select.Root>
-									</div>
-								</Field>
-							</div>
+							<Field>
+								<FieldLabel>{m.bookings_price()}</FieldLabel>
+								<InputGroup.Root>
+									<InputGroup.Addon>
+										<InputGroup.Text>{businessCurrency || '$'}</InputGroup.Text>
+									</InputGroup.Addon>
+									<InputGroup.Input
+										type="number"
+										step="0.01"
+										min="0"
+										placeholder={(selectedService.cost / 100).toFixed(2)}
+										bind:value={overrideCost}
+									/>
+								</InputGroup.Root>
+							</Field>
 						{/if}
 
 						<Field>

@@ -81,7 +81,7 @@ export class BookingController {
         serviceId: dto.serviceId,
         userId: dto.userId,
         customerId: dto.customerId,
-        serviceSnapshot: dto.serviceSnapshot,
+        cost: dto.cost,
         createdBy: this.securityContext.userId,
         status: dto.status,
         notes: dto.notes,
@@ -287,7 +287,6 @@ export class BookingController {
         notifyCustomer: dto.notifyCustomer,
         ignoreAvailability: dto.ignoreAvailability,
         cost: dto.cost,
-        durationInMins: dto.durationInMins,
       },
     );
 

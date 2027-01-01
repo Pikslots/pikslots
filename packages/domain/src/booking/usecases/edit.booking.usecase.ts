@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type {
   BookingNotFoundError,
   BookingConflictError,
@@ -25,8 +25,6 @@ export interface EditBookingUseCaseCommand {
   ignoreAvailability?: boolean; // true moves the booking even outside the team member's working hours, or into their break or time off
   /** Price for this booking in minor units. Left out, the current (or new service's) price is kept. */
   cost?: number;
-  /** Duration for this booking in minutes. Left out, the current (or new service's) duration is kept. */
-  durationInMins?: number;
 }
 
 export const IEditBookingUseCase = Symbol('IEditBookingUseCase');
@@ -45,6 +43,7 @@ export interface EditBookingUseCase {
       | CustomerNotFoundError
       | UserNotFoundError
       | UnauthorizedError
+      | ValidationError
       | InfrastructureError
     >
   >;

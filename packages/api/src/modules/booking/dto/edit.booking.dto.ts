@@ -4,16 +4,11 @@ import {
   type BookingStatus,
   type EditBookingRequest,
 } from '@pikslots/shared';
+import { IsBoolean, IsIn, IsOptional, IsString, IsUUID } from 'class-validator';
 import {
-  IsBoolean,
-  IsIn,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Min,
-} from 'class-validator';
-import { PikSlotsUtcDateTimeValidation } from '../../../shared/decorators/validations';
+  PikSlotsIntValidation,
+  PikSlotsUtcDateTimeValidation,
+} from '../../../shared/decorators/validations';
 
 export class EditBookingDto implements EditBookingRequest {
   @ApiProperty({
@@ -25,7 +20,8 @@ export class EditBookingDto implements EditBookingRequest {
 
   @ApiProperty({
     example: '2025-06-16T10:00:00.000Z',
-    description: 'Booking end time as ISO 8601 UTC datetime string',
+    description:
+      "Booking end time as ISO 8601 UTC datetime string. It must be after the start, at most 24 hours later, and the start at most 2 years from now, or the edit is refused with 400. Only checked when the times change. The booking's duration follows from the two times.",
   })
   @PikSlotsUtcDateTimeValidation()
   bookingEndTime: string;
@@ -92,18 +88,6 @@ export class EditBookingDto implements EditBookingRequest {
     required: false,
   })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @PikSlotsIntValidation(0)
   cost?: number;
-
-  @ApiProperty({
-    example: 45,
-    description:
-      "Duration for this booking in minutes. Left out, the booking's current duration is kept, or the new service's duration when the service changes.",
-    required: false,
-  })
-  @IsOptional()
-  @IsNumber()
-  @Min(1)
-  durationInMins?: number;
 }

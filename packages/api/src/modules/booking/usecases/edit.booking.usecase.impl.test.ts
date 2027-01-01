@@ -654,7 +654,7 @@ describe('EditBookingUseCaseImpl', () => {
   describe('service snapshot', () => {
     const massageSnapshot = {
       title: 'Deep Tissue Massage',
-      durationInMins: 60,
+      durationInMins: 30, // the booking's length, not the service's 60
       cost: 90,
       colorCode: '#2A9D8F',
     };
@@ -770,7 +770,7 @@ describe('EditBookingUseCaseImpl', () => {
   });
 
   describe('price and duration', () => {
-    it('saves a new price and duration, keeping the title and color, and emails nobody', async () => {
+    it('saves a new price, keeping the title, color and duration, and emails nobody', async () => {
       const before = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
 
       const result = await useCase.execute(
@@ -782,14 +782,12 @@ describe('EditBookingUseCaseImpl', () => {
           status: before!.status,
           notes: before!.notes,
           cost: 3500,
-          durationInMins: 50,
         }),
       );
 
       expect(result.ok && result.value.serviceSnapshot).toEqual({
         ...before!.serviceSnapshot,
         cost: 3500,
-        durationInMins: 50,
       });
       const persisted = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
       expect(persisted?.serviceSnapshot.cost).toBe(3500);
@@ -808,10 +806,22 @@ describe('EditBookingUseCaseImpl', () => {
 
       expect(result.ok && result.value.serviceSnapshot).toEqual({
         title: 'Deep Tissue Massage',
-        durationInMins: 60,
+        durationInMins: 30,
         cost: 7000,
         colorCode: '#2A9D8F',
       });
+    });
+
+    it('takes the duration from the new times when the booking is made longer', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingStartTime: '2024-08-11T09:00:00.000Z',
+          bookingEndTime: '2024-08-11T10:30:00.000Z',
+        }),
+      );
+
+      expect(result.ok && result.value.serviceSnapshot.durationInMins).toBe(90);
     });
 
     it('still emails when the price changes together with the time', async () => {
@@ -1366,5 +1376,68 @@ describe('EditBookingUseCaseImpl', () => {
         expect(result.ok && result.value.status).toBe(status);
       },
     );
+  });
+
+  describe('times', () => {
+    it.each([
+      [
+        'ends before it starts',
+        '2024-08-11T10:00:00.000Z',
+        '2024-08-11T09:00:00.000Z',
+      ],
+      [
+        'lasts longer than a day',
+        '2024-08-11T09:00:00.000Z',
+        '2024-09-10T09:00:00.000Z',
+      ],
+      [
+        'starts in the year 9999',
+        '9999-01-01T09:00:00.000Z',
+        '9999-01-01T10:00:00.000Z',
+      ],
+    ])(
+      'returns a ValidationError and saves nothing when the booking %s',
+      async (_, bookingStartTime, bookingEndTime) => {
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(
+          buildCommand({
+            bookingId: 'booking-1',
+            bookingStartTime,
+            bookingEndTime,
+          }),
+        );
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('validation');
+        expect(updateSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not check times that stay the same', async () => {
+      const before = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1')!;
+      const index = BOOKING_TEST_DATA.indexOf(before);
+      const endBeforeStart = before.update({
+        bookingStartTime: before.bookingStartTime,
+        bookingEndTime: '2024-08-10T08:00:00.000Z',
+        serviceId: before.serviceId,
+        customerId: before.customerId,
+        userId: before.userId!,
+        updatedBy: 'seed',
+      }); // saved before the check existed
+      BOOKING_TEST_DATA[index] = endBeforeStart;
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingStartTime: endBeforeStart.bookingStartTime,
+          bookingEndTime: endBeforeStart.bookingEndTime,
+          notes: 'Still editable',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+    });
   });
 });

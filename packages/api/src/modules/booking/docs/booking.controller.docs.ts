@@ -26,6 +26,12 @@ export const RegisterBookingDocs = () =>
       },
     }),
     ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'The booking does not end after it starts, lasts more than 24 hours, or starts more than 2 years from now',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description:
         'The customer, service or team member is not part of this business',
@@ -260,6 +266,12 @@ export const EditBookingDocs = () =>
           timestamp: '2026-01-01T00:00:00.000Z',
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'The booking does not end after it starts, lasts more than 24 hours, or starts more than 2 years from now. Only checked when the times change',
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.NOT_FOUND,
