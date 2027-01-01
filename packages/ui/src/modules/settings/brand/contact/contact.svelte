@@ -18,7 +18,7 @@
 		BusinessUpdateContactDetailsInput,
 		BusinessUpdateContactDetailsResult
 	} from '../../../api/business/models/business-model';
-	import type { BaseErrorResponse } from '@pikslots/shared';
+	import { isEmptyOrPhoneNumber, type BaseErrorResponse } from '@pikslots/shared';
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
 
@@ -106,6 +106,12 @@
 		}
 	});
 
+	const allPhonesValid = $derived(
+		[primaryPhone, ...extraFields.filter((f) => f.kind === 'phone').map((f) => f.value)].every(
+			isEmptyOrPhoneNumber
+		)
+	);
+
 	function handleSave() {
 		if (!business) return;
 		updateMutation.mutate({
@@ -164,7 +170,11 @@
 			>
 				{m.common_cancel()}
 			</Button>
-			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+			<Button
+				size="sm"
+				onclick={handleSave}
+				disabled={!isDirty || !allPhonesValid || updateMutation.isPending}
+			>
 				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
@@ -203,8 +213,17 @@
 							{/each}
 						</Select.Content>
 					</Select.Root>
-					<Input type="tel" bind:value={primaryPhone} placeholder="" class="flex-1" />
+					<Input
+						type="tel"
+						bind:value={primaryPhone}
+						placeholder=""
+						class="flex-1"
+						aria-invalid={!isEmptyOrPhoneNumber(primaryPhone)}
+					/>
 				</div>
+				{#if !isEmptyOrPhoneNumber(primaryPhone)}
+					<p class="text-xs text-destructive">{m.customers_validation_phone()}</p>
+				{/if}
 			</div>
 
 			{#each extraFields as field, i (i)}
@@ -222,8 +241,17 @@
 									{/each}
 								</Select.Content>
 							</Select.Root>
-							<Input type="tel" bind:value={field.value} placeholder="" class="flex-1" />
+							<Input
+								type="tel"
+								bind:value={field.value}
+								placeholder=""
+								class="flex-1"
+								aria-invalid={!isEmptyOrPhoneNumber(field.value)}
+							/>
 						</div>
+						{#if !isEmptyOrPhoneNumber(field.value)}
+							<p class="text-xs text-destructive">{m.customers_validation_phone()}</p>
+						{/if}
 					</div>
 				{:else}
 					<div class="flex flex-col gap-2">

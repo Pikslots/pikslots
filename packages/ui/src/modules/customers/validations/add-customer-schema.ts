@@ -1,11 +1,12 @@
 import z from 'zod';
 import { m } from '$lib/paraglide/messages';
+import { isEmptyOrPhoneNumber } from '@pikslots/shared';
 
 export const AddCustomerSchema = z.object({
-	firstName: z.string().min(1, { error: () => m.customers_validation_first_name() }),
+	firstName: z.string().regex(/\S/, { error: () => m.customers_validation_first_name() }), // not empty, nor only spaces
 	lastName: z.string(),
 	countryCode: z.string(),
-	phone: z.string(),
+	phone: z.string().refine(isEmptyOrPhoneNumber, { error: () => m.customers_validation_phone() }),
 	email: z
 		.string()
 		.email({ error: () => m.customers_validation_email() })
@@ -16,7 +17,9 @@ export const AddCustomerSchema = z.object({
 	city: z.string(),
 	state: z.string(),
 	zipCode: z.string(),
-	additionalPhone: z.string(),
+	additionalPhone: z
+		.string()
+		.refine(isEmptyOrPhoneNumber, { error: () => m.customers_validation_phone() }),
 	additionalEmail: z
 		.string()
 		.email({ error: () => m.customers_validation_email() })

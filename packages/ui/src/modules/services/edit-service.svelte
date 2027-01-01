@@ -53,7 +53,7 @@
 	const UpdateServiceSchema = z.object({
 		title: z
 			.string()
-			.min(1, { error: () => m.services_validation_title_required() })
+			.regex(/\S/, { error: () => m.services_validation_title_required() }) // not empty, nor only spaces
 			.max(255, { error: () => m.services_validation_title_long() }),
 		description: z.string().default(''),
 		durationInMins: z.coerce.number().min(1, { error: () => m.services_validation_duration() }),

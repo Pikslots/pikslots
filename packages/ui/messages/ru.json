@@ -570,6 +570,7 @@
 	"customers_channel_url_placeholder": "Ссылка на канал",
 	"customers_validation_first_name": "Укажите имя",
 	"customers_validation_email": "Некорректный email",
+	"customers_validation_phone": "Введите номер телефона из 6–15 цифр",
 	"common_create": "Создать",
 	"common_creating": "Создание...",
 	"common_upload": "Загрузить",

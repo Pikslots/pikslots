@@ -584,6 +584,7 @@
 	"customers_channel_url_placeholder": "Channel URL",
 	"customers_validation_first_name": "First name is required",
 	"customers_validation_email": "Invalid email",
+	"customers_validation_phone": "Enter a phone number of 6 to 15 digits",
 	"common_create": "Create",
 	"common_creating": "Creating...",
 	"common_upload": "Upload",

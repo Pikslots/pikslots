@@ -130,6 +130,48 @@ describe(`POST ${CUSTOMER_ENDPOINTS.REGISTER}`, () => {
     expect(typeof errorBody(response).message).toBe('string');
   });
 
+  it.each([
+    ['a first name that is only spaces', { firstName: '   ' }],
+    ['a phone that is not a phone number', { primaryPhone: 'call me' }],
+    ['an additional phone that is text', { additionalPhone: 'not a phone' }],
+  ])('returns 400 and saves nothing for %s', async (_, overrides) => {
+    const payload = registerCustomerPayload(businessId, overrides);
+
+    await request(ctx.app.getHttpServer())
+      .post(CUSTOMER_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(400);
+
+    const row = await ctx.db
+      .selectFrom('customers')
+      .select('id')
+      .where('email', '=', payload.email)
+      .executeTakeFirst();
+    expect(row).toBeUndefined();
+  });
+
+  it('accepts a phone typed with a calling code, spaces and dashes', async () => {
+    const payload = registerCustomerPayload(businessId, {
+      email: 'phone.format.register@example.com',
+      primaryPhone: '+1 555-123-4567',
+    });
+
+    await request(ctx.app.getHttpServer())
+      .post(CUSTOMER_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(201);
+  });
+
   it('allows the same email to be reused across two different businesses', async () => {
     const otherBusinessId = await createOwningBusiness(ctx);
     const email = 'shared-across-businesses@example.com';
