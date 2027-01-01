@@ -50,25 +50,24 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
       expect(row.booking_id).toMatch(/^BK/);
     });
 
-    it('stores the serviceSnapshot as real jsonb, not a stringified/double-encoded value', async () => {
+    it('builds the serviceSnapshot from the service and stores it as real jsonb', async () => {
       const businessId = await createOwningBusiness(ctx);
       const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
       const customerId = await createCustomerForBusiness(ctx, businessId);
       const serviceId = await createServiceForBusiness(ctx, businessId);
-      const payload = registerBookingPayload(
-        businessId,
-        serviceId,
-        userId,
-        customerId,
-        {
-          serviceSnapshot: {
-            title: 'Deep Tissue Massage',
-            durationInMins: 60,
-            cost: 9000,
-            colorCode: '#0d9488',
-          },
-        },
-      );
+      const payload = {
+        ...registerBookingPayload(businessId, serviceId, userId, customerId, {
+          bookingStartTime: '2026-06-16T09:00:00.000Z',
+          bookingEndTime: '2026-06-16T09:45:00.000Z',
+          cost: 9000,
+        }),
+        serviceSnapshot: {
+          title: 'Made-up title',
+          durationInMins: 999,
+          cost: 0,
+          colorCode: '#000000',
+        }, // sent by an old client: ignored
+      };
 
       await registerBooking(
         ctx,
@@ -81,13 +80,107 @@ describe(`POST ${BOOKING_ENDPOINTS.REGISTER}`, () => {
         .selectAll()
         .where('business_id', '=', businessId)
         .executeTakeFirstOrThrow();
+      const service = await ctx.db
+        .selectFrom('services')
+        .selectAll()
+        .where('id', '=', serviceId)
+        .executeTakeFirstOrThrow();
 
       expect(row.service_snapshot).toEqual({
-        title: 'Deep Tissue Massage',
-        durationInMins: 60,
+        title: service.title,
+        durationInMins: 45, // the booking's length, not the service's
         cost: 9000,
-        colorCode: '#0d9488',
+        colorCode: service.color_code,
       });
+    });
+
+    it("uses the service's price when no cost is sent", async () => {
+      const businessId = await createOwningBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+      const customerId = await createCustomerForBusiness(ctx, businessId);
+      const serviceId = await createServiceForBusiness(ctx, businessId);
+
+      await registerBooking(
+        ctx,
+        registerBookingPayload(businessId, serviceId, userId, customerId),
+        await tokenForRole(ctx, 'Standard', businessId, userId),
+      ).then((res) => expect(res.status).toBe(201));
+
+      const row = await ctx.db
+        .selectFrom('bookings')
+        .select('service_snapshot')
+        .where('business_id', '=', businessId)
+        .executeTakeFirstOrThrow();
+      const service = await ctx.db
+        .selectFrom('services')
+        .select('cost')
+        .where('id', '=', serviceId)
+        .executeTakeFirstOrThrow();
+
+      expect(row.service_snapshot.cost).toBe(service.cost);
+    });
+  });
+
+  describe('impossible times and prices', () => {
+    it.each([
+      [
+        'ends before it starts',
+        '2026-06-16T10:00:00.000Z',
+        '2026-06-16T09:00:00.000Z',
+      ],
+      ['has no length', '2026-06-16T09:00:00.000Z', '2026-06-16T09:00:00.000Z'],
+      ['lasts 30 days', '2026-06-16T09:00:00.000Z', '2026-07-16T09:00:00.000Z'],
+      [
+        'starts in the year 9999',
+        '9999-06-16T09:00:00.000Z',
+        '9999-06-16T10:00:00.000Z',
+      ],
+    ])(
+      'returns 400 and saves nothing when the booking %s',
+      async (_, bookingStartTime, bookingEndTime) => {
+        const businessId = await createOwningBusiness(ctx);
+        const { id: userId } = await createStaffUser(
+          ctx,
+          businessId,
+          'Standard',
+        );
+        const customerId = await createCustomerForBusiness(ctx, businessId);
+        const serviceId = await createServiceForBusiness(ctx, businessId);
+
+        const response = await registerBooking(
+          ctx,
+          registerBookingPayload(businessId, serviceId, userId, customerId, {
+            bookingStartTime,
+            bookingEndTime,
+          }),
+          await tokenForRole(ctx, 'Standard', businessId, userId),
+        );
+
+        expect(response.status).toBe(400);
+        const rows = await ctx.db
+          .selectFrom('bookings')
+          .select('id')
+          .where('business_id', '=', businessId)
+          .execute();
+        expect(rows).toHaveLength(0);
+      },
+    );
+
+    it('returns 400 for a price larger than the column holds', async () => {
+      const businessId = await createOwningBusiness(ctx);
+      const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+      const customerId = await createCustomerForBusiness(ctx, businessId);
+      const serviceId = await createServiceForBusiness(ctx, businessId);
+
+      const response = await registerBooking(
+        ctx,
+        registerBookingPayload(businessId, serviceId, userId, customerId, {
+          cost: 99999999999999,
+        }),
+        await tokenForRole(ctx, 'Standard', businessId, userId),
+      );
+
+      expect(response.status).toBe(400);
     });
   });
 
