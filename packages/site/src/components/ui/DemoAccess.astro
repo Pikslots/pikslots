@@ -1,0 +1,116 @@
+---
+/**
+ * The public demo's address, its shared sign-in with copy buttons, and the notice that its data is
+ * wiped. Used on /demo/. The texts are under "demo.card" in the locale files.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { site } from '@/config/site';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const t = useTranslations(localeFromUrl(Astro.url));
+const hours = site.demo.resetHours;
+const host = new URL(site.demo.url).host;
+
+const credentials = [
+  { field: 'email', label: t('demo.card.email'), value: site.demo.email },
+  { field: 'password', label: t('demo.card.password'), value: site.demo.password },
+];
+---
+
+<div
+  class:list={[
+    'border-line bg-surface border shadow-[0_32px_64px_-32px_oklch(0.257_0.09_281.288/0.45)]',
+    className,
+  ]}
+  data-area="demo_card"
+>
+  <div class="border-line bg-canvas flex items-center gap-3 border-b px-5 py-3">
+    <span class="relative flex size-2.5" aria-hidden="true">
+      <span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:hidden"></span>
+      <span class="relative inline-flex size-2.5 rounded-full bg-emerald-500"></span>
+    </span>
+    <span class="eyebrow text-emerald-700 dark:text-emerald-400">{t('demo.card.live')}</span>
+    <span class="text-muted ml-auto truncate font-mono text-xs">{host}</span>
+  </div>
+
+  <dl class="border-line divide-line divide-y border-b">
+    {credentials.map((credential) => (
+      <div class="flex items-center gap-4 px-5 py-4">
+        <dt class="eyebrow text-muted w-24 shrink-0">{credential.label}</dt>
+        <dd class="text-ink min-w-0 flex-1 truncate font-mono text-[15px] select-all">
+          {credential.value}
+        </dd>
+        <button
+          type="button"
+          class="group border-line bg-surface text-ink-soft hover:border-ink hover:text-ink data-[copied]:border-emerald-500/40 data-[copied]:bg-emerald-500/10 data-[copied]:text-emerald-700 dark:data-[copied]:text-emerald-400 inline-flex h-9 shrink-0 items-center gap-1.5 border px-3 text-xs font-semibold transition-colors"
+          data-demo-copy={credential.value}
+          data-field={credential.field}
+          data-copied-text={t('common.copied')}
+          aria-label={t('demo.card.copyLabel', { label: credential.label.toLowerCase() })}
+        >
+          <span class="contents group-data-[copied]:hidden">
+            <Icon name="copy" size={14} />
+          </span>
+          <span class="hidden group-data-[copied]:contents">
+            <Icon name="check" size={14} />
+          </span>
+          <span data-copy-text aria-live="polite">
+            {t('common.copy')}
+          </span>
+        </button>
+      </div>
+    ))}
+  </dl>
+
+  <div class="border-line bg-accent/10 relative flex gap-3 border-b py-4 pr-5 pl-6">
+    <span class="bg-accent absolute inset-y-0 left-0 w-1" aria-hidden="true"></span>
+    <Icon name="rotate-ccw" size={18} class="text-accent-strong mt-0.5" />
+    <div class="text-sm leading-6">
+      <p class="text-ink font-semibold">{t('demo.card.noticeTitle', { hours })}</p>
+      <p class="text-ink-soft mt-1">{t('demo.card.noticeBody', { hours })}</p>
+    </div>
+  </div>
+
+  <div class="p-5">
+    <a
+      href={site.demo.url}
+      target="_blank"
+      rel="noopener"
+      class="bg-brand-700 hover:bg-brand-800 group flex h-12 w-full items-center justify-center gap-2 px-6 text-base font-semibold text-white transition-colors"
+      data-demo-open
+    >
+      {t('demo.card.open')}
+      <span class="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+        <Icon name="arrow-up-right" size={18} />
+      </span>
+    </a>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-demo-copy]').forEach((button) => {
+    const label = button.querySelector<HTMLElement>('[data-copy-text]');
+    const idle = label?.textContent ?? '';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.demoCopy ?? '');
+      } catch {
+        return; // Clipboard blocked: the value is still on screen to select by hand.
+      }
+      button.toggleAttribute('data-copied', true);
+      if (label) label.textContent = button.dataset.copiedText ?? idle;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        button.toggleAttribute('data-copied', false);
+        if (label) label.textContent = idle;
+      }, 1600);
+    });
+  });
+</script>

@@ -74,6 +74,7 @@ ${comparisons
 
 ## Project
 
+- [Live demo](${absoluteUrl('/demo/')}): A live Pikslots dashboard at ${site.demo.url}. Sign in with ${site.demo.email} and the password ${site.demo.password}. It is a shared sandbox whose data is deleted every ${site.demo.resetHours} hours.
 - [Integrations](${absoluteUrl('/integrations/')}): Umami analytics for the booking page and online payments through YooKassa are available; integrations with calendars, other payment providers (Stripe, Square and more), 1C, other analytics tools and messaging are planned.
 - [Open source and self-hosting](${absoluteUrl('/open-source/')}): Architecture and tech stack. Setup instructions are in the documentation.
 - [Contributors](${absoluteUrl('/contributors/')}): The founder, Afaq Javed, and the open-source contributors who build Pikslots.

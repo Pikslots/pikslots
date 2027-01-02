@@ -7,7 +7,8 @@
     "openSource": "Open source",
     "contributors": "Contributors",
     "faq": "FAQ",
-    "docs": "Docs"
+    "docs": "Docs",
+    "liveDemo": "Live demo"
   },
   "footer": {
     "project": "Project",
@@ -30,7 +31,8 @@
     "copy": "Copy",
     "copied": "Copied",
     "viewOnGithub": "View on GitHub",
-    "home": "Home"
+    "home": "Home",
+    "liveDemo": "Try the live demo"
   },
   "aria": {
     "mainNav": "Main",
@@ -901,6 +903,36 @@
         "The invite is on its way": "The invite is on its way",
         "Their role sets what they can do": "Their role sets what they can do"
       }
+    },
+    "live-demo": {
+      "alt": "Opening app.pikslots.com, pasting the demo email and password, and signing in to the Pikslots dashboard.",
+      "phases": {
+        "1": "Open app.pikslots.com",
+        "2": "Paste the email and password",
+        "3": "Explore the dashboard"
+      },
+      "captions": {
+        "Open the live demo": "Open the live demo",
+        "Paste the demo email": "Paste the demo email",
+        "Paste the password": "Paste the password",
+        "You are in the demo dashboard": "You're in the demo dashboard"
+      }
+    }
+  },
+  "demo": {
+    "metaTitle": "Live demo: try pikslots in your browser",
+    "description": "Sign in to a live pikslots dashboard at app.pikslots.com with the shared demo account. Try services, the team calendar and the booking page. No sign-up, nothing to install.",
+    "title": "Sign in to the live demo",
+    "lead": "Copy the email and password, open the demo and sign in. No sign-up needed.",
+    "ownLink": "Want pikslots for your own business? Install it",
+    "card": {
+      "live": "Live",
+      "email": "Email",
+      "password": "Password",
+      "copyLabel": "Copy the {{label}}",
+      "open": "Open the live demo",
+      "noticeTitle": "A shared sandbox that resets every {{hours}} hours",
+      "noticeBody": "Everything in the demo is deleted automatically every {{hours}} hours. Use it to try the features, not to keep work: nothing you add will persist, and other visitors can see it, so please don't enter other people's names, email addresses or phone numbers."
     }
   }
 }

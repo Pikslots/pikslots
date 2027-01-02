@@ -27,12 +27,22 @@ export const site = {
     contributing: `${DOCS_URL}/docs/guides/contributing`,
     /** Setup instructions live in the docs, not on this site. */
     quickStart: `${DOCS_URL}/docs/get-started/quick-start`, // developer setup: runs the code on your machine
-    getStarted: `${DOCS_URL}/docs/self-hosting/install`, // every "Get started" button: installs pikslots with Docker Compose
+    getStarted: `${DOCS_URL}/docs/self-hosting/install`, // installs pikslots with Docker Compose; linked from /demo/ and llms-full.txt
     /**
      * URL of a hosted dashboard, e.g. 'https://app.pikslots.com'.
      * Leave empty to hide the "Sign in" link in the header.
      */
     app: '',
+  },
+  /**
+   * The public demo: a pikslots dashboard anyone can sign in to with one shared account. All its
+   * data is deleted every `resetHours` hours. Shown on /demo/, which every main call-to-action button opens.
+   */
+  demo: {
+    url: 'https://app.pikslots.com',
+    email: 'demo@pikslots.com',
+    password: 'pikslots',
+    resetHours: 24,
   },
   /**
    * Umami analytics. The script is only added to production builds, and it only reports visits on
