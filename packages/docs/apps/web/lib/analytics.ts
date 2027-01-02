@@ -37,6 +37,7 @@
  *   github_star_click     the "Star on GitHub" card at the end of a guide       { page }
  *   get_help_click        the "Get help" card at the end of a guide             { page }
  *   website_click         a link to the marketing site                         { area }
+ *   demo_click            a link to the live demo page                         { area, page }
  *   demo_open             "Open the live demo" on a demo card                  { page, area }
  *   demo_copy             the demo's email or password was copied              { field }
  *   llms_click            a link to llms.txt                                   { area }

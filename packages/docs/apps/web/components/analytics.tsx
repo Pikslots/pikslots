@@ -83,6 +83,7 @@ function onClick(event: MouseEvent) {
     const to = neutralPath(url.pathname)
     const direction = link.dataset.pagination
     if (direction) track("pagination_click", { direction, to, page })
+    else if (to.replace(/\/$/, "").endsWith("/get-started/live-demo")) track("demo_click", { area, page })
     else if (area === "sidebar" || area === "header" || area === "footer") track("nav_click", { to, area })
     else if (page === "/" && to.includes("/get-started/")) track("get_started_click", { area })
     else if (page === "/reference" && to.startsWith("/reference/")) track("endpoint_open", { endpoint: to.slice("/reference/".length) })
