@@ -3,6 +3,12 @@ import type { Result } from '../shared/result';
 import { err, ok } from '../shared/result';
 import type { SeatsExceededError } from './errors';
 
+/**
+ * The label that cancels a session: it no longer holds the provider's time,
+ * can't be booked, and doesn't block a delete. Every other label is only text.
+ */
+export const CANCELLED_CLASS_SESSION_LABEL = 'Cancelled';
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 /**
@@ -105,6 +111,11 @@ export class ClassSession {
     }
   }
 
+  /** Any spelling of "cancelled" is stored the same way, so a typed one cancels too. */
+  private static normalizeLabel(label: string | null): string | null {
+    return label && /^cancell?ed$/i.test(label.trim()) ? CANCELLED_CLASS_SESSION_LABEL : label;
+  }
+
   /** Removes duplicate customer ids while keeping the original order. */
   private static uniqueGuests(customerIds: readonly string[]): string[] {
     return [...new Set(customerIds)];
@@ -153,7 +164,7 @@ export class ClassSession {
         seats: input.seats,
         startTime: input.startTime,
         endTime: input.endTime,
-        label: input.label ?? null,
+        label: ClassSession.normalizeLabel(input.label ?? null),
         notes: input.notes ?? null,
         videoLink: input.videoLink ?? null,
         guestCustomerIds,
@@ -195,7 +206,8 @@ export class ClassSession {
         seats: input.seats,
         startTime: input.startTime,
         endTime: input.endTime,
-        label: input.label !== undefined ? input.label : this.props.label,
+        label:
+          input.label !== undefined ? ClassSession.normalizeLabel(input.label) : this.props.label,
         notes: input.notes !== undefined ? input.notes : this.props.notes,
         videoLink: input.videoLink !== undefined ? input.videoLink : this.props.videoLink,
         guestCustomerIds,
@@ -242,6 +254,10 @@ export class ClassSession {
    */
   hasStarted(now: Date = new Date()): boolean {
     return Date.parse(this.props.startTime) <= now.getTime();
+  }
+
+  get isCancelled(): boolean {
+    return this.props.label === CANCELLED_CLASS_SESSION_LABEL;
   }
 
   isRunBy(userId: string | null): boolean {

@@ -2,7 +2,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   Class,
   ClassNotFoundError,
+  ClassSession,
   err,
+  HasUpcomingBookingsError,
+  IBookingRepository,
   IClassRepository,
   InfrastructureError,
   UnauthorizedError,
@@ -10,13 +13,47 @@ import {
 import { CLASS_TEST_DATA } from '../repository/class.test.data';
 import { DeleteClassUseCaseImpl } from './delete.class.usecase.impl';
 import { ClassRepositoryTestImpl } from '../repository/class.repository.fake.impl';
+import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
+import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { SecurityContext } from '../../../shared/security/context/security.context';
+
+const HOUR = 60 * 60 * 1000;
+
+/** A session of class-yoga-1 ending `endsInHours` from now (negative for the past). */
+function yogaSession(
+  endsInHours: number,
+  guestCustomerIds: string[],
+  label: string | null = null,
+) {
+  const end = Date.now() + endsInHours * HOUR;
+  const result = ClassSession.create({
+    id: 'class-session-delete-class-test',
+    sessionRef: 'CS0000099',
+    businessId: 'business-1',
+    classId: 'class-yoga-1',
+    userId: 'user-standard-1',
+    title: 'Morning Yoga Flow',
+    colorCode: '#0d9488',
+    cost: 20,
+    durationInMins: 60,
+    seats: 3,
+    startTime: new Date(end - HOUR).toISOString(),
+    endTime: new Date(end).toISOString(),
+    guestCustomerIds,
+    label,
+    createdBy: 'user-business-owner-1',
+  });
+  if (!result.ok) throw new Error('invalid class session');
+  return result.value;
+}
 
 describe('DeleteClassUseCaseImpl', () => {
   let useCase: DeleteClassUseCaseImpl;
   let repository: ClassRepositoryTestImpl;
   let securityContext: SecurityContext;
+  let bookingRepository: BookingRepositoryTestImpl;
   let originalData: Class[];
+  const originalSessions = [...CLASS_SESSION_TEST_DATA];
 
   beforeEach(async () => {
     // Snapshot once, restore before every test so delete() in one test
@@ -24,6 +61,7 @@ describe('DeleteClassUseCaseImpl', () => {
     if (!originalData) originalData = [...CLASS_TEST_DATA];
     CLASS_TEST_DATA.length = 0;
     CLASS_TEST_DATA.push(...originalData);
+    CLASS_SESSION_TEST_DATA.length = 0;
 
     securityContext = {
       userId: 'user-business-owner-1',
@@ -35,12 +73,19 @@ describe('DeleteClassUseCaseImpl', () => {
       providers: [
         DeleteClassUseCaseImpl,
         { provide: IClassRepository, useClass: ClassRepositoryTestImpl },
+        { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
       ],
     }).compile();
 
     useCase = moduleRef.get(DeleteClassUseCaseImpl);
     repository = moduleRef.get(IClassRepository);
+    bookingRepository = moduleRef.get(IBookingRepository);
+  });
+
+  afterAll(() => {
+    CLASS_SESSION_TEST_DATA.length = 0;
+    CLASS_SESSION_TEST_DATA.push(...originalSessions);
   });
 
   describe('not found', () => {
@@ -167,7 +212,72 @@ describe('DeleteClassUseCaseImpl', () => {
     });
   });
 
+  describe('upcoming sessions', () => {
+    it('refuses while a session with guests has not ended', async () => {
+      CLASS_SESSION_TEST_DATA.push(yogaSession(24, ['customer-1']));
+      const deleteSpy = jest.spyOn(repository, 'delete');
+
+      const result = await useCase.execute('class-yoga-1');
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as HasUpcomingBookingsError;
+        expect(error.kind).toBe('has_upcoming_bookings');
+        expect(error.upcomingBookings).toBe(0);
+        expect(error.upcomingClassSessions).toBe(1);
+        expect(error.message).toBe(
+          'This class has 1 upcoming class session. Cancel them, then try again.',
+        );
+      }
+      expect(deleteSpy).not.toHaveBeenCalled();
+    });
+
+    it('deletes when the upcoming session has no guests', async () => {
+      CLASS_SESSION_TEST_DATA.push(yogaSession(24, []));
+
+      expect((await useCase.execute('class-yoga-1')).ok).toBe(true);
+    });
+
+    it('deletes when the session with guests has ended', async () => {
+      CLASS_SESSION_TEST_DATA.push(yogaSession(-1, ['customer-1']));
+
+      expect((await useCase.execute('class-yoga-1')).ok).toBe(true);
+    });
+
+    it('deletes when the upcoming session is cancelled', async () => {
+      CLASS_SESSION_TEST_DATA.push(
+        yogaSession(24, ['customer-1'], 'Cancelled'),
+      );
+
+      expect((await useCase.execute('class-yoga-1')).ok).toBe(true);
+    });
+
+    it("isn't blocked by another class's session", async () => {
+      CLASS_SESSION_TEST_DATA.push(yogaSession(24, ['customer-1']));
+
+      expect((await useCase.execute('class-pilates-1')).ok).toBe(true);
+    });
+  });
+
   describe('repository failures', () => {
+    it('propagates an InfrastructureError from countUpcoming', async () => {
+      const infraError: InfrastructureError = {
+        kind: 'infrastructure',
+        message: 'DB unreachable',
+        timestamp: new Date(),
+        cause: new Error('boom'),
+      };
+      jest
+        .spyOn(bookingRepository, 'countUpcoming')
+        .mockResolvedValueOnce(err(infraError));
+      const deleteSpy = jest.spyOn(repository, 'delete');
+
+      const result = await useCase.execute('class-yoga-1');
+
+      expect(result).toEqual(err(infraError));
+      expect(deleteSpy).not.toHaveBeenCalled();
+    });
+
     it('propagates an InfrastructureError from findById', async () => {
       const infraError: InfrastructureError = {
         kind: 'infrastructure',

@@ -589,6 +589,8 @@
 	"delete_blocked_customer_title": "Этого клиента пока нельзя удалить",
 	"delete_blocked_team_member_title": "Этого сотрудника пока нельзя удалить",
 	"delete_blocked_description": "У «{name}» есть {upcoming}. Отмените или перенесите их и попробуйте снова.",
+	"delete_blocked_class_title": "Это занятие пока нельзя удалить",
+	"delete_blocked_class_description": "У «{name}» есть {upcoming} с участниками. Отмените или удалите их в календаре и попробуйте снова.",
 	"delete_blocked_and": "{first} и {second}",
 	"delete_blocked_see_appointments": "Показать записи",
 	"delete_blocked_upcoming_bookings": [
@@ -1665,6 +1667,7 @@
 	"class_sessions_updated": "Сеанс занятия изменён",
 	"class_sessions_update_failed": "Не удалось изменить сеанс занятия",
 	"class_sessions_edit_title": "Изменить сеанс занятия",
+	"class_sessions_cancel_emails_guests": "Участники получат письмо об отмене этого занятия.",
 	"class_sessions_edit_description": "Измените время, ведущего, места или участников. Само занятие изменить нельзя.",
 	"class_sessions_deleted": "Сеанс занятия удалён",
 	"class_sessions_delete_failed": "Не удалось удалить сеанс занятия",

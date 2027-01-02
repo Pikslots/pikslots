@@ -24,14 +24,14 @@ export interface ClaimedBookingReminder {
 /** Whose upcoming bookings `countUpcoming` counts. */
 export interface UpcomingBookingsQuery {
   businessId: string;
-  by: 'service' | 'customer' | 'user';
-  id: string; // the service, customer or team member id
+  by: 'service' | 'customer' | 'user' | 'class';
+  id: string; // the service, customer, team member or class id
   now: Date; // bookings and sessions ending after this count
 }
 
 export interface UpcomingBookingsCount {
   bookings: number;
-  classSessions: number; // sessions the team member runs or the customer has a seat on; always 0 for a service
+  classSessions: number; // sessions the team member runs, the customer has a seat on, or of the class with guests; always 0 for a service
 }
 
 export interface BookingRepository {
@@ -87,7 +87,9 @@ export interface BookingRepository {
    * Counts the bookings of a service, customer or team member that haven't
    * ended yet, leaving out cancelled, no-show and deleted ones. For a customer
    * or team member it also counts the class sessions not yet ended that the
-   * customer has a seat on or the team member runs.
+   * customer has a seat on or the team member runs. A class has no bookings,
+   * only its sessions not yet ended that have at least one guest. Cancelled
+   * sessions never count.
    */
   countUpcoming(
     query: UpcomingBookingsQuery,

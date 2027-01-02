@@ -50,11 +50,12 @@ export type BookingStatusNotAllowedError = ErrorShape & {
 /**
  * A service, customer or team member can't be deleted while it has upcoming
  * bookings: they have to be cancelled or moved first. Past, cancelled and
- * no-show bookings don't count.
+ * no-show bookings don't count. The same goes for a class with upcoming
+ * sessions that have guests.
  * @example { kind: 'has_upcoming_bookings', upcomingBookings: 3, upcomingClassSessions: 1 }
  */
 export type HasUpcomingBookingsError = ErrorShape & {
   kind: 'has_upcoming_bookings';
   upcomingBookings: number;
-  upcomingClassSessions: number; // sessions the team member runs or the customer has a seat on; always 0 for a service
+  upcomingClassSessions: number; // sessions the team member runs, the customer has a seat on, or of the class with guests; always 0 for a service
 };

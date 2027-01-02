@@ -100,6 +100,22 @@ export const DeleteClassDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description:
+        "The class has sessions with guests that haven't ended. Cancel them first. Past sessions and sessions without guests don't block deleting.",
+      schema: {
+        example: {
+          message:
+            'This class has 2 upcoming class sessions. Cancel them, then try again.',
+          statusCode: 409,
+          timestamp: 'Fri, 01 Jan 2027 00:00:00 GMT',
+          kind: 'has_upcoming_bookings',
+          upcomingBookings: 0,
+          upcomingClassSessions: 2,
+        },
+      },
+    }),
+    ApiResponse({
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       description: 'Infrastructure failure',
       type: PikslotsBaseErrorResponse,

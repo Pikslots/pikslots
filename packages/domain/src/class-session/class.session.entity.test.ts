@@ -27,6 +27,25 @@ function created(overrides: Partial<CreateClassSessionInput> = {}): ClassSession
   return result.value;
 }
 
+describe('ClassSession.isCancelled', () => {
+  it.each(['Cancelled', 'cancelled', ' canceled ', 'CANCELLED'])(
+    'is cancelled by the label "%s", stored as "Cancelled"',
+    (label) => {
+      const session = created({ label });
+
+      expect(session.label).toBe('Cancelled');
+      expect(session.isCancelled).toBe(true);
+    },
+  );
+
+  it.each([null, 'Confirmed', 'Not cancelled'])('is not cancelled by %s', (label) => {
+    const session = created({ label });
+
+    expect(session.label).toBe(label);
+    expect(session.isCancelled).toBe(false);
+  });
+});
+
 describe('ClassSession.create', () => {
   it('creates a session with audit defaults', () => {
     const session = created();

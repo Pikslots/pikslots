@@ -113,6 +113,45 @@ describe('Public class booking', () => {
       expect(JSON.stringify(body)).not.toContain(guest);
     });
 
+    it('leaves out a cancelled session, which then cannot be booked', async () => {
+      const { id, slug, ownerId, providerId } = await world();
+      const yoga = await insertClass(ctx, id, ownerId);
+      const session = await insertClassSession(ctx, id, yoga.id, providerId);
+      const body = {
+        businessId: id,
+        classSessionId: session.id,
+        contact: contact('Late'),
+      };
+      await ctx.db
+        .updateTable('class_sessions')
+        .set({ label: 'Cancelled' })
+        .where('id', '=', session.id)
+        .execute();
+
+      const sessions = await request(ctx.app.getHttpServer())
+        .get(sessionsPath(slug, yoga.id))
+        .expect(200);
+      const details = await request(ctx.app.getHttpServer())
+        .get(detailsPath(slug))
+        .expect(200);
+
+      expect(
+        successBody<PublicClassSessionsResponse>(sessions).data.sessions,
+      ).toHaveLength(0);
+      expect(
+        successBody<PublicBookingPageDetails>(details).data.classes.classes,
+      ).toHaveLength(0);
+      await book(body).expect(404);
+
+      // the same request goes through once the session is active again
+      await ctx.db
+        .updateTable('class_sessions')
+        .set({ label: null })
+        .where('id', '=', session.id)
+        .execute();
+      await book(body).expect(201);
+    });
+
     it('works for a class hidden from the booking page', async () => {
       const { id, slug, ownerId, providerId } = await world();
       const hidden = await insertClass(ctx, id, ownerId, {

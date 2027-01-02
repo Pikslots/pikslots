@@ -1,4 +1,5 @@
 import { CLASS_SESSION_ENDPOINTS } from '@pikslots/shared';
+import { deleteClass } from '../class/support/class-fixtures';
 import {
   createClassSession,
   createClassSessionWorld,
@@ -128,6 +129,106 @@ describe(`PATCH/DELETE ${CLASS_SESSION_ENDPOINTS.EDIT}`, () => {
     );
 
     expect(response.status).toBe(403);
+  });
+
+  it('refuses to delete a class until its upcoming session with guests is deleted', async () => {
+    const own = await createClassSessionWorld(ctx);
+    const startTime = new Date(Date.now() + 7 * 24 * 60 * 60_000);
+    const id = await createClassSession(ctx, own, {
+      startTime: startTime.toISOString(),
+      endTime: new Date(startTime.getTime() + 60 * 60_000).toISOString(),
+    });
+
+    const refused = await deleteClass(
+      ctx,
+      own.classId,
+      'Admin',
+      own.businessId,
+    );
+
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({
+      kind: 'has_upcoming_bookings',
+      upcomingBookings: 0,
+      upcomingClassSessions: 1, // one session, though it has two guests
+    });
+
+    await deleteClassSession(
+      ctx,
+      id,
+      await tokenAs(ctx, 'Admin', own.businessId, own.otherStaffId),
+    );
+    const deleted = await deleteClass(
+      ctx,
+      own.classId,
+      'Admin',
+      own.businessId,
+    );
+    expect(deleted.status).toBe(200);
+  });
+
+  it('frees the time of a cancelled session, and lets its class be deleted', async () => {
+    const own = await createClassSessionWorld(ctx);
+    const start = new Date(Date.now() + 7 * 24 * 60 * 60_000);
+    const times = {
+      startTime: start.toISOString(),
+      endTime: new Date(start.getTime() + 60 * 60_000).toISOString(),
+    };
+    const token = await tokenAs(ctx, 'Admin', own.businessId, own.otherStaffId);
+    const id = await createClassSession(ctx, own, times);
+
+    const cancelled = await editClassSession(
+      ctx,
+      id,
+      editPayload(own, { ...times, label: 'Cancelled' }),
+      token,
+    );
+    expect(cancelled.status).toBe(200);
+    expect((await guestIdsInDb(ctx, id)).length).toBe(2); // kept for history
+
+    // the same provider at the same time: refused unless the first is cancelled
+    const second = await createClassSession(ctx, own, {
+      ...times,
+      customerIds: [],
+    });
+    const reactivated = await editClassSession(
+      ctx,
+      id,
+      editPayload(own, { ...times, label: 'Confirmed' }),
+      token,
+    );
+    expect(reactivated.status).toBe(409);
+
+    await deleteClassSession(ctx, second, token);
+    const deleted = await deleteClass(
+      ctx,
+      own.classId,
+      'Admin',
+      own.businessId,
+    );
+    expect(deleted.status).toBe(200);
+  });
+
+  it.each([
+    ['upcoming session without guests', 7, false],
+    ['past session with guests', -7, true],
+  ])('deletes a class with only an %s', async (_name, days, withGuests) => {
+    const own = await createClassSessionWorld(ctx);
+    const startTime = new Date(Date.now() + days * 24 * 60 * 60_000);
+    await createClassSession(ctx, own, {
+      startTime: startTime.toISOString(),
+      endTime: new Date(startTime.getTime() + 60 * 60_000).toISOString(),
+      customerIds: withGuests ? own.customerIds.slice(0, 1) : [],
+    });
+
+    const response = await deleteClass(
+      ctx,
+      own.classId,
+      'Admin',
+      own.businessId,
+    );
+
+    expect(response.status).toBe(200);
   });
 
   it('keeps sessions when their class is deleted', async () => {

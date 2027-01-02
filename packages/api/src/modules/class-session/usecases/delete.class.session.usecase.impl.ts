@@ -66,7 +66,8 @@ export class DeleteClassSessionUseCaseImpl implements DeleteClassSessionUseCase 
     const saved = await this.classSessionRepository.update(softDeleted);
     if (!saved.ok) return err(saved.error);
 
-    await this.guestNotifications.cancelled(softDeleted);
+    if (!found.value.isCancelled)
+      await this.guestNotifications.cancelled(softDeleted); // otherwise told when it was cancelled
 
     return ok(undefined);
   }

@@ -15,7 +15,7 @@ import type {
 import { BOOKING_CUSTOMER_NOTIFICATION_QUEUE } from '../../../shared/queue/jobs/pikslot.events';
 
 /**
- * Emails the guests of a class session the team changed or deleted, with one
+ * Emails the guests of a class session the team changed, cancelled or deleted, with one
  * job per guest so a failed email is retried without repeating the others.
  * The queue's worker applies the business's switches and skips guests with no
  * email address.
@@ -43,6 +43,7 @@ export class ClassSessionGuestNotifications {
     await this.notify('booking_updated', session, previous);
   }
 
+  /** Pass the session as it was before the edit that cancelled it, for the same reason. */
   async cancelled(session: ClassSession): Promise<void> {
     await this.notify('booking_cancelled', session);
   }
@@ -60,11 +61,10 @@ export class ClassSessionGuestNotifications {
       );
       if (!found.ok) throw new Error(found.error.message);
 
-      const guests = previous
-        ? found.value.filter((guest) =>
-            previous.guestCustomerIds.includes(guest.customerId),
-          )
-        : found.value;
+      const bookedOn = previous ?? session;
+      const guests = found.value.filter((guest) =>
+        bookedOn.guestCustomerIds.includes(guest.customerId),
+      );
       if (guests.length === 0) return;
 
       await this.customerQueue.addBulk(

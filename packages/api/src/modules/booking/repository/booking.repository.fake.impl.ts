@@ -32,7 +32,8 @@ import { BOOKING_TEST_DATA } from './booking.test.data';
  *   and no-show bookings.
  * - countUpcoming counts bookings ending after `now` that aren't deleted,
  *   cancelled or no-show, and for a team member or customer the class
- *   sessions ending after `now` they run or have a seat on.
+ *   sessions ending after `now` they run or have a seat on. For a class it
+ *   counts only its sessions ending after `now` that have guests.
  */
 const bookingConflict = (booking: Booking): BookingConflictError => ({
   kind: 'booking_conflict',
@@ -254,7 +255,9 @@ export class BookingRepositoryTestImpl implements BookingRepository {
         ? b.serviceId
         : query.by === 'customer'
           ? b.customerId
-          : b.userId;
+          : query.by === 'user'
+            ? b.userId
+            : null; // a booking is never for a class
 
     const bookings = BOOKING_TEST_DATA.filter(
       (b) =>
@@ -272,10 +275,13 @@ export class BookingRepositoryTestImpl implements BookingRepository {
             (s) =>
               s.businessId === query.businessId &&
               !s.isDeleted &&
+              !s.isCancelled &&
               new Date(s.endTime).getTime() > now &&
               (query.by === 'user'
                 ? s.userId === query.id
-                : s.guestCustomerIds.includes(query.id)),
+                : query.by === 'class'
+                  ? s.classId === query.id && s.guestCount > 0
+                  : s.guestCustomerIds.includes(query.id)),
           ).length;
 
     return ok({ bookings, classSessions });
@@ -328,6 +334,7 @@ export class BookingRepositoryTestImpl implements BookingRepository {
         s.businessId === businessId &&
         s.userId === userId &&
         !s.isDeleted &&
+        !s.isCancelled &&
         new Date(s.startTime).getTime() < end &&
         new Date(s.endTime).getTime() > start,
     );

@@ -446,6 +446,16 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     expect(result.error.kind).toBe('class_session_not_found');
   });
 
+  it('returns class_session_not_found for a cancelled session', async () => {
+    addSession('session-cancelled', { label: 'Cancelled' });
+
+    const result = await useCase.execute(
+      buildCommand({ classSessionId: 'session-cancelled' }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('class_session_not_found');
+  });
+
   it('returns class_session_not_found for a session that already started', async () => {
     addSession('session-past', {
       startTime: hoursFromNow(-2),

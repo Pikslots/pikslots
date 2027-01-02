@@ -15,6 +15,7 @@ const plural = (count: number, one: string, many: string): string =>
 export function hasUpcomingBookings(
   subject: string,
   count: UpcomingBookingsCount,
+  howToFix = 'Cancel or move them',
 ): HasUpcomingBookingsError {
   const parts = [
     count.bookings > 0 &&
@@ -31,7 +32,7 @@ export function hasUpcomingBookings(
     kind: 'has_upcoming_bookings',
     upcomingBookings: count.bookings,
     upcomingClassSessions: count.classSessions,
-    message: `${subject} has ${parts.join(' and ')}. Cancel or move them, then try again.`,
+    message: `${subject} has ${parts.join(' and ')}. ${howToFix}, then try again.`,
     timestamp: new Date(),
   };
 }

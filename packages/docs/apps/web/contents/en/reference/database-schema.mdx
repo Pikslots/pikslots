@@ -300,7 +300,7 @@ One scheduled run of a class, created from the dashboard with its guests. A team
 | `title`, `color_code` | `varchar` | Copied from the class |
 | `cost`, `duration_in_mins`, `seats` | `integer` | Copied from the class, then editable for this session only. `seats` is at least 1. |
 | `start_time`, `end_time` | `timestamptz` | UTC. `end_time` must be after `start_time`. |
-| `label` | `varchar`, nullable | Free text, for example `Confirmed` |
+| `label` | `varchar`, nullable | Free text, for example `Confirmed`. Exactly `Cancelled` cancels the session: it frees the provider's time and can't be booked |
 | `notes` | `varchar`, nullable | |
 | `video_link` | `varchar`, nullable | |
 

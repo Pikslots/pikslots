@@ -603,6 +603,8 @@
 	"delete_blocked_customer_title": "Can't delete this customer yet",
 	"delete_blocked_team_member_title": "Can't delete this team member yet",
 	"delete_blocked_description": "\"{name}\" has {upcoming}. Cancel or move them, then try again.",
+	"delete_blocked_class_title": "Can't delete this class yet",
+	"delete_blocked_class_description": "\"{name}\" has {upcoming} with guests. Cancel or delete them from the calendar, then try again.",
 	"delete_blocked_and": "{first} and {second}",
 	"delete_blocked_see_appointments": "See appointments",
 	"delete_blocked_upcoming_bookings": [
@@ -1669,6 +1671,7 @@
 	"class_sessions_updated": "Class session updated",
 	"class_sessions_update_failed": "Couldn't update the class session",
 	"class_sessions_edit_title": "Edit class session",
+	"class_sessions_cancel_emails_guests": "Guests will be emailed that this session is cancelled.",
 	"class_sessions_edit_description": "Change the time, provider, seats or guests. The class can't be changed.",
 	"class_sessions_deleted": "Class session deleted",
 	"class_sessions_delete_failed": "Couldn't delete the class session",
