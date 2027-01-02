@@ -61,7 +61,10 @@ const isActive = (href: string) => path.startsWith(href);
         <GithubIcon />
         <span class="hidden 2xl:inline">GitHub</span>
       </Button>
-      <Button href={site.links.getStarted}>{t('common.getStarted')}</Button>
+      <Button href="/demo/">
+        <span class="size-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+        {t('nav.liveDemo')}
+      </Button>
     </div>
 
     <div class="flex items-center gap-2 xl:hidden">
@@ -106,7 +109,10 @@ const isActive = (href: string) => path.startsWith(href);
           <GithubIcon />
           GitHub
         </Button>
-        <Button href={site.links.getStarted}>{t('common.getStarted')}</Button>
+        <Button href="/demo/">
+          <span class="size-2 rounded-full bg-emerald-400" aria-hidden="true"></span>
+          {t('nav.liveDemo')}
+        </Button>
       </div>
     </nav>
   </div>

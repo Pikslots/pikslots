@@ -1,0 +1,91 @@
+---
+import DemoAccess from '@/components/ui/DemoAccess.astro';
+import FlowDemo from '@/components/ui/FlowDemo.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { site } from '@/config/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { demoTexts, hasDemo } from '@/lib/demos';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const title = t('demo.metaTitle');
+const description = t('demo.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.liveDemo'), href: l('/demo/') },
+];
+
+// The sign-in recording (scripts/capture-live-demo.mjs). Until it is made, the card stands alone.
+const recording = hasDemo('live-demo') ? demoTexts(t, 'live-demo') : undefined;
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  schema={[
+    webPageSchema({ title, description, path: l('/demo/'), locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <!-- One screen: the sign-in details and the button to the demo, nothing to read first. -->
+  <section class="bg-brand-700 relative isolate overflow-hidden text-white">
+    <div class="bg-slot-grid mask-radial absolute inset-0 -z-10" aria-hidden="true"></div>
+    <div
+      class="from-brand-500/50 absolute -top-40 left-1/2 -z-10 size-[44rem] -translate-x-1/2 bg-radial to-transparent to-70%"
+      aria-hidden="true"
+    ></div>
+
+    <div
+      class:list={[
+        'mx-auto px-5 pt-14 pb-20 sm:px-8 sm:pt-20 sm:pb-28',
+        recording ? 'max-w-7xl' : 'max-w-xl',
+      ]}
+    >
+      <div class="mx-auto max-w-2xl text-center">
+        <h1 class="text-4xl leading-[1.05] font-extrabold sm:text-5xl">{t('demo.title')}</h1>
+        <p class="text-brand-100 mt-4 text-lg leading-8">{t('demo.lead')}</p>
+      </div>
+
+      <div
+        class:list={[
+          'mt-10',
+          recording && 'grid grid-cols-1 items-start gap-10 lg:grid-cols-[26rem_1fr] lg:gap-12',
+        ]}
+      >
+        <DemoAccess class="text-ink" />
+        {recording && (
+          <div class="min-w-0">
+            <FlowDemo
+              name="live-demo"
+              manifest={recording.manifest}
+              address={recording.address}
+              phases={recording.phases}
+              caption={recording.caption}
+              alt={recording.alt}
+              sizes="(min-width: 1280px) 760px, (min-width: 1024px) 60vw, 100vw"
+              priority
+            />
+          </div>
+        )}
+      </div>
+
+      <p class="mt-8 text-center">
+        <a
+          href={site.links.getStarted}
+          target="_blank"
+          rel="noopener"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-white/75 underline decoration-white/30 underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+        >
+          {t('demo.ownLink')}
+          <Icon name="arrow-up-right" size={14} />
+        </a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>

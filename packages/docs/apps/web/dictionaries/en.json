@@ -12,7 +12,8 @@
     "website": "pikslots.com",
     "home": "Pikslots docs home",
     "openNavigation": "Open navigation",
-    "navigation": "Navigation"
+    "navigation": "Navigation",
+    "liveDemo": "Live demo"
   },
   "search": {
     "label": "Search",
@@ -49,6 +50,16 @@
     "tip": "Tip",
     "warning": "Warning",
     "danger": "Caution"
+  },
+  "demo": {
+    "live": "Live",
+    "email": "Email",
+    "password": "Password",
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open the live demo",
+    "noticeTitle": "A shared sandbox that resets every {hours} hours",
+    "noticeBody": "Everyone signs in to the same account, and everything in it is deleted automatically every {hours} hours. Use it to try features, not to keep work: nothing you add will persist, and please don't enter other people's names, email addresses or phone numbers."
   },
   "code": {
     "copy": "Copy"
@@ -136,6 +147,12 @@
       }
     },
     "footerBuilt": "Open source under the MIT license.",
-    "footerLlms": "Docs for LLMs"
+    "footerLlms": "Docs for LLMs",
+    "demo": {
+      "eyebrow": "Live demo",
+      "title": "Try pikslots before you clone it",
+      "lead": "A full pikslots dashboard is running at app.pikslots.com. Sign in with the shared demo account and click through services, the team calendar, customers and the public booking page. No sign-up and nothing to install.",
+      "guide": "What to try in the demo"
+    }
   }
 }

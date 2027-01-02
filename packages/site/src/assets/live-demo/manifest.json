@@ -1,0 +1,53 @@
+{
+  "width": 1440,
+  "height": 900,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Open the live demo",
+      "hold": 500,
+      "click": {
+        "x": 59.24,
+        "y": 48.44,
+        "w": 24.86,
+        "h": 3.56
+      },
+      "address": "app.pikslots.com/login"
+    },
+    {
+      "frame": "02",
+      "phase": 2,
+      "caption": "Paste the demo email",
+      "hold": 0,
+      "click": {
+        "x": 59.24,
+        "y": 56.94,
+        "w": 22.97,
+        "h": 3.56
+      },
+      "address": "app.pikslots.com/login"
+    },
+    {
+      "frame": "03",
+      "phase": 2,
+      "caption": "Paste the password",
+      "hold": 0,
+      "click": {
+        "x": 57.5,
+        "y": 62.72,
+        "w": 26.67,
+        "h": 4
+      },
+      "address": "app.pikslots.com/login"
+    },
+    {
+      "frame": "04",
+      "phase": 3,
+      "caption": "You are in the demo dashboard",
+      "hold": 2200,
+      "click": null,
+      "address": "app.pikslots.com/home"
+    }
+  ]
+}

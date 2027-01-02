@@ -33,6 +33,9 @@ export function demoManifest(name: string): DemoManifest {
   return manifest.default;
 }
 
+/** Whether a recording has been made, for a page that shows one only once it exists. */
+export const hasDemo = (name: string) => `/src/assets/${name}/manifest.json` in manifests;
+
 /** The phase numbers a recording goes through, in order. */
 export const demoPhases = (manifest: DemoManifest) =>
   [...new Set(manifest.steps.map((step) => step.phase))].sort((a, b) => a - b);

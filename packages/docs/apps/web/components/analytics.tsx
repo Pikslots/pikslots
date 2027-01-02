@@ -66,6 +66,8 @@ function onClick(event: MouseEvent) {
     track("github_star_click", { page })
   } else if (link.dataset.track === "get-help") {
     track("get_help_click", { page })
+  } else if (link.dataset.track === "demo-open") {
+    track("demo_open", { page, area })
   } else if (url.host !== window.location.host) {
     const to = url.host + url.pathname.replace(/\/$/, "")
     if (url.host === "github.com") track("github_click", { to, area })
@@ -81,6 +83,7 @@ function onClick(event: MouseEvent) {
     const to = neutralPath(url.pathname)
     const direction = link.dataset.pagination
     if (direction) track("pagination_click", { direction, to, page })
+    else if (to.replace(/\/$/, "").endsWith("/get-started/live-demo")) track("demo_click", { area, page })
     else if (area === "sidebar" || area === "header" || area === "footer") track("nav_click", { to, area })
     else if (page === "/" && to.includes("/get-started/")) track("get_started_click", { area })
     else if (page === "/reference" && to.startsWith("/reference/")) track("endpoint_open", { endpoint: to.slice("/reference/".length) })

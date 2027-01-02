@@ -14,6 +14,9 @@
  *   theme_toggle        the light/dark button                           { theme }
  *   mobile_menu_open    the mobile menu is opened
  *   command_copy        the copy button of a terminal block
+ *   demo_click          a "Live demo" button or link to /demo/            { area }
+ *   demo_open           "Open the live demo" on the demo card             { area }
+ *   demo_copy           the demo's email or password was copied           { field }
  *   faq_open            a question is expanded                          { question }
  *   scroll_depth        the visitor scrolled past 25/50/75/100%         { percent }
  *   not_found           the 404 page was shown                          { path, referrer }
@@ -115,6 +118,8 @@ document.addEventListener('click', (event) => {
     else if (button.matches('[data-menu-toggle]')) {
       if (button.getAttribute('aria-expanded') === 'true') track('mobile_menu_open');
     } else if (button.matches('[data-copy]')) track('command_copy');
+    else if (button.matches('[data-demo-copy]'))
+      track('demo_copy', { field: button.dataset.field ?? '' });
     return;
   }
 
@@ -125,7 +130,9 @@ document.addEventListener('click', (event) => {
   const area = areaOf(link);
   const url = new URL(link.href, location.href);
 
-  if (link.dataset.language) {
+  if (link.hasAttribute('data-demo-open')) {
+    track('demo_open', { area });
+  } else if (link.dataset.language) {
     track('language_switch', { from: locale, to: link.dataset.language });
   } else if (url.host === DOCS_HOST) {
     // Setup instructions live on the docs site, so "Get started" is a link to its quick start.
@@ -134,6 +141,8 @@ document.addEventListener('click', (event) => {
   } else if (url.host !== location.host) {
     const to = url.host + url.pathname.replace(/\/$/, '');
     track(url.host === 'github.com' ? 'github_click' : 'outbound_click', { to, area });
+  } else if (neutralPath(url.pathname) === '/demo/') {
+    track('demo_click', { area });
   } else if (url.pathname === location.pathname && url.hash) {
     // Skip link and in-page anchors: not worth an event.
   } else {
