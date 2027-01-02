@@ -6,6 +6,11 @@ import { join } from 'path';
 import { Env } from '../config/env';
 import { emailHtmlToText } from './email.text';
 
+/** Values every template can use without them being in its context. */
+const EMAIL_HELPERS = {
+  currentYear: () => new Date().getFullYear(), // read per email, so a running server moves on to the new year
+};
+
 /**
  * How every email is rendered, whatever sends it: the templates, their shared
  * snippets and the plain-text version. Tests render with the same options.
@@ -20,7 +25,7 @@ export const EMAIL_RENDERING: Pick<
     // stylesheet for every email with a blocking call, which freezes the
     // whole API for a second or more. Nothing from it reaches the email: the
     // inliner drops the link and the font rules, so the HTML is the same.
-    adapter: new HandlebarsAdapter(undefined, {
+    adapter: new HandlebarsAdapter(EMAIL_HELPERS, {
       inlineCssOptions: { loadRemoteStylesheets: false },
     }),
     options: { strict: true },

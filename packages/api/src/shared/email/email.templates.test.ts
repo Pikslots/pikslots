@@ -1,5 +1,7 @@
 import { MailerModule, MailerService } from '@nestjs-modules/mailer';
 import { Test } from '@nestjs/testing';
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
 import { EMAIL_RENDERING } from './email.config';
 import type {
   EmailTemplateContextMap,
@@ -70,6 +72,33 @@ describe('email templates', () => {
     customerManageBookingNote: '',
     signature: '',
   };
+
+  describe('copyright year', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('is the year the email is built in', async () => {
+      const year = jest.spyOn(Date.prototype, 'getFullYear');
+
+      year.mockReturnValue(2031);
+      const first = await render('booking-confirmation', CONFIRMATION);
+      expect(first.html).toContain('© 2031 Pikslots.');
+      expect(first.text).toContain('© 2031 Pikslots.');
+
+      year.mockReturnValue(2032); // the template is compiled once, the year isn't
+      const second = await render('booking-confirmation', CONFIRMATION);
+      expect(second.html).toContain('© 2032 Pikslots.');
+    });
+
+    const dir = join(__dirname, 'templates');
+    const templates = readdirSync(dir).filter((file) => file.endsWith('.hbs'));
+
+    it.each(templates)('is not written into %s', (file) => {
+      const source = readFileSync(join(dir, file), 'utf8');
+
+      expect(source).toContain('© {{currentYear}} Pikslots.');
+      expect(source).not.toMatch(/©\s*\d/);
+    });
+  });
 
   describe('plain-text version', () => {
     it('writes the logo as one word', async () => {

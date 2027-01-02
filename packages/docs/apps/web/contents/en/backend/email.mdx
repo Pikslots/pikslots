@@ -27,7 +27,7 @@ Transport settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` 
 
 ## Templates
 
-Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with shared pieces in `partials/` (the logo). Handlebars runs in strict mode, so a variable missing from the context is an error rather than an empty string.
+Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with shared pieces in `partials/` (the logo). Handlebars runs in strict mode, so a variable missing from the context is an error rather than an empty string. `{{currentYear}}` works in every template without being in the context; the copyright line uses it.
 
 | Template                    | Context                                                                                                                                                                                                                                                   | Sent when                                                                              |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
