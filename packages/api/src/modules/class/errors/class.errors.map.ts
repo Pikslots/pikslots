@@ -1,14 +1,17 @@
 import { HttpStatus } from '@nestjs/common';
 import type {
   ClassNotFoundError,
+  HasUpcomingBookingsError,
   InfrastructureError,
   UnauthorizedError,
   ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from '../../../shared/types/base.error.response';
+import { HasUpcomingBookingsResponse } from '../../booking/errors/has.upcoming.bookings.error';
 
 type ClassError =
   | ClassNotFoundError
+  | HasUpcomingBookingsError
   | UnauthorizedError
   | ValidationError
   | InfrastructureError;
@@ -19,6 +22,8 @@ const classErrorMap: Record<
 > = {
   class_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  has_upcoming_bookings: (error) =>
+    new HasUpcomingBookingsResponse(error as HasUpcomingBookingsError),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   validation: (error) =>

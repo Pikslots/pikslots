@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CANCELLED_CLASS_SESSION_LABEL,
   Booking,
   BookingConflictError,
   BookingNotFoundError,
@@ -392,6 +393,27 @@ export class BookingRepositoryImpl implements BookingRepository {
     query: UpcomingBookingsQuery,
   ): Promise<Result<UpcomingBookingsCount, InfrastructureError>> {
     try {
+      if (query.by === 'class') {
+        const row = await this.db
+          .selectFrom('class_sessions as s')
+          .select((eb) => eb.fn.countAll<string>().as('count'))
+          .where('s.business_id', '=', query.businessId)
+          .where('s.class_id', '=', query.id)
+          .where('s.is_deleted', '=', false)
+          .where('s.label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
+          .where('s.end_time', '>', query.now)
+          .where((eb) =>
+            eb.exists(
+              eb
+                .selectFrom('class_session_guests as g')
+                .select('g.class_session_id')
+                .whereRef('g.class_session_id', '=', 's.id'),
+            ),
+          )
+          .executeTakeFirstOrThrow();
+        return ok({ bookings: 0, classSessions: Number(row.count) });
+      }
+
       const column = (
         {
           service: 'service_id',
@@ -418,6 +440,7 @@ export class BookingRepositoryImpl implements BookingRepository {
           .where('business_id', '=', query.businessId)
           .where('user_id', '=', query.id)
           .where('is_deleted', '=', false)
+          .where('label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
           .where('end_time', '>', query.now)
           .executeTakeFirstOrThrow();
         classSessions = Number(row.count);
@@ -429,6 +452,7 @@ export class BookingRepositoryImpl implements BookingRepository {
           .where('g.business_id', '=', query.businessId)
           .where('g.customer_id', '=', query.id)
           .where('s.is_deleted', '=', false)
+          .where('s.label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
           .where('s.end_time', '>', query.now)
           .executeTakeFirstOrThrow();
         classSessions = Number(row.count);

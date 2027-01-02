@@ -151,7 +151,12 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
     );
     if (!sessionResult.ok) return err(sessionResult.error);
     const session = sessionResult.value;
-    if (!session || session.businessId !== business.id || !session.classId) {
+    if (
+      !session ||
+      session.businessId !== business.id ||
+      !session.classId ||
+      session.isCancelled
+    ) {
       return err(sessionNotFound(command.classSessionId));
     }
 

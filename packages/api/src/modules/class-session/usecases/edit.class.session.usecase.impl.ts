@@ -113,7 +113,8 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
     });
     if (!updated.ok) return updated;
 
-    // Only when the time or the provider changes, so a session that already
+    // A cancelled session holds no time, so it's only checked once active again.
+    // Otherwise only when the time or the provider changes, so a session that already
     // overlaps something can still have its guests or notes edited.
     const movedOrReassigned =
       command.userId !== existing.userId ||
@@ -121,7 +122,9 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
         new Date(existing.startTime).getTime() ||
       new Date(command.endTime).getTime() !==
         new Date(existing.endTime).getTime();
-    if (movedOrReassigned) {
+    const mustBeFree =
+      !updated.value.isCancelled && (movedOrReassigned || existing.isCancelled);
+    if (mustBeFree) {
       const free = await validateProviderIsFree(this.classSessionRepository, {
         businessId: existing.businessId,
         userId: command.userId,
@@ -133,13 +136,18 @@ export class EditClassSessionUseCaseImpl implements EditClassSessionUseCase {
     }
 
     // Checked again as it is saved, so two moves to the same time can't both land
-    const saved = movedOrReassigned
+    const saved = mustBeFree
       ? await this.classSessionRepository.updateIfFree(updated.value)
       : await this.classSessionRepository.update(updated.value);
     if (!saved.ok) return err(saved.error);
 
-    if (movedOrReassigned)
-      await this.guestNotifications.changed(updated.value, existing);
+    // Guests were told when it was cancelled, so a cancelled session is silent
+    if (!existing.isCancelled) {
+      if (updated.value.isCancelled)
+        await this.guestNotifications.cancelled(existing);
+      else if (movedOrReassigned)
+        await this.guestNotifications.changed(updated.value, existing);
+    }
 
     return ok(updated.value);
   }

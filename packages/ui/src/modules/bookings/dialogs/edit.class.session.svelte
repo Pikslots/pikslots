@@ -11,6 +11,7 @@
 		type ClassSessionFormInitial,
 		type ClassSessionFormValues
 	} from '../components/class-session-form.svelte';
+	import { businessStore } from '$stores/business.svelte';
 	import LabelPicker from '../components/label-picker.svelte';
 	import {
 		editClassSessionMutationOptions,
@@ -35,6 +36,15 @@
 	$effect(() => {
 		if (open) label = session?.label ?? '';
 	});
+
+	const emailsCancellation = $derived(
+		!!session &&
+			session.guests.length > 0 &&
+			session.label !== 'Cancelled' &&
+			/^cancell?ed$/i.test(label.trim()) && // as the API reads it
+			Date.parse(session.startTime) > Date.now() &&
+			(businessStore.selectedBusiness?.customerNotifications?.notifyBookingCancellations ?? true)
+	);
 
 	const initial = $derived<ClassSessionFormInitial | null>(
 		session
@@ -104,7 +114,10 @@
 			description={m.class_sessions_edit_description()}
 		/>
 
-		<div class="flex justify-end px-5 pt-3">
+		<div class="flex flex-wrap items-center justify-end gap-3 px-5 pt-3">
+			{#if emailsCancellation}
+				<p class="text-xs text-muted-foreground">{m.class_sessions_cancel_emails_guests()}</p>
+			{/if}
 			<LabelPicker bind:value={label} />
 		</div>
 

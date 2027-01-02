@@ -1,5 +1,8 @@
 import { sql, type Kysely, type Transaction } from 'kysely';
-import { SLOT_FREEING_BOOKING_STATUSES } from '@pikslots/domain';
+import {
+  CANCELLED_CLASS_SESSION_LABEL,
+  SLOT_FREEING_BOOKING_STATUSES,
+} from '@pikslots/domain';
 import type { PikSlotsDatabase } from './schema';
 
 /**
@@ -32,7 +35,7 @@ export interface ProviderBusyQuery {
 /**
  * True when the team member has a booking or runs a class session that
  * overlaps [startTime, endTime). Deleted ones don't count, and neither do
- * cancelled or no-show bookings. Times are compared as UTC instants.
+ * cancelled or no-show bookings, or cancelled class sessions. Times are compared as UTC instants.
  */
 export async function providerIsBusy(
   db: Kysely<PikSlotsDatabase>,
@@ -61,6 +64,7 @@ export async function providerIsBusy(
     .where('business_id', '=', query.businessId)
     .where('user_id', '=', query.userId)
     .where('is_deleted', '=', false)
+    .where('label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
     .where('start_time', '<', end)
     .where('end_time', '>', start);
   if (query.excludeSessionId)

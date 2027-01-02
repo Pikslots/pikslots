@@ -54,12 +54,13 @@ export interface TeamMemberUnavailableErrorResponse extends BaseErrorResponse {
 
 /**
  * The 409 a delete gets while the service, customer or team member still has
- * bookings that haven't ended (cancelled and no-show ones aside).
+ * bookings that haven't ended (cancelled and no-show ones aside), or the class
+ * still has sessions with guests that haven't ended.
  */
 export interface HasUpcomingBookingsErrorResponse extends BaseErrorResponse {
   kind: 'has_upcoming_bookings';
   upcomingBookings: number;
-  upcomingClassSessions: number; // sessions the team member runs or the customer has a seat on; always 0 for a service
+  upcomingClassSessions: number; // sessions the team member runs, the customer has a seat on, or of the class with guests; always 0 for a service
 }
 
 // --- Response types ---

@@ -118,13 +118,15 @@ export class RegisterClassSessionUseCaseImpl implements RegisterClassSessionUseC
     if (!created.ok) return created;
 
     // checked last, so a problem with the guests or seats is reported first
-    const free = await validateProviderIsFree(this.classSessionRepository, {
-      businessId: command.businessId,
-      userId: command.userId,
-      startTime: command.startTime,
-      endTime: command.endTime,
-    });
-    if (!free.ok) return free;
+    if (!created.value.isCancelled) {
+      const free = await validateProviderIsFree(this.classSessionRepository, {
+        businessId: command.businessId,
+        userId: command.userId,
+        startTime: command.startTime,
+        endTime: command.endTime,
+      });
+      if (!free.ok) return free;
+    }
 
     const saved = await this.classSessionRepository.save(created.value);
     if (!saved.ok) return err(saved.error);

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CANCELLED_CLASS_SESSION_LABEL,
   BusinessDetails,
   err,
   InfrastructureError,
@@ -194,6 +195,11 @@ export class PublicBookingPageRepositoryImpl implements PublicBookingPageReposit
               .select('class_sessions.id')
               .whereRef('class_sessions.class_id', '=', 'classes.id')
               .where('class_sessions.is_deleted', '=', false)
+              .where(
+                'class_sessions.label',
+                'is distinct from',
+                CANCELLED_CLASS_SESSION_LABEL,
+              )
               .where('class_sessions.start_time', '>=', new Date(startIso))
               .where('class_sessions.start_time', '<', new Date(endIso)),
           ),
@@ -319,6 +325,11 @@ export class PublicBookingPageRepositoryImpl implements PublicBookingPageReposit
               .as('guestCount'),
         ])
         .where('class_sessions.class_id', '=', classId)
+        .where(
+          'class_sessions.label',
+          'is distinct from',
+          CANCELLED_CLASS_SESSION_LABEL,
+        )
         .where('class_sessions.is_deleted', '=', false)
         .where('class_sessions.start_time', '>=', new Date(startIso))
         .where('class_sessions.start_time', '<', new Date(endIso))

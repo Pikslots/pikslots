@@ -110,7 +110,7 @@ describe('DeleteClassSessionUseCaseImpl', () => {
     };
 
     /** The shared test data is in the past, where no one is emailed. */
-    function moveToFuture(): void {
+    function moveToFuture(label: string | null = null): void {
       const index = CLASS_SESSION_TEST_DATA.findIndex(
         (s) => s.id === command.id,
       );
@@ -118,6 +118,7 @@ describe('DeleteClassSessionUseCaseImpl', () => {
         ...CLASS_SESSION_TEST_DATA[index].toProps(),
         startTime: '2099-12-16T09:00:00.000Z',
         endTime: '2099-12-16T10:00:00.000Z',
+        label,
       });
     }
 
@@ -153,6 +154,16 @@ describe('DeleteClassSessionUseCaseImpl', () => {
     });
 
     it('queues nothing for a session that has already started', async () => {
+      const useCase = await build('Business Owner');
+
+      const result = await useCase.execute(command);
+
+      expect(result.ok).toBe(true);
+      expect(addBulk).not.toHaveBeenCalled();
+    });
+
+    it('queues nothing for a session that was already cancelled', async () => {
+      moveToFuture('Cancelled');
       const useCase = await build('Business Owner');
 
       const result = await useCase.execute(command);

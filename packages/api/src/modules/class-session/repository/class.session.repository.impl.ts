@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CANCELLED_CLASS_SESSION_LABEL,
   AlreadyJoinedClassSessionError,
   ClassSession,
   ClassSessionConflictError,
@@ -63,7 +64,11 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
       const saved = await this.db.transaction().execute(async (trx) => {
         // the provider's calendar is checked and written in one step, as for a booking
         await lockProviderSchedule(trx, session.userId);
-        if (await providerIsBusy(trx, slotOf(session))) return false;
+        if (
+          !session.isCancelled &&
+          (await providerIsBusy(trx, slotOf(session)))
+        )
+          return false;
 
         await trx
           .insertInto('class_sessions')
@@ -339,6 +344,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
             .select(['id', 'business_id', 'seats'])
             .where('id', '=', sessionId)
             .where('is_deleted', '=', false)
+            .where('label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
             .forUpdate()
             .executeTakeFirst();
 

@@ -1,6 +1,7 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test } from '@nestjs/testing';
 import {
+  ClassSession,
   IClassSessionRepository,
   IUserRepository,
   type EditClassSessionCommand,
@@ -323,6 +324,102 @@ describe('EditClassSessionUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       expect(stored('class-session-yoga-1')?.startTime).toBe(moved.startTime);
+    });
+  });
+
+  describe('the Cancelled label', () => {
+    const future = {
+      startTime: '2099-12-16T09:00:00.000Z',
+      endTime: '2099-12-16T10:00:00.000Z',
+    };
+
+    /** The yoga session, in the future and labelled as given. */
+    function seed(label: string | null): void {
+      const index = CLASS_SESSION_TEST_DATA.findIndex(
+        (s) => s.id === 'class-session-yoga-1',
+      );
+      CLASS_SESSION_TEST_DATA[index] = ClassSession.reconstitute({
+        ...CLASS_SESSION_TEST_DATA[index].toProps(),
+        ...future,
+        label,
+      });
+    }
+
+    /** Another active session of the same provider at the same time. */
+    function occupyTheTime(): void {
+      const yoga = stored('class-session-yoga-1');
+      CLASS_SESSION_TEST_DATA.push(
+        ClassSession.reconstitute({
+          ...yoga!.toProps(),
+          id: 'class-session-same-time',
+          label: null,
+        }),
+      );
+    }
+
+    it('emails the cancellation to the guests already booked, once', async () => {
+      seed('Confirmed');
+      const useCase = await build('Admin', 'user-admin-1');
+
+      const result = await useCase.execute(
+        command({
+          ...future,
+          label: 'Cancelled',
+          customerIds: ['customer-1', 'customer-2', 'customer-3'],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(stored('class-session-yoga-1')?.isCancelled).toBe(true);
+      expect(addBulk).toHaveBeenCalledTimes(1);
+      const jobs = (
+        addBulk.mock.calls as [
+          { name: string; data: BookingCustomerNotificationJobData }[],
+        ][]
+      )[0][0];
+      expect(jobs.map((j) => [j.name, j.data.booking.customerId])).toEqual([
+        ['booking_cancelled', 'customer-1'],
+        ['booking_cancelled', 'customer-2'],
+      ]);
+    });
+
+    it('edits a cancelled session without a conflict check or emails', async () => {
+      seed('Cancelled');
+      occupyTheTime();
+      const useCase = await build('Admin', 'user-admin-1');
+
+      const result = await useCase.execute(
+        command({
+          startTime: '2099-12-16T09:15:00.000Z',
+          endTime: '2099-12-16T10:15:00.000Z',
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(addBulk).not.toHaveBeenCalled();
+    });
+
+    it('makes a cancelled session active again when its time is free', async () => {
+      seed('Cancelled');
+      const useCase = await build('Admin', 'user-admin-1');
+
+      const result = await useCase.execute(
+        command({ ...future, label: 'Confirmed' }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(stored('class-session-yoga-1')?.isCancelled).toBe(false);
+    });
+
+    it('refuses to make it active again when its time was taken', async () => {
+      seed('Cancelled');
+      occupyTheTime();
+      const useCase = await build('Admin', 'user-admin-1');
+
+      const result = await useCase.execute(command({ ...future, label: null }));
+
+      expect(!result.ok && result.error.kind).toBe('class_session_conflict');
+      expect(stored('class-session-yoga-1')?.isCancelled).toBe(true);
     });
   });
 });

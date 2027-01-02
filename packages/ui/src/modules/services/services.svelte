@@ -96,6 +96,8 @@
 	let deleteClassGroupName = $state<string>('');
 	let deleteClassId = $state<string | null>(null);
 	let deleteClassTitle = $state<string>('');
+	let classDeleteBlocked = $state(false); // the API refused: guests are booked on an upcoming session
+	let classDeleteBlockedDescription = $state('');
 
 	function toggleAccordionItem(item: string) {
 		if (openAccordionItems.includes(item)) {
@@ -317,6 +319,16 @@
 			toast.success(m.common_deleted_named({ name: deleteClassTitle }));
 		},
 		onError: (error) => {
+			const upcoming = upcomingBookingsBlockingDelete(error);
+			if (upcoming) {
+				deleteClassId = null;
+				classDeleteBlockedDescription = m.delete_blocked_class_description({
+					name: deleteClassTitle,
+					upcoming: describeUpcomingBookings(upcoming)
+				});
+				classDeleteBlocked = true;
+				return;
+			}
 			toast.error(error.response?.data?.message ?? m.services_delete_class_failed());
 		}
 	}));
@@ -446,6 +458,12 @@
 	loading={deleteClassMutation.isPending}
 	onConfirm={() => deleteClassMutation.mutate(deleteClassId!)}
 	onCancel={() => (deleteClassId = null)}
+/>
+
+<NoticeDialog
+	bind:open={classDeleteBlocked}
+	title={m.delete_blocked_class_title()}
+	description={classDeleteBlockedDescription}
 />
 
 {#if !isRestrictedRole && !servicesQuery.isPending && services.length === 0 && !classesQuery.isPending && classes.length === 0}

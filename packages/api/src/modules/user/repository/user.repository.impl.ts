@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  CANCELLED_CLASS_SESSION_LABEL,
   err,
   ok,
   InfrastructureError,
@@ -323,6 +324,7 @@ export class UserRepositoryImpl implements UserRepository {
         .where('start_time', '<', new Date(endDateTime))
         .where('end_time', '>', new Date(startDateTime))
         .where('is_deleted', '=', false)
+        .where('label', 'is distinct from', CANCELLED_CLASS_SESSION_LABEL)
         .execute();
 
       return ok(

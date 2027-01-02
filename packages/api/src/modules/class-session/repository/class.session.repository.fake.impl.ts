@@ -174,7 +174,7 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
   > {
     await Promise.resolve();
     const index = CLASS_SESSION_TEST_DATA.findIndex(
-      (s) => s.id === sessionId && !s.isDeleted,
+      (s) => s.id === sessionId && !s.isDeleted && !s.isCancelled,
     );
     if (index === -1) {
       return err<ClassSessionNotFoundError>({
@@ -241,6 +241,7 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
           s.businessId === businessId &&
           s.userId === userId &&
           !s.isDeleted &&
+          !s.isCancelled &&
           overlaps(s.startTime, s.endTime),
       ) ||
         BOOKING_TEST_DATA.some(
