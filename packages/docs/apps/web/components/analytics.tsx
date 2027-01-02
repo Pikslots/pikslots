@@ -66,6 +66,8 @@ function onClick(event: MouseEvent) {
     track("github_star_click", { page })
   } else if (link.dataset.track === "get-help") {
     track("get_help_click", { page })
+  } else if (link.dataset.track === "demo-open") {
+    track("demo_open", { page, area })
   } else if (url.host !== window.location.host) {
     const to = url.host + url.pathname.replace(/\/$/, "")
     if (url.host === "github.com") track("github_click", { to, area })

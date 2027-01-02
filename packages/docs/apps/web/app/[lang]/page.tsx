@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 import { Icon } from "@/components/icon"
+import { LiveDemo } from "@/components/live-demo"
 import { GitHubIcon } from "@/components/icons"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Logo } from "@/components/logo"
@@ -20,6 +21,8 @@ const QUICK_START = [
   ["bun run", "docker:up"],
   ["bun run", "dev"],
 ] as const
+
+const DEMO_PAGE = "/docs/get-started/live-demo"
 
 const STACK = ["NestJS 11", "SvelteKit 2", "Svelte 5", "PostgreSQL 18", "Kysely", "Redis 8", "BullMQ", "Socket.IO", "Tailwind CSS 4", "Nx 22", "Bun 1.3"]
 
@@ -72,6 +75,10 @@ export default async function HomePage({ params }: Props) {
           <nav className="text-muted-foreground mr-2 hidden items-center gap-5 text-sm md:flex">
             <Link href={l("/docs")} className="hover:text-foreground transition-colors">{dictionary.nav.guides}</Link>
             <Link href={l("/reference")} className="hover:text-foreground transition-colors">{dictionary.nav.apiReference}</Link>
+            <Link href={l(DEMO_PAGE)} className="hover:text-foreground inline-flex items-center gap-1.5 transition-colors">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+              {dictionary.nav.liveDemo}
+            </Link>
             <a href={site.website} className="hover:text-foreground transition-colors">{dictionary.nav.website}</a>
           </nav>
           <SearchButton className="hidden w-52 sm:flex" />
@@ -159,6 +166,28 @@ export default async function HomePage({ params }: Props) {
             {STACK.map((item) => (
               <span key={item} className="font-mono text-[12px]">{item}</span>
             ))}
+          </div>
+        </section>
+
+        {/* Live demo */}
+        <section className="border-b">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+            <div>
+              <p className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.16em] text-emerald-700 uppercase dark:text-emerald-400">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                {t.demo.eyebrow}
+              </p>
+              <h2 className="font-display mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{t.demo.title}</h2>
+              <p className="text-muted-foreground mt-4 max-w-lg leading-relaxed text-pretty">{t.demo.lead}</p>
+              <Link
+                href={l(DEMO_PAGE)}
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--brand)] underline-offset-4 hover:underline"
+              >
+                {t.demo.guide}
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
+            <LiveDemo className="my-0" />
           </div>
         </section>
 

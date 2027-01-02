@@ -1,0 +1,62 @@
+---
+title: Live demo
+description: Try pikslots in your browser at app.pikslots.com with the shared demo account. No sign-up, nothing to install.
+---
+
+A complete pikslots dashboard is running at [app.pikslots.com](https://app.pikslots.com). It is the same software you get when you [self-host](/docs/self-hosting/install), with a business already set up, so you can see how pikslots works before you clone or install anything.
+
+<LiveDemo />
+
+## What to try
+
+<Steps>
+  <Step title="Sign in and look around">
+
+Open [app.pikslots.com](https://app.pikslots.com) and sign in with `demo@pikslots.com` and the password `pikslots`. The dashboard shows today's bookings and the business at a glance.
+
+  </Step>
+  <Step title="Add a service">
+
+Create a service with a duration and a price, put it in a group, and choose which team members offer it.
+
+  </Step>
+  <Step title="Book as a customer">
+
+Open the business's public booking page, pick the service and a free time, and book it the way a customer would. No customer account is needed.
+
+  </Step>
+  <Step title="Watch it land on the calendar">
+
+Back in the dashboard, the booking appears on the team calendar straight away, with an in-app notification. Switch between the month, week and list views, and move or cancel the booking.
+
+  </Step>
+  <Step title="Make it yours">
+
+Change the brand colour, logo and booking policies in the business settings, then reload the booking page to see the result.
+
+  </Step>
+</Steps>
+
+## Good to know
+
+<Callout type="warning" title="Everything resets every 24 hours">
+The demo is a shared sandbox: everyone signs in to the same account, and all its data is deleted automatically every 24 hours. Use it to try features, not to keep work, because nothing you add will persist. Other visitors can see what you enter, so please don't enter other people's names, email addresses or phone numbers.
+</Callout>
+
+- **It is shared.** Someone else may be signed in at the same time and change the same records as you. If something looks different from a minute ago, that is probably why.
+- **It starts fresh.** After each reset the demo account starts over from a clean state, so you can't break it for long.
+- **Emails are real.** The demo sends booking and invitation emails. To see one arrive, use an address of your own; it is deleted with everything else at the next reset.
+- **Found a bug?** [Open an issue](https://github.com/Pikslots/pikslots/issues) with what you did and what you expected. The demo runs real pikslots code, so a bug there is a bug in pikslots.
+
+## Run your own
+
+When you want data that stays, run pikslots yourself. It is free and open source under the MIT license.
+
+<Cards>
+  <Card title="Install with Docker Compose" href="/docs/self-hosting/install" icon="container">
+    Run pikslots on your own server from the published images. Docker is the only requirement.
+  </Card>
+  <Card title="Quick start" href="/docs/get-started/quick-start" icon="rocket">
+    Set up the source on your machine to work on pikslots itself.
+  </Card>
+</Cards>

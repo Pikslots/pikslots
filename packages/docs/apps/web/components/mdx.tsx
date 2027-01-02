@@ -9,6 +9,7 @@ import { PackageGraph } from "./diagrams/package-graph"
 import { Ring } from "./diagrams/rings"
 import { Actor, Message, Phase, Sequence } from "./diagrams/sequence"
 import { Node, Tier, Tiers, Wire, Wires } from "./diagrams/tiers"
+import { LiveDemo } from "./live-demo"
 import { Badge, Callout, Cards, createCard, createLink, Endpoint, Step, Steps } from "./mdx-blocks"
 import { Tab, Tabs } from "./tabs"
 
@@ -36,6 +37,7 @@ export function getMdxComponents(locale: Locale): MDXComponents {
     Badge,
     CodeBlock,
     MethodBadge,
+    LiveDemo,
     // Diagrams
     Diagram,
     Tiers,

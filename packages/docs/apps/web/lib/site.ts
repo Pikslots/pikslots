@@ -19,6 +19,16 @@ export const site = {
    */
   release: process.env.PIKSLOTS_RELEASE ?? "0.1.0",
   /**
+   * The public demo: a pikslots dashboard anyone can sign in to with one shared account. All its
+   * data is deleted every `resetHours` hours. Shown on the home page and on /docs/get-started/live-demo.
+   */
+  demo: {
+    url: "https://app.pikslots.com",
+    email: "demo@pikslots.com",
+    password: "pikslots",
+    resetHours: 24,
+  },
+  /**
    * Umami analytics. The script is only added to production builds. The events it records are
    * listed in lib/analytics.ts. Leave `websiteId` empty to switch analytics off.
    */
