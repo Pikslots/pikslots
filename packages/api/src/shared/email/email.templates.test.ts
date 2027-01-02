@@ -70,6 +70,16 @@ describe('email templates', () => {
     customerManageBookingNote: '',
     signature: '',
   };
+  describe('HTML version', () => {
+    it('renders the normal logo with a normal i', async () => {
+      const { html } = await render('booking-confirmation', CONFIRMATION);
+
+      expect(html).toContain('aria-label="pikslots"');
+      expect(html).toContain('i</span>kslots</span>');
+      expect(html).not.toContain('ı');
+      expect(html).not.toContain('&#305;');
+    });
+  });
 
   describe('plain-text version', () => {
     it('writes the logo as one word', async () => {
